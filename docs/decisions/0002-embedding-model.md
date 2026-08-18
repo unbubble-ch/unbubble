@@ -177,3 +177,88 @@ batches of 150 per hourly run and had not caught up. Re-evaluate once it has.
 Switching costs one config change and one re-embedding backfill —
 `VectorStore.ensure_collection` now detects a changed vector width and
 recreates the collection rather than failing mid-run.
+
+---
+
+## Second addendum: rerankers solve what the embedding cannot
+
+Prompted by the question "could we use rerankers here?", and measured rather
+than assumed.
+
+### Why it should help in principle
+
+A bi-encoder compresses each article to a vector *independently*, so it can
+never look at two texts together. A cross-encoder scores a pair jointly with
+full attention across both. Our retrieval is already perfect at k=30, so
+candidate generation is solved and the remaining problem is purely pairwise
+discrimination — exactly what a cross-encoder is for.
+
+### The measurement
+
+59 within-cluster pairs from the real run, labelled by reading the headlines:
+37 from stories that are genuinely one event, 22 from the junk clusters.
+
+| scorer | real pairs | junk pairs | gap | F1 | accuracy |
+|---|---|---|---|---|---|
+| **cosine (current)** | +0.845 | +0.843 | **+0.001** | 0.77 | **0.63** |
+| bge-reranker-v2-m3 (symmetric) | +0.835 | +0.032 | +0.802 | 0.97 | 0.97 |
+| bge-reranker-v2-m3 (one-way) | +0.838 | +0.029 | +0.809 | 0.99 | 0.98 |
+| mmarco-mMiniLMv2-L12 (symmetric) | +3.685 | −6.341 | +10.03 | 0.99 | 0.98 |
+
+Cosine is **blind**: a gap of 0.001, and 63% accuracy against a 63% base rate,
+which is the same as guessing "real" every time. This is the quantitative form
+of the earlier observation that neither cohesion nor size separated the junk.
+
+Crucially the reranker does not sacrifice the product. Split by language:
+
+| slice | n | reranker | cosine |
+|---|---|---|---|
+| real, cross-language | 16 | 0.844 | 0.842 |
+| real, same-language | 21 | 0.827 | 0.847 |
+| junk, same-language | 22 | **0.032** | 0.843 |
+
+Cross-language real pairs score as high as same-language ones. The worry that a
+model trained on query→passage relevance would degrade on DE/FR/IT pairs did
+not materialise for `bge-reranker-v2-m3`.
+
+`mmarco-mMiniLMv2` scores best here but collapsed on the cross-language pair
+benchmark (F1 0.32 vs 0.79). It is not robust across languages and is rejected
+despite the headline numbers.
+
+### Two apparent errors that are actually the labelling's
+
+* The reranker's *weakest* "real" pair (0.017) is a German women's-rights
+  feature against an Italian piece on Taliban isolation. Reading them, those
+  are arguably not the same story — the reranker is right and the label wrong.
+* Its *strongest* "junk" pair (0.705) is "Glarus eilt angeschlagener
+  Standseilbahn zu Hilfe" against "Glarus spricht Sofortkredit für
+  Standseilbahn Braunwald" — plainly the same event, buried inside a cluster
+  labelled junk wholesale. The reranker would rescue it as a real story.
+
+So the true numbers are, if anything, better than the table.
+
+### Cost
+
+Measured over one day (1077 articles, 6537 candidate pairs above 0.52):
+
+| | full re-score | incremental hourly (~1680 new pairs) |
+|---|---|---|
+| GPU, symmetric (11 pairs/s) | 10 min | 2.5 min |
+| GPU, one-way (22 pairs/s) | 5 min | 1.2 min |
+| CPU, one-way (~2.5 pairs/s) | 44 min | 11 min |
+
+Viable on a CPU-only VPS **provided scores are cached and only new pairs are
+scored**. A pair's score never changes — the texts are immutable — so the cache
+is trivially correct and the hourly cost stays bounded by new articles rather
+than by window size.
+
+### Consequence
+
+The embedding decision above stands: the bi-encoder is the right *retrieval*
+stage and its recall@30 = 1.00 is what makes reranking affordable, since only
+~30 candidates per article are ever scored. The reranker is an added precision
+stage, not a replacement.
+
+It also likely removes the need to embed article bodies, which was the previous
+addendum's proposed fix and would have forced a model change over the
+128-token limit. Reranking is a smaller and better-evidenced intervention.
