@@ -1,0 +1,359 @@
+# perspekt.ch - Project Handover Document
+
+Version 1.0, August 2026
+Audience: contractor building the MVP. This document contains the product vision, the reasoning behind every major decision, the technical specification, and the implementation plan. Where a decision is still open it is marked OPEN.
+
+---
+
+## 1. What perspekt.ch is and why it exists
+
+### 1.1 The idea in one paragraph
+
+perspekt.ch is a Swiss news perspective platform. It ingests articles from a hand-selected set of high-quality Swiss news outlets across all three major language regions (German, French, Italian), clusters articles about the same event into "stories", and for each story generates a trilingual, AI-written comparison of how different newsrooms frame the topic. Each outlet is labeled with a political lean based on published academic research (fög, University of Zurich) and with ownership and quality information. The product's job is to give Swiss readers perspective across political and language bubbles and to send them to well-written original articles. It is inspired by Ground News but is not a clone: the cross-language dimension, the academic rating provenance, the Swiss sovereign AI stack, and the direct-democracy focus are the differentiators.
+
+### 1.2 Why Switzerland needs this
+
+- Three language regions that barely read each other's media. A reader in Lausanne almost never learns how Deutschschweizer papers frame a topic, and vice versa. Nobody offers this today.
+- Direct democracy: citizens vote on complex Vorlagen four times a year. Framing differences between outlets directly affect opinion formation.
+- Heavy media concentration: Tamedia, CH Media, and Ringier own most mastheads. The same article is often syndicated across many titles, creating an illusion of plural coverage. Surfacing this ("7 articles, but only 3 newsrooms") is itself a media-literacy feature.
+- Legitimacy advantage over Ground News: instead of fuzzy third-party ratings (AllSides, Ad Fontes), perspekt uses peer-adjacent academic research about the exact outlets covered, with citations.
+
+### 1.3 Product philosophy (binding design constraints)
+
+1. **Drive readers TO articles, never replace them.** The AI summary explains differences between coverage. It is never a retelling of the news that makes reading the original unnecessary. Outbound links are the primary call to action on every story page.
+2. **Reward quality journalism.** Deeply reported articles get prominence. Commodity content (20 Minuten style) is at most detection fuel, visually de-emphasized.
+3. **Never judge, always attribute.** perspekt never says an outlet is right or wrong, or left or right, in its own voice. The fög study says it, with citation. The AI output describes framing differences with attribution and explicitly renders no verdict.
+4. **Trilingual natively.** UI, syntheses, and methodology pages exist in DE, FR, and IT for every story, regardless of which languages covered it.
+5. **Swiss sovereign stack.** Apertus (Swiss open LLM, Apache 2.0) for all generation, Infomaniak for hosting and inference, data stays in Switzerland. This is a trust argument for a media-criticism product: the whole pipeline is inspectable.
+
+### 1.4 Competition (as of mid-2026)
+
+- Ground News: covers Swiss outlets poorly, no Swiss ratings, no cross-language features. Not a real competitor in this market.
+- fög Jahrbuch Qualität der Medien and Medienqualitätsrating (MQR): annual academic reports, not products. They are data sources and potential partners, not competitors.
+- SRF/SWI Einordnung formats, Republik, Heidi.news: quality journalism, not comparative aggregation.
+- The space is open. The hard parts are economics, legal design, and credibility, not competition.
+
+### 1.5 The "Swiss twist" roadmap feature (post-MVP, but shapes the design)
+
+Abstimmungs-Mode: for every federal Volksabstimmung, a dedicated page showing how each outlet across the language regions frames the Vorlage, tied to the fög methodology. Recurring, high-stakes, uniquely Swiss, with a built-in marketing calendar. The data model must not preclude a future `vote` entity linked to stories.
+
+---
+
+## 2. Legal design (this shapes the architecture, read carefully)
+
+Disclaimer: this section summarizes research and reasoning, it is not legal advice. A session with a Swiss IP lawyer is a mandatory pre-launch task (Phase 6).
+
+### 2.1 The Swiss legal situation
+
+- **Ingesting and analyzing free articles is on solid ground.** Art. 24d URG (Wissenschaftsschranke) permits reproductions for text and data mining for scientific research with lawful access, explicitly including commercial research, and Switzerland has no EU-style TDM opt-out; contractual clauses forbidding such use are widely considered ineffective against the statutory exception. Art. 24a URG covers temporary technical copies. Switzerland has no sui generis database right. Whether an ongoing consumer product counts as "wissenschaftliche Forschung" is debatable, so do not rely on 24d alone; the bias-measurement layer has genuine scientific character and a future academic collaboration (fög/ZHAW) would strengthen this.
+- **Display is where constraints bite.** Short snippets (headline + teaser + link) are currently unprotected due to brevity. The proposed Leistungsschutzrecht targets only services reaching at least 10 percent of the Swiss population annually, far above perspekt's horizon. Own-words comparative summaries are perspekt's own expression (copyright protects expression, not facts). Short attributed quotes are covered by the Zitatrecht (Art. 25 URG). Long extractive summaries that substitute the article drift toward unfreie Übernahme and UWG Art. 5 problems and are forbidden by product design anyway.
+- **Watch item:** the Bundesrat/IGE will present a URG revision draft in 2026 (Motion Gössi) explicitly regulating AI training and retrieval with a collective-licensing model. Aimed at large model providers, but build so a ProLitteris licensing layer could be bolted on later.
+- **Lawful access is a hard requirement.** Never circumvent paywalls or registration walls. Respect robots.txt. Identify the crawler (user agent "PerspektBot" with contact URL) and honor crawl delays.
+
+### 2.2 The two-store architecture (legal design made structural)
+
+- **Analysis store:** full article text lives in a dedicated table (`article_content`) with no API code path to it, ever. A retention job purges full text after a fixed window (default 30 days after publication).
+- **Display store:** everything the API can serve: headline, teaser capped at ~200 characters, URL, outlet metadata, ratings with citations, and the AI-generated comparative synthesis.
+- Quotes in syntheses are capped at 25 words, always attributed, max one per newsroom per synthesis.
+- This makes "we process but do not republish" a structural property a lawyer can verify in the schema, not a policy promise.
+
+### 2.3 Publisher relations
+
+Before or at launch, send short letters to all covered publishers: what perspekt is, that it links out and does not republish, a contact for concerns, an offer to talk. perspekt's pitch to publishers is genuinely friendly ("we send readers to your best work, built on the Swiss sovereign stack"). Written permission from even two or three houses turns gray zones into non-issues. CH Media and SRF are plausible first movers.
+
+---
+
+## 3. Launch sources
+
+Selection criteria: span the measured left-right spectrum, cover all three languages, favor quality, respect the newsroom-vs-masthead distinction, and ensure enough free full text for synthesis.
+
+### 3.1 Rating provenance
+
+Primary source: fög (Forschungszentrum Öffentlichkeit und Gesellschaft, UZH) study on the political positioning of journalistic media in Volksabstimmungen: manual content analysis of 44 federal votes 2018-2023 across 23 German- and French-language titles, left-right scale from -100 to +100. Secondary: Medienqualitätsrating (MQR) for quality scores. Important: no Italian-language outlets were scored by fög. Italian outlets carry "no fög rating" honestly in the UI plus documented own research. Scores are per measured title: do not transfer nzz.ch's score to NZZ am Sonntag or vice versa; store the exact measured title in the citation.
+
+### 3.2 The launch set (11 outlets, 8 newsrooms, 6 owners)
+
+| Outlet | Lang | fög L-R | Owner / newsroom notes | Access |
+|---|---|---|---|---|
+| SRF News | de | -1 | SRG SSR, own Redaktion | free full text, good RSS |
+| RTS Info | fr | -3 | SRG SSR, own Redaktion | free full text |
+| RSI News | it | not rated | SRG SSR, own Redaktion | free full text |
+| NZZ (nzz.ch) | de | +17 | NZZ AG, independent | metered paywall: teasers + free articles |
+| Tages-Anzeiger | de | (Tamedia quality daily, left-liberal) | Tamedia / TX Group | paywalled, teaser-first |
+| Le Temps | fr | (left-liberal quality) | Fondation Aventinus | partially paywalled |
+| WOZ | de | -79 | independent Genossenschaft | weekly, sparse feed, sitemap fallback |
+| Weltwoche | de | +59 | Köppel | weekly, sparse feed, sitemap fallback |
+| Watson | de | (left-leaning, not fög-rated under this name) | CH Media Digital | free full text |
+| blick.ch | de/fr | -14 | Ringier | free, high volume, Boulevard frame |
+| Corriere del Ticino | it | not rated (commonly right-liberal) | Fondazione CdT | partial |
+
+Notes:
+
+- The three SRG portals are separate Redaktionen: they count as distinct newsrooms for the story gate while the UI displays the shared owner.
+- WOZ and Weltwoche are the measured poles (-79 / +59). They are weeklies: they enrich stories rather than trigger them. Excluding the right pole would undermine credibility; the ratings-with-citation UI does the contextualizing.
+- 20 Minuten (fög +1) is deliberately excluded from launch despite being neutral and free: it is the product perspekt pulls readers away from. Post-MVP it may join as a detection-only, visually de-emphasized source.
+- Natural expansions later: CH Media regional dailies, 24 heures, La Liberté, tio.ch or laRegione for Ticino depth.
+- Verify actual RSS feed quality per source during Phase 1 and adjust; feed availability was not fully verified at planning time. OPEN.
+
+### 3.3 Story gate
+
+A cluster becomes a public "story" only when articles from at least 3 distinct newsrooms exist. Syndicated copies (same text across mastheads) collapse to one newsroom via near-duplicate detection. The story page displays both counts ("7 Artikel, 3 Redaktionen") as the syndication-transparency feature.
+
+---
+
+## 4. Architecture
+
+```
+Dagster (scheduled assets, hourly)
+ ├─ rss_poll          new article URLs + teasers per source
+ ├─ fetch_fulltext    trafilatura extraction (free articles only,
+ │                    robots.txt respected, paywall = teaser only)
+ ├─ normalize_dedupe  syndication detection
+ ├─ embed             multilingual embeddings into Qdrant
+ ├─ cluster_stories   rolling 7-day window clustering
+ ├─ story_gate        ≥3 newsrooms -> promote to story
+ ├─ extract_article   Apertus 8B/Mini structured extraction (Stage 1)
+ ├─ synthesize        Apertus 70B trilingual synthesis (Stage 2)
+ └─ retention_purge   nightly full-text purge
+
+Postgres   system of record (everything except vectors)
+Qdrant     vectors only, fully rebuildable (derived data, no backup needed)
+FastAPI    read API, display-safe schemas only
+Nuxt 4     trilingual frontend
+Caddy      reverse proxy, automatic TLS
+Docker Compose on one Infomaniak VPS
+```
+
+### 4.1 Why Dagster and not Celery
+
+The workload is a scheduled, dependency-ordered, retryable batch pipeline, not user-triggered async jobs. Dagster's asset model provides schedules, retries, lineage, observability, date partitioning, and backfills ("re-cluster last week with new thresholds") out of the box. Backfills are used constantly during tuning; hand-rolling them is worse than running Dagster's three containers. If request-triggered background work in FastAPI ever appears, use `arq` or FastAPI BackgroundTasks. Do not introduce Celery.
+
+### 4.2 Inference
+
+Do not self-host models. Use the Infomaniak AI API (OpenAI-compatible) for Apertus and embeddings, with the Public AI Inference Utility configured as a fallback provider. litellm sits in front of all LLM and embedding calls so providers and models are config, not code. Apertus 70B for Stage 2 synthesis (low volume, nuance matters), Apertus 8B or Apertus Mini for Stage 1 extraction and cheap classification (opinion vs report, topic tags). Cost at MVP volume (roughly 30 stories/day x 3 languages x ~4k input tokens) is trivially small; do not prematurely optimize.
+
+### 4.3 Embeddings
+
+Cross-language clustering is the riskiest technical component: a German and a French article about the same event must land close in vector space. Before wiring anything, run a benchmark: ~30 hand-picked known story pairs across DE/FR/IT, comparing Infomaniak's embedding offering vs BGE-M3 vs multilingual-e5-large on cross-language retrieval. Pick the winner, record the decision in the repo. BGE-M3 self-hosts fine on CPU or a small GPU if Infomaniak underperforms. OPEN until benchmarked.
+
+### 4.4 Clustering
+
+Keep it boring. Rolling 7-day window, embedding similarity with a threshold, plus a lexical boost from shared named entities (spaCy DE/FR/IT news models; names, dates, places transfer well across languages). Agglomerative or simple threshold grouping; at a few hundred articles/day this runs in seconds. Thresholds are config values. Clusters are disposable and recreated by backfills; published stories are stable (see data model).
+
+---
+
+## 5. Technology choices (all decided, with rationale)
+
+### Python side
+
+- **uv** exclusively: workspace, committed lockfile, `uv run` in Docker. No poetry, no pip-tools.
+- **SQLAlchemy 2.0** typed declarative style (`Mapped[str]`, `mapped_column`), **Alembic** migrations. Not SQLModel (lags SQLAlchemy, awkward relationships). DB models and API schemas are deliberately separate: what is stored (full text, internal scores) and what is exposed differ by legal design, and the split is visible in the types.
+- **Pydantic v2** at every boundary: FastAPI schemas, Dagster asset configs, LLM output parsing. LLM outputs are schema-validated; on failure retry once with the validation error injected into the prompt, then dead-letter for review. Never publish unvalidated output.
+- **Strict typing from day one**: mypy strict or pyright, ruff for lint and format. In this product, typing catches whole classes of "French article got German summary" bugs.
+- Shared package `packages/core` (models, schemas, clients) imported by both Dagster and FastAPI via uv workspace. No copy-pasted models.
+- Libraries: **feedparser** (RSS), **trafilatura** (extraction, best-in-class for news), **httpx** (fetching, per-domain rate limits), **spaCy** DE/FR/IT (NER), **litellm** (LLM/embedding gateway).
+
+### TypeScript side
+
+- **pnpm**, **Nuxt 4**, **Nuxt UI**, **Tailwind**, TS strict.
+- **hey-api** (`@hey-api/openapi-ts`) generates the typed client from the committed OpenAPI spec, with the **Pinia Colada plugin** generating query options and mutations. CI regenerates the spec from FastAPI; frontend CI must break when backend schemas change. End-to-end typing chain: SQLAlchemy -> Pydantic -> OpenAPI -> hey-api -> Pinia Colada -> Nuxt UI.
+- **Pinia Colada** for data fetching, staleTime tuned to pipeline cadence (5-15 min). Caution: its SSR/hydration path is younger than the rest of the stack; test it on the SEO-critical feed and story routes first. Fallback per route: `useAsyncData` with the hey-api SDK directly. Both consume the same generated client.
+- **@nuxtjs/i18n**, locales de/fr/it, prefix routing (`/de/story/...`), hreflang alternates. No English at launch.
+
+### Deployment
+
+- **One Infomaniak VPS + Docker Compose** is the correct architecture, not a compromise: batch pipeline plus read-mostly site, no scaling problem. Start 8 GB RAM / 4 vCPU, Ubuntu LTS. Sovereignty (data and compute in Switzerland) is part of the product pitch.
+- Compose services: `caddy`, `postgres`, `qdrant`, `api`, `web`, `dagster-webserver`, `dagster-daemon`, `dagster-code`. Dagster UI never public: behind Caddy basic auth on ops.perspekt.ch or WireGuard only.
+- CI/CD: GitHub Actions, images to GHCR, deploy via SSH + `docker compose pull && up -d`. Explicit deploys, no Watchtower.
+- Backups: nightly `pg_dump` to Infomaniak Object Storage. Qdrant is not backed up: vectors are derived and rebuilt via one Dagster backfill.
+- Secrets: `.env` on the server, outside git.
+- Hardening: SSH keys only, ufw, fail2ban, unattended-upgrades, container resource limits, healthchecks, external uptime monitoring on `/` and `/api/health`.
+- **Sentry** or self-hosted GlitchTip for Python and Nuxt. Silent pipeline failures are stories that never publish.
+- Postgres full-text search suffices for MVP search. No Meilisearch/Typesense until users ask.
+
+---
+
+## 6. Data model
+
+Core structural decisions: newsroom vs masthead separation, the display/analysis split, versioned append-only syntheses, provenance on every score, disposable clusters vs stable stories.
+
+```
+owner               publishing house / holding
+  id, name, legal_form, notes_md          ownership research lives here
+
+newsroom            the actual editorial unit
+  id, name, owner_id -> owner
+
+outlet              the masthead readers know
+  id, newsroom_id -> newsroom
+  name, slug, url
+  language           'de' | 'fr' | 'it'
+  region             optional ('ZH', 'Romandie', ...)
+  paywall_model      'free' | 'metered' | 'hard'
+
+outlet_rating       never a bare number, always with provenance
+  id, outlet_id -> outlet
+  dimension          'left_right' | 'factuality' | 'quality'
+  value              e.g. -79 .. +59
+  scale              'foeg_-100_100' | 'mqr_2024' | ...
+  source_citation    study name, exact measured title, year, URL
+  valid_from, valid_to
+
+feed
+  id, outlet_id -> outlet
+  url, kind ('rss'|'sitemap'), active, last_polled_at, etag, last_modified
+
+article
+  id, outlet_id -> outlet, feed_id -> feed
+  url (unique), canonical_url
+  title, teaser                    display-safe, teaser <= ~200 chars
+  language, published_at, fetched_at
+  is_opinion                       classified by Apertus Mini
+  paywalled                        bool
+  syndication_group_id             nullable
+  fulltext_status                  'fetched' | 'teaser_only' | 'purged'
+  gists jsonb                      one-line gist in the other two languages
+                                   (from Stage 1 extraction)
+
+article_content     ANALYSIS STORE. No API schema, no API code path. Ever.
+  article_id -> article (PK)
+  fulltext
+  extracted_entities jsonb         spaCy NER output
+  purge_after                      published_at + 30 days (default)
+
+cluster             raw clustering output, mutable, recreated by backfills
+  id, window_start, window_end, params_hash
+
+cluster_member
+  cluster_id, article_id, similarity
+
+story               a cluster promoted past the gate; the stable public unit
+  id, cluster_id -> cluster
+  slug (language-neutral), status  'candidate'|'published'|'held'|'retracted'
+  newsroom_count                   denormalized at promotion; distinct
+                                   newsrooms, syndication groups collapsed
+  language_coverage                e.g. ['de','fr']
+  first_published_at
+  topic_tags text[]                plain tags for MVP; a real `vote` entity
+                                   comes with Abstimmungs-Mode post-MVP
+
+story_merge         log table for "these two stories are actually one"
+  id, from_story_id, into_story_id, reason, created_at
+
+synthesis           versioned, per language, append-only, never overwritten
+  id, story_id -> story
+  language           'de' | 'fr' | 'it'
+  version
+  model, prompt_version            prompt_version = hash of prompt file
+  input_snapshot jsonb             exact structured extracts fed to Apertus
+                                   (extracts, not full articles, so retention
+                                   holds while syntheses stay reproducible)
+  output_md                        the comparative perspective text
+  claims jsonb                     [{claim, outlet_ids, quote?}]
+  status             'draft' | 'published' | 'rejected'
+  created_at
+
+synthesis_review    the eval harness
+  id, synthesis_id -> synthesis
+  reviewer, faithfulness (1-5), notes, created_at
+```
+
+Rules the contractor must respect:
+
+- The gate counts distinct `newsroom_id` through outlet -> newsroom, with syndication groups collapsed. Denormalize onto `story` at promotion and display both article and newsroom counts.
+- Re-clustering may propose merges into existing stories (logged in `story_merge`) but never deletes or silently changes a published story, its slug, or its URL.
+- Qdrant point payload: article_id, outlet_id, language, published_at only. Nothing display-worthy, nothing full-text.
+- Labeled reference data (rating dimension labels, topic tags, later the vote entity) carries trilingual names as an i18n jsonb on the row: `{"de": ..., "fr": ..., "it": ...}`.
+
+---
+
+## 7. The synthesis pipeline (the heart of the product)
+
+### 7.1 Two stages, extract once, synthesize per language
+
+Do NOT generate one language and translate. Instead:
+
+**Stage 1, per article** (Apertus 8B or Mini, in the article's language): structured JSON with key_claims[], frame (e.g. "costs", "EU relations", "security"), tone, one notable quote (optional), is_opinion, and one-line gists in the other two languages. Pydantic-validated; one retry with the validation error in the prompt, then flag to dead-letter.
+
+**Stage 2, per story, three calls** (Apertus 70B, one per output language): identical input each time, only the output language differs. Input: the story's Stage 1 extracts in their original languages (Apertus reads DE/FR/IT natively; original wording preserves nuance), plus outlet metadata and ratings with citations. Output: the synthesis in the target language plus the `claims` structure.
+
+### 7.2 Fixed output structure (enforced by prompt)
+
+1. **What it is about** (Worum es geht / De quoi il s'agit / Di cosa si tratta): 2-3 sentences of shared facts all outlets agree on.
+2. **Perspectives**: per newsroom (not masthead), one short paragraph on framing, max one attributed quote in its original language with a translation in parentheses. Example register: "NZZ rahmt die Vorlage primaer als Kostenfrage (quote), waehrend Le Temps die Europapolitik ins Zentrum stellt."
+3. **Blind spots** (Was fehlt): which language region or political side has not covered the story, or covered it thinly. This section is unique to perspekt.
+4. **No conclusion, no verdict.** The prompt explicitly forbids judging who is right.
+
+### 7.3 Guardrails (mechanical, not LLM-judged)
+
+Post-generation validation on every synthesis:
+
+- Every outlet named in the output exists in the input extracts. A hallucinated "Blick schreibt..." is the worst possible failure mode.
+- Quote length <= 25 words, and every quote is actually present in the source extracts.
+- Output language matches the requested language.
+- Two validation failures -> the story publishes with extracts-only display ("Zusammenfassung folgt") and the synthesis is flagged for review. Story page availability never depends on the hardest LLM call succeeding.
+
+### 7.4 Versioning and evaluation
+
+- Prompts are files in `prompts/` (e.g. `synthesis_v3.md`); their hash goes into `prompt_version`. Prompt improvements are shipped as backfills generating new synthesis versions; old versions keep their reviews. Review scores decide whether v(n+1) beat v(n). No vibes-based prompt changes.
+- Every LLM call logs cost and latency to Postgres.
+- Publication policy: launch in "human approves everything" mode via the review UI. Relax to auto-publish (validation passed + rolling faithfulness average high, still spot-reviewed) only when the numbers justify it. Credibility is the one asset that cannot be rebuilt after a public screwup.
+
+---
+
+## 8. Frontend and product surface
+
+### 8.1 Trilingual by construction
+
+- All UI chrome, syntheses, and methodology content in DE/FR/IT. Prefix routing, hreflang alternates linking the three versions of each story, language-neutral story slugs.
+- The language switcher preserves the current page (same story, other language).
+- The reader's language does NOT filter the feed by default. The default feed shows the whole country; that is the product thesis. A filter exists but is opt-in.
+
+### 8.2 The story page (the centerpiece)
+
+- Synthesis in the reader's language, structured as in 7.2, with source chips: tapping a claim reveals which articles back it (rendered from `claims` jsonb).
+- Member articles listed with their ORIGINAL headlines, deliberately untranslated, each with a one-line gist underneath in the reader's language (from Stage 1). Seeing the actual French headline is part of the bubble-breaking experience.
+- Per outlet: lean badge with citation tooltip ("according to foeg 2023, scale -100..+100"), owner, paywall marker.
+- "X Artikel, Y Redaktionen" syndication transparency.
+- Outbound links styled as the primary action. Reading the original is the conversion metric, not time on perspekt.
+
+### 8.3 Other pages
+
+- Outlet profiles: ownership, ratings with citations, what perspekt does and does not claim, recent articles. This doubles as the transparency layer and the answer to "who are you to call NZZ right-leaning" (answer: we do not, the study does).
+- Methodology page in three languages: the foeg scale, the newsroom gate, exactly what the AI does and does not do.
+- Impressum, privacy (nDSG; minimal or no analytics, self-hosted Plausible at most), contact, visible feedback channel.
+- Internal (authed): review UI (7.4), dead-letter queues, story merge proposals, weekly quality report.
+
+---
+
+## 9. Implementation plan
+
+Detailed acceptance criteria per phase are in the companion document `perspekt-implementation-plan.md`; summary here.
+
+- **Phase 0 (week 1), walking skeleton:** monorepo (uv + pnpm workspaces, strict tooling, CI to GHCR), VPS provisioned and hardened, full Compose stack deployed with placeholder app, Caddy TLS on perspekt.ch, Dagster UI secured, nightly pg_dump from day one. Deployment is never a big-bang event.
+- **Phase 1 (weeks 2-3), ingestion:** schema v1 + Alembic, seed data as YAML (outlets, newsrooms, owners, ratings with exact citations), rss_poll / fetch_fulltext / retention assets, robots.txt and rate-limit compliance, sitemap fallback for WOZ/Weltwoche, paywall detection, Sentry. Acceptance: 48h unattended, fresh articles from all sources, no full text reachable via API, isolated feed failures.
+- **Phase 2 (weeks 4-5), clustering:** embedding benchmark FIRST (see 4.3), embed / syndication_detect / cluster_stories / story_gate assets, cluster vs story tables, proven backfill workflow, crude internal story list for eyeballing. Acceptance: plausible stories over a real news week, syndicated article counts once, at least one cross-language cluster.
+- **Phase 3 (weeks 6-7), synthesis:** litellm config (70B/8B, fallback provider), Stage 1 + Stage 2 assets, mechanical validation, append-only versioned syntheses with frozen input snapshots, prompts as versioned files, cost logging. Acceptance: ten real stories with trilingual syntheses judged faithful, one prompt iteration via backfill, graceful degradation demonstrated.
+- **Phase 4 (weeks 8-10), API + frontend:** display-safe read endpoints, committed OpenAPI spec, hey-api + Pinia Colada client generation wired into CI, trilingual Nuxt app with the story page as specified, SSR on feed and story routes, outlet profiles, methodology and legal pages. Acceptance: a test user per language region can browse, understand, click through to originals, and switch languages in place.
+- **Phase 5 (week 11), quality loop:** review UI, human-approves-everything publication mode, dead-letter views, weekly quality report. Acceptance: one full week fully reviewed, 50+ reviews, one data-driven improvement.
+- **Phase 6 (weeks 12-13), hardening + launch:** restore drill on a scratch VPS (documented runbook), resource limits and monitoring, Swiss IP lawyer session, publisher letters, PerspektBot transparency page, two weeks of seed content including one strong cross-language story, announcement in Swiss tech/media circles (the Apertus/sovereign angle is the press hook).
+
+**Deferred post-MVP:** Abstimmungs-Mode with a `vote` entity (first priority after launch, target the next Abstimmungstermin), 20 Minuten and regional dailies as detection sources, accounts and bubble-nudges, Capacitor mobile app, fact-checking, digests, formalized foeg collaboration.
+
+**Resources:** ~13 weeks solo at serious part-time; pipeline and frontend parallelize from Phase 4 with two people. Running costs: VPS CHF 30-60/month, inference in the tens of francs monthly at MVP volume, marginal storage/DNS. The scarce resource is human review time in Phase 5 (30-60 min/day during calibration).
+
+---
+
+## 10. Open items requiring decisions or verification
+
+1. Per-source RSS feed quality and paywall behavior (verify in Phase 1, adjust source list).
+2. Embedding model choice (benchmark in Phase 2 decides; litellm keeps it swappable).
+3. Pinia Colada SSR behavior on the SEO-critical routes (test early in Phase 4; per-route fallback defined).
+4. Exact retention window (default 30 days; confirm with the lawyer in Phase 6).
+5. mypy vs pyright (either is acceptable; pick one in Phase 0 and enforce).
+6. GlitchTip self-hosted vs Sentry free tier (sovereignty vs convenience; owner's call).
+7. Analytics: none vs self-hosted Plausible (owner's call, nDSG-compliant either way).
+
+## 11. Definition of done for the MVP
+
+perspekt.ch is publicly reachable, trilingual, showing real stories from the launch sources with reviewed Apertus syntheses, every rating carries its citation, no full article text is served anywhere, backups restore in a drill, publishers have been informed, and a stranger in each language region can find a story, understand the perspectives, and click through to an original article.
