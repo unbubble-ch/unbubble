@@ -56,9 +56,43 @@ def test_italian_outlets_carry_no_foeg_rating(session: Session) -> None:
 
 
 def test_unverified_feeds_are_seeded_inactive(session: Session) -> None:
-    """An unattended run must never silently depend on a guessed feed URL."""
+    """An unattended run must never silently depend on a guessed feed URL.
+
+    Asserted as an invariant over the whole seed file rather than against one
+    outlet, so verifying a feed does not quietly break the test that guards
+    the unverified ones.
+    """
+    import yaml
+
+    from perspekt_core.models import Feed
+    from perspekt_core.seed import seeds_dir
+
     load_seeds(session)
     session.flush()
-    outlet = session.scalar(select(Outlet).where(Outlet.slug == "nzz"))
-    assert outlet is not None
-    assert all(not feed.active for feed in outlet.feeds)
+
+    verified: dict[str, bool] = {}
+    for row in yaml.safe_load((seeds_dir() / "outlets.yaml").read_text(encoding="utf-8")):
+        for feed_row in row.get("feeds", []):
+            verified[feed_row["url"]] = bool(feed_row.get("verified", False))
+
+    assert verified, "no feeds in the seed file"
+    for feed in session.scalars(select(Feed)):
+        if feed.url in verified and not verified[feed.url]:
+            assert not feed.active, f"unverified feed is active: {feed.url}"
+
+    # And the file must still be honest: every feed states its status.
+    assert all(isinstance(value, bool) for value in verified.values())
+
+
+def test_stored_full_text_always_carries_a_purge_date(session: Session) -> None:
+    """The retention promise is only real if no row can exist without a date.
+
+    A NULL purge_after would make an article's full text immortal, which is
+    exactly the thing the two-store design exists to prevent.
+    """
+    from perspekt_core.models import ArticleContent
+
+    orphans = session.scalars(
+        select(ArticleContent).where(ArticleContent.purge_after.is_(None))
+    ).all()
+    assert not orphans, f"{len(orphans)} article_content rows have no purge date"

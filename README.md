@@ -80,27 +80,55 @@ make migration m="add vote entity"
 After changing an API schema, run `make client` and commit both `openapi.json`
 and `apps/web/app/client/`. CI checks that they match the code.
 
+## Running the whole stack locally
+
+```bash
+make stack          # everything except Caddy, ports published on loopback
+make stack-logs     # follow the pipeline
+make ingest-status  # feed health, article counts, staleness warnings
+```
+
+`make stack` runs the same images and the same Compose file that a server
+would, minus Caddy — which exists only to terminate TLS for real hostnames.
+Schedules are `RUNNING` by default, so the pipeline starts working on its own.
+
 ## Where the project actually is
 
-Phase 0 is done: the monorepo, the schema, the seed data, the deployment stack
-and the quality gates all exist and run.
+**Phase 0 is done.** Monorepo, schema, seed data, deployment stack, CI and
+quality gates all exist and run.
 
-The pipeline is scaffolded through to synthesis, but only `rss_poll` and
-`retention_purge` are implemented. The other assets log that they are not
-implemented yet and return zero, so the DAG runs end to end without pretending
-to work. Each one names the phase it belongs to in its docstring.
+**Phase 1 is done.** Ingestion works end to end against all eleven launch
+outlets:
 
-Two things are deliberately unfinished and must not be treated as done:
+- `rss_poll` and `sitemap_poll` discover articles from 29 feeds.
+- `fetch_fulltext` fills the analysis store for free articles only, behind
+  robots.txt checks and per-host rate limiting.
+- `retention_purge` empties it again on schedule.
 
-- **Feed URLs are unverified.** Every entry in `seeds/outlets.yaml` is marked
-  `verified: false` and is seeded **inactive**, so nothing polls a guessed URL.
-  Phase 1 confirms each feed and each outlet's robots.txt, then flips the flag.
-- **The embedding model is not chosen.** See
-  [`docs/decisions/0002`](docs/decisions/0002-embedding-model.md). The benchmark
-  described there runs before any clustering code is written.
+The first real run collected **1666 articles across DE, FR and IT**. See
+[`docs/decisions/0005`](docs/decisions/0005-ingestion-sources.md) for how each
+outlet is ingested and why — including three robots.txt findings that bear
+directly on the project's legal posture and should be read before the Phase 6
+lawyer session.
 
-Two outlets in the launch set (Tages-Anzeiger, Le Temps) have no `left_right`
-rating seeded, because the hand-over document describes their leaning in prose
-but gives no measured fög value. An unsourced badge is precisely what this
-product must never ship, so they carry no rating until the number is read off
-the study.
+What Phase 1 changed relative to the handover: sitemaps are a **primary**
+ingestion path, not a fallback for the weeklies. Of the eleven guessed feed
+URLs in CLAUDE.md 3.2, only five worked; the replacements came from the sites
+themselves (`<link rel="alternate">`, `Sitemap:` lines, publisher docs) rather
+than from convention.
+
+**Phases 2 and 3 are scaffolded but not implemented.** `syndication_detect`,
+`embed`, `cluster_stories`, `story_gate`, `extract_article` and `synthesize`
+log the phase they belong to and return zero, so the DAG runs end to end
+without faking progress. Clustering still waits on the embedding benchmark in
+[`docs/decisions/0002`](docs/decisions/0002-embedding-model.md).
+
+Two things remain deliberately unfinished:
+
+- **No error tracking backend.** The Sentry hooks exist and no-op without a
+  DSN; picking Sentry or a self-hosted GlitchTip is still open
+  (CLAUDE.md 10.6). Until then, pipeline failures are visible only in the
+  Dagster UI and `make ingest-status`.
+- **Tages-Anzeiger and Le Temps carry no `left_right` rating.** The handover
+  describes their leaning in prose but gives no measured fög value, and an
+  unsourced badge is precisely what this product must never ship.

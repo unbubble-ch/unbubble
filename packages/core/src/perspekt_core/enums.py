@@ -34,6 +34,18 @@ class FulltextStatus(StrEnum):
     PURGED = "purged"
 
 
+class Cadence(StrEnum):
+    """How often an outlet publishes.
+
+    WOZ and Weltwoche are weeklies: CLAUDE.md 3.2 notes they "enrich stories
+    rather than trigger them". Monitoring has to expect their silence, and
+    Phase 2 clustering will need the same distinction.
+    """
+
+    DAILY = "daily"
+    WEEKLY = "weekly"
+
+
 class RatingDimension(StrEnum):
     LEFT_RIGHT = "left_right"
     FACTUALITY = "factuality"

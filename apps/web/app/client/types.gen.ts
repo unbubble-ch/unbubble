@@ -51,6 +51,17 @@ export type ArticleTeaser = {
 };
 
 /**
+ * Cadence
+ *
+ * How often an outlet publishes.
+ *
+ * WOZ and Weltwoche are weeklies: CLAUDE.md 3.2 notes they "enrich stories
+ * rather than trigger them". Monitoring has to expect their silence, and
+ * Phase 2 clustering will need the same distinction.
+ */
+export type Cadence = 'daily' | 'weekly';
+
+/**
  * Citation
  *
  * Provenance for a rating. Rendered in the tooltip next to every badge.
@@ -160,6 +171,7 @@ export type OutletDetail = {
      * Article Count 30D
      */
     article_count_30d?: number;
+    cadence: Cadence;
     description_md?: I18nString | null;
     /**
      * Id
@@ -194,6 +206,7 @@ export type OutletDetail = {
  * OutletRead
  */
 export type OutletRead = {
+    cadence: Cadence;
     /**
      * Id
      */

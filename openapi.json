@@ -85,6 +85,15 @@
         "title": "ArticleTeaser",
         "type": "object"
       },
+      "Cadence": {
+        "description": "How often an outlet publishes.\n\nWOZ and Weltwoche are weeklies: CLAUDE.md 3.2 notes they \"enrich stories\nrather than trigger them\". Monitoring has to expect their silence, and\nPhase 2 clustering will need the same distinction.",
+        "enum": [
+          "daily",
+          "weekly"
+        ],
+        "title": "Cadence",
+        "type": "string"
+      },
       "Citation": {
         "description": "Provenance for a rating. Rendered in the tooltip next to every badge.",
         "properties": {
@@ -233,6 +242,9 @@
             "title": "Article Count 30D",
             "type": "integer"
           },
+          "cadence": {
+            "$ref": "#/components/schemas/Cadence"
+          },
           "description_md": {
             "anyOf": [
               {
@@ -296,6 +308,7 @@
           "url",
           "language",
           "paywall_model",
+          "cadence",
           "newsroom"
         ],
         "title": "OutletDetail",
@@ -303,6 +316,9 @@
       },
       "OutletRead": {
         "properties": {
+          "cadence": {
+            "$ref": "#/components/schemas/Cadence"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -356,6 +372,7 @@
           "url",
           "language",
           "paywall_model",
+          "cadence",
           "newsroom"
         ],
         "title": "OutletRead",

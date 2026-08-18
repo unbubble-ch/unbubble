@@ -23,8 +23,23 @@ up: ## Start local infrastructure (Postgres + Qdrant only)
 	$(COMPOSE) -f docker-compose.yml -f docker-compose.dev.yml up -d postgres qdrant
 
 .PHONY: down
-down: ## Stop local infrastructure
+down: ## Stop everything
 	$(COMPOSE) down
+
+.PHONY: stack
+stack: ## Run the whole production stack locally (no TLS, ports published)
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.local.yml up -d --build
+	@echo "api      http://localhost:8000/docs"
+	@echo "web      http://localhost:3000/de"
+	@echo "dagster  http://localhost:3001"
+
+.PHONY: stack-logs
+stack-logs: ## Follow the pipeline logs of the local stack
+	$(COMPOSE) logs -f dagster-daemon dagster-code
+
+.PHONY: ingest-status
+ingest-status: ## Feed health and article counts
+	uv run python -m perspekt_pipeline.status
 
 .PHONY: bootstrap
 bootstrap: up migrate seed ## Fresh local environment, ready to run

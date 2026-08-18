@@ -6,6 +6,14 @@ name: perspekt
 
 x-python-env: &python-env
   PERSPEKT_ENVIRONMENT: ${PERSPEKT_ENVIRONMENT:-local}
+  # Dagster's own run/event storage config in deploy/dagster/dagster.yaml
+  # resolves these by name, so they must be present in the container.
+  POSTGRES_USER: ${POSTGRES_USER:-perspekt}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-perspekt}
+  POSTGRES_DB: ${POSTGRES_DB:-perspekt}
+  # Dagster's run/event storage lives in its own database so its ~20 internal
+  # tables never appear in perspekt's Alembic autogenerate diffs.
+  DAGSTER_POSTGRES_DB: ${DAGSTER_POSTGRES_DB:-perspekt_dagster}
   PERSPEKT_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-perspekt}:${POSTGRES_PASSWORD:-perspekt}@postgres:5432/${POSTGRES_DB:-perspekt}
   PERSPEKT_QDRANT_URL: http://qdrant:6333
   PERSPEKT_LLM_API_BASE: ${PERSPEKT_LLM_API_BASE:-https://api.infomaniak.com/1/ai}
@@ -22,8 +30,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-perspekt}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-perspekt}
       POSTGRES_DB: ${POSTGRES_DB:-perspekt}
+      # Read by the init script that creates Dagster's separate database.
+      DAGSTER_POSTGRES_DB: ${DAGSTER_POSTGRES_DB:-perspekt_dagster}
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
@@ -104,7 +115,12 @@ services:
       uv run dagster api grpc -h 0.0.0.0 -p 4000
       -m perspekt_pipeline.definitions
     volumes:
-      - dagster-home:/opt/dagster/home
+      # Config is bind-mounted from the repo. A named volume over
+      # /opt/dagster/home would be seeded from the image once and then never
+      # pick up a config change again.
+      - ./deploy/dagster/dagster.yaml:/opt/dagster/home/dagster.yaml:ro
+      - ./deploy/dagster/workspace.yaml:/opt/dagster/workspace.yaml:ro
+      - dagster-home:/opt/dagster/home/storage
     depends_on:
       postgres:
         condition: service_healthy
@@ -122,7 +138,9 @@ services:
     command: >-
       uv run dagster-webserver -h 0.0.0.0 -p 3001 -w /opt/dagster/workspace.yaml
     volumes:
-      - dagster-home:/opt/dagster/home
+      - ./deploy/dagster/dagster.yaml:/opt/dagster/home/dagster.yaml:ro
+      - ./deploy/dagster/workspace.yaml:/opt/dagster/workspace.yaml:ro
+      - dagster-home:/opt/dagster/home/storage
     depends_on:
       - dagster-code
     deploy:
@@ -138,7 +156,9 @@ services:
       DAGSTER_HOME: /opt/dagster/home
     command: uv run dagster-daemon run -w /opt/dagster/workspace.yaml
     volumes:
-      - dagster-home:/opt/dagster/home
+      - ./deploy/dagster/dagster.yaml:/opt/dagster/home/dagster.yaml:ro
+      - ./deploy/dagster/workspace.yaml:/opt/dagster/workspace.yaml:ro
+      - dagster-home:/opt/dagster/home/storage
     depends_on:
       - dagster-code
     deploy:

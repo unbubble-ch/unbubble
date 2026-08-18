@@ -18,7 +18,13 @@ import yaml
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from perspekt_core.enums import FeedKind, Language, PaywallModel, RatingDimension
+from perspekt_core.enums import (
+    Cadence,
+    FeedKind,
+    Language,
+    PaywallModel,
+    RatingDimension,
+)
 from perspekt_core.models import Feed, Newsroom, Outlet, OutletRating, Owner
 from perspekt_core.paths import find_repo_data_root
 
@@ -85,6 +91,7 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
         outlet.language = Language(row["language"])
         outlet.region = row.get("region")
         outlet.paywall_model = PaywallModel(row.get("paywall_model", "free"))
+        outlet.cadence = Cadence(row.get("cadence", "daily"))
         outlet.description_md = row.get("description_md")
         outlet.newsroom = newsrooms_by_slug[row["newsroom"]]
         outlet.active = row.get("active", True)
@@ -100,6 +107,7 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
 
 def _sync_feeds(session: Session, outlet: Outlet, rows: list[dict[str, Any]]) -> int:
     count = 0
+    seen_urls: set[str] = set()
     for row in rows:
         feed = session.scalar(select(Feed).where(Feed.url == row["url"]))
         if feed is None:
@@ -107,12 +115,22 @@ def _sync_feeds(session: Session, outlet: Outlet, rows: list[dict[str, Any]]) ->
             session.add(feed)
         feed.outlet = outlet
         feed.kind = FeedKind(row.get("kind", "rss"))
-        # `verified: false` marks a feed URL that Phase 1 has not confirmed yet
-        # (CLAUDE.md 10.1). Unverified feeds are seeded inactive so an
-        # unattended run never silently depends on a guessed URL.
+        # `verified: false` marks a feed URL that has not been confirmed to
+        # resolve *and* to be permitted by robots.txt. Unverified feeds are
+        # seeded inactive, so an unattended run never depends on a guess.
         feed.active = bool(row.get("verified", False)) and row.get("active", True)
         feed.crawl_delay_seconds = float(row.get("crawl_delay_seconds", 2.0))
+        feed.config = row.get("config")
+        seen_urls.add(row["url"])
         count += 1
+
+    # A feed removed from the seed file is retired, not deleted: articles still
+    # reference it, but nothing polls it again.
+    for stale in session.scalars(select(Feed).where(Feed.outlet_id == outlet.id)):
+        if stale.url not in seen_urls and stale.active:
+            stale.active = False
+            stale.last_error = "retired: no longer present in seeds/outlets.yaml"
+            log.info("seed.feed_retired", url=stale.url)
     return count
 
 

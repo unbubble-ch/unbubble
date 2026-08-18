@@ -6,7 +6,7 @@ import uuid
 
 from pydantic import ConfigDict, Field
 
-from perspekt_core.enums import Language, PaywallModel, RatingDimension
+from perspekt_core.enums import Cadence, Language, PaywallModel, RatingDimension
 from perspekt_core.schemas.common import Citation, DisplaySchema, I18nString
 
 
@@ -43,6 +43,7 @@ class OutletRead(DisplaySchema):
     language: Language
     region: str | None = None
     paywall_model: PaywallModel
+    cadence: Cadence
     newsroom: NewsroomRead
     #: Empty for outlets fög did not measure -- notably all Italian titles.
     #: The UI says "no fög rating" honestly rather than inventing one.

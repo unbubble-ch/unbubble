@@ -5,12 +5,14 @@ from perspekt_pipeline.assets.ingestion import (
     fetch_fulltext,
     retention_purge,
     rss_poll,
+    sitemap_poll,
     syndication_detect,
 )
 from perspekt_pipeline.assets.synthesis import extract_article, synthesize
 
 ALL_ASSETS = [
     rss_poll,
+    sitemap_poll,
     fetch_fulltext,
     syndication_detect,
     embed,
@@ -29,6 +31,7 @@ __all__ = [
     "fetch_fulltext",
     "retention_purge",
     "rss_poll",
+    "sitemap_poll",
     "story_gate",
     "syndication_detect",
     "synthesize",

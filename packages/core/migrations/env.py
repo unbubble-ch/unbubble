@@ -17,12 +17,30 @@ config.set_main_option("sqlalchemy.url", str(get_settings().database_url))
 target_metadata = Base.metadata
 
 
+def include_object(
+    obj: object, name: str | None, type_: str, reflected: bool, compare_to: object
+) -> bool:
+    """Only ever consider tables perspekt owns.
+
+    Dagster keeps its run and event storage in Postgres too. Without this
+    filter, autogenerate sees ~20 unknown tables and helpfully proposes
+    dropping every one of them -- and `alembic check` never passes again.
+    Dagster is also pointed at its own database (see docker-compose.yml); this
+    is the second lock on the same door.
+    """
+    del obj, reflected, compare_to
+    if type_ == "table":
+        return name in target_metadata.tables
+    return True
+
+
 def run_migrations_offline() -> None:
     context.configure(
         url=config.get_main_option("sqlalchemy.url"),
         target_metadata=target_metadata,
         literal_binds=True,
         compare_type=True,
+        include_object=include_object,
         dialect_opts={"paramstyle": "named"},
     )
     with context.begin_transaction():
@@ -41,6 +59,7 @@ def run_migrations_online() -> None:
             target_metadata=target_metadata,
             compare_type=True,
             compare_server_default=True,
+            include_object=include_object,
         )
         with context.begin_transaction():
             context.run_migrations()

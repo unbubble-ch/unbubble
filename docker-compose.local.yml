@@ -1,0 +1,28 @@
+# Run the full production stack on a laptop.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+#
+# Caddy is left out: it exists to terminate TLS for real hostnames, and there
+# are none here. Instead the services it would front are published directly,
+# so the stack is otherwise byte-identical to what runs on a server.
+name: perspekt
+
+services:
+  api:
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  web:
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NUXT_PUBLIC_API_BASE: http://localhost:8000
+
+  dagster-webserver:
+    ports:
+      # Never exposed beyond loopback: this UI can trigger runs and read
+      # every table.
+      - "127.0.0.1:3001:3001"
+
+  caddy:
+    profiles: ["tls"]

@@ -39,10 +39,17 @@
     fr: Portail d'information du diffuseur public alémanique.
     it: Portale di notizie dell'emittente pubblica di lingua tedesca.
   feeds:
+    # Google News sitemap: a rolling ~2-day window where every entry already
+    # carries title, publication date and language. Strictly better than the
+    # RSS below, which is kept as a second opinion on the same newsroom.
+    - url: https://www.srf.ch/new-news-sitemap
+      kind: sitemap
+      verified: true
+      probe: { date: 2026-08-18, status: 200, entries: 134 }
     - url: https://www.srf.ch/news/bnf/rss/1646
-      probe: { date: 2026-08-18, status: 200, entries: 83 }
       kind: rss
-      verified: false
+      verified: true
+      probe: { date: 2026-08-18, status: 200, entries: 83 }
   ratings:
     - dimension: left_right
       value: -1
@@ -65,10 +72,35 @@
   region: romandie
   paywall_model: free
   feeds:
-    - url: https://www.rts.ch/info/?format=rss
-      probe: { date: 2026-08-18, status: 200, entries: 0 }
-      kind: rss
-      verified: false
+    # The parameter is `?flux=rss` ("flux" = feed), not `?format=rss`. Nothing
+    # at /rss, /rss.xml or /news.xml exists; the 406s those return are gzipped
+    # 404 pages, not content negotiation.
+    #
+    # RTS's front-page feed rolls over about every 8 hours, so the section
+    # feeds are not redundancy -- they are the difference between 25 and ~209
+    # distinct articles, and the regional ones carry Romandie stories that
+    # never reach /info/. French is this project's thinnest language, so the
+    # extra 18 conditional requests per hour are well spent.
+    #
+    # COMPLIANCE: every <link> in these feeds ends in `?rts_source=rss_t`, and
+    # RTS's robots.txt disallows `/*?*rts_source=`. The query string is
+    # stripped before any article fetch (see ingest.canonicalise).
+    - { url: "https://www.rts.ch/info/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/suisse/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/monde/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/economie/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/environnement/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/sante/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/sciences-tech/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/societe/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/culture/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/regions/vaud/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/regions/geneve/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/regions/valais/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/regions/fribourg/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/regions/neuchatel/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/regions/jura/?flux=rss", kind: rss, verified: true }
+    - { url: "https://www.rts.ch/info/regions/berne/?flux=rss", kind: rss, verified: true }
   ratings:
     - dimension: left_right
       value: -3
@@ -92,10 +124,21 @@
     fr: Portail d'information du diffuseur public italophone.
     it: Portale di notizie dell'emittente pubblica di lingua italiana.
   feeds:
-    - url: https://www.rsi.ch/rss/info
-      probe: { date: 2026-08-18, status: 404, entries: 0 }
+    # Not discoverable by convention or by <link rel="alternate">: RSI exposes
+    # feeds through a `?f=` format parameter, documented publicly at
+    # https://www.rsi.ch/la-rsi/Feed-Rss--947722.html
+    # 100 items, ~4.5-day window, ~22 articles/day, channel language it-CH.
+    # Section feeds exist but add no articles the /info/ feed lacks.
+    #
+    # robots.txt permits this: the `*` block opens `Allow: /`, and the only
+    # `?f=` restriction is `Disallow: /*?f=podcast-xml`, which is format
+    # specific. Note `Disallow: /*1000` blocks any URL *containing* "1000",
+    # which can catch article ids -- every article URL is checked individually
+    # before fetching, so this is handled rather than assumed away.
+    - url: https://www.rsi.ch/info/?f=rss
       kind: rss
-      verified: false
+      verified: true
+      probe: { date: 2026-08-18, status: 200, entries: 100 }
   ratings: []   # fög scored no Italian-language outlets. Say so, do not guess.
 
 - slug: nzz
@@ -107,9 +150,9 @@
   paywall_model: metered
   feeds:
     - url: https://www.nzz.ch/recent.rss
-      probe: { date: 2026-08-18, status: 200, entries: 16 }
       kind: rss
-      verified: false
+      verified: true
+      probe: { date: 2026-08-18, status: 200, entries: 16 }
   ratings:
     - dimension: left_right
       value: 17
@@ -132,13 +175,14 @@
   region: zurich
   paywall_model: hard
   feeds:
+    - url: https://www.tagesanzeiger.ch/news.xml
+      kind: sitemap
+      verified: true
+      probe: { date: 2026-08-18, status: 200, entries: 188 }
     - url: https://www.tagesanzeiger.ch/rss.html
-      probe: { date: 2026-08-18, status: 200, entries: 50 }
       kind: rss
-      verified: false
-  # OPEN: CLAUDE.md 3.2 describes Tages-Anzeiger as left-liberal but gives no
-  # fög number. Leave empty until the exact measured value is read off the
-  # study -- an unsourced badge is exactly what this product must not ship.
+      verified: true
+      probe: { date: 2026-08-18, status: 200, entries: 50 }
   ratings: []
 
 - slug: le-temps
@@ -150,9 +194,12 @@
   paywall_model: metered
   feeds:
     - url: https://www.letemps.ch/articles.rss
-      probe: { date: 2026-08-18, status: 200, entries: 21 }
       kind: rss
-      verified: false
+      verified: true
+      probe: { date: 2026-08-18, status: 200, entries: 21 }
+      # Le Temps serves `Content-Signal: search=yes,ai-train=no,use=reference`.
+      # perspekt trains nothing and links out, so `use=reference` describes
+      # exactly what we do -- but raise it in the pre-launch legal session.
   ratings: []   # OPEN: same as Tages-Anzeiger -- number not yet read off the study.
 
 - slug: woz
@@ -162,19 +209,19 @@
   language: de
   region: national
   paywall_model: metered
+  cadence: weekly
   description_md:
     de: Wochenzeitung, Genossenschaft, linker Pol der fög-Messung.
     fr: Hebdomadaire coopératif, pôle gauche de la mesure fög.
     it: Settimanale cooperativo, polo di sinistra della misurazione fög.
   feeds:
-    - url: https://www.woz.ch/feed/rss
-      probe: { date: 2026-08-18, status: 404, entries: 0 }
+    # The guessed /feed/rss was a 404. The real feed is advertised by the
+    # homepage's <link rel="alternate">, which is where these should come from
+    # rather than from convention.
+    - url: https://www.woz.ch/t/startseite/feed
       kind: rss
-      verified: false
-    # Weeklies have sparse feeds; the sitemap is the fallback (CLAUDE.md 9).
-    - url: https://www.woz.ch/sitemap.xml
-      kind: sitemap
-      verified: false
+      verified: true
+      probe: { date: 2026-08-18, status: 200, entries: 50 }
   ratings:
     - dimension: left_right
       value: -79
@@ -194,14 +241,22 @@
   language: de
   region: national
   paywall_model: metered
+  cadence: weekly
   feeds:
-    - url: https://weltwoche.ch/feed/
-      probe: { date: 2026-08-18, status: 200, entries: 0 }
-      kind: rss
-      verified: false
-    - url: https://weltwoche.ch/sitemap.xml
+    # /feed/ returns the SPA shell, not RSS. The sitemap index is the way in:
+    # its `daily-sitemap*` children hold the articles, paginated across 35
+    # files, so we take the freshest by lastmod rather than a fixed number.
+    - url: https://weltwoche.ch/sitemap_index.xml
       kind: sitemap
-      verified: false
+      verified: true
+      # robots.txt asks for Crawl-delay: 10 and we honour it.
+      crawl_delay_seconds: 10
+      config:
+        child_pattern: "daily-sitemap"
+        max_children: 2
+        # A weekly needs a wider window than a daily, or nothing is ever fresh.
+        lookback_days: 10
+      probe: { date: 2026-08-18, status: 200, entries: 646 }
   ratings:
     - dimension: left_right
       value: 59
@@ -224,10 +279,12 @@
   region: national
   paywall_model: free
   feeds:
-    - url: https://www.watson.ch/feed
-      probe: { date: 2026-08-18, status: 404, entries: 0 }
+    - url: https://www.watson.ch/api/2.0/rss/index.xml?tag=Front
       kind: rss
-      verified: false
+      verified: true
+      # robots.txt asks for Crawl-delay: 2.
+      crawl_delay_seconds: 2
+      probe: { date: 2026-08-18, status: 200, entries: 82 }
   ratings: []   # Not measured by fög under this name.
 
 - slug: blick
@@ -238,10 +295,14 @@
   region: national
   paywall_model: free
   feeds:
+    - url: https://www.blick.ch/news.xml
+      kind: sitemap
+      verified: true
+      probe: { date: 2026-08-18, status: 200, entries: 336 }
     - url: https://www.blick.ch/rss.xml
-      probe: { date: 2026-08-18, status: 200, entries: 50 }
       kind: rss
-      verified: false
+      verified: true
+      probe: { date: 2026-08-18, status: 200, entries: 50 }
   ratings:
     - dimension: left_right
       value: -14
@@ -261,8 +322,17 @@
   region: ticino
   paywall_model: metered
   feeds:
-    - url: https://www.cdt.ch/rss
-      probe: { date: 2026-08-18, status: 404, entries: 0 }
-      kind: rss
-      verified: false
+    # No RSS exists. The sitemap lives on a CDN host that serves 403 for
+    # /robots.txt, which our fail-closed policy would refuse -- except that
+    # cdt.ch's own robots.txt explicitly names this URL as its sitemap. That is
+    # the publisher granting permission in the file whose purpose is to grant
+    # it, so the crawler honours it (see grant_declared_sitemaps).
+    - url: https://naxos-cdn01.gruppocdt.ch/cdt/sitemaps/sitemap.xml
+      kind: sitemap
+      verified: true
+      config:
+        # Monthly files; newest-by-lastmod is the current month.
+        max_children: 1
+        lookback_days: 3
+      probe: { date: 2026-08-18, status: 200, entries: 936 }
   ratings: []   # fög scored no Italian-language outlets.

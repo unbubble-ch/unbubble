@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     Boolean,
@@ -25,7 +25,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from perspekt_core.enums import FeedKind, Language, PaywallModel, RatingDimension
+from perspekt_core.enums import (
+    Cadence,
+    FeedKind,
+    Language,
+    PaywallModel,
+    RatingDimension,
+)
 from perspekt_core.models.base import Base, TimestampMixin, enum_column, uuid_pk
 
 if TYPE_CHECKING:
@@ -76,6 +82,7 @@ class Outlet(TimestampMixin, Base):
     paywall_model: Mapped[PaywallModel] = mapped_column(
         enum_column(PaywallModel, "paywall_model"), default=PaywallModel.FREE
     )
+    cadence: Mapped[Cadence] = mapped_column(enum_column(Cadence, "cadence"), default=Cadence.DAILY)
     #: Shown on the outlet profile: what perspekt does and does not claim.
     description_md: Mapped[dict[str, str] | None]
     active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -139,6 +146,12 @@ class Feed(TimestampMixin, Base):
     last_modified: Mapped[str | None] = mapped_column(String(120))
     consecutive_failures: Mapped[int] = mapped_column(default=0)
     last_error: Mapped[str | None] = mapped_column(Text)
+
+    #: Per-feed ingestion options, kept out of code so a source can be tuned
+    #: without a deploy. Recognised keys for ``kind='sitemap'``:
+    #: ``child_pattern`` (regex narrowing a sitemap index), ``max_children``,
+    #: ``lookback_days``.
+    config: Mapped[dict[str, Any] | None]
 
     outlet: Mapped[Outlet] = relationship(back_populates="feeds")
     articles: Mapped[list[Article]] = relationship(back_populates="feed")
