@@ -13,6 +13,7 @@ dependencies = [
     "httpx>=0.28",
     "spacy>=3.8",
     "sentry-sdk>=2.19",
+    "scipy>=1.14",
 ]
 
 [dependency-groups]

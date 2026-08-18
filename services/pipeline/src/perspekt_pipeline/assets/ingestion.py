@@ -297,19 +297,6 @@ def _fetch_one(
     return FulltextStatus.FETCHED
 
 
-@asset(group_name=GROUP, compute_kind="python", deps=[fetch_fulltext])
-def syndication_detect(context: AssetExecutionContext, db: PostgresResource) -> Output[int]:
-    """Collapse syndicated copies into one ``syndication_group_id``.
-
-    Phase 2. Tamedia's shared Mantel means the same text appears under many
-    mastheads; counting it once is what makes "7 Artikel, 3 Redaktionen"
-    honest, and surfacing it is itself a media-literacy feature.
-    """
-    del db
-    context.log.info("syndication_detect not implemented yet (Phase 2)")
-    return Output(0, metadata={"phase": "2 - not implemented"})
-
-
 @asset(group_name="retention", compute_kind="python")
 def retention_purge(context: AssetExecutionContext, db: PostgresResource) -> Output[int]:
     """Delete analysis-store rows past their retention date. Runs nightly.

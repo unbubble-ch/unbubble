@@ -20,6 +20,7 @@ x-python-env: &python-env
   PERSPEKT_LLM_API_KEY: ${PERSPEKT_LLM_API_KEY:-}
   PERSPEKT_LLM_FALLBACK_API_BASE: ${PERSPEKT_LLM_FALLBACK_API_BASE:-}
   PERSPEKT_LLM_FALLBACK_API_KEY: ${PERSPEKT_LLM_FALLBACK_API_KEY:-}
+  PERSPEKT_EMBEDDINGS_API_BASE: http://embeddings:8080
   PERSPEKT_SENTRY_DSN: ${PERSPEKT_SENTRY_DSN:-}
 
 services:
@@ -60,6 +61,33 @@ services:
       resources:
         limits:
           memory: 2g
+
+  embeddings:
+    # Self-hosted embeddings (docs/decisions/0002). CPU is enough at MVP
+    # volume: 278M parameters, a few hundred articles a day. Generation still
+    # runs on Infomaniak; only embeddings are local, which also means article
+    # text never leaves the box to be vectorised.
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
+    restart: unless-stopped
+    command: >-
+      --model-id sentence-transformers/paraphrase-multilingual-mpnet-base-v2
+      --port 8080
+    volumes:
+      - embeddings-cache:/data
+    environment:
+      HF_HOME: /data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+    deploy:
+      resources:
+        limits:
+          # Warm-up allocates batch buffers and dies quietly (exit 0, no OOM
+          # report) if this is too tight. 3g was not enough.
+          memory: 6g
 
   api:
     build:
@@ -187,6 +215,7 @@ services:
 
 volumes:
   postgres-data:
+  embeddings-cache:
   qdrant-data:
   dagster-home:
   caddy-data:

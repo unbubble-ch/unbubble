@@ -133,11 +133,21 @@ class LlmClient:
         raise LlmError(f"{model} produced invalid output twice: {last_error}")
 
     def embed(self, texts: list[str], *, model: str | None = None) -> list[list[float]]:
-        """Embed a batch of texts. Model choice is config (CLAUDE.md 4.3)."""
+        """Embed a batch of texts.
+
+        Embeddings are served locally (docs/decisions/0002) while generation
+        runs on Infomaniak, so this points at its own base URL. It still goes
+        through litellm, so swapping to a hosted embedding API later stays a
+        config change.
+        """
         response = litellm.embedding(
-            model=model or self.settings.model_embedding,
+            model=f"openai/{model or self.settings.model_embedding}",
             input=texts,
-            **self._completion_kwargs(),
+            api_base=f"{self.settings.embeddings_api_base.rstrip('/')}/v1",
+            # Self-hosted TEI needs no credential, but the OpenAI-compatible
+            # client insists on one being present.
+            api_key="not-required",
+            timeout=self.settings.request_timeout_seconds,
         )
         return [item["embedding"] for item in response.data]
 

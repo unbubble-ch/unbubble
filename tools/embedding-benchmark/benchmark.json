@@ -1,0 +1,296 @@
+{
+ "groups": {
+  "panettiere_death": [
+   {
+    "lang": "de",
+    "outlet": "tages-anzeiger",
+    "title": "Hayden Panettiere: «Heroes»-Star mit 36 Jahren gestorben",
+    "teaser": ""
+   },
+   {
+    "lang": "de",
+    "outlet": "watson",
+    "title": "Hayden Panettiere: Polizei veröffentlicht erste Details zu ihrem Tod",
+    "teaser": "Hayden Panettiere ist tot. Stunden nach der Bekanntgabe ihres Todes meldeten sich Panettieres Pressesprecherin und die Polizei mit ersten Details zu Wort."
+   },
+   {
+    "lang": "de",
+    "outlet": "blick",
+    "title": "Polizeibericht zeigt: Ex von Hayden Panettiere (†36) war beim Tod dabei",
+    "teaser": "Hayden Panettiere wurde tot in ihrer Wohnung in Greenville aufgefunden. Ein neuer Polizeibericht zeigt: Ihr On-off-Freund Brian Hickerson und dessen Bruder waren vor Ort, als die Schauspielerin starb."
+   },
+   {
+    "lang": "fr",
+    "outlet": "rts-info",
+    "title": "La star de 'Heroes' Hayden Panettiere est morte à 36 ans",
+    "teaser": "L'actrice américaine Hayden Panettiere, connue pour ses rôles dans les séries télévisées 'Heroes' et 'Nashville', est morte à l'âge de 36 ans, ont rapporté des médias dans la nuit de dimanche à lundi."
+   },
+   {
+    "lang": "it",
+    "outlet": "rsi-news",
+    "title": "È morta Hayden Panettiere",
+    "teaser": "L’attrice statunitense aveva 36 anni: celebre per le sue interpretazioni in “Heroes”, “Nashville” e “Scream 4” - Le cause del decesso non sono note"
+   },
+   {
+    "lang": "it",
+    "outlet": "rsi-news",
+    "title": "Hayden Panettiere trovata in arresto cardiaco",
+    "teaser": "Lo hanno comunicato le autorità medico-legali della Carolina del Sud, ma sono necessari nuovi esami. L’attrice 36enne era nota per le interpretazioni in “Heroes” e “Nashville”"
+   }
+  ],
+  "trump_oman_hormuz": [
+   {
+    "lang": "de",
+    "outlet": "watson",
+    "title": "Trump droht dem Oman mit Bombardierung",
+    "teaser": "Mit einer scharfen Drohung hat US-Präsident Donald Trump den Druck auf den Oman erhöht."
+   },
+   {
+    "lang": "de",
+    "outlet": "tages-anzeiger",
+    "title": "Drohung gegen Oman: Trump bellt, weil er nicht beissen kann",
+    "teaser": "Der US-Präsident ist jetzt auf einen weiteren treuen Verbündeten wütend. Er droht Oman, es «in Grund und Boden zu bomben». Warum nur? Weil ihn das Regime des Iran so gekonnt auflaufen lässt."
+   },
+   {
+    "lang": "de",
+    "outlet": "nzz",
+    "title": "«Wir werden sie in Grund und Boden bombardieren»: Warum Trump dem Sultanat Oman mit Luftangriffen droht",
+    "teaser": "Maskat verhandelt mit Teheran über eine gemeinsame Verwaltung der Strasse von Hormuz – was die USA nicht goutieren. Nicht nur Oman, sondern auch die restlichen Golfstaaten sind wegen Trumps Drohung be"
+   },
+   {
+    "lang": "it",
+    "outlet": "rsi-news",
+    "title": "Tensione a Hormuz: colpita una nave, Trump minaccia l’Oman",
+    "teaser": "Scaduto il cessate il fuoco di 60 giorni, cresce il rischio escalation. Teheran annuncia un accordo con Mascate per il transito nello Stretto, il tycoon attacca: ”Li bombarderemo”"
+   }
+  ],
+  "lula_bolsonaro": [
+   {
+    "lang": "de",
+    "outlet": "tages-anzeiger",
+    "title": "Brasilien: Lula eröffnet Wahlkampf gegen Flávio Bolsonaro",
+    "teaser": ""
+   },
+   {
+    "lang": "fr",
+    "outlet": "rts-info",
+    "title": "Au Brésil, Lula brigue un 4e mandat face à Flávio Bolsonaro, fils de l'ex-président d'extrême droite",
+    "teaser": "Pour le président brésilien de gauche Lula, ce sera sa dernière campagne. Pour son rival de droite Flávio Bolsonaro, la première. Tous deux se lancent dimanche dans la course à la présidence du Brésil"
+   },
+   {
+    "lang": "it",
+    "outlet": "rsi-news",
+    "title": "Lula contro Bolsonaro junior, si apre la campagna elettorale",
+    "teaser": "Tra sondaggi in bilico e un elettorato disilluso, la sfida si gioca anche sul rapporto con Washington"
+   }
+  ],
+  "dittli_candidacy": [
+   {
+    "lang": "de",
+    "outlet": "srf-news",
+    "title": "Wahlen in der Waadt – Valérie Dittlis erneute Kandidatur grenzt an Starrsinn",
+    "teaser": "Valérie Dittli will noch einmal bei den Wahlen antreten – allenfalls sogar ohne die Unterstützung ihrer Partei."
+   },
+   {
+    "lang": "fr",
+    "outlet": "rts-info",
+    "title": "Valérie Dittli compte se représenter au Conseil d'Etat vaudois",
+    "teaser": "Valérie Dittli refuse de rendre les armes. Malmenée depuis plusieurs mois, elle souhaite se représenter au Conseil d'Etat vaudois en février prochain et, d'abord, convaincre son parti du Centre de l'i"
+   },
+   {
+    "lang": "it",
+    "outlet": "rsi-news",
+    "title": "Valérie Dittli pronta a candidarsi da indipendente",
+    "teaser": "La consigliera di Stato vodese a Le Matin Dimanche: “intendo convincere il mio partito, se non ci riuscirò, ogni alternativa resta possibile”"
+   }
+  ],
+  "vincenz_trial": [
+   {
+    "lang": "de",
+    "outlet": "tages-anzeiger",
+    "title": "Pierin Vincenz vor Gericht: Starverteidiger Erni nimmt Staatsanwaltschaft und Gericht ins Visier",
+    "teaser": "Vor dem Zürcher Obergericht läuft die nächste Runde im Fall Vincenz. Der ehemalige Raiffeisen-Chef geht in Berufung gegen die Strafen, die er 2022 bekommen hat. Alle Entwicklungen im Ticker."
+   },
+   {
+    "lang": "de",
+    "outlet": "blick",
+    "title": "Vincenz-Prozess Tag 7: Weitere Plädoyers der Verteidigung",
+    "teaser": ""
+   },
+   {
+    "lang": "fr",
+    "outlet": "rts-info",
+    "title": "Lors de son procès en appel, Pierin Vincenz refuse de s'exprimer sur sa situation personnelle",
+    "teaser": "Au deuxième jour du procès en appel de l'ex-patron de la banque Raiffeisen et de ses coaccusés à Zurich, Pierin Vincenz a dit d'emblée mardi ne pas souhaiter s'exprimer sur sa situation personnelle. U"
+   },
+   {
+    "lang": "fr",
+    "outlet": "rts-info",
+    "title": "Le parquet de Zurich veut alourdir la peine de l'ancien banquier Pierin Vincenz et réclame 6 ans de prison",
+    "teaser": "Au procès en appel de l'ex-patron de la banque Raiffeisen, le parquet zurichois a réclamé jeudi des peines plus sévères. Comme en 2022, en première instance, le procureur a requis six ans de prison fe"
+   }
+  ],
+  "crans_montana_fire": [
+   {
+    "lang": "de",
+    "outlet": "srf-news",
+    "title": "Crans-Montana – Behörden ermitteln gegen Ex-Sicherheitschef der Gemeinde",
+    "teaser": "Es geht unter anderem um mögliche Mängel bei den Kontrollen. Mittlerweile wird gegen insgesamt 16 Personen ermittelt."
+   },
+   {
+    "lang": "de",
+    "outlet": "watson",
+    "title": "Bereits 16 Beschuldigte im Fall Crans-Montana VS",
+    "teaser": "Die Walliser Staatsanwaltschaft hat die Liste der Beschuldigten im Fall der Brandkatastrophe von Crans-Montana VS erweitert."
+   },
+   {
+    "lang": "de",
+    "outlet": "blick",
+    "title": "Crans-Montana: Ermittlungen gegen Ex-Sicherheitschef",
+    "teaser": ""
+   },
+   {
+    "lang": "fr",
+    "outlet": "rts-info",
+    "title": "Un ex-élu de plus inculpé après l'incendie meurtrier du Constellation",
+    "teaser": "Thibault Beytrison, conseiller communal en charge de la Sécurité de Crans-Montana de 2017 à 2020, est la seizième personne sous enquête pénale dans le cadre de l'enquête sur l'incendie du Constellatio"
+   },
+   {
+    "lang": "it",
+    "outlet": "rsi-news",
+    "title": "Crans-Montana, una sedicesima persona sotto inchiesta",
+    "teaser": "Si tratta di Thibault Beytrison, ex municipale responsabile della sicurezza del Comune dal 2017 al 2020"
+   }
+  ],
+  "kushner_gaza": [
+   {
+    "lang": "de",
+    "outlet": "srf-news",
+    "title": "Krieg im Nahen Osten - US-Unterhändler Kushner reist für Gaza-Verhandlungen durch Nahost",
+    "teaser": ""
+   },
+   {
+    "lang": "de",
+    "outlet": "tages-anzeiger",
+    "title": "Nahost: Jared Kushner versucht, US-Friedensplan zu retten",
+    "teaser": ""
+   },
+   {
+    "lang": "fr",
+    "outlet": "rts-info",
+    "title": "Benjamin Netanyahu et Jared Kushner discutent d'une supervision militaire américaine pour désarmer le Hamas",
+    "teaser": "Israël et les Etats-Unis sont convenus lundi de charger un général américain de superviser le désarmement du Hamas. Lors d'une rencontre avec l'émissaire américaine Jared Kushner, le Premier ministre "
+   },
+   {
+    "lang": "it",
+    "outlet": "rsi-news",
+    "title": "Kushner e Netanyahu: un generale USA per supervisionare il disarmo di Hamas",
+    "teaser": "È la soluzione convenuta fra l’emissario di Trump e il premier d’Israele, dopo i colloqui sul rilancio della seconda fase del piano di pace americano per Gaza - Ben Gvir: uccidete 30-40 palestinesi og"
+   },
+   {
+    "lang": "it",
+    "outlet": "rsi-news",
+    "title": "Kushner in missione, ma una svolta su Gaza appare lontana",
+    "teaser": "L’emissario USA a confronto con l’intransigenza di Netanyahu: difficile, osserva un esperto, pensare a sostanziali progressi prima delle elezioni in Israele di fine ottobre"
+   }
+  ],
+  "untersiggenthal_expulsion": [
+   {
+    "lang": "de",
+    "outlet": "srf-news",
+    "title": "Missbrauch in Untersiggenthal – Mutmassliche Opfer müssen die Schweiz nicht verlassen",
+    "teaser": "Das Migrationsamt wollte die beiden Polinnen – beide Opfer des ehemaligen Aargauer SVP-Grossrats – ausweisen."
+   },
+   {
+    "lang": "fr",
+    "outlet": "le-temps",
+    "title": "Argovie: le tribunal annule l’expulsion des deux victimes présumées dans l’affaire Patrick F.",
+    "teaser": "La justice argovienne contredit l’Office des migrations et considère que la ressortissante polonaise conserve son statut de salariée. L’ancien député UDC Patrick F. est en détention préventive depuis "
+   }
+  ],
+  "goscinny": [
+   {
+    "lang": "de",
+    "outlet": "srf-news",
+    "title": "«Asterix»-Erfinder – René Goscinny: Mit Wildschweinen und Wortspielen zum Welterfolg",
+    "teaser": "Beim Teutates! «Asterix»-Erfinder René Goscinny würde heute 100 Jahre alt. Was macht seine Texte so einzigartig lustig?"
+   },
+   {
+    "lang": "fr",
+    "outlet": "rts-info",
+    "title": "Astérix, le Petit Nicolas, Lucky Luke, Iznogoud: les quatre visages cachés de Goscinny",
+    "teaser": "Cent ans après sa naissance le 14 août 1926, René Goscinny continue d'enchanter les générations grâce à ses héros de BD intemporels. RTS Culture vous propose d'esquisser un portrait du scénariste fran"
+   }
+  ],
+  "nolan_odyssey": [
+   {
+    "lang": "de",
+    "outlet": "woz",
+    "title": "«The Odyssey»: Heldendämmerung",
+    "teaser": "Wieder liefert Christopher Nolan den Film des Sommers. Und lockt sogar allerlei Altsprachler:innen ins Imax. …mehr"
+   },
+   {
+    "lang": "fr",
+    "outlet": "rts-info",
+    "title": "'L'Odyssée' de Nolan, un matériau de réflexion géopolitique derrière le grand spectacle",
+    "teaser": "Le film 'L'Odyssée' a dépassé cette semaine la barre emblématique du milliard de dollars de recettes. Et au-delà des chiffres, le blockbuster de Christopher Nolan offre une relecture du mythe millénai"
+   }
+  ]
+ },
+ "distractors": [
+  {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "La chaîne ABC, détenue par Disney, attaque en justice l'administration Trump",
+   "teaser": "La chaîne américaine ABC, détenue par le groupe Disney, a attaqué mardi en justice l'administration de Donald Trump et son régulateur des télécoms, la FCC, l'accusant de porter atteinte à la liberté d"
+  },
+  {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Trump Media & Technology Group annonce, à nouveau, des centaines de millions de pertes",
+   "teaser": "La maison mère du réseau Truth Social, fondé par Donald Trump, a annoncé lundi une perte nette de près de 240 millions de dollars au deuxième trimestre. Son chiffre d'affaires sur la même période est "
+  },
+  {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Erdogan ruft Trump zu Diplomatie im Iran-Krieg auf",
+   "teaser": "Der türkische Präsident Recep Tayyip Erdogan hat US-Präsident Donald Trump dazu aufgerufen, die diplomatischen Bemühungen im Iran-Krieg fortzusetzen."
+  },
+  {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Trumps Kniefall vor Diktator Kim: Die Gründe für Nordkoreas Höhenflug",
+   "teaser": "Nordkorea boomt trotz UNO-Sanktionen, Russland und China bekräftigen ihre engen Beziehungen. Nun kommt auch Donald Trump Machthaber Kim Jong-un entgegen."
+  },
+  {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "«Ruhe!» Trump und Weisses Haus gehen auf CNN-Reporterin los",
+   "teaser": "Donald Trump griff die CNN-Reporterin Kristen Holmes verbal an. Kurz darauf attackierte das Weisse Haus sie auf Social Media erneut."
+  },
+  {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Zuckerberg muss aussagen – Meta drohen 193 Milliarden Dollar Strafe",
+   "teaser": "Meta wird vorgeworfen, Jugendliche süchtig nach Facebook und Instagram gemacht zu haben."
+  },
+  {
+   "lang": "fr",
+   "outlet": "le-temps",
+   "title": "Malgré les polémiques, Meta avance secrètement avec son projet dystopique de lunettes équipées d’un système de reconnaissance faciale",
+   "teaser": "Le groupe dirigé par Mark Zuckerberg a déposé une demande de brevet pour des lunettes capables de reconnaître les personnes aux alentours. Ces accessoires font aujourd’hui l’objet de vives controverse"
+  },
+  {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Hayden Panettiere: Auch diese Kinderstars starben vor 40",
+   "teaser": ""
+  },
+  {
+   "lang": "de",
+   "outlet": "nzz",
+   "title": "Der «Spiegel» setzt AfD-Politiker Ulrich Siegmund als «gefährlichsten Mann Deutschlands» auf die Frontseite. Die AfD freut’s",
+   "teaser": "Donald Trump als IS-Mörder, Giorgia Meloni und Gendersprech-Gegner als «heimliche Hitler»: Je mehr die Auflage des «Spiegels» sinkt, desto schriller werden seine Titelgeschichten. Die jüngste sorgt fü"
+  }
+ ]
+}

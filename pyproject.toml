@@ -88,6 +88,8 @@ module = [
     "litellm.*",
     "qdrant_client.*",
     "dagster.*",
+    "scipy.*",
+    "spacy.*",
 ]
 ignore_missing_imports = true
 

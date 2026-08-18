@@ -10,7 +10,7 @@ verification. Each of those should end up here.
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-record-decisions.md) | Record decisions as files in the repo | accepted |
-| [0002](0002-embedding-model.md) | Cross-language embedding model | **open — blocks Phase 2** |
+| [0002](0002-embedding-model.md) | Cross-language embedding model | accepted — mpnet; revisit if body text is embedded |
 | [0003](0003-type-checker.md) | mypy over pyright | accepted |
 | [0004](0004-story-membership.md) | Stable story membership table | accepted |
 | [0005](0005-ingestion-sources.md) | How each outlet is actually ingested | accepted |

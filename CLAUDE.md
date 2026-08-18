@@ -150,11 +150,32 @@ Do not self-host models. Use the Infomaniak AI API (OpenAI-compatible) for Apert
 
 ### 4.3 Embeddings
 
-Cross-language clustering is the riskiest technical component: a German and a French article about the same event must land close in vector space. Before wiring anything, run a benchmark: ~30 hand-picked known story pairs across DE/FR/IT, comparing Infomaniak's embedding offering vs BGE-M3 vs multilingual-e5-large on cross-language retrieval. Pick the winner, record the decision in the repo. BGE-M3 self-hosts fine on CPU or a small GPU if Infomaniak underperforms. OPEN until benchmarked.
+Cross-language clustering is the riskiest technical component: a German and a French article about the same event must land close in vector space.
+
+**Benchmarked and decided** (`docs/decisions/0002`): `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`, self-hosted via Hugging Face text-embeddings-inference, threshold 0.52, 768 dimensions.
+
+Two findings from the benchmark are worth carrying forward:
+
+- **Every candidate model retrieved perfectly at k=30**, which is what the pipeline actually queries. Choosing on recall would have optimised a number the architecture never consults. The differentiator was *separation* — the gap between the weakest true pair and the strongest false one, i.e. the room a threshold has to live in. mpnet's is +0.046; BGE-M3's is negative; the e5 models push everything into 0.77–0.88, where a 0.02 threshold error flips the whole system.
+- **Hard negatives carry the experiment.** Without pairs that share entities but not events — two different Trump stories — a model that maps all political coverage into one blob scores perfectly and is useless.
+
+Infomaniak's own embedding offering was not benchmarked: it needs an API key we do not have. litellm fronts the call, so switching is config plus one re-embedding backfill.
+
+Open question: mpnet truncates at 128 tokens, which does not bind for title+teaser (median 49, max 97 measured) but forecloses embedding article bodies. Since title+teaser turned out to be too weak a signal for cluster precision, re-run the benchmark on body text before treating this as settled.
 
 ### 4.4 Clustering
 
-Keep it boring. Rolling 7-day window, embedding similarity with a threshold, plus a lexical boost from shared named entities (spaCy DE/FR/IT news models; names, dates, places transfer well across languages). Agglomerative or simple threshold grouping; at a few hundred articles/day this runs in seconds. Thresholds are config values. Clusters are disposable and recreated by backfills; published stories are stable (see data model).
+Rolling 7-day window over a sparse kNN graph from Qdrant. Thresholds are config values. Clusters are disposable and recreated by backfills; published stories are stable (see data model).
+
+**Simple threshold grouping alone does not work**, and this was measured rather than guessed. Union-find over a thresholded graph is single-linkage clustering, and it chains: at 0.52 one "story" swallowed 855 of 1077 articles, while at 0.80 no ground-truth event survived intact. No threshold sits in between. So grouping runs in three stages:
+
+1. **Blobs** — union-find at a generous threshold. Over-merges on purpose; this stage only has to avoid losing articles that belong together.
+2. **Split** — average-linkage agglomerative clustering inside each blob. Average linkage does not chain, and blobs are small enough for an O(n²) distance matrix.
+3. **Bound** — anything still oversized is re-split at tighter cuts, and dropped if it will not split. A cluster of 54 unrelated culture briefs is a catch-all, not a story.
+
+The bias throughout is towards splitting rather than merging. A split story is two smaller stories; a merged story is incoherent, and publishing it is a credibility failure.
+
+**The lexical entity boost does not help.** Measured across three models and two boost weights, it raises mean separation slightly while narrowing the usable band and lowering F1 every time — hard negatives share entities by construction, so the boost lifts false pairs as much as true ones. The mechanism is kept but defaults to 0.0. spaCy DE/FR/IT remains useful for Phase 3 extraction.
 
 ---
 
@@ -364,7 +385,8 @@ Detailed acceptance criteria per phase are in the companion document `perspekt-i
 - **Phase 1 (weeks 2-3), ingestion — DONE, except Sentry:** schema v1 + Alembic, seed data as YAML, rss_poll / sitemap_poll / fetch_fulltext / retention assets, robots.txt and rate-limit compliance, paywall detection. First real run collected 1666 articles across DE/FR/IT from all eleven outlets. Sitemap ingestion turned out to be a primary path rather than a WOZ/Weltwoche fallback. Error tracking is deferred until Sentry vs GlitchTip is decided (open item 6); the hooks exist and no-op without a DSN, so pipeline health currently comes from the Dagster UI and `make ingest-status`.
   - Paywall detection is layered and conservative: the publisher's own `isAccessibleForFree`, then structural markers, then an explicit subscribers-only phrase in DE/FR/IT, then length against the declared model. The phrase layer exists because Weltwoche served 1623 characters of navigation chrome ending in "nur für Abonnenten zugänglich", which cleared the length threshold and was stored as though it were an article.
   - Extractions under 600 characters are not stored at all. Blick's video pages yield 180-390 characters: not paywalled, simply too thin to earn a retention window. Keep `paywalled` meaning what the publisher does.
-- **Phase 2 (weeks 4-5), clustering:** embedding benchmark FIRST (see 4.3), embed / syndication_detect / cluster_stories / story_gate assets, cluster vs story tables, proven backfill workflow, crude internal story list for eyeballing. Acceptance: plausible stories over a real news week, syndicated article counts once, at least one cross-language cluster.
+- **Phase 2 (weeks 4-5), clustering — SUBSTANTIALLY DONE:** benchmark run and decided (4.3), embed / syndication_detect / cluster_stories / story_gate assets implemented, `make stories` for eyeballing. Over one real news day: 13 stories, 5 cross-language, 2 spanning all three languages, syndicated copies collapsed. Genuinely good stories include Swiss asylum returns to Italy (5 newsrooms, DE/FR) and Travail.Suisse's wage demand (DE/FR/IT).
+  - **Remaining before Phase 3:** roughly a third of promoted stories are incoherent — small groups of unrelated German briefs that share generic phrasing. Neither cohesion nor size separates them from real stories, so the fix is more signal, not more tuning: embed the article body, which requires `fetch_fulltext` to catch up and probably a model with a longer context window. Evaluate over a full week, not one day.
 - **Phase 3 (weeks 6-7), synthesis:** litellm config (70B/8B, fallback provider), Stage 1 + Stage 2 assets, mechanical validation, append-only versioned syntheses with frozen input snapshots, prompts as versioned files, cost logging. Acceptance: ten real stories with trilingual syntheses judged faithful, one prompt iteration via backfill, graceful degradation demonstrated.
 - **Phase 4 (weeks 8-10), API + frontend:** display-safe read endpoints, committed OpenAPI spec, hey-api + Pinia Colada client generation wired into CI, trilingual Nuxt app with the story page as specified, SSR on feed and story routes, outlet profiles, methodology and legal pages. Acceptance: a test user per language region can browse, understand, click through to originals, and switch languages in place.
 - **Phase 5 (week 11), quality loop:** review UI, human-approves-everything publication mode, dead-letter views, weekly quality report. Acceptance: one full week fully reviewed, 50+ reviews, one data-driven improvement.
@@ -379,7 +401,7 @@ Detailed acceptance criteria per phase are in the companion document `perspekt-i
 ## 10. Open items requiring decisions or verification
 
 1. ~~Per-source RSS feed quality and paywall behavior.~~ **RESOLVED in Phase 1.** All eleven outlets ingest; see 3.2 and `docs/decisions/0005`. Two follow-ups remain: NZZ (16 items) and Le Temps (21) are feed-limited and would benefit from a sitemap-based second source, and Corriere del Ticino's sitemap lags roughly a day.
-2. Embedding model choice (benchmark in Phase 2 decides; litellm keeps it swappable).
+2. ~~Embedding model choice.~~ **RESOLVED**: mpnet, self-hosted (`docs/decisions/0002`). Reopens only if body text is embedded, where the 128-token limit would bind.
 3. Pinia Colada SSR behavior on the SEO-critical routes (test early in Phase 4; per-route fallback defined).
 4. Exact retention window (default 30 days; confirm with the lawyer in Phase 6).
 5. mypy vs pyright (either is acceptable; pick one in Phase 0 and enforce).

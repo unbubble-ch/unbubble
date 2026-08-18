@@ -1,0 +1,14 @@
+[project]
+name = "perspekt-embedding-benchmark"
+version = "0.1.0"
+description = "One-off: pick the cross-language embedding model (CLAUDE.md 4.3)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "sentence-transformers>=3.3",
+    "torch>=2.5",
+    "numpy>=2.0",
+]
+
+# Deliberately NOT a workspace member. perspekt does not self-host models
+# (CLAUDE.md 4.2); torch has no business in the production lockfile. This
+# project exists to answer one question and then sit in the repo as evidence.

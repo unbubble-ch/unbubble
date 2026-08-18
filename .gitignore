@@ -40,3 +40,12 @@ backups/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Embedding benchmark intermediates. benchmark.json (the labelled ground
+# truth) and results.json (the evidence) are committed; these are not:
+# they are large, regenerable, and pool.json is a bulk snapshot of scraped
+# article text, which has no business sitting in git forever.
+tools/embedding-benchmark/*.npy
+tools/embedding-benchmark/pool.json
+tools/embedding-benchmark/candidates.json
+tools/embedding-benchmark/labelled.json

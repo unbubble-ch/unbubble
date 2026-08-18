@@ -41,6 +41,14 @@ stack-logs: ## Follow the pipeline logs of the local stack
 ingest-status: ## Feed health and article counts
 	uv run python -m perspekt_pipeline.status
 
+.PHONY: benchmark-pool
+benchmark-pool: ## Regenerate the embedding benchmark's retrieval corpus
+	uv run python -m perspekt_pipeline.export_pool
+
+.PHONY: stories
+stories: ## Eyeball the clustered stories (--cross, --rejected)
+	uv run python -m perspekt_pipeline.stories $(ARGS)
+
 .PHONY: bootstrap
 bootstrap: up migrate seed ## Fresh local environment, ready to run
 

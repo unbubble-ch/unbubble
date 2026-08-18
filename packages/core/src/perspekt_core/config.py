@@ -30,13 +30,15 @@ class Settings(BaseSettings):
 
     # --- Inference (litellm in front of Infomaniak, see CLAUDE.md 4.2) -----
     llm_api_base: str = "https://api.infomaniak.com/1/ai"
+    #: Embeddings are self-hosted (see docs/decisions/0002); generation is not.
+    embeddings_api_base: str = "http://localhost:8080"
     llm_api_key: SecretStr | None = None
     llm_fallback_api_base: str | None = None
     llm_fallback_api_key: SecretStr | None = None
     model_synthesis: str = "apertus-70b"
     model_extraction: str = "apertus-8b"
-    model_embedding: str = "bge-m3"
-    embedding_dim: int = 1024
+    model_embedding: str = "paraphrase-multilingual-mpnet-base-v2"
+    embedding_dim: int = 768
 
     # --- Crawling ----------------------------------------------------------
     user_agent: str = "PerspektBot/0.1 (+https://perspekt.ch/bot)"
@@ -50,9 +52,21 @@ class Settings(BaseSettings):
 
     # --- Clustering & story gate ------------------------------------------
     cluster_window_days: int = 7
-    cluster_similarity_threshold: float = 0.78
+    cluster_similarity_threshold: float = 0.52
     syndication_similarity_threshold: float = 0.95
     story_gate_min_newsrooms: int = 3
+    #: How far shared named entities may lift an embedding score. Measured to
+    #: NOT help and disabled by default: hard negatives share entities by
+    #: construction, so the boost lifts false pairs as much as true ones
+    #: (docs/decisions/0002). Kept because it is cheap to re-test.
+    cluster_entity_boost: float = 0.0
+    #: Nearest neighbours fetched per article when building the sparse graph.
+    cluster_neighbours: int = 30
+    #: Average-linkage cosine-distance cut used to split each blob.
+    cluster_distance_cut: float = 0.35
+    #: A real story across eleven outlets in a week is a handful of articles.
+    #: Anything larger is a catch-all and is split further or dropped.
+    cluster_max_size: int = 15
 
     # --- Observability -----------------------------------------------------
     sentry_dsn: SecretStr | None = None

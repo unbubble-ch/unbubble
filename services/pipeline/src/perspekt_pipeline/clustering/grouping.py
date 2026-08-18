@@ -1,0 +1,201 @@
+"""Turning a sparse similarity graph into clusters.
+
+Union-find alone is single-linkage clustering, and single-linkage chains: A~B
+and B~C puts A and C together even when they are unrelated. Measured on a real
+day of Swiss news this was not a marginal effect. No threshold worked at all:
+
+    threshold   clusters   largest   ground-truth events kept
+      0.52         27        855              9 / 9
+      0.65         91        270              7 / 9
+      0.80         63         51              0 / 9
+
+At every setting either one blob swallowed most of the corpus or the events
+fell apart. So clustering runs in three stages (CLAUDE.md 4.4 permits either
+"agglomerative or simple threshold grouping"; the measurement chose):
+
+1. **Blobs.** Union-find over the sparse kNN graph at a deliberately generous
+   threshold. Over-merges on purpose -- this stage only has to avoid losing
+   articles that belong together.
+2. **Split.** Average-linkage agglomerative clustering inside each blob.
+   Average linkage does not chain, and blobs are small enough that an O(n^2)
+   distance matrix is cheap.
+3. **Bound.** Anything still larger than ``max_cluster_size`` is re-split at
+   progressively tighter cuts. Real stories in a 7-day window across eleven
+   outlets run to a handful of articles; a cluster of 54 is a catch-all of
+   unrelated culture briefs, not a story.
+
+Throughout, the bias is towards splitting rather than merging. A story split
+in two is two smaller stories. A story that merges two unrelated events is
+incoherent, and publishing it is a credibility failure this product cannot
+afford.
+"""
+
+import uuid
+from collections import defaultdict
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+import structlog
+
+if TYPE_CHECKING:
+    import numpy as np
+
+log = structlog.get_logger(__name__)
+
+
+@dataclass
+class UnionFind:
+    parent: dict[uuid.UUID, uuid.UUID] = field(default_factory=dict)
+    rank: dict[uuid.UUID, int] = field(default_factory=dict)
+
+    def add(self, item: uuid.UUID) -> None:
+        self.parent.setdefault(item, item)
+        self.rank.setdefault(item, 0)
+
+    def find(self, item: uuid.UUID) -> uuid.UUID:
+        self.add(item)
+        root = item
+        while self.parent[root] != root:
+            root = self.parent[root]
+        while self.parent[item] != root:  # path compression
+            self.parent[item], item = root, self.parent[item]
+        return root
+
+    def union(self, a: uuid.UUID, b: uuid.UUID) -> None:
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return
+        if self.rank[ra] < self.rank[rb]:
+            ra, rb = rb, ra
+        self.parent[rb] = ra
+        if self.rank[ra] == self.rank[rb]:
+            self.rank[ra] += 1
+
+
+@dataclass(frozen=True, slots=True)
+class Edge:
+    a: uuid.UUID
+    b: uuid.UUID
+    score: float
+
+
+@dataclass(slots=True)
+class Grouping:
+    #: article id -> the other members it was grouped with
+    clusters: list[list[uuid.UUID]]
+    #: best score that put each article into its cluster, for cluster_member
+    membership_score: dict[uuid.UUID, float]
+
+    @property
+    def sizes(self) -> dict[str, int]:
+        """Cluster-size histogram, keyed by size, for the asset metadata."""
+        counts: dict[str, int] = defaultdict(int)
+        for cluster in self.clusters:
+            counts[str(len(cluster))] += 1
+        return dict(sorted(counts.items(), key=lambda kv: int(kv[0])))
+
+
+def blobs(
+    article_ids: list[uuid.UUID], edges: list[Edge]
+) -> tuple[list[list[uuid.UUID]], dict[uuid.UUID, float]]:
+    """Stage 1: connected components over the sparse graph. Over-merges."""
+    uf = UnionFind()
+    for article_id in article_ids:
+        uf.add(article_id)
+
+    best: dict[uuid.UUID, float] = {}
+    # Strongest edges first, so membership_score records the reason an article
+    # is in its cluster rather than an arbitrary weak link.
+    for edge in sorted(edges, key=lambda e: -e.score):
+        uf.union(edge.a, edge.b)
+        best[edge.a] = max(best.get(edge.a, 0.0), edge.score)
+        best[edge.b] = max(best.get(edge.b, 0.0), edge.score)
+
+    grouped: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+    for article_id in article_ids:
+        grouped[uf.find(article_id)].append(article_id)
+    return list(grouped.values()), best
+
+
+def split_blob(
+    members: list[uuid.UUID],
+    vectors: "np.ndarray",
+    *,
+    distance_cut: float,
+    max_cluster_size: int,
+    min_cut: float = 0.10,
+) -> list[list[uuid.UUID]]:
+    """Stages 2 and 3: average-linkage split, then tighten until bounded."""
+    if len(members) < 2:
+        return [members]
+
+    from scipy.cluster.hierarchy import fcluster, linkage
+    from scipy.spatial.distance import pdist
+
+    condensed = pdist(vectors, metric="cosine")
+    tree = linkage(condensed, method="average")
+
+    cut = distance_cut
+    while True:
+        labels = fcluster(tree, t=cut, criterion="distance")
+        parts: dict[int, list[uuid.UUID]] = defaultdict(list)
+        for member, label in zip(members, labels, strict=True):
+            parts[int(label)].append(member)
+        largest = max(len(part) for part in parts.values())
+        if largest <= max_cluster_size or cut <= min_cut:
+            if largest > max_cluster_size:
+                # Refused rather than published: a cluster this size at the
+                # tightest cut is a catch-all, not a story.
+                log.warning(
+                    "clustering.unsplittable",
+                    size=largest,
+                    hint="dropped; generic low-signal articles with no real topic",
+                )
+                return [part for part in parts.values() if len(part) <= max_cluster_size]
+            return list(parts.values())
+        cut = round(cut - 0.05, 2)
+
+
+def group(
+    article_ids: list[uuid.UUID],
+    edges: list[Edge],
+    vectors: dict[uuid.UUID, list[float]],
+    *,
+    distance_cut: float = 0.35,
+    max_cluster_size: int = 15,
+) -> Grouping:
+    """Full three-stage grouping. See the module docstring for why."""
+    import numpy as np
+
+    components, best = blobs(article_ids, edges)
+    clusters: list[list[uuid.UUID]] = []
+    for members in components:
+        if len(members) < 2:
+            continue
+        usable = [m for m in members if m in vectors]
+        if len(usable) < 2:
+            continue
+        matrix = np.asarray([vectors[m] for m in usable], dtype=np.float32)
+        for part in split_blob(
+            usable,
+            matrix,
+            distance_cut=distance_cut,
+            max_cluster_size=max_cluster_size,
+        ):
+            if len(part) > 1:
+                clusters.append(part)
+
+    return Grouping(clusters=clusters, membership_score=best)
+
+
+def syndication_groups(edges: list[Edge], threshold: float) -> dict[uuid.UUID, uuid.UUID]:
+    """Near-duplicates collapsed to one representative per group.
+
+    Tamedia syndicates one text across many mastheads. Counting it once is what
+    makes "7 Artikel, 3 Redaktionen" honest.
+    """
+    uf = UnionFind()
+    for edge in edges:
+        if edge.score >= threshold:
+            uf.union(edge.a, edge.b)
+    return {member: uf.find(member) for member in uf.parent}
