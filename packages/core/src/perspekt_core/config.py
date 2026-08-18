@@ -32,12 +32,15 @@ class Settings(BaseSettings):
     llm_api_base: str = "https://api.infomaniak.com/1/ai"
     #: Embeddings are self-hosted (see docs/decisions/0002); generation is not.
     embeddings_api_base: str = "http://localhost:8080"
+    #: Cross-encoder that decides "same event?" for retrieved candidate pairs.
+    reranker_api_base: str = "http://localhost:8081"
     llm_api_key: SecretStr | None = None
     llm_fallback_api_base: str | None = None
     llm_fallback_api_key: SecretStr | None = None
     model_synthesis: str = "apertus-70b"
     model_extraction: str = "apertus-8b"
     model_embedding: str = "paraphrase-multilingual-mpnet-base-v2"
+    model_reranker: str = "bge-reranker-v2-m3"
     embedding_dim: int = 768
 
     # --- Crawling ----------------------------------------------------------
@@ -62,6 +65,17 @@ class Settings(BaseSettings):
     cluster_entity_boost: float = 0.0
     #: Nearest neighbours fetched per article when building the sparse graph.
     cluster_neighbours: int = 30
+    #: Cosine floor for *retrieval*. Generous on purpose: the cross-encoder
+    #: does the discriminating, so this only has to avoid losing candidates.
+    cluster_blob_threshold: float = 0.45
+    #: Cross-encoder score above which two candidates are the same event.
+    #: Measured: real pairs average 0.835, junk pairs 0.032.
+    rerank_threshold: float = 0.35
+    #: Candidates scored per article in one call to the reranker.
+    rerank_batch: int = 32
+    #: Turn off to fall back to raw cosine edges. Kept because the reranker is
+    #: the one component that needs a second service to be running.
+    rerank_enabled: bool = True
     #: Average-linkage cosine-distance cut used to split each blob.
     cluster_distance_cut: float = 0.35
     #: A real story across eleven outlets in a week is a handful of articles.

@@ -12,9 +12,8 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from sentence_transformers import CrossEncoder
-
 from benchmark import load_docs
+from sentence_transformers import CrossEncoder
 
 HERE = Path(__file__).parent
 
@@ -72,7 +71,7 @@ def main() -> int:
             model = CrossEncoder(name, trust_remote_code=True, max_length=512)
             scores = np.asarray(model.predict(pairs, batch_size=32, show_progress_bar=False))
             elapsed = time.monotonic() - started
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             print(f"    FAILED: {type(exc).__name__}: {exc}\n")
             continue
 
@@ -88,7 +87,9 @@ def main() -> int:
 
     if results:
         print(f"\n{'model':50} {'band':>8} {'F1':>6} {'thr':>8} {'pairs/s':>9}")
-        for name, r in sorted(results.items(), key=lambda kv: -(kv[1]["pos_p05"] - kv[1]["neg_p99"])):
+        for name, r in sorted(
+            results.items(), key=lambda kv: -(kv[1]["pos_p05"] - kv[1]["neg_p99"])
+        ):
             print(
                 f"{name:50} {r['pos_p05'] - r['neg_p99']:>+8.3f} {r['best_f1']:>6.2f} "
                 f"{r['threshold']:>+8.3f} {r['pairs_per_second']:>9.0f}"

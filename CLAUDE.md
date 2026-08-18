@@ -126,7 +126,7 @@ Dagster (scheduled assets, hourly)
  │                    robots.txt respected, paywall = teaser only)
  ├─ normalize_dedupe  syndication detection
  ├─ embed             multilingual embeddings into Qdrant
- ├─ cluster_stories   rolling 7-day window clustering
+ ├─ cluster_stories   rolling 7-day window: retrieve, rerank, group
  ├─ story_gate        ≥3 newsrooms -> promote to story
  ├─ extract_article   Apertus 8B/Mini structured extraction (Stage 1)
  ├─ synthesize        Apertus 70B trilingual synthesis (Stage 2)
@@ -167,7 +167,13 @@ Open question: mpnet truncates at 128 tokens, which does not bind for title+teas
 
 Rolling 7-day window over a sparse kNN graph from Qdrant. Thresholds are config values. Clusters are disposable and recreated by backfills; published stories are stable (see data model).
 
-**Simple threshold grouping alone does not work**, and this was measured rather than guessed. Union-find over a thresholded graph is single-linkage clustering, and it chains: at 0.52 one "story" swallowed 855 of 1077 articles, while at 0.80 no ground-truth event survived intact. No threshold sits in between. So grouping runs in three stages:
+Retrieval and discrimination are **separate stages with separate models**: a bi-encoder retrieves candidates into Qdrant, and a cross-encoder reranker (`BAAI/bge-reranker-v2-m3`) decides which candidate pairs are actually the same event. This split is not an optimisation, it is the difference between working and not working. Cosine similarity cannot make the second decision at all: measured over real clusters it scores genuine pairs 0.845 and junk pairs 0.843. The reranker scores the same sets 0.835 and 0.032. Adding it took cross-language stories from 5 to 18 and eliminated every incoherent cluster.
+
+Reranker scores are cached in `pair_score`, keyed on the ordered article pair and the model name. Article text never changes, so the cache is trivially correct, and it is what keeps an hourly run proportional to newly arrived articles: a full re-score of one day is ~4 minutes on a GPU, the second run is under 4 seconds.
+
+If the reranker is unreachable the asset fails rather than falling back to cosine. Degrading to a scorer that cannot tell a story from a junk cluster would publish incoherent stories; failing leaves the last good clustering in place.
+
+**Simple threshold grouping alone does not work either**, and this was measured rather than guessed. Union-find over a thresholded graph is single-linkage clustering, and it chains: at 0.52 one "story" swallowed 855 of 1077 articles, while at 0.80 no ground-truth event survived intact. No threshold sits in between. So grouping runs in three stages:
 
 1. **Blobs** — union-find at a generous threshold. Over-merges on purpose; this stage only has to avoid losing articles that belong together.
 2. **Split** — average-linkage agglomerative clustering inside each blob. Average linkage does not chain, and blobs are small enough for an O(n²) distance matrix.
@@ -386,7 +392,8 @@ Detailed acceptance criteria per phase are in the companion document `perspekt-i
   - Paywall detection is layered and conservative: the publisher's own `isAccessibleForFree`, then structural markers, then an explicit subscribers-only phrase in DE/FR/IT, then length against the declared model. The phrase layer exists because Weltwoche served 1623 characters of navigation chrome ending in "nur für Abonnenten zugänglich", which cleared the length threshold and was stored as though it were an article.
   - Extractions under 600 characters are not stored at all. Blick's video pages yield 180-390 characters: not paywalled, simply too thin to earn a retention window. Keep `paywalled` meaning what the publisher does.
 - **Phase 2 (weeks 4-5), clustering — SUBSTANTIALLY DONE:** benchmark run and decided (4.3), embed / syndication_detect / cluster_stories / story_gate assets implemented, `make stories` for eyeballing. Over one real news day: 13 stories, 5 cross-language, 2 spanning all three languages, syndicated copies collapsed. Genuinely good stories include Swiss asylum returns to Italy (5 newsrooms, DE/FR) and Travail.Suisse's wage demand (DE/FR/IT).
-  - **Remaining before Phase 3:** roughly a third of promoted stories are incoherent — small groups of unrelated German briefs that share generic phrasing. Neither cohesion nor size separates them from real stories, so the fix is more signal, not more tuning: embed the article body, which requires `fetch_fulltext` to catch up and probably a model with a longer context window. Evaluate over a full week, not one day.
+  - **Cross-encoder reranking closed the quality gap.** The first implementation produced 13 stories of which 4 were incoherent; adding a reranker gave 29 stories, 18 cross-language, 9 in all three languages, and no incoherent clusters. Details and numbers in `docs/decisions/0002`.
+  - **Still to do:** evaluate over a full news week rather than one day, and tune `rerank_threshold` (currently 0.35) on that larger sample.
 - **Phase 3 (weeks 6-7), synthesis:** litellm config (70B/8B, fallback provider), Stage 1 + Stage 2 assets, mechanical validation, append-only versioned syntheses with frozen input snapshots, prompts as versioned files, cost logging. Acceptance: ten real stories with trilingual syntheses judged faithful, one prompt iteration via backfill, graceful degradation demonstrated.
 - **Phase 4 (weeks 8-10), API + frontend:** display-safe read endpoints, committed OpenAPI spec, hey-api + Pinia Colada client generation wired into CI, trilingual Nuxt app with the story page as specified, SSR on feed and story routes, outlet profiles, methodology and legal pages. Acceptance: a test user per language region can browse, understand, click through to originals, and switch languages in place.
 - **Phase 5 (week 11), quality loop:** review UI, human-approves-everything publication mode, dead-letter views, weekly quality report. Acceptance: one full week fully reviewed, 50+ reviews, one data-driven improvement.

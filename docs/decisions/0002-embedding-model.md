@@ -262,3 +262,43 @@ stage, not a replacement.
 It also likely removes the need to embed article bodies, which was the previous
 addendum's proposed fix and would have forced a model change over the
 128-token limit. Reranking is a smaller and better-evidenced intervention.
+
+### Implemented, and what it did to the output
+
+Reranking now sits between Qdrant retrieval and grouping. Measured on the same
+day of news, before and after:
+
+| | cosine edges | reranked edges |
+|---|---|---|
+| stories past the gate | 13 | 29 |
+| cross-language | 5 | **18** |
+| spanning all three languages | 2 | **9** |
+| incoherent clusters | 4 | **0** |
+
+The junk clusters — three unrelated German briefs each — are gone entirely, and
+the stories that remain read like a real day of Swiss news: the Sport Schweiz
+2026 study across 7 newsrooms in all three languages, asylum transfers to Italy
+across 6, the neutrality initiative with Tamedia's syndicated copy correctly
+collapsed, TWINT's new direct-debit feature in DE and IT, a Legionella outbreak
+in Wetzikon across three German newsrooms.
+
+More cross-language stories is not a coincidence: raising precision let the
+blob threshold drop to 0.45, so genuinely related articles in other languages
+reach the candidate set instead of being cut off by a threshold that had to be
+high enough to suppress chaining.
+
+Cost, measured on an RTX 2000 Ada: 11,631 candidate pairs in 3m49s (~51 pairs
+per second, better than the 11/s estimated from `sentence-transformers`, since
+the service batches). The second run over the same window took **3.6 seconds**
+with zero model calls, because every pair was cached.
+
+`cluster_blob_threshold` (0.45) now governs retrieval and `rerank_threshold`
+(0.35) governs the decision. The old `cluster_similarity_threshold` survives
+only for the `rerank_enabled: false` fallback path, which is documented as
+inadequate and exists solely so the pipeline can run without the second
+service.
+
+A deliberate choice: if the reranker is unreachable the asset **fails** rather
+than falling back to cosine. Silently degrading to a scorer that cannot tell a
+story from a junk cluster would publish incoherent stories; failing leaves the
+last good clustering in place.

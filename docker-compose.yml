@@ -21,6 +21,7 @@ x-python-env: &python-env
   PERSPEKT_LLM_FALLBACK_API_BASE: ${PERSPEKT_LLM_FALLBACK_API_BASE:-}
   PERSPEKT_LLM_FALLBACK_API_KEY: ${PERSPEKT_LLM_FALLBACK_API_KEY:-}
   PERSPEKT_EMBEDDINGS_API_BASE: http://embeddings:8080
+  PERSPEKT_RERANKER_API_BASE: http://reranker:8080
   PERSPEKT_SENTRY_DSN: ${PERSPEKT_SENTRY_DSN:-}
 
 services:
@@ -87,6 +88,29 @@ services:
         limits:
           # Warm-up allocates batch buffers and dies quietly (exit 0, no OOM
           # report) if this is too tight. 3g was not enough.
+          memory: 6g
+
+  reranker:
+    # Cross-encoder that decides whether two candidate articles are the same
+    # event. The bi-encoder above retrieves; this one discriminates. Cosine
+    # similarity cannot do this job at all: it scores real pairs 0.845 and junk
+    # pairs 0.843 (docs/decisions/0002).
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
+    restart: unless-stopped
+    command: --model-id BAAI/bge-reranker-v2-m3 --port 8080
+    volumes:
+      - reranker-cache:/data
+    environment:
+      HF_HOME: /data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 300s
+    deploy:
+      resources:
+        limits:
           memory: 6g
 
   api:
@@ -216,6 +240,7 @@ services:
 volumes:
   postgres-data:
   embeddings-cache:
+  reranker-cache:
   qdrant-data:
   dagster-home:
   caddy-data:

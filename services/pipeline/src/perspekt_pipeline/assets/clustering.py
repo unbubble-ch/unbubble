@@ -12,11 +12,12 @@ from datetime import UTC, datetime, timedelta
 
 from dagster import AssetExecutionContext, MetadataValue, Output, RetryPolicy, asset
 from sqlalchemy import func, select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import Session, selectinload
 
-from perspekt_core.config import get_settings
+from perspekt_core.config import Settings, get_settings
 from perspekt_core.enums import StoryStatus
 from perspekt_core.models import Article, Cluster, ClusterMember, Story, StoryArticle
+from perspekt_core.rerank import Reranker
 from perspekt_core.vectors import ArticlePoint, VectorStore
 from perspekt_pipeline.assets.ingestion import fetch_fulltext
 from perspekt_pipeline.clustering import (
@@ -24,6 +25,8 @@ from perspekt_pipeline.clustering import (
     Edge,
     combined_score,
     group,
+    ordered,
+    score_pairs,
     syndication_groups,
 )
 from perspekt_pipeline.resources import LlmResource, PostgresResource
@@ -230,7 +233,8 @@ def cluster_stories(
             settings.cluster_similarity_threshold,
         )
 
-        edges = _build_edges(store, by_id, vectors, settings, window_start)
+        candidates = _candidate_pairs(store, by_id, vectors, settings, window_start)
+        edges, rerank_stats = _decide_edges(session, candidates, by_id, settings)
         grouping = group(
             list(by_id),
             edges,
@@ -271,7 +275,9 @@ def cluster_stories(
         metadata={
             "clusters": created,
             "articles_in_window": len(articles),
+            "candidate_pairs": len(candidates),
             "edges": len(edges),
+            **rerank_stats,
             "size_histogram": MetadataValue.json(grouping.sizes),
             "params_hash": params.hash(),
             "threshold": settings.cluster_similarity_threshold,
@@ -293,40 +299,72 @@ def _fetch_vectors(store: VectorStore, ids: list[uuid.UUID]) -> dict[uuid.UUID, 
     return vectors
 
 
-def _build_edges(
+def _candidate_pairs(
     store: VectorStore,
     by_id: dict[uuid.UUID, Article],
     vectors: dict[uuid.UUID, list[float]],
-    settings: object,
+    settings: Settings,
     window_start: datetime,
-) -> list[Edge]:
-    threshold = settings.cluster_similarity_threshold  # type: ignore[attr-defined]
-    boost = settings.cluster_entity_boost  # type: ignore[attr-defined]
-    neighbours = settings.cluster_neighbours  # type: ignore[attr-defined]
+) -> dict[tuple[uuid.UUID, uuid.UUID], float]:
+    """Retrieval stage: nearest neighbours per article, deduplicated to pairs.
 
-    seen: set[tuple[uuid.UUID, uuid.UUID]] = set()
-    edges: list[Edge] = []
+    Recall is what matters here, not precision -- measured recall@30 is 1.00,
+    and the cross-encoder decides which of these candidates survive.
+    """
+    candidates: dict[tuple[uuid.UUID, uuid.UUID], float] = {}
+    floor = min(settings.cluster_similarity_threshold, settings.cluster_blob_threshold)
     for article_id, vector in vectors.items():
         for hit in store.neighbours(
             vector,
-            limit=neighbours,
+            limit=settings.cluster_neighbours,
             since=window_start,
             exclude_article_id=article_id,
-            score_threshold=threshold - boost,
+            score_threshold=floor,
         ):
             if hit.article_id not in by_id:
                 continue
-            key = (min(article_id, hit.article_id), max(article_id, hit.article_id))
-            if key in seen:
-                continue
-            seen.add(key)
-            # Entity overlap is measured to be unhelpful and the boost defaults
-            # to 0.0 (docs/decisions/0002); the call is kept so re-enabling it
-            # is a config change.
-            score = combined_score(hit.score, 0.0, entity_boost=boost)
-            if score >= threshold:
-                edges.append(Edge(a=key[0], b=key[1], score=score))
-    return edges
+            key = ordered(article_id, hit.article_id)
+            candidates[key] = max(candidates.get(key, 0.0), hit.score)
+    return candidates
+
+
+def _decide_edges(
+    session: Session,
+    candidates: dict[tuple[uuid.UUID, uuid.UUID], float],
+    by_id: dict[uuid.UUID, Article],
+    settings: Settings,
+) -> tuple[list[Edge], dict[str, str | bool | float | int]]:
+    """Precision stage: which candidate pairs are actually the same event?"""
+    if not settings.rerank_enabled:
+        # Cosine-only fallback. Documented as inadequate (it scores real pairs
+        # 0.845 and junk pairs 0.843) and kept only for running without the
+        # reranker service.
+        edges = [
+            Edge(
+                a=a,
+                b=b,
+                score=combined_score(score, 0.0, entity_boost=settings.cluster_entity_boost),
+            )
+            for (a, b), score in candidates.items()
+            if score >= settings.cluster_similarity_threshold
+        ]
+        return edges, {"reranked": False}
+
+    reranker = Reranker(settings)
+    texts = {article_id: embeddable_text(article) for article_id, article in by_id.items()}
+    scores = score_pairs(session, set(candidates), texts, reranker, batch=settings.rerank_batch)
+    edges = [
+        Edge(a=a, b=b, score=score)
+        for (a, b), score in scores.items()
+        if score >= settings.rerank_threshold
+    ]
+    kept = len(edges)
+    return edges, {
+        "reranked": True,
+        "reranker": reranker.model,
+        "rerank_threshold": settings.rerank_threshold,
+        "pairs_rejected": len(scores) - kept,
+    }
 
 
 @asset(group_name=GROUP, compute_kind="python", deps=[cluster_stories], retry_policy=RETRY)

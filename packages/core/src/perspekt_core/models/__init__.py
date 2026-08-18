@@ -4,6 +4,7 @@ from perspekt_core.models.base import Base, I18nText, TimestampMixin
 from perspekt_core.models.clustering import (
     Cluster,
     ClusterMember,
+    PairScore,
     Story,
     StoryArticle,
     StoryMerge,
@@ -26,6 +27,7 @@ __all__ = [
     "Outlet",
     "OutletRating",
     "Owner",
+    "PairScore",
     "Story",
     "StoryArticle",
     "StoryMerge",

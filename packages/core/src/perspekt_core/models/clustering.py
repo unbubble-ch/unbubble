@@ -129,6 +129,35 @@ class StoryArticle(Base):
     article: Mapped[Article] = relationship()
 
 
+class PairScore(Base):
+    """Cached cross-encoder verdict on "are these two the same event?".
+
+    Scoring a pair costs a model call; the answer never changes, because
+    article text is immutable. Caching turns an hourly run's cost from "every
+    candidate pair in the window" into "pairs involving articles that arrived
+    since last time".
+
+    Keyed on the ordered pair so (a, b) and (b, a) are one row. The model name
+    is part of the key: changing rerankers invalidates nothing, it simply
+    accumulates a second opinion, and old rows can be deleted at leisure.
+    """
+
+    __tablename__ = "pair_score"
+    __table_args__ = (Index("ix_pair_score_lookup", "article_a_id", "article_b_id", "model"),)
+
+    article_a_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("article.id", ondelete="CASCADE"), primary_key=True
+    )
+    article_b_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("article.id", ondelete="CASCADE"), primary_key=True
+    )
+    model: Mapped[str] = mapped_column(String(120), primary_key=True)
+    score: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
 class StoryMerge(Base):
     """Log table: "these two stories are actually one". Append-only."""
 
@@ -143,4 +172,11 @@ class StoryMerge(Base):
     )
 
 
-__all__ = ["Cluster", "ClusterMember", "Story", "StoryArticle", "StoryMerge"]
+__all__ = [
+    "Cluster",
+    "ClusterMember",
+    "PairScore",
+    "Story",
+    "StoryArticle",
+    "StoryMerge",
+]
