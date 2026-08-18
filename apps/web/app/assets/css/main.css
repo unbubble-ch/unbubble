@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme static {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Political-lean scale, used only for the fög badges. Deliberately not
+     red/blue: the point is a measured position on a published scale, not a
+     team colour. */
+  --color-lean-left: #4f6ea8;
+  --color-lean-centre: #8a8f98;
+  --color-lean-right: #a8794f;
+}

@@ -1,0 +1,19 @@
+# Local development: infrastructure only. Run api / web / dagster from the
+# host with `make api`, `make web`, `make dagster` for fast reloads.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up postgres qdrant
+name: perspekt
+
+services:
+  api:
+    profiles: ["full"]
+  web:
+    profiles: ["full"]
+  dagster-code:
+    profiles: ["full"]
+  dagster-webserver:
+    profiles: ["full"]
+  dagster-daemon:
+    profiles: ["full"]
+  caddy:
+    profiles: ["full"]

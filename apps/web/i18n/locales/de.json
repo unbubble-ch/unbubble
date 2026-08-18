@@ -1,0 +1,55 @@
+{
+  "site": {
+    "name": "perspekt",
+    "tagline": "Wie Schweizer Redaktionen dasselbe Thema rahmen",
+    "description": "perspekt vergleicht, wie Deutschschweizer, Westschweizer und Tessiner Medien über dieselbe Geschichte berichten – mit Quellenangabe, ohne Urteil."
+  },
+  "nav": {
+    "feed": "Aktuell",
+    "outlets": "Medien",
+    "methodology": "Methodik",
+    "imprint": "Impressum",
+    "language": "Sprache"
+  },
+  "feed": {
+    "title": "Aktuelle Geschichten",
+    "subtitle": "Der Feed zeigt standardmässig das ganze Land, nicht nur Ihre Sprachregion.",
+    "empty": "Noch keine veröffentlichten Geschichten.",
+    "filterByLanguage": "Nur meine Sprachregion"
+  },
+  "story": {
+    "sharedFacts": "Worum es geht",
+    "perspectives": "Perspektiven",
+    "blindSpots": "Was fehlt",
+    "sources": "Originalartikel",
+    "readOriginal": "Original lesen",
+    "counts": "{articles} Artikel, {newsrooms} Redaktionen",
+    "syndicationHint": "Mehrere Titel können denselben Text übernehmen. Wir zählen Redaktionen, nicht Zeitungsköpfe.",
+    "synthesisPending": "Zusammenfassung folgt",
+    "synthesisPendingHint": "Diese Geschichte ist veröffentlicht, die vergleichende Einordnung wird noch geprüft.",
+    "noVerdict": "perspekt beurteilt nicht, wer recht hat. Wir beschreiben, wie unterschiedlich berichtet wird.",
+    "opinion": "Meinung",
+    "paywalled": "Bezahlartikel"
+  },
+  "outlet": {
+    "owner": "Eigentümer",
+    "newsroom": "Redaktion",
+    "language": "Sprache",
+    "ratings": "Einstufungen",
+    "noRating": "Keine fög-Einstufung",
+    "noRatingHint": "Dieser Titel wurde in der fög-Studie nicht gemessen. Wir erfinden keinen Wert.",
+    "leanScale": "Links–rechts-Skala −100 bis +100",
+    "accordingTo": "gemäss {study}, {year}",
+    "measuredTitle": "gemessener Titel: {title}",
+    "recentArticles": "Neueste Artikel"
+  },
+  "methodology": {
+    "title": "Methodik",
+    "intro": "Was perspekt misst, woher die Zahlen kommen und was die KI tut – und was nicht."
+  },
+  "common": {
+    "loading": "Wird geladen …",
+    "error": "Etwas ist schiefgelaufen.",
+    "retry": "Erneut versuchen"
+  }
+}

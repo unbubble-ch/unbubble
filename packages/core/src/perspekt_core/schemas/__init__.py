@@ -1,0 +1,38 @@
+"""Display-safe Pydantic schemas: the *only* shapes the API may serve.
+
+There is deliberately no schema for ``ArticleContent``. Full article text has
+no representation here and therefore no way out through the API.
+"""
+
+from perspekt_core.schemas.common import Citation, DisplaySchema, I18nString, Page
+from perspekt_core.schemas.media import (
+    NewsroomRead,
+    OutletDetail,
+    OutletRead,
+    OwnerRead,
+    RatingRead,
+)
+from perspekt_core.schemas.story import (
+    ArticleTeaser,
+    StoryDetail,
+    StorySummary,
+    SynthesisClaim,
+    SynthesisRead,
+)
+
+__all__ = [
+    "ArticleTeaser",
+    "Citation",
+    "DisplaySchema",
+    "I18nString",
+    "NewsroomRead",
+    "OutletDetail",
+    "OutletRead",
+    "OwnerRead",
+    "Page",
+    "RatingRead",
+    "StoryDetail",
+    "StorySummary",
+    "SynthesisClaim",
+    "SynthesisRead",
+]

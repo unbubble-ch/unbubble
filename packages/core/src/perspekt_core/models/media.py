@@ -1,0 +1,147 @@
+"""The media landscape: owners, newsrooms, mastheads, ratings and feeds.
+
+The newsroom/masthead separation is load-bearing (CLAUDE.md 3.3 and 6): the
+story gate counts *newsrooms*, while the UI shows *outlets*. The three SRG
+portals share an owner but are distinct newsrooms.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from perspekt_core.enums import FeedKind, Language, PaywallModel, RatingDimension
+from perspekt_core.models.base import Base, TimestampMixin, enum_column, uuid_pk
+
+if TYPE_CHECKING:
+    from perspekt_core.models.content import Article
+
+
+class Owner(TimestampMixin, Base):
+    """Publishing house or holding. Ownership research lives in ``notes_md``."""
+
+    __tablename__ = "owner"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    name: Mapped[str] = mapped_column(String(200), unique=True)
+    slug: Mapped[str] = mapped_column(String(120), unique=True)
+    legal_form: Mapped[str | None] = mapped_column(String(120))
+    notes_md: Mapped[str | None] = mapped_column(Text)
+
+    newsrooms: Mapped[list[Newsroom]] = relationship(back_populates="owner")
+
+
+class Newsroom(TimestampMixin, Base):
+    """The actual editorial unit -- the granularity the story gate counts."""
+
+    __tablename__ = "newsroom"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    name: Mapped[str] = mapped_column(String(200), unique=True)
+    slug: Mapped[str] = mapped_column(String(120), unique=True)
+    owner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("owner.id", ondelete="RESTRICT"))
+    notes_md: Mapped[str | None] = mapped_column(Text)
+
+    owner: Mapped[Owner] = relationship(back_populates="newsrooms")
+    outlets: Mapped[list[Outlet]] = relationship(back_populates="newsroom")
+
+
+class Outlet(TimestampMixin, Base):
+    """The masthead readers actually know."""
+
+    __tablename__ = "outlet"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    newsroom_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("newsroom.id", ondelete="RESTRICT"))
+    name: Mapped[str] = mapped_column(String(200), unique=True)
+    slug: Mapped[str] = mapped_column(String(120), unique=True)
+    url: Mapped[str] = mapped_column(String(500))
+    language: Mapped[Language] = mapped_column(enum_column(Language, "language"))
+    region: Mapped[str | None] = mapped_column(String(60))
+    paywall_model: Mapped[PaywallModel] = mapped_column(
+        enum_column(PaywallModel, "paywall_model"), default=PaywallModel.FREE
+    )
+    #: Shown on the outlet profile: what perspekt does and does not claim.
+    description_md: Mapped[dict[str, str] | None]
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    newsroom: Mapped[Newsroom] = relationship(back_populates="outlets")
+    ratings: Mapped[list[OutletRating]] = relationship(
+        back_populates="outlet", cascade="all, delete-orphan"
+    )
+    feeds: Mapped[list[Feed]] = relationship(back_populates="outlet", cascade="all, delete-orphan")
+    articles: Mapped[list[Article]] = relationship(back_populates="outlet")
+
+
+class OutletRating(TimestampMixin, Base):
+    """Never a bare number: a rating always carries its provenance.
+
+    ``source_citation`` records the *exact measured title* -- nzz.ch's fög score
+    must never be transferred to NZZ am Sonntag (CLAUDE.md 3.1).
+    """
+
+    __tablename__ = "outlet_rating"
+    __table_args__ = (
+        UniqueConstraint(
+            "outlet_id", "dimension", "scale", "valid_from", name="outlet_rating_unique_period"
+        ),
+        Index("ix_outlet_rating_lookup", "outlet_id", "dimension", "valid_to"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    outlet_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("outlet.id", ondelete="CASCADE"))
+    dimension: Mapped[RatingDimension] = mapped_column(
+        enum_column(RatingDimension, "rating_dimension")
+    )
+    value: Mapped[float] = mapped_column(Float)
+    #: e.g. ``'foeg_-100_100'`` or ``'mqr_2024'``.
+    scale: Mapped[str] = mapped_column(String(60))
+    #: Study name, exact measured title, year and URL.
+    source_citation: Mapped[dict[str, str]]
+    valid_from: Mapped[date] = mapped_column(Date)
+    valid_to: Mapped[date | None] = mapped_column(Date)
+
+    outlet: Mapped[Outlet] = relationship(back_populates="ratings")
+
+
+class Feed(TimestampMixin, Base):
+    """An RSS feed or sitemap. Sitemaps are the fallback for the weeklies."""
+
+    __tablename__ = "feed"
+    __table_args__ = (CheckConstraint("crawl_delay_seconds >= 0", name="crawl_delay_non_negative"),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    outlet_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("outlet.id", ondelete="CASCADE"))
+    url: Mapped[str] = mapped_column(String(500), unique=True)
+    kind: Mapped[FeedKind] = mapped_column(enum_column(FeedKind, "feed_kind"), default=FeedKind.RSS)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    crawl_delay_seconds: Mapped[float] = mapped_column(Float, default=2.0)
+
+    # Conditional-request bookkeeping: be a polite crawler.
+    last_polled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    etag: Mapped[str | None] = mapped_column(String(300))
+    last_modified: Mapped[str | None] = mapped_column(String(120))
+    consecutive_failures: Mapped[int] = mapped_column(default=0)
+    last_error: Mapped[str | None] = mapped_column(Text)
+
+    outlet: Mapped[Outlet] = relationship(back_populates="feeds")
+    articles: Mapped[list[Article]] = relationship(back_populates="feed")
+
+
+__all__ = ["Feed", "Newsroom", "Outlet", "OutletRating", "Owner"]

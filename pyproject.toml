@@ -1,0 +1,100 @@
+[project]
+name = "perspekt"
+version = "0.1.0"
+description = "perspekt.ch - Swiss news perspective platform (workspace root)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "perspekt-core",
+    "perspekt-api",
+    "perspekt-pipeline",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "mypy>=1.14",
+    "ruff>=0.9",
+    "types-pyyaml>=6.0",
+]
+
+[tool.uv.workspace]
+members = ["packages/*", "services/*"]
+
+[tool.uv.sources]
+perspekt-core = { workspace = true }
+perspekt-api = { workspace = true }
+perspekt-pipeline = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv", "packages/core/migrations/versions"]
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle
+    "W",      # pycodestyle warnings
+    "F",      # pyflakes
+    "I",      # isort
+    "N",      # pep8-naming
+    "UP",     # pyupgrade
+    "B",      # bugbear
+    "C4",     # comprehensions
+    "SIM",    # simplify
+    "RUF",    # ruff-specific
+    "ANN",    # annotations (strict typing is a project requirement)
+    "ASYNC",
+    "S",      # bandit
+    "PTH",    # use pathlib
+]
+ignore = [
+    "ANN401",  # allow typing.Any where genuinely needed
+    "S101",    # assert is fine in tests
+]
+# TC001/TC002/TC003 are deliberately not enabled: SQLAlchemy and Pydantic both
+# resolve annotations at runtime, so moving those imports into a
+# TYPE_CHECKING block would break every model in this repo.
+
+[tool.ruff.lint.isort]
+known-first-party = ["perspekt_core", "perspekt_api", "perspekt_pipeline"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["ANN", "S"]
+# Pydantic and SQLAlchemy copy field defaults per instance, so a list literal
+# as a model default is correct here, not a shared-mutable-state bug.
+"packages/core/src/perspekt_core/schemas/*.py" = ["RUF012"]
+"packages/core/src/perspekt_core/models/*.py" = ["RUF012", "N811"]
+# Typographic quote characters are the subject matter of this module.
+"packages/core/src/perspekt_core/llm/validation.py" = ["RUF001"]
+"packages/core/migrations/**" = ["ANN", "E501", "N999"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+warn_unused_ignores = true
+disallow_any_generics = true
+plugins = ["pydantic.mypy"]
+exclude = ["packages/core/migrations/versions/", "\\.venv/"]
+
+[[tool.mypy.overrides]]
+# Third-party packages without complete type information.
+module = [
+    "feedparser.*",
+    "trafilatura.*",
+    "litellm.*",
+    "qdrant_client.*",
+    "dagster.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["packages", "services"]
+pythonpath = []
+asyncio_mode = "auto"
+addopts = "-q --strict-markers"
+
+[tool.coverage.run]
+branch = true

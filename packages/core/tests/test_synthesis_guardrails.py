@@ -1,0 +1,135 @@
+"""Guardrails on generated syntheses (CLAUDE.md 7.3)."""
+
+import pytest
+
+from perspekt_core.enums import Language
+from perspekt_core.llm.schemas import PerspectiveParagraph, StorySynthesis, SynthesisClaim
+from perspekt_core.llm.validation import validate_synthesis
+
+SOURCES = [
+    "NZZ: Die Vorlage kostet den Bund jährlich rund zwei Milliarden Franken.",
+    "Le Temps: Cette réforme engage la Suisse dans un bras de fer avec Bruxelles.",
+]
+
+
+def make(**overrides: object) -> StorySynthesis:
+    payload: dict[str, object] = {
+        "language": Language.DE,
+        "shared_facts": "Das Parlament hat die Vorlage verabschiedet.",
+        "perspectives": [
+            PerspectiveParagraph(
+                outlet_slug="nzz",
+                text="Die NZZ rahmt die Vorlage als Kostenfrage.",
+                quote="Die Vorlage kostet den Bund jährlich rund zwei Milliarden Franken.",
+            ),
+            PerspectiveParagraph(
+                outlet_slug="le-temps",
+                text="Le Temps stellt die Europapolitik ins Zentrum.",
+                quote=None,
+            ),
+        ],
+        "blind_spots": "Aus der italienischsprachigen Schweiz liegt keine Berichterstattung vor.",
+        "claims": [],
+    }
+    payload.update(overrides)
+    return StorySynthesis(**payload)  # type: ignore[arg-type]
+
+
+def validate(synthesis: StorySynthesis, **kwargs: object):  # type: ignore[no-untyped-def]
+    defaults = {
+        "requested_language": Language.DE,
+        "known_outlet_slugs": {"nzz", "le-temps"},
+        "source_texts": SOURCES,
+    }
+    defaults.update(kwargs)
+    return validate_synthesis(synthesis, **defaults)  # type: ignore[arg-type]
+
+
+def test_clean_synthesis_passes() -> None:
+    assert validate(make()).ok
+
+
+def test_hallucinated_outlet_is_rejected() -> None:
+    """The worst possible failure mode: "Blick schreibt..." about an article
+    Blick never wrote."""
+    synthesis = make(
+        perspectives=[
+            PerspectiveParagraph(outlet_slug="blick", text="Blick schreibt …", quote=None)
+        ]
+    )
+    report = validate(synthesis)
+    assert not report.ok
+    assert any("blick" in error for error in report.errors)
+
+
+def test_invented_quote_is_rejected() -> None:
+    synthesis = make(
+        perspectives=[
+            PerspectiveParagraph(outlet_slug="nzz", text="…", quote="Ein Satz, der nirgends steht.")
+        ]
+    )
+    report = validate(synthesis)
+    assert not report.ok
+    assert any("not found in source" in error for error in report.errors)
+
+
+def test_overlong_quote_is_rejected() -> None:
+    long_quote = " ".join(["wort"] * 30)
+    report = validate(
+        make(perspectives=[PerspectiveParagraph(outlet_slug="nzz", text="…", quote=long_quote)]),
+        source_texts=[*SOURCES, long_quote],
+    )
+    assert not report.ok
+    assert any("exceeds 25 words" in error for error in report.errors)
+
+
+def test_wrong_output_language_is_rejected() -> None:
+    report = validate(make(), requested_language=Language.FR)
+    assert not report.ok
+    assert any("language" in error for error in report.errors)
+
+
+def test_empty_blind_spots_is_rejected() -> None:
+    """The blind-spots section is what makes this perspekt, not an aggregator."""
+    report = validate(make(blind_spots="   "))
+    assert not report.ok
+    assert any("blind_spots" in error for error in report.errors)
+
+
+def test_typographic_quotes_still_match() -> None:
+    """Models normalise punctuation; the guardrail must not fail on that."""
+    report = validate(
+        make(
+            perspectives=[
+                PerspectiveParagraph(
+                    outlet_slug="nzz",
+                    text="…",
+                    quote="„Die Vorlage kostet den Bund jährlich rund zwei Milliarden Franken.“",
+                )
+            ]
+        )
+    )
+    assert report.ok, report.errors
+
+
+def test_two_quotes_from_one_newsroom_is_rejected() -> None:
+    report = validate(
+        make(
+            claims=[
+                SynthesisClaim(
+                    claim="Kosten",
+                    outlet_slugs=["nzz"],
+                    quote="Die Vorlage kostet den Bund jährlich rund zwei Milliarden Franken.",
+                    quote_outlet_slug="nzz",
+                )
+            ]
+        )
+    )
+    assert not report.ok
+    assert any("more than one quote" in error for error in report.errors)
+
+
+@pytest.mark.parametrize("language", list(Language))
+def test_every_language_is_accepted(language: Language) -> None:
+    report = validate(make(language=language), requested_language=language)
+    assert report.ok, report.errors

@@ -1,0 +1,268 @@
+# The 11 launch mastheads (CLAUDE.md 3.2).
+#
+# Two rules this file exists to enforce:
+#
+#  1. A rating is never a bare number. Every entry carries the exact measured
+#     title, the study, the year and the URL. nzz.ch's score is NOT NZZ am
+#     Sonntag's score.
+#  2. An outlet fög did not measure carries no rating at all. The UI then says
+#     "no fög rating" honestly. Do not interpolate, do not borrow a sibling's
+#     number, do not guess. This applies to every Italian-language title: fög
+#     scored no Italian outlets.
+#
+# OPEN (CLAUDE.md 10.1): every `feed.url` below is a best-known starting point
+# and is marked `verified: false`, which seeds it INACTIVE so nothing polls a
+# guessed URL unattended.
+#
+# `probe:` records a single HTTP GET made on 2026-08-18. It says only whether
+# the URL resolved and how many entries feedparser found. It is NOT
+# verification: robots.txt has not been checked, feed depth and refresh rate
+# are unknown, and paywall behaviour is untested. Phase 1 does that work and
+# flips `verified` to true, feed by feed.
+#
+# Probe summary — 5 of 11 look usable as-is:
+#   working  srf-news (83), tages-anzeiger (50), blick (50), le-temps (21), nzz (16)
+#   200 but empty  rts-info, weltwoche          -> wrong path or JS-rendered
+#   404            rsi-news, woz, watson, corriere-del-ticino -> find the real URL
+# The two weeklies (woz, weltwoche) were always expected to need the sitemap
+# fallback, so their state is unsurprising.
+
+- slug: srf-news
+  name: SRF News
+  newsroom: srf
+  url: https://www.srf.ch/news
+  language: de
+  region: national
+  paywall_model: free
+  description_md:
+    de: Nachrichtenportal des deutschsprachigen öffentlich-rechtlichen Rundfunks.
+    fr: Portail d'information du diffuseur public alémanique.
+    it: Portale di notizie dell'emittente pubblica di lingua tedesca.
+  feeds:
+    - url: https://www.srf.ch/news/bnf/rss/1646
+      probe: { date: 2026-08-18, status: 200, entries: 83 }
+      kind: rss
+      verified: false
+  ratings:
+    - dimension: left_right
+      value: -1
+      scale: foeg_-100_100
+      valid_from: 2023-01-01
+      citation:
+        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
+        measured_title: srf.ch
+        year: 2023
+        url: https://www.foeg.uzh.ch/
+        note: >-
+          Manual content analysis of 44 federal votes, 2018–2023, 23 German- and
+          French-language titles. Scale -100 (left) to +100 (right).
+
+- slug: rts-info
+  name: RTS Info
+  newsroom: rts
+  url: https://www.rts.ch/info
+  language: fr
+  region: romandie
+  paywall_model: free
+  feeds:
+    - url: https://www.rts.ch/info/?format=rss
+      probe: { date: 2026-08-18, status: 200, entries: 0 }
+      kind: rss
+      verified: false
+  ratings:
+    - dimension: left_right
+      value: -3
+      scale: foeg_-100_100
+      valid_from: 2023-01-01
+      citation:
+        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
+        measured_title: rts.ch
+        year: 2023
+        url: https://www.foeg.uzh.ch/
+
+- slug: rsi-news
+  name: RSI News
+  newsroom: rsi
+  url: https://www.rsi.ch/info
+  language: it
+  region: ticino
+  paywall_model: free
+  description_md:
+    de: Nachrichtenportal des italienischsprachigen öffentlich-rechtlichen Rundfunks.
+    fr: Portail d'information du diffuseur public italophone.
+    it: Portale di notizie dell'emittente pubblica di lingua italiana.
+  feeds:
+    - url: https://www.rsi.ch/rss/info
+      probe: { date: 2026-08-18, status: 404, entries: 0 }
+      kind: rss
+      verified: false
+  ratings: []   # fög scored no Italian-language outlets. Say so, do not guess.
+
+- slug: nzz
+  name: Neue Zürcher Zeitung
+  newsroom: nzz
+  url: https://www.nzz.ch
+  language: de
+  region: national
+  paywall_model: metered
+  feeds:
+    - url: https://www.nzz.ch/recent.rss
+      probe: { date: 2026-08-18, status: 200, entries: 16 }
+      kind: rss
+      verified: false
+  ratings:
+    - dimension: left_right
+      value: 17
+      scale: foeg_-100_100
+      valid_from: 2023-01-01
+      citation:
+        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
+        measured_title: nzz.ch
+        year: 2023
+        url: https://www.foeg.uzh.ch/
+        note: >-
+          Measured for nzz.ch only. This score must not be transferred to
+          NZZ am Sonntag or any other NZZ-branded title.
+
+- slug: tages-anzeiger
+  name: Tages-Anzeiger
+  newsroom: tamedia
+  url: https://www.tagesanzeiger.ch
+  language: de
+  region: zurich
+  paywall_model: hard
+  feeds:
+    - url: https://www.tagesanzeiger.ch/rss.html
+      probe: { date: 2026-08-18, status: 200, entries: 50 }
+      kind: rss
+      verified: false
+  # OPEN: CLAUDE.md 3.2 describes Tages-Anzeiger as left-liberal but gives no
+  # fög number. Leave empty until the exact measured value is read off the
+  # study -- an unsourced badge is exactly what this product must not ship.
+  ratings: []
+
+- slug: le-temps
+  name: Le Temps
+  newsroom: le-temps
+  url: https://www.letemps.ch
+  language: fr
+  region: romandie
+  paywall_model: metered
+  feeds:
+    - url: https://www.letemps.ch/articles.rss
+      probe: { date: 2026-08-18, status: 200, entries: 21 }
+      kind: rss
+      verified: false
+  ratings: []   # OPEN: same as Tages-Anzeiger -- number not yet read off the study.
+
+- slug: woz
+  name: WOZ Die Wochenzeitung
+  newsroom: woz
+  url: https://www.woz.ch
+  language: de
+  region: national
+  paywall_model: metered
+  description_md:
+    de: Wochenzeitung, Genossenschaft, linker Pol der fög-Messung.
+    fr: Hebdomadaire coopératif, pôle gauche de la mesure fög.
+    it: Settimanale cooperativo, polo di sinistra della misurazione fög.
+  feeds:
+    - url: https://www.woz.ch/feed/rss
+      probe: { date: 2026-08-18, status: 404, entries: 0 }
+      kind: rss
+      verified: false
+    # Weeklies have sparse feeds; the sitemap is the fallback (CLAUDE.md 9).
+    - url: https://www.woz.ch/sitemap.xml
+      kind: sitemap
+      verified: false
+  ratings:
+    - dimension: left_right
+      value: -79
+      scale: foeg_-100_100
+      valid_from: 2023-01-01
+      citation:
+        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
+        measured_title: WOZ Die Wochenzeitung
+        year: 2023
+        url: https://www.foeg.uzh.ch/
+        note: Left pole of the measured spectrum.
+
+- slug: weltwoche
+  name: Die Weltwoche
+  newsroom: weltwoche
+  url: https://weltwoche.ch
+  language: de
+  region: national
+  paywall_model: metered
+  feeds:
+    - url: https://weltwoche.ch/feed/
+      probe: { date: 2026-08-18, status: 200, entries: 0 }
+      kind: rss
+      verified: false
+    - url: https://weltwoche.ch/sitemap.xml
+      kind: sitemap
+      verified: false
+  ratings:
+    - dimension: left_right
+      value: 59
+      scale: foeg_-100_100
+      valid_from: 2023-01-01
+      citation:
+        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
+        measured_title: Die Weltwoche
+        year: 2023
+        url: https://www.foeg.uzh.ch/
+        note: >-
+          Right pole of the measured spectrum. Excluding it would undermine the
+          credibility of the whole scale.
+
+- slug: watson
+  name: Watson
+  newsroom: watson
+  url: https://www.watson.ch
+  language: de
+  region: national
+  paywall_model: free
+  feeds:
+    - url: https://www.watson.ch/feed
+      probe: { date: 2026-08-18, status: 404, entries: 0 }
+      kind: rss
+      verified: false
+  ratings: []   # Not measured by fög under this name.
+
+- slug: blick
+  name: Blick
+  newsroom: blick
+  url: https://www.blick.ch
+  language: de
+  region: national
+  paywall_model: free
+  feeds:
+    - url: https://www.blick.ch/rss.xml
+      probe: { date: 2026-08-18, status: 200, entries: 50 }
+      kind: rss
+      verified: false
+  ratings:
+    - dimension: left_right
+      value: -14
+      scale: foeg_-100_100
+      valid_from: 2023-01-01
+      citation:
+        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
+        measured_title: blick.ch
+        year: 2023
+        url: https://www.foeg.uzh.ch/
+
+- slug: corriere-del-ticino
+  name: Corriere del Ticino
+  newsroom: corriere-del-ticino
+  url: https://www.cdt.ch
+  language: it
+  region: ticino
+  paywall_model: metered
+  feeds:
+    - url: https://www.cdt.ch/rss
+      probe: { date: 2026-08-18, status: 404, entries: 0 }
+      kind: rss
+      verified: false
+  ratings: []   # fög scored no Italian-language outlets.

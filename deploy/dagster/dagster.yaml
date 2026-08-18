@@ -1,0 +1,28 @@
+# Run and event storage in Postgres, so run history survives a container
+# restart and the daemon and webserver share state.
+storage:
+  postgres:
+    postgres_db:
+      username:
+        env: POSTGRES_USER
+      password:
+        env: POSTGRES_PASSWORD
+      hostname: postgres
+      db_name:
+        env: POSTGRES_DB
+      port: 5432
+
+run_coordinator:
+  module: dagster.core.run_coordinator
+  class: QueuedRunCoordinator
+  config:
+    max_concurrent_runs: 4
+
+retention:
+  schedule:
+    purge_after_days: 30
+  sensor:
+    purge_after_days: 7
+
+telemetry:
+  enabled: false

@@ -1,0 +1,55 @@
+{
+  "site": {
+    "name": "perspekt",
+    "tagline": "Come le redazioni svizzere inquadrano lo stesso tema",
+    "description": "perspekt confronta come i media della Svizzera tedesca, romanda e italiana raccontano la stessa notizia – con fonti, senza verdetti."
+  },
+  "nav": {
+    "feed": "Attualità",
+    "outlets": "Media",
+    "methodology": "Metodologia",
+    "imprint": "Impressum",
+    "language": "Lingua"
+  },
+  "feed": {
+    "title": "Storie del momento",
+    "subtitle": "Per impostazione predefinita il feed copre tutto il Paese, non solo la vostra regione linguistica.",
+    "empty": "Nessuna storia pubblicata finora.",
+    "filterByLanguage": "Solo la mia regione linguistica"
+  },
+  "story": {
+    "sharedFacts": "Di cosa si tratta",
+    "perspectives": "Prospettive",
+    "blindSpots": "Cosa manca",
+    "sources": "Articoli originali",
+    "readOriginal": "Leggi l'originale",
+    "counts": "{articles} articoli, {newsrooms} redazioni",
+    "syndicationHint": "Più testate possono riprendere lo stesso testo. Contiamo le redazioni, non le testate.",
+    "synthesisPending": "Sintesi in arrivo",
+    "synthesisPendingHint": "La storia è pubblicata, il confronto è ancora in verifica.",
+    "noVerdict": "perspekt non giudica chi abbia ragione. Descriviamo le differenze di racconto.",
+    "opinion": "Opinione",
+    "paywalled": "Articolo a pagamento"
+  },
+  "outlet": {
+    "owner": "Proprietario",
+    "newsroom": "Redazione",
+    "language": "Lingua",
+    "ratings": "Classificazioni",
+    "noRating": "Nessuna classificazione fög",
+    "noRatingHint": "Questa testata non è stata misurata dallo studio fög. Non inventiamo un valore.",
+    "leanScale": "Scala sinistra–destra da −100 a +100",
+    "accordingTo": "secondo {study}, {year}",
+    "measuredTitle": "testata misurata: {title}",
+    "recentArticles": "Articoli recenti"
+  },
+  "methodology": {
+    "title": "Metodologia",
+    "intro": "Cosa misura perspekt, da dove vengono i numeri e cosa fa – e non fa – l'IA."
+  },
+  "common": {
+    "loading": "Caricamento …",
+    "error": "Qualcosa è andato storto.",
+    "retry": "Riprova"
+  }
+}

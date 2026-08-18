@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PERSPEKT_DATABASE_URL: postgresql+psycopg://perspekt:perspekt@localhost:5432/perspekt
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: perspekt
+          POSTGRES_PASSWORD: perspekt
+          POSTGRES_DB: perspekt
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --frozen
+
+      - name: Lint
+        run: |
+          uv run ruff format --check .
+          uv run ruff check .
+
+      - name: Typecheck
+        run: uv run mypy packages/core/src services/api/src services/pipeline/src
+
+      - name: Migrate
+        run: cd packages/core && uv run alembic upgrade head
+
+      - name: Models and migrations agree
+        # Catches a model change that was never turned into a migration.
+        run: cd packages/core && uv run alembic check
+
+      - name: Test
+        run: uv run pytest
+
+      - name: Dagster definitions load
+        run: uv run python -c "from perspekt_pipeline.definitions import defs"
+
+  openapi:
+    # The committed spec is the contract between backend and frontend. If a
+    # backend schema changes without regenerating it, this job fails; once
+    # regenerated, the frontend's typecheck fails until the client is rebuilt.
+    # That broken build is the point (CLAUDE.md 5).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Regenerate the spec
+        run: uv run perspekt-export-openapi openapi.json
+      - name: Spec is up to date
+        run: |
+          if ! git diff --quiet -- openapi.json; then
+            echo "::error::openapi.json is stale. Run 'make client' and commit the result."
+            git --no-pager diff -- openapi.json
+            exit 1
+          fi
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Generated client matches the spec
+        run: |
+          pnpm --filter @perspekt/web generate:client
+          if ! git diff --quiet -- apps/web/app/client; then
+            echo "::error::The generated client is stale. Run 'make client' and commit."
+            git --no-pager diff --stat -- apps/web/app/client
+            exit 1
+          fi
+
+      - run: pnpm --filter @perspekt/web lint
+      - run: pnpm --filter @perspekt/web typecheck
+      - run: pnpm --filter @perspekt/web build

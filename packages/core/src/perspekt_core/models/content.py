@@ -1,0 +1,113 @@
+"""Articles (display store) and article content (analysis store).
+
+This module is the structural expression of CLAUDE.md section 2.2. ``Article``
+holds only display-safe fields. ``ArticleContent`` holds full text and is the
+**analysis store**: it has no Pydantic schema and no API code path, ever. A
+nightly retention job purges its rows.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import TYPE_CHECKING, Any
+
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    text,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from perspekt_core.enums import FulltextStatus, Language
+from perspekt_core.models.base import Base, TimestampMixin, enum_column, uuid_pk
+
+if TYPE_CHECKING:
+    from perspekt_core.models.clustering import ClusterMember
+    from perspekt_core.models.media import Feed, Outlet
+
+
+class Article(TimestampMixin, Base):
+    """Display store. Everything here may legitimately be served by the API."""
+
+    __tablename__ = "article"
+    __table_args__ = (
+        Index("ix_article_published_at", text("published_at DESC")),
+        Index("ix_article_outlet_published", "outlet_id", "published_at"),
+        Index("ix_article_syndication_group", "syndication_group_id"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    outlet_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("outlet.id", ondelete="CASCADE"))
+    feed_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("feed.id", ondelete="SET NULL"))
+
+    url: Mapped[str] = mapped_column(String(1000), unique=True)
+    canonical_url: Mapped[str | None] = mapped_column(String(1000))
+
+    title: Mapped[str] = mapped_column(Text)
+    #: Capped at ``settings.teaser_max_chars`` on write. Never a full lede.
+    teaser: Mapped[str | None] = mapped_column(String(400))
+
+    language: Mapped[Language] = mapped_column(enum_column(Language, "language"))
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    is_opinion: Mapped[bool | None] = mapped_column(Boolean)
+    paywalled: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    #: Set by near-duplicate detection; syndicated copies share a group.
+    syndication_group_id: Mapped[uuid.UUID | None]
+    #: True for the copy chosen to represent its syndication group.
+    is_syndication_primary: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    fulltext_status: Mapped[FulltextStatus] = mapped_column(
+        enum_column(FulltextStatus, "fulltext_status"), default=FulltextStatus.PENDING
+    )
+
+    #: One-line gist in the other two languages, from Stage 1 extraction:
+    #: ``{"de": "...", "fr": "...", "it": "..."}``.
+    gists: Mapped[dict[str, str] | None]
+
+    #: Stage 1 structured extraction (claims, frame, tone, quote). Display-safe
+    #: by construction: it is perspekt's own analysis, not the article text.
+    extraction: Mapped[dict[str, Any] | None]
+
+    outlet: Mapped[Outlet] = relationship(back_populates="articles")
+    feed: Mapped[Feed | None] = relationship(back_populates="articles")
+    content: Mapped[ArticleContent | None] = relationship(
+        back_populates="article", cascade="all, delete-orphan", uselist=False
+    )
+    cluster_memberships: Mapped[list[ClusterMember]] = relationship(
+        back_populates="article", cascade="all, delete-orphan"
+    )
+
+
+class ArticleContent(Base):
+    """ANALYSIS STORE -- full text. No API schema. No API code path. Ever.
+
+    If you are about to import this class from ``perspekt_api``, stop: that is
+    the one thing the architecture forbids (CLAUDE.md 2.2). A test in
+    ``packages/core/tests`` asserts the API package never references it.
+    """
+
+    __tablename__ = "article_content"
+    __table_args__ = (Index("ix_article_content_purge_after", "purge_after"),)
+
+    article_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("article.id", ondelete="CASCADE"), primary_key=True
+    )
+    fulltext: Mapped[str] = mapped_column(Text)
+    #: spaCy NER output, used for the lexical boost during clustering.
+    extracted_entities: Mapped[dict[str, Any] | None]
+    #: ``published_at + settings.fulltext_retention_days``.
+    purge_after: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    article: Mapped[Article] = relationship(back_populates="content")
+
+
+__all__ = ["Article", "ArticleContent"]

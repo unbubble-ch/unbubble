@@ -1,0 +1,51 @@
+# The editorial units. This -- not the masthead -- is what the story gate counts.
+# The three SRG portals share an owner but are genuinely separate Redaktionen,
+# so they count as three newsrooms (CLAUDE.md 3.2).
+- slug: srf
+  name: SRF Nachrichtenredaktion
+  owner: srg-ssr
+
+- slug: rts
+  name: RTS Rédaction de l'actualité
+  owner: srg-ssr
+
+- slug: rsi
+  name: RSI Redazione informazione
+  owner: srg-ssr
+
+- slug: nzz
+  name: NZZ Redaktion
+  owner: nzz-ag
+
+- slug: tamedia
+  name: Tamedia Redaktion (Tages-Anzeiger)
+  owner: tx-group
+  notes_md: |
+    Produces the shared Tamedia Mantel. Articles carrying this newsroom appear
+    under many mastheads; near-duplicate detection collapses them to one.
+
+- slug: le-temps
+  name: Rédaction Le Temps
+  owner: fondation-aventinus
+
+- slug: woz
+  name: WOZ Redaktion
+  owner: woz-genossenschaft
+
+- slug: weltwoche
+  name: Weltwoche Redaktion
+  owner: weltwoche-verlag
+
+- slug: watson
+  name: Watson Redaktion
+  owner: ch-media
+
+- slug: blick
+  name: Blick Redaktion
+  owner: ringier
+  notes_md: |
+    Produces both the German and the French (Blick Romandie) edition.
+
+- slug: corriere-del-ticino
+  name: Redazione Corriere del Ticino
+  owner: fondazione-cdt

@@ -1,0 +1,40 @@
+# Automatic TLS for both hostnames. The Dagster UI is never publicly reachable.
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# The API lives under /api on the same origin, so the browser never makes
+	# a cross-origin request and no CORS preflight is needed in production.
+	handle_path /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		-Server
+	}
+
+	log {
+		output file /data/access.log {
+			roll_size 20mb
+			roll_keep 5
+		}
+	}
+}
+
+# Ops surface: Dagster's UI can trigger runs and read every table, so it sits
+# behind basic auth on its own hostname (CLAUDE.md 5). WireGuard-only is the
+# stricter alternative -- if you take it, delete this block entirely.
+{$OPS_DOMAIN} {
+	basic_auth {
+		ops {$OPS_BASICAUTH_HASH}
+	}
+	reverse_proxy dagster-webserver:3001
+}

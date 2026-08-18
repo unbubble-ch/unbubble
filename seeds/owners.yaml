@@ -1,0 +1,64 @@
+# Publishing houses and holdings. `notes_md` is where ownership research lives;
+# it is rendered on the outlet profile pages.
+- slug: srg-ssr
+  name: SRG SSR
+  legal_form: Verein / öffentlich-rechtliche Konzession
+  notes_md: |
+    Swiss public broadcaster. Operates separate editorial units per language
+    region. Financed by Serafe fees and limited advertising.
+
+- slug: nzz-ag
+  name: NZZ AG
+  legal_form: Aktiengesellschaft
+  notes_md: |
+    Broadly held Aktiengesellschaft with a Vinkulierung limiting single
+    shareholdings. Owns NZZ plus, jointly with Ringier, CH Media.
+
+- slug: tx-group
+  name: TX Group AG
+  legal_form: Aktiengesellschaft (SIX-listed)
+  notes_md: |
+    Parent of Tamedia. Largest private Swiss publisher by reach. Tamedia
+    operates a shared central newsroom ("Mantelredaktion") that syndicates
+    across many of its dailies -- the single biggest driver of the syndication
+    counts perspekt surfaces.
+
+- slug: fondation-aventinus
+  name: Fondation Aventinus
+  legal_form: Stiftung
+  notes_md: |
+    Foundation holding the majority of Le Temps since 2021, created to secure
+    the title's editorial independence.
+
+- slug: woz-genossenschaft
+  name: WOZ Die Wochenzeitung, Genossenschaft
+  legal_form: Genossenschaft
+  notes_md: |
+    Journalist-owned cooperative, no external investors.
+
+- slug: weltwoche-verlag
+  name: Weltwoche Verlags AG
+  legal_form: Aktiengesellschaft
+  notes_md: |
+    Controlled by Roger Köppel, who is both publisher and editor-in-chief.
+
+- slug: ch-media
+  name: CH Media AG
+  legal_form: Aktiengesellschaft (Joint Venture)
+  notes_md: |
+    Joint venture of NZZ AG and Ringier. Owns regional dailies, radio and TV
+    stations, and the digital title Watson.
+
+- slug: ringier
+  name: Ringier AG
+  legal_form: Aktiengesellschaft (Familienbesitz)
+  notes_md: |
+    Family-controlled, with Mobiliar holding a minority stake in the Swiss
+    media business.
+
+- slug: fondazione-cdt
+  name: Fondazione Corriere del Ticino
+  legal_form: Fondazione
+  notes_md: |
+    Foundation ownership securing the independence of the largest Ticinese
+    daily.

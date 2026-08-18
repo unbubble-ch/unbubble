@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+
+# Nuxt's template disables these post-install builds so CI runners and the
+# deploy host do not need a native toolchain. pnpm 10 blocks build scripts by
+# default; the empty allowlist makes that explicit rather than implicit.
+onlyBuiltDependencies: []

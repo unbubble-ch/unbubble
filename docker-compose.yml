@@ -1,0 +1,173 @@
+# One VPS, one Compose file. This is the architecture, not a compromise: a
+# batch pipeline plus a read-mostly site has no scaling problem, and keeping
+# data and compute in Switzerland is part of the product pitch (CLAUDE.md 5).
+
+name: perspekt
+
+x-python-env: &python-env
+  PERSPEKT_ENVIRONMENT: ${PERSPEKT_ENVIRONMENT:-local}
+  PERSPEKT_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-perspekt}:${POSTGRES_PASSWORD:-perspekt}@postgres:5432/${POSTGRES_DB:-perspekt}
+  PERSPEKT_QDRANT_URL: http://qdrant:6333
+  PERSPEKT_LLM_API_BASE: ${PERSPEKT_LLM_API_BASE:-https://api.infomaniak.com/1/ai}
+  PERSPEKT_LLM_API_KEY: ${PERSPEKT_LLM_API_KEY:-}
+  PERSPEKT_LLM_FALLBACK_API_BASE: ${PERSPEKT_LLM_FALLBACK_API_BASE:-}
+  PERSPEKT_LLM_FALLBACK_API_KEY: ${PERSPEKT_LLM_FALLBACK_API_KEY:-}
+  PERSPEKT_SENTRY_DSN: ${PERSPEKT_SENTRY_DSN:-}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-perspekt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-perspekt}
+      POSTGRES_DB: ${POSTGRES_DB:-perspekt}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-perspekt}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  qdrant:
+    # Vectors only, and fully rebuildable: this volume is deliberately not
+    # backed up. One Dagster backfill regenerates it.
+    image: qdrant/qdrant:latest
+    restart: unless-stopped
+    volumes:
+      - qdrant-data:/qdrant/storage
+    ports:
+      - "127.0.0.1:6333:6333"
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    image: ghcr.io/${GHCR_OWNER:-perspekt}/perspekt-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *python-env
+      PERSPEKT_API_CORS_ORIGINS: '["https://perspekt.ch","http://localhost:3000"]'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: ghcr.io/${GHCR_OWNER:-perspekt}/perspekt-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      NUXT_PUBLIC_API_BASE: ${NUXT_PUBLIC_API_BASE:-https://perspekt.ch/api}
+      # Server-side rendering talks to the API over the Compose network.
+      NUXT_API_INTERNAL_BASE: http://api:8000
+      NITRO_PORT: 3000
+    depends_on:
+      - api
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  dagster-code:
+    build:
+      context: .
+      dockerfile: services/pipeline/Dockerfile
+    image: ghcr.io/${GHCR_OWNER:-perspekt}/perspekt-pipeline:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *python-env
+      DAGSTER_HOME: /opt/dagster/home
+    command: >-
+      uv run dagster api grpc -h 0.0.0.0 -p 4000
+      -m perspekt_pipeline.definitions
+    volumes:
+      - dagster-home:/opt/dagster/home
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 3g
+
+  dagster-webserver:
+    image: ghcr.io/${GHCR_OWNER:-perspekt}/perspekt-pipeline:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *python-env
+      DAGSTER_HOME: /opt/dagster/home
+    command: >-
+      uv run dagster-webserver -h 0.0.0.0 -p 3001 -w /opt/dagster/workspace.yaml
+    volumes:
+      - dagster-home:/opt/dagster/home
+    depends_on:
+      - dagster-code
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  dagster-daemon:
+    image: ghcr.io/${GHCR_OWNER:-perspekt}/perspekt-pipeline:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *python-env
+      DAGSTER_HOME: /opt/dagster/home
+    command: uv run dagster-daemon run -w /opt/dagster/workspace.yaml
+    volumes:
+      - dagster-home:/opt/dagster/home
+    depends_on:
+      - dagster-code
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-perspekt.ch}
+      OPS_DOMAIN: ${OPS_DOMAIN:-ops.perspekt.ch}
+      # bcrypt hash, generated with: docker run --rm caddy caddy hash-password
+      OPS_BASICAUTH_HASH: ${OPS_BASICAUTH_HASH:-}
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+      - api
+
+volumes:
+  postgres-data:
+  qdrant-data:
+  dagster-home:
+  caddy-data:
+  caddy-config:
