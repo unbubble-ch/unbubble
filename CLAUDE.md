@@ -49,6 +49,13 @@ Disclaimer: this section summarizes research and reasoning, it is not legal advi
 - **Display is where constraints bite.** Short snippets (headline + teaser + link) are currently unprotected due to brevity. The proposed Leistungsschutzrecht targets only services reaching at least 10 percent of the Swiss population annually, far above perspekt's horizon. Own-words comparative summaries are perspekt's own expression (copyright protects expression, not facts). Short attributed quotes are covered by the Zitatrecht (Art. 25 URG). Long extractive summaries that substitute the article drift toward unfreie Übernahme and UWG Art. 5 problems and are forbidden by product design anyway.
 - **Watch item:** the Bundesrat/IGE will present a URG revision draft in 2026 (Motion Gössi) explicitly regulating AI training and retrieval with a collective-licensing model. Aimed at large model providers, but build so a ProLitteris licensing layer could be bolted on later.
 - **Lawful access is a hard requirement.** Never circumvent paywalls or registration walls. Respect robots.txt. Identify the crawler (user agent "PerspektBot" with contact URL) and honor crawl delays.
+- **What the publishers actually say (read in Phase 1, quote to counsel verbatim).** Several launch outlets ban AI-training crawlers by name and then carve out precisely what perspekt does:
+  - **RTS and RSI** both `Disallow: /` for `gptbot`, `claudebot`, `ccbot`, `google-extended` and others. RTS's robots.txt then states the training prohibition *"does not apply to automated access for the sole purpose of retrieval-augmented generation (RAG) or grounding, provided that such access complies with the technical directives specified in this file and that the content is attributed to its original source."* perspekt trains nothing, attributes everything and links out — but the carve-out is **conditional on honouring the technical directives**, which turns robots.txt compliance from good manners into a licence condition.
+  - **Le Temps** serves `Content-Signal: search=yes,ai-train=no,use=reference`. Again: no training, and `use=reference` describes the product.
+  - Consequence: PerspektBot must remain a genuinely distinct, honestly identified user agent. It must never masquerade as a browser, and never as one of the banned AI crawlers.
+  - `partnermanagement@srgssr.ch` is SRG's stated contact for permission requests. SRG runs a credentialed API covering SRF, RTS, RSI and SWI — three of our newsrooms in one place. That is the concrete thing to ask for in the Phase 6 publisher letters rather than to engineer around.
+- **robots.txt handling is fail-closed.** If robots.txt cannot be read (401, 403, 5xx, network error) we do not fetch; a 404 is the conventional "no rules". Parsing uses Protego, not `urllib.robotparser`, which lacks longest-match precedence and wrongly returns ALLOW for paths a publisher closed. Two real rules that a naive path-prefix check would miss: RTS disallows `/*?*rts_source=` while every link in its feeds carries `?rts_source=rss_t` (so the query string must be stripped before fetching), and RSI disallows `/*1000`, which matches any URL *containing* 1000, including article ids.
+- **One narrow exception to fail-closed:** a sitemap URL named in an outlet's own robots.txt is honoured even when it sits on a host that serves no robots.txt. Corriere del Ticino's sitemap CDN returns 403; fail-closed would drop the outlet, yet the publisher explicitly named that URL in the file whose purpose is to say where to fetch. The grant covers only that directory; article pages are always checked against their own host.
 
 ### 2.2 The two-store architecture (legal design made structural)
 
@@ -71,29 +78,36 @@ Selection criteria: span the measured left-right spectrum, cover all three langu
 
 Primary source: fög (Forschungszentrum Öffentlichkeit und Gesellschaft, UZH) study on the political positioning of journalistic media in Volksabstimmungen: manual content analysis of 44 federal votes 2018-2023 across 23 German- and French-language titles, left-right scale from -100 to +100. Secondary: Medienqualitätsrating (MQR) for quality scores. Important: no Italian-language outlets were scored by fög. Italian outlets carry "no fög rating" honestly in the UI plus documented own research. Scores are per measured title: do not transfer nzz.ch's score to NZZ am Sonntag or vice versa; store the exact measured title in the citation.
 
-### 3.2 The launch set (11 outlets, 8 newsrooms, 6 owners)
+### 3.2 The launch set (11 outlets, 11 newsrooms, 9 owners)
 
-| Outlet | Lang | fög L-R | Owner / newsroom notes | Access |
-|---|---|---|---|---|
-| SRF News | de | -1 | SRG SSR, own Redaktion | free full text, good RSS |
-| RTS Info | fr | -3 | SRG SSR, own Redaktion | free full text |
-| RSI News | it | not rated | SRG SSR, own Redaktion | free full text |
-| NZZ (nzz.ch) | de | +17 | NZZ AG, independent | metered paywall: teasers + free articles |
-| Tages-Anzeiger | de | (Tamedia quality daily, left-liberal) | Tamedia / TX Group | paywalled, teaser-first |
-| Le Temps | fr | (left-liberal quality) | Fondation Aventinus | partially paywalled |
-| WOZ | de | -79 | independent Genossenschaft | weekly, sparse feed, sitemap fallback |
-| Weltwoche | de | +59 | Köppel | weekly, sparse feed, sitemap fallback |
-| Watson | de | (left-leaning, not fög-rated under this name) | CH Media Digital | free full text |
-| blick.ch | de/fr | -14 | Ringier | free, high volume, Boulevard frame |
-| Corriere del Ticino | it | not rated (commonly right-liberal) | Fondazione CdT | partial |
+The Ingestion column records what actually works, verified in Phase 1. Full
+detail, including per-feed probe results, is in `docs/decisions/0005` and
+`seeds/outlets.yaml`.
+
+| Outlet | Lang | fög L-R | Owner / newsroom notes | Access | Ingestion |
+|---|---|---|---|---|---|
+| SRF News | de | -1 | SRG SSR, own Redaktion | free full text | Google News sitemap + RSS |
+| RTS Info | fr | -3 | SRG SSR, own Redaktion | free full text | RSS via `?flux=rss`, 18 section/regional feeds |
+| RSI News | it | not rated | SRG SSR, own Redaktion | free full text | RSS via `?f=rss` |
+| NZZ (nzz.ch) | de | +17 | NZZ AG, independent | metered paywall: teasers + free articles | RSS (thin, 16 items) |
+| Tages-Anzeiger | de | (Tamedia quality daily, left-liberal) | Tamedia / TX Group | paywalled, teaser-first | Google News sitemap + RSS |
+| Le Temps | fr | (left-liberal quality) | Fondation Aventinus | partially paywalled | RSS (thin, 21 items) |
+| WOZ | de | -79 | independent Genossenschaft | weekly | RSS |
+| Weltwoche | de | +59 | Köppel | weekly | sitemap index, `daily-sitemap*` children |
+| Watson | de | (left-leaning, not fög-rated under this name) | CH Media Digital | free full text | RSS |
+| blick.ch | de/fr | -14 | Ringier | free, high volume, Boulevard frame | Google News sitemap + RSS |
+| Corriere del Ticino | it | not rated (commonly right-liberal) | Fondazione CdT | partial | monthly sitemap on publisher CDN |
 
 Notes:
 
 - The three SRG portals are separate Redaktionen: they count as distinct newsrooms for the story gate while the UI displays the shared owner.
-- WOZ and Weltwoche are the measured poles (-79 / +59). They are weeklies: they enrich stories rather than trigger them. Excluding the right pole would undermine credibility; the ratings-with-citation UI does the contextualizing.
+- The header previously read "8 newsrooms, 6 owners". The outlets listed actually decompose into 11 newsrooms and 9 owners, which is what `seeds/` contains.
+- WOZ and Weltwoche are the measured poles (-79 / +59). They are weeklies: they enrich stories rather than trigger them. Excluding the right pole would undermine credibility; the ratings-with-citation UI does the contextualizing. `outlet.cadence` marks them, so monitoring expects their silence and clustering can treat them differently.
+- Tages-Anzeiger and Le Temps carry **no** `left_right` rating in the seed data. This document describes their leaning in prose but gives no measured fög value, and an unsourced badge is exactly what perspekt must never ship. Read the numbers off the study before adding them.
 - 20 Minuten (fög +1) is deliberately excluded from launch despite being neutral and free: it is the product perspekt pulls readers away from. Post-MVP it may join as a detection-only, visually de-emphasized source.
 - Natural expansions later: CH Media regional dailies, 24 heures, La Liberté, tio.ch or laRegione for Ticino depth.
-- Verify actual RSS feed quality per source during Phase 1 and adjust; feed availability was not fully verified at planning time. OPEN.
+- **Feed discovery lesson (Phase 1).** Of eleven guessed feed URLs, four 404'd and two returned 200 with no entries. Every working replacement came from the site itself: `<link rel="alternate">`, `Sitemap:` lines in robots.txt, or publisher documentation. RSI uses `?f=rss` and RTS uses `?flux=rss` — guessing English conventions finds neither. Never add a source by assuming a feed path.
+- **Sitemaps are a primary ingestion path, not a weeklies-only fallback.** SRF, Tages-Anzeiger and Blick publish Google News sitemaps carrying title, publication date and language, which beats their RSS. Weltwoche and Corriere del Ticino have no working RSS at all.
 
 ### 3.3 Story gate
 
@@ -105,7 +119,9 @@ A cluster becomes a public "story" only when articles from at least 3 distinct n
 
 ```
 Dagster (scheduled assets, hourly)
- ├─ rss_poll          new article URLs + teasers per source
+ ├─ rss_poll          new article URLs + teasers from RSS/Atom feeds
+ ├─ sitemap_poll      same, from Google News sitemaps and sitemap indexes
+ │                    (primary path for several outlets, not a fallback)
  ├─ fetch_fulltext    trafilatura extraction (free articles only,
  │                    robots.txt respected, paywall = teaser only)
  ├─ normalize_dedupe  syndication detection
@@ -151,7 +167,7 @@ Keep it boring. Rolling 7-day window, embedding similarity with a threshold, plu
 - **Pydantic v2** at every boundary: FastAPI schemas, Dagster asset configs, LLM output parsing. LLM outputs are schema-validated; on failure retry once with the validation error injected into the prompt, then dead-letter for review. Never publish unvalidated output.
 - **Strict typing from day one**: mypy strict or pyright, ruff for lint and format. In this product, typing catches whole classes of "French article got German summary" bugs.
 - Shared package `packages/core` (models, schemas, clients) imported by both Dagster and FastAPI via uv workspace. No copy-pasted models.
-- Libraries: **feedparser** (RSS), **trafilatura** (extraction, best-in-class for news), **httpx** (fetching, per-domain rate limits), **spaCy** DE/FR/IT (NER), **litellm** (LLM/embedding gateway).
+- Libraries: **feedparser** (RSS), **trafilatura** (extraction, best-in-class for news), **httpx** (fetching, per-domain rate limits), **protego** (robots.txt; the stdlib parser is wrong on real files), **lxml** (sitemap parsing, entity resolution disabled), **spaCy** DE/FR/IT (NER), **litellm** (LLM/embedding gateway).
 
 ### TypeScript side
 
@@ -166,6 +182,8 @@ Keep it boring. Rolling 7-day window, embedding similarity with a threshold, plu
 - Compose services: `caddy`, `postgres`, `qdrant`, `api`, `web`, `dagster-webserver`, `dagster-daemon`, `dagster-code`. Dagster UI never public: behind Caddy basic auth on ops.perspekt.ch or WireGuard only.
 - CI/CD: GitHub Actions, images to GHCR, deploy via SSH + `docker compose pull && up -d`. Explicit deploys, no Watchtower.
 - Backups: nightly `pg_dump` to Infomaniak Object Storage. Qdrant is not backed up: vectors are derived and rebuilt via one Dagster backfill.
+- **Dagster's run and event storage lives in its own database** (`perspekt_dagster`), not alongside the application tables. Sharing one database makes Alembic autogenerate treat Dagster's ~20 internal tables as unknown and propose dropping every one of them. Alembic's `include_object` filter enforces the same boundary a second time.
+- Dagster schedules are defined with `default_status=RUNNING`. The Dagster default is STOPPED, which means a fresh deployment silently does nothing until someone clicks a toggle.
 - Secrets: `.env` on the server, outside git.
 - Hardening: SSH keys only, ufw, fail2ban, unattended-upgrades, container resource limits, healthchecks, external uptime monitoring on `/` and `/api/health`.
 - **Sentry** or self-hosted GlitchTip for Python and Nuxt. Silent pipeline failures are stories that never publish.
@@ -190,6 +208,7 @@ outlet              the masthead readers know
   language           'de' | 'fr' | 'it'
   region             optional ('ZH', 'Romandie', ...)
   paywall_model      'free' | 'metered' | 'hard'
+  cadence            'daily' | 'weekly'   weeklies are expected to go quiet
 
 outlet_rating       never a bare number, always with provenance
   id, outlet_id -> outlet
@@ -202,6 +221,10 @@ outlet_rating       never a bare number, always with provenance
 feed
   id, outlet_id -> outlet
   url, kind ('rss'|'sitemap'), active, last_polled_at, etag, last_modified
+  crawl_delay_seconds              honours robots.txt Crawl-delay
+  consecutive_failures, last_error isolate a broken source, keep the rest
+  config jsonb                     sitemap traversal options:
+                                   child_pattern, max_children, lookback_days
 
 article
   id, outlet_id -> outlet, feed_id -> feed
@@ -209,7 +232,8 @@ article
   title, teaser                    display-safe, teaser <= ~200 chars
   language, published_at, fetched_at
   is_opinion                       classified by Apertus Mini
-  paywalled                        bool
+  paywalled                        what the publisher does, NOT "we got little"
+  is_syndication_primary           the copy chosen to represent its group
   syndication_group_id             nullable
   fulltext_status                  'fetched' | 'teaser_only' | 'purged'
   gists jsonb                      one-line gist in the other two languages
@@ -226,6 +250,12 @@ cluster             raw clustering output, mutable, recreated by backfills
 
 cluster_member
   cluster_id, article_id, similarity
+
+story_article       stable story membership, snapshotted at promotion
+  story_id, article_id, added_at
+                    Clusters are disposable; a published story is not. Reading
+                    membership through cluster_member would let a re-clustering
+                    backfill silently change what a published story shows.
 
 story               a cluster promoted past the gate; the stable public unit
   id, cluster_id -> cluster
@@ -330,8 +360,10 @@ Post-generation validation on every synthesis:
 
 Detailed acceptance criteria per phase are in the companion document `perspekt-implementation-plan.md`; summary here.
 
-- **Phase 0 (week 1), walking skeleton:** monorepo (uv + pnpm workspaces, strict tooling, CI to GHCR), VPS provisioned and hardened, full Compose stack deployed with placeholder app, Caddy TLS on perspekt.ch, Dagster UI secured, nightly pg_dump from day one. Deployment is never a big-bang event.
-- **Phase 1 (weeks 2-3), ingestion:** schema v1 + Alembic, seed data as YAML (outlets, newsrooms, owners, ratings with exact citations), rss_poll / fetch_fulltext / retention assets, robots.txt and rate-limit compliance, sitemap fallback for WOZ/Weltwoche, paywall detection, Sentry. Acceptance: 48h unattended, fresh articles from all sources, no full text reachable via API, isolated feed failures.
+- **Phase 0 (week 1), walking skeleton — DONE:** monorepo (uv + pnpm workspaces, strict tooling, CI to GHCR), VPS provisioned and hardened, full Compose stack deployed with placeholder app, Caddy TLS on perspekt.ch, Dagster UI secured, nightly pg_dump from day one. Deployment is never a big-bang event.
+- **Phase 1 (weeks 2-3), ingestion — DONE, except Sentry:** schema v1 + Alembic, seed data as YAML, rss_poll / sitemap_poll / fetch_fulltext / retention assets, robots.txt and rate-limit compliance, paywall detection. First real run collected 1666 articles across DE/FR/IT from all eleven outlets. Sitemap ingestion turned out to be a primary path rather than a WOZ/Weltwoche fallback. Error tracking is deferred until Sentry vs GlitchTip is decided (open item 6); the hooks exist and no-op without a DSN, so pipeline health currently comes from the Dagster UI and `make ingest-status`.
+  - Paywall detection is layered and conservative: the publisher's own `isAccessibleForFree`, then structural markers, then an explicit subscribers-only phrase in DE/FR/IT, then length against the declared model. The phrase layer exists because Weltwoche served 1623 characters of navigation chrome ending in "nur für Abonnenten zugänglich", which cleared the length threshold and was stored as though it were an article.
+  - Extractions under 600 characters are not stored at all. Blick's video pages yield 180-390 characters: not paywalled, simply too thin to earn a retention window. Keep `paywalled` meaning what the publisher does.
 - **Phase 2 (weeks 4-5), clustering:** embedding benchmark FIRST (see 4.3), embed / syndication_detect / cluster_stories / story_gate assets, cluster vs story tables, proven backfill workflow, crude internal story list for eyeballing. Acceptance: plausible stories over a real news week, syndicated article counts once, at least one cross-language cluster.
 - **Phase 3 (weeks 6-7), synthesis:** litellm config (70B/8B, fallback provider), Stage 1 + Stage 2 assets, mechanical validation, append-only versioned syntheses with frozen input snapshots, prompts as versioned files, cost logging. Acceptance: ten real stories with trilingual syntheses judged faithful, one prompt iteration via backfill, graceful degradation demonstrated.
 - **Phase 4 (weeks 8-10), API + frontend:** display-safe read endpoints, committed OpenAPI spec, hey-api + Pinia Colada client generation wired into CI, trilingual Nuxt app with the story page as specified, SSR on feed and story routes, outlet profiles, methodology and legal pages. Acceptance: a test user per language region can browse, understand, click through to originals, and switch languages in place.
@@ -346,12 +378,12 @@ Detailed acceptance criteria per phase are in the companion document `perspekt-i
 
 ## 10. Open items requiring decisions or verification
 
-1. Per-source RSS feed quality and paywall behavior (verify in Phase 1, adjust source list).
+1. ~~Per-source RSS feed quality and paywall behavior.~~ **RESOLVED in Phase 1.** All eleven outlets ingest; see 3.2 and `docs/decisions/0005`. Two follow-ups remain: NZZ (16 items) and Le Temps (21) are feed-limited and would benefit from a sitemap-based second source, and Corriere del Ticino's sitemap lags roughly a day.
 2. Embedding model choice (benchmark in Phase 2 decides; litellm keeps it swappable).
 3. Pinia Colada SSR behavior on the SEO-critical routes (test early in Phase 4; per-route fallback defined).
 4. Exact retention window (default 30 days; confirm with the lawyer in Phase 6).
 5. mypy vs pyright (either is acceptable; pick one in Phase 0 and enforce).
-6. GlitchTip self-hosted vs Sentry free tier (sovereignty vs convenience; owner's call).
+6. GlitchTip self-hosted vs Sentry free tier (sovereignty vs convenience; owner's call). **Still open and now blocking:** Phase 1 shipped without an error-tracking backend, so a silently failing feed is only visible by looking.
 7. Analytics: none vs self-hosted Plausible (owner's call, nDSG-compliant either way).
 
 ## 11. Definition of done for the MVP
