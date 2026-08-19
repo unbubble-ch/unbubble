@@ -67,27 +67,55 @@ def test_tight_group_survives_splitting() -> None:
 
 def test_oversized_clusters_are_split_further_or_dropped() -> None:
     """A cluster of 54 unrelated culture briefs is a catch-all, not a story."""
+    from perspekt_pipeline.clustering.grouping import pair_distances
+
     n = 40
     members = ids(n)
     rng = np.random.default_rng(0)
-    # All mutually similar enough to survive one cut, but with no real structure.
-    vectors = (np.ones((n, 8)) + rng.normal(0, 0.05, (n, 8))).astype(np.float32)
-    parts = split_blob(members, vectors, distance_cut=0.35, max_cluster_size=5)
+    # All mutually linked at middling strength, with no real structure.
+    scores = {
+        (members[i], members[j]): float(rng.uniform(0.55, 0.75))
+        for i in range(n)
+        for j in range(i + 1, n)
+    }
+    condensed = pair_distances(members, scores)
+    parts = split_blob(members, condensed, distance_cut=0.45, max_cluster_size=5)
     assert all(len(p) <= 5 for p in parts)
 
 
 def test_group_never_emits_a_singleton() -> None:
     members = ids(3)
-    vectors = {m: [1.0, 0.0] for m in members}
-    vectors[members[2]] = [0.0, 1.0]
-    result = group(members, [Edge(members[0], members[1], 0.99)], vectors)
+    scores = {(members[0], members[1]): 0.99}
+    result = group(members, [Edge(members[0], members[1], 0.99)], scores)
     assert all(len(c) > 1 for c in result.clusters)
 
 
-def test_articles_without_vectors_are_skipped_not_crashed() -> None:
-    a, b = ids(2)
-    result = group([a, b], [Edge(a, b, 0.9)], {a: [1.0, 0.0]})
-    assert result.clusters == []
+def test_splitting_uses_reranker_distance_not_cosine() -> None:
+    """Splitting on cosine undid the reranker's decisions: it broke one real
+    story into two clusters and another into three."""
+    a, b, c = ids(3)
+    # a~b strongly, and c only weakly attached to b.
+    scores = {(a, b): 0.95, (b, c): 0.20}
+    result = group(
+        [a, b, c],
+        [Edge(a, b, 0.95), Edge(b, c, 0.20)],
+        scores,
+        distance_cut=0.50,
+        max_cluster_size=15,
+    )
+    merged = [set(cluster) for cluster in result.clusters]
+    assert {a, b} in merged, "a strong reranker pair must survive splitting"
+
+
+def test_pairs_that_were_never_candidates_get_maximum_distance() -> None:
+    from perspekt_pipeline.clustering.grouping import pair_distances
+
+    a, b, c = ids(3)
+    condensed = pair_distances([a, b, c], {(a, b): 0.9})
+    # order is (a,b), (a,c), (b,c)
+    assert condensed[0] == pytest.approx(0.1)
+    assert condensed[1] == pytest.approx(1.0)
+    assert condensed[2] == pytest.approx(1.0)
 
 
 # -- params -----------------------------------------------------------------
@@ -106,3 +134,29 @@ def test_entity_boost_is_additive_and_capped() -> None:
     assert combined_score(0.99, 1.0, entity_boost=0.50) == 1.0
     # Disabled by default (docs/decisions/0002): measured not to help.
     assert combined_score(0.70, 1.0, entity_boost=0.0) == pytest.approx(0.70)
+
+
+# -- story naming -----------------------------------------------------------
+
+
+def test_digest_headlines_do_not_name_a_story() -> None:
+    """Slugs are permanent public URLs. SRF publishes roundups that arrive
+    first and mention several events; letting one anchor the slug produced
+    "kulturnews-in-kurzform-zz-top-drummer-frank-beard"."""
+    from perspekt_pipeline.assets.clustering import _DIGEST_HEADLINE
+
+    for digest in (
+        "Kulturnews in Kurzform – ZZ-Top-Drummer Frank Beard gestorben",
+        "News aus dem Tennis - Williams-Schwestern verlieren",
+        "DIE NEUESTEN ENTWICKLUNGEN - Trumps zweite Amtszeit",
+        "LIVE-TICKER - Iran-Krieg",
+        "Roglic bestätigt Vuelta-Start +++ Williams verlieren",
+    ):
+        assert _DIGEST_HEADLINE.search(digest), digest
+
+    for real in (
+        "ZZ-Top-Drummer Frank Beard mit 77 Jahren gestorben",
+        "Serena und Venus Williams verlieren ihre Comeback-Partie",
+        "Twint lanciert Direktlastschrift",
+    ):
+        assert not _DIGEST_HEADLINE.search(real), real

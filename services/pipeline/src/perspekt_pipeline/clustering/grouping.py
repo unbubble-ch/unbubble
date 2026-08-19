@@ -117,22 +117,54 @@ def blobs(
     return list(grouped.values()), best
 
 
+def pair_distances(
+    members: list[uuid.UUID], scores: dict[tuple[uuid.UUID, uuid.UUID], float]
+) -> "np.ndarray":
+    """Condensed distance matrix built from cross-encoder scores.
+
+    Splitting used to run on cosine distance, which quietly undid the
+    reranker's work: measured, it broke one Kushner story into two clusters, a
+    fatal-carriage-accident story into three, and a Hormuz story into two. The
+    stage exists to break chains, so it has to judge with the same signal that
+    formed the links.
+
+    Pairs that were never candidates get the maximum distance. That is correct
+    rather than merely convenient: retrieval already decided they were not
+    among each other's nearest thirty.
+    """
+    import numpy as np
+
+    index = {member: i for i, member in enumerate(members)}
+    size = len(members)
+    matrix = np.ones((size, size), dtype=np.float32)
+    np.fill_diagonal(matrix, 0.0)
+    for (a, b), score in scores.items():
+        i, j = index.get(a), index.get(b)
+        if i is None or j is None:
+            continue
+        distance = 1.0 - float(score)
+        matrix[i, j] = matrix[j, i] = distance
+
+    from scipy.spatial.distance import squareform
+
+    condensed: np.ndarray = squareform(matrix, checks=False)
+    return condensed
+
+
 def split_blob(
     members: list[uuid.UUID],
-    vectors: "np.ndarray",
+    condensed: "np.ndarray",
     *,
     distance_cut: float,
     max_cluster_size: int,
-    min_cut: float = 0.10,
+    min_cut: float = 0.05,
 ) -> list[list[uuid.UUID]]:
     """Stages 2 and 3: average-linkage split, then tighten until bounded."""
     if len(members) < 2:
         return [members]
 
     from scipy.cluster.hierarchy import fcluster, linkage
-    from scipy.spatial.distance import pdist
 
-    condensed = pdist(vectors, metric="cosine")
     tree = linkage(condensed, method="average")
 
     cut = distance_cut
@@ -159,26 +191,21 @@ def split_blob(
 def group(
     article_ids: list[uuid.UUID],
     edges: list[Edge],
-    vectors: dict[uuid.UUID, list[float]],
+    scores: dict[tuple[uuid.UUID, uuid.UUID], float],
     *,
-    distance_cut: float = 0.35,
+    distance_cut: float = 0.75,
     max_cluster_size: int = 15,
 ) -> Grouping:
     """Full three-stage grouping. See the module docstring for why."""
-    import numpy as np
-
     components, best = blobs(article_ids, edges)
     clusters: list[list[uuid.UUID]] = []
     for members in components:
         if len(members) < 2:
             continue
-        usable = [m for m in members if m in vectors]
-        if len(usable) < 2:
-            continue
-        matrix = np.asarray([vectors[m] for m in usable], dtype=np.float32)
+        condensed = pair_distances(members, scores)
         for part in split_blob(
-            usable,
-            matrix,
+            members,
+            condensed,
             distance_cut=distance_cut,
             max_cluster_size=max_cluster_size,
         ):

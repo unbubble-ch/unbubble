@@ -62,7 +62,9 @@ ignore = [
 known-first-party = ["perspekt_core", "perspekt_api", "perspekt_pipeline"]
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["ANN", "S"]
+# Test fixtures quote real Swiss headlines, which legitimately contain en
+# dashes and typographic quotes. Flagging those is noise.
+"**/tests/**" = ["ANN", "S", "RUF001", "RUF003"]
 # Pydantic and SQLAlchemy copy field defaults per instance, so a list literal
 # as a model default is correct here, not a shared-mutable-state bug.
 "packages/core/src/perspekt_core/schemas/*.py" = ["RUF012"]

@@ -14,3 +14,4 @@ verification. Each of those should end up here.
 | [0003](0003-type-checker.md) | mypy over pyright | accepted |
 | [0004](0004-story-membership.md) | Stable story membership table | accepted |
 | [0005](0005-ingestion-sources.md) | How each outlet is actually ingested | accepted |
+| [0006](0006-story-slugs.md) | Generate story slugs with a small LLM | **open — deferred to Phase 3** |

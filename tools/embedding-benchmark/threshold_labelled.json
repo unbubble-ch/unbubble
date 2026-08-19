@@ -1,0 +1,1010 @@
+[
+ {
+  "score": 0.014281933,
+  "a": {
+   "lang": "de",
+   "outlet": "nzz",
+   "title": "DIE NEUESTEN ENTWICKLUNGEN - Ebola-Ausbruch in Zentralafrika: Mehr als 5000 bestätigte Fälle in Kongo-Kinshasa"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "nzz",
+   "title": "Wieder ein Legionellen-Ausbruch: In Wetzikon häufen sich die Fälle, die Ursache ist aber noch nicht klar"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.022074386,
+  "a": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "La présidence du Centre valaisan pousserait Benjamin Roduit à ne pas se représenter"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Diana Gutjahr: SVP-Nationalrätin tritt 2027 nicht mehr an"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.02727267,
+  "a": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Abstimmung vom 27. September - Nein-Komitee warnt vor Folgen der Neutralitätsinitiative"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Abstimmungen vom 27. September - Ernährungsinitiative: Warum es von Links keine Unterstützung gibt"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.038683496,
+  "a": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Plus de 3,5 tonnes de mercure retirées des sols du Haut-Valais"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Belastete Böden in Raron – 3.5 Tonnen Quecksilber aus Gärten, Wiesen und Feldern entfernt"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.041152887,
+  "a": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Nahost: Jared Kushner versucht, US-Friedensplan zu retten"
+  },
+  "b": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Benjamin Netanyahu et Jared Kushner discutent d'une supervision militaire américaine pour désarmer le Hamas"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.053206205,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Hayden Panettiere: Auch diese Kinderstars starben vor 40"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Hayden Panettiere (†36): Freunde enthüllen Schock-Details"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.055005286,
+  "a": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Incidente in Val Roseg, s’indaga per omicidio colposo"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Patricia T. (67) aus dem Aargau sass in der Engadiner Todeskutsche: «Plötzlich wurden wir schneller und schneller»"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.0570714,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Hayden Panettiere (†36): Jetzt spricht Wladimir Klitschko"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Hayden Panettiere (†36): Freunde enthüllen Schock-Details"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.062445287,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Hayden Panettiere erklärt, warum sie mit Krücken geht"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Hayden Panettiere spricht in Podcast über ihr Leben"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.06325052,
+  "a": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "\"Nos villes ne sont pas prêtes à affronter ces journées à 40 degrés\""
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Prävention wirkt – Bei Waldbränden macht Schweiz vieles richtig – und hat Glück dazu"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.06766981,
+  "a": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Tensione a Hormuz: colpita una nave, Trump minaccia l’Oman"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Krieg im Nahen Osten – Trump veröffentlicht Karte von Hormus als «US-Territorium»"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.07068779,
+  "a": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Trauer um Hayden Panettiere – Klitschko und Weggefährten nehmen Abschied"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Hayden Panettiere (†36): Liebe zu Klitschko war einzigartig"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.085403666,
+  "a": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Interventi a Olivone, in Vallemaggia e sul Gambarogno"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Tessin: Waldbrand am Monte Gambarogno ausgebrochen"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.10302442,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "«HOSELUPF!»: Kritik an Schwingerkönig Orliks Verhalten"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Schwingen: Berner verpassen Orlik und Co. eine Ohrfeige"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.11920292,
+  "a": {
+   "lang": "de",
+   "outlet": "weltwoche",
+   "title": "Keine Gespräche mit Teheran: Trump stellt sich auf Fortsetzung des Iran-Krieges ein"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "nzz",
+   "title": "LIVE-TICKER - Iran-Krieg: Trump bezeichnet Strasse von Hormuz als «neues US-Territorium»"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.1266771,
+  "a": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Valérie Dittli: \"J'ai beaucoup de soutiens, les gens voient que je suis quelqu'un qui agit\""
+  },
+  "b": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Giancarlo Sergi: \"C'est le moment de dire stop, de tourner la page Dittli et d'aller de l'avant\""
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.12710987,
+  "a": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Quasi 1500 droni in 24 ore: il maggiore attacco alla Russia di quest’anno"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Geheimdienste warnen: Russland baut Drohnenbasen in Nato-Reichweite"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.12885363,
+  "a": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Neutralitätsinitiative: Fünf Parteien starten Nein-Kampagne"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Umfrage zur Abstimmung: 62 Prozent lehnen Neutralitätsinitiative ab"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.1360335,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "GLP-Nationalrätin Corina Gredig über Neutralitäts-Initiative"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Neuste Umfrage zeigt: Neutralitäts- und Ernährungsinitiative bleiben wohl chancenlos"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.16331196,
+  "a": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Krieg in der Ukraine - Ukraine startet Hunderte Drohnen ++ Tote bei russischen Angriffen"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Ukraine: Alltag an der Front in der Ukraine"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.1852092,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Hayden Panettiere (†36): Dieses Vermögen hinterlässt sie"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Klitschko trauert: Hayden Panettiere mit 36 Jahren gestorben"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.19208428,
+  "a": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Donald Trump verscherzt es sich auch noch mit Südkorea"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Trump reduziert US-Militärübungen mit Südkorea"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.2109288,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Schweiz dominiert die Top Ten: Das ist die teuerste Stadt der Welt"
+  },
+  "b": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Campanella in mezza Svizzera, Ticino ancora in pausa"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.21255878,
+  "a": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Neuste Umfrage zeigt: Neutralitäts- und Ernährungsinitiative bleiben wohl chancenlos"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Neutralitätsinitiative: Fünf Parteien starten Nein-Kampagne"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.21733753,
+  "a": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Keine Fortschritte in Nahost – Stillstand bei Trumps Friedensplan für Gaza"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Krieg im Nahen Osten - US-Unterhändler Kushner reist für Gaza-Verhandlungen durch Nahost"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.23335676,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Hayden Panettiere (†36): Das waren letzte Stunden vor Tod"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Hayden Panettiere spricht in Podcast über ihr Leben"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.24454336,
+  "a": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Genf – Tiefere Mindestlöhne beleben die Sommerjobs"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Lohnherbst – Gewerkschaften fordern zwei Prozent mehr Lohn"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.28279,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Lidl setzt auf KI: Neue Waage erkennt Früchte selbst"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Lidl-KI-Waage: Das sagt die Community zur neuen Superwaage"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.28547153,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Hayden Panettiere (†36): Freunde enthüllen Schock-Details"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Das Leben von Hayden Panettiere verdüsterte sich zusehends – ein Nachruf"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.28947213,
+  "a": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Gli incendi boschivi divampano in Europa"
+  },
+  "b": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "La Belgique combat l'un des pires incendies de son histoire dans les Fagnes"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.29330325,
+  "a": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Zurich perd deux salles de concert et risque de sortir des tournées mondiales"
+  },
+  "b": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Campanella in mezza Svizzera, Ticino ancora in pausa"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.35097733,
+  "a": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Engadin – Nach tödlichem Unfall: Kutschen verkehren wieder"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Patricia T. (67) aus dem Aargau sass in der Engadiner Todeskutsche: «Plötzlich wurden wir schneller und schneller»"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.37250522,
+  "a": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Britische Drohnen gegen Russland? Moskau droht mit Folgen"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "weltwoche",
+   "title": "Ukraine-Krieg viel gefährlicher für die Welt als Nahostkonflikt. Ungarns neuer Premier Magyar zündet «Fegefeuer» gegen die Opposition. Ständeräte beschliessen Zuwanderungsabgabe für Unternehmen. Russland droht Grossbritannien"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.3937929,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Zeugen berichten vom Kutschenunfall in Pontresina GR"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Patricia T. (67) aus dem Aargau sass in der Engadiner Todeskutsche: «Plötzlich wurden wir schneller und schneller»"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.40898472,
+  "a": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Verzicht auf Copernicus: «Stich ins Herz»: Klimaforscher kritisieren Sparkurs des Bundesrats"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "«Keine 50°C-Sommer!»: Klimaaktivisten rufen zu Protesten auf"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.42238548,
+  "a": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "“Meta sapeva degli effetti negativi dei suoi prodotti”"
+  },
+  "b": {
+   "lang": "fr",
+   "outlet": "le-temps",
+   "title": "En ouverture de son procès fédéral, Meta est accusé d'avoir «trompé» le public et «appâté» les enfants"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.431704,
+  "a": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Ex-DFB-Boss Niersbach warnt vor Abgesang auf FIFA-Chef Infantino"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Nach Infantino-Kritik: FIFA entlässt Schweizer Funktionär"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.44990614,
+  "a": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Sommerskigebiete sind zu: «Skifahren im Sommer ist einfach nicht mehr drin»"
+  },
+  "b": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Campanella in mezza Svizzera, Ticino ancora in pausa"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.4581063,
+  "a": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Trauer um Hayden Panettiere – Klitschko und Weggefährten nehmen Abschied"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Drehte kurz vor ihrem Tod noch TV-Kampagne für Tiere: Die letzten Stunden im Leben von Hayden Panettiere (†36)"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.4724553,
+  "a": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Kutschenbetrieb im Val Roseg nimmt Betrieb reduziert wieder auf"
+  },
+  "b": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Incidente in Val Roseg, controlli tecnici sulle carrozze"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.500061,
+  "a": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "La Suisse teste un robot capable d'éliminer au laser les mauvaises herbes dans les cultures"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "KI korrigiert Aufsätze: Primarschule Sarmenstorf testet KI"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.50229263,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "17-Jährige von Taxi erfasst: Unfall im Glattpark"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Verkehrsunfall in Glattpark: Jugendliche auf Fussgängerstreifen schwer verletzt"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.5115031,
+  "a": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Kontroverse um Besetzung von Politpodium: Die GLP hat sich ins Rimoldi-Dilemma manövriert"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Nach Eklat um Podium: Präsidentin der GLP Zollikon tritt zurück und verlässt die Partei"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.5291722,
+  "a": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Tous les partis sauf l'UDC rejettent l'initiative sur la neutralité"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Neuste Umfrage zeigt: Neutralitäts- und Ernährungsinitiative bleiben wohl chancenlos"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.5349162,
+  "a": {
+   "lang": "de",
+   "outlet": "nzz",
+   "title": "DIE NEUESTEN ENTWICKLUNGEN - Trumps zweite Amtszeit: USA und Südkorea kürzen Militärmanöver um die Hälfte +++ Trumps Zustimmungswerte fallen auf Allzeittief"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Donald Trump verscherzt es sich auch noch mit Südkorea"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.5780909,
+  "a": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Wahlen in der Waadt – Valérie Dittlis erneute Kandidatur grenzt an Starrsinn"
+  },
+  "b": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Malgré les \"intentions vagues\" de Valérie Dittli, Le Centre Vaud attend qu'elle se détermine rapidement"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.57862675,
+  "a": {
+   "lang": "de",
+   "outlet": "nzz",
+   "title": "DIE NEUESTEN ENTWICKLUNGEN - Trumps zweite Amtszeit: USA und Südkorea kürzen Militärmanöver um die Hälfte +++ Trumps Zustimmungswerte fallen auf Allzeittief"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Nur Stunden vor Übungsbeginn - «Feindseliges Signal»: Trump bremst Militärübung mit Südkorea aus"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.5848048,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Polizeibericht zeigt: Ex von Hayden Panettiere (†36) war beim Tod dabei"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Hayden Panettiere (†36): Freunde enthüllen Schock-Details"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.6060322,
+  "a": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Studie «Sport Schweiz 2026» – Das sind die fünf beliebtesten Sportarten – zwei neue holen auf"
+  },
+  "b": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "La Svizzera italiana è la meno sportiva del Paese"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.6673645,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Schweiz dominiert die Top Ten: Das ist die teuerste Stadt der Welt"
+  },
+  "b": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Anche la Svizzera nella TOP 100 degli atenei. Harvard prima"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.6818327,
+  "a": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Leichtathletik-EM: Schweiz endet mit Frust in Birmingham"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Leichtathletik-EM Birmingham - Endstand Medaillenspiegel: Italien top – Schweiz an 6. Stelle"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.68363076,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "FCZ: Luana Bühler im Entweder-Oder vor FCZ-Rückkehr"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "EM-Out, Knieprobleme, Rückkehr: FCZ-Heimkehrerin Bühler spricht offen über ihr Seuchenjahr"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.6952346,
+  "a": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Trumps Kniefall vor Diktator Kim: Die Gründe für Nordkoreas Höhenflug"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Schein oder Sein? – Der fragwürdige Boom Nordkoreas"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.69904906,
+  "a": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "18. August 2026: Das Wichtigste des Tages"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Fitnesscenter überholt Sportverein – neue Studie zeigt, wie die Schweiz Sport treibt"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.7218412,
+  "a": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Neutralità, il fronte del “No” lancia l’allarme"
+  },
+  "b": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "La Suisse a-t-elle vraiment déjà été neutre depuis 1291?"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.73354733,
+  "a": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Donald Trump vante ses relations avec la Corée du Nord et veut réduire les exercices militaires avec Séoul"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "USA und Südkorea kürzen Militärmanöver um die Hälfte – Trump plant Treffen mit Kim"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.7409249,
+  "a": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Giancarlo Sergi: \"C'est le moment de dire stop, de tourner la page Dittli et d'aller de l'avant\""
+  },
+  "b": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Malgré les \"intentions vagues\" de Valérie Dittli, Le Centre Vaud attend qu'elle se détermine rapidement"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.7874412,
+  "a": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Valérie Dittli compte se représenter au Conseil d'Etat vaudois"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Wahlen in der Waadt – Valérie Dittlis erneute Kandidatur grenzt an Starrsinn"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.80131465,
+  "a": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Kushner e Netanyahu: un generale USA per supervisionare il disarmo di Hamas"
+  },
+  "b": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Kushner in missione, ma una svolta su Gaza appare lontana"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.8183016,
+  "a": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Lagerhalle auf Bauernhof in Neuwilen TG in Flammen: Mehr als 50 Personen bei Vollbrand evakuiert"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Spektakuläre Rettung in Jolischlucht: Air Zermatt im Einsatz"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.82544905,
+  "a": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Valérie Dittli compte se représenter au Conseil d'Etat vaudois"
+  },
+  "b": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Valérie Dittli pronta a candidarsi da indipendente"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.852199,
+  "a": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Wetzikon registriert vier neue Legionellose-Fälle"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "nzz",
+   "title": "Wieder ein Legionellen-Ausbruch: In Wetzikon häufen sich die Fälle, die Ursache ist aber noch nicht klar"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.8562122,
+  "a": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Hitze im Aargau: Veltheim stellt Dorfbrunnen ab"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Wasserbezug an Brunnen – Wegen Wasserklau: Aargauer Gemeinde stellt Brunnen ab"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.8590736,
+  "a": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Valérie Dittli compte se représenter au Conseil d'Etat vaudois"
+  },
+  "b": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "La présidence du Centre Vaud ne soutient pas Valérie Dittli pour la course au Conseil d'Etat"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.8687154,
+  "a": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Engadin – Nach tödlichem Unfall: Kutschen verkehren wieder"
+  },
+  "b": {
+   "lang": "it",
+   "outlet": "rsi-news",
+   "title": "Incidente in Val Roseg, controlli tecnici sulle carrozze"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.88543355,
+  "a": {
+   "lang": "fr",
+   "outlet": "rts-info",
+   "title": "Le trafic CFF a pu reprendre sur la ligne Lausanne-Brig après un accident de personne à Vevey"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Personenunfall: Bahnverkehr in Winterthur eingeschränkt"
+  },
+  "same_event": false
+ },
+ {
+  "score": 0.9498557,
+  "a": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Transfer-Saga beendet – Rodri-Wechsel zu Barça offiziell – Real geht leer aus"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Manchester City: Absturz nach Rodri-Transfer?"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.9736447,
+  "a": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Drohung gegen Oman: Trump bellt, weil er nicht beissen kann"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "nzz",
+   "title": "«Wir werden sie in Grund und Boden bombardieren»: Warum Trump dem Sultanat Oman mit Luftangriffen droht"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.9806178,
+  "a": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "Neuste Umfrage zeigt: Neutralitäts- und Ernährungsinitiative bleiben wohl chancenlos"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Umfrage zur Abstimmung: 62 Prozent lehnen Neutralitätsinitiative ab"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.9891816,
+  "a": {
+   "lang": "de",
+   "outlet": "nzz",
+   "title": "DIE NEUESTEN ENTWICKLUNGEN - Trumps zweite Amtszeit: USA und Südkorea kürzen Militärmanöver um die Hälfte +++ Trumps Zustimmungswerte fallen auf Allzeittief"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Manöver halbiert: USA kürzen Militärübung mit Südkorea"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.99965405,
+  "a": {
+   "lang": "de",
+   "outlet": "srf-news",
+   "title": "Einführung ab 2027 – Krankenkasse, Strom, Abos: Twint lanciert Direktlastschrift"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "watson",
+   "title": "«Weniger Rechnungen vergessen»: Twint lanciert neue Zahlungs-Funktion"
+  },
+  "same_event": true
+ },
+ {
+  "score": 0.99986756,
+  "a": {
+   "lang": "de",
+   "outlet": "tages-anzeiger",
+   "title": "Brand in Neuwilen TG: Lagerhalle eines Bauernhofs steht in Vollbrand – über 50 Personen evakuiert"
+  },
+  "b": {
+   "lang": "de",
+   "outlet": "blick",
+   "title": "Lagerhalle auf Bauernhof in Neuwilen TG in Vollbrand"
+  },
+  "same_event": true
+ }
+]

@@ -6,6 +6,7 @@ retrieves perfectly at the k we actually query, so the choice came down to how
 much room a similarity threshold has to live in.
 """
 
+import re
 import uuid
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
@@ -35,6 +36,17 @@ from perspekt_pipeline.slugs import story_slug
 GROUP = "clustering"
 RETRY = RetryPolicy(max_retries=2, delay=30)
 EMBED_BATCH = 32
+
+#: Rolling-digest and live-ticker headlines. They belong to a story but must
+#: not *name* it: SRF and others publish roundups that mention several events,
+#: and letting one anchor the slug produces permanent URLs like
+#: "kulturnews-in-kurzform-zz-top-drummer-frank-beard". Extend as new formats
+#: appear; being wrong here costs a slightly worse slug, nothing more.
+_DIGEST_HEADLINE = re.compile(
+    r"(?:\+\+\+|in kurzform|news aus dem|die neuesten entwicklungen"
+    r"|live-?ticker|das wichtigste des tages|im ticker|ticker zum)",
+    re.I,
+)
 
 
 def embeddable_text(article: Article) -> str:
@@ -234,11 +246,11 @@ def cluster_stories(
         )
 
         candidates = _candidate_pairs(store, by_id, vectors, settings, window_start)
-        edges, rerank_stats = _decide_edges(session, candidates, by_id, settings)
+        edges, pair_scores, rerank_stats = _decide_edges(session, candidates, by_id, settings)
         grouping = group(
             list(by_id),
             edges,
-            vectors,
+            pair_scores,
             distance_cut=settings.cluster_distance_cut,
             max_cluster_size=settings.cluster_max_size,
         )
@@ -333,8 +345,16 @@ def _decide_edges(
     candidates: dict[tuple[uuid.UUID, uuid.UUID], float],
     by_id: dict[uuid.UUID, Article],
     settings: Settings,
-) -> tuple[list[Edge], dict[str, str | bool | float | int]]:
-    """Precision stage: which candidate pairs are actually the same event?"""
+) -> tuple[
+    list[Edge],
+    dict[tuple[uuid.UUID, uuid.UUID], float],
+    dict[str, str | bool | float | int],
+]:
+    """Precision stage: which candidate pairs are actually the same event?
+
+    Returns the surviving edges *and* every score, because the splitting stage
+    needs the full picture rather than only the pairs that passed.
+    """
     if not settings.rerank_enabled:
         # Cosine-only fallback. Documented as inadequate (it scores real pairs
         # 0.845 and junk pairs 0.843) and kept only for running without the
@@ -348,7 +368,7 @@ def _decide_edges(
             for (a, b), score in candidates.items()
             if score >= settings.cluster_similarity_threshold
         ]
-        return edges, {"reranked": False}
+        return edges, dict(candidates), {"reranked": False}
 
     reranker = Reranker(settings)
     texts = {article_id: embeddable_text(article) for article_id, article in by_id.items()}
@@ -359,12 +379,16 @@ def _decide_edges(
         if score >= settings.rerank_threshold
     ]
     kept = len(edges)
-    return edges, {
-        "reranked": True,
-        "reranker": reranker.model,
-        "rerank_threshold": settings.rerank_threshold,
-        "pairs_rejected": len(scores) - kept,
-    }
+    return (
+        edges,
+        scores,
+        {
+            "reranked": True,
+            "reranker": reranker.model,
+            "rerank_threshold": settings.rerank_threshold,
+            "pairs_rejected": len(scores) - kept,
+        },
+    )
 
 
 @asset(group_name=GROUP, compute_kind="python", deps=[cluster_stories], retry_policy=RETRY)
@@ -376,6 +400,7 @@ def story_gate(context: AssetExecutionContext, db: PostgresResource) -> Output[i
     carrying one text is one newsroom, not seven -- that is the whole point.
     """
     settings = get_settings()
+    store = VectorStore(settings)
     promoted = skipped = 0
 
     with db.session() as session:
@@ -389,6 +414,9 @@ def story_gate(context: AssetExecutionContext, db: PostgresResource) -> Output[i
             .where(Cluster.story == None)  # noqa: E711
         ).all()
 
+        vectors = _fetch_vectors(
+            store, [m.article_id for cluster in clusters for m in cluster.members]
+        )
         for cluster in clusters:
             articles = [m.article for m in cluster.members]
             newsrooms = _distinct_newsrooms(articles)
@@ -396,7 +424,7 @@ def story_gate(context: AssetExecutionContext, db: PostgresResource) -> Output[i
                 skipped += 1
                 continue
 
-            lead = _lead_article(articles)
+            lead = _lead_article(articles, vectors)
             story = Story(
                 cluster_id=cluster.id,
                 slug=story_slug(lead.title, session),
@@ -446,8 +474,37 @@ def _distinct_newsrooms(articles: list[Article]) -> set[uuid.UUID]:
     return newsrooms
 
 
-def _lead_article(articles: list[Article]) -> Article:
-    """The article a story is named after: earliest, then longest headline."""
+def _lead_article(
+    articles: list[Article], vectors: dict[uuid.UUID, list[float]] | None = None
+) -> Article:
+    """The article a story is named after, and therefore its permanent URL.
+
+    The most *representative* headline, not the earliest one. Picking the
+    earliest gave slugs like "kulturnews-in-kurzform-zz-top-drummer-frank-beard"
+    because SRF publishes digest formats ("Kulturnews in Kurzform", "News aus
+    dem Tennis") that arrive first and bury the actual story in a roundup.
+    The headline nearest the cluster centroid is the one that describes what
+    the cluster is about.
+    """
+    known = vectors or {}
+    usable = [a for a in articles if a.id in known]
+    if len(usable) > 1:
+        import numpy as np
+
+        matrix = np.asarray([known[a.id] for a in usable], dtype=np.float32)
+        centroid = matrix.mean(axis=0)
+        norm = np.linalg.norm(centroid)
+        if norm > 0:
+            closeness = matrix @ (centroid / norm)
+            order = sorted(
+                range(len(usable)),
+                key=lambda i: (
+                    bool(_DIGEST_HEADLINE.search(usable[i].title)),
+                    -float(closeness[i]),
+                    usable[i].published_at or datetime.max.replace(tzinfo=UTC),
+                ),
+            )
+            return usable[order[0]]
     return sorted(
         articles,
         key=lambda a: (a.published_at or datetime.max.replace(tzinfo=UTC), -len(a.title)),

@@ -74,14 +74,18 @@ class Settings(BaseSettings):
     cluster_blob_threshold: float = 0.45
     #: Cross-encoder score above which two candidates are the same event.
     #: Measured: real pairs average 0.835, junk pairs 0.032.
-    rerank_threshold: float = 0.35
+    #: Tuned on 72 hand-labelled pairs sampled across the score bands and
+    #: reweighted to the real distribution: F1 peaks near 0.05 and is flat to
+    #: about 0.20. 0.15 sits inside that plateau, slightly precision-leaning.
+    rerank_threshold: float = 0.15
     #: Candidates scored per article in one call to the reranker.
     rerank_batch: int = 32
     #: Turn off to fall back to raw cosine edges. Kept because the reranker is
     #: the one component that needs a second service to be running.
     rerank_enabled: bool = True
-    #: Average-linkage cosine-distance cut used to split each blob.
-    cluster_distance_cut: float = 0.35
+    #: Average-linkage cut used to split each blob, in reranker distance
+    #: (1 - score), NOT cosine. Splitting on cosine undid the reranker's work.
+    cluster_distance_cut: float = 0.90
     #: A real story across eleven outlets in a week is a handful of articles.
     #: Anything larger is a catch-all and is split further or dropped.
     cluster_max_size: int = 15

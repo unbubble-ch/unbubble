@@ -302,3 +302,82 @@ A deliberate choice: if the reranker is unreachable the asset **fails** rather
 than falling back to cosine. Silently degrading to a scorer that cannot tell a
 story from a junk cluster would publish incoherent stories; failing leaves the
 last good clustering in place.
+
+---
+
+## Third addendum: tuning on a larger sample, and a bug the tuning exposed
+
+72 pairs were sampled across the score bands from 14,143 cached scores, hand
+labelled by reading, and reweighted to the real distribution (stratified
+sampling oversamples the ambiguous middle, so each labelled pair stands for
+`band_population / band_sample` real pairs).
+
+| threshold | precision | recall | F1 |
+|---|---|---|---|
+| 0.05 | 0.768 | 0.810 | **0.788** |
+| 0.10 | 0.792 | 0.715 | 0.751 |
+| 0.15 | 0.787 | 0.633 | 0.702 |
+| 0.35 (previous) | 0.843 | 0.530 | 0.651 |
+| 0.50 | 0.885 | 0.486 | 0.627 |
+
+The old 0.35 was discarding roughly 47% of genuine same-event pairs. Note also
+that the score is **not monotonic**: the 0.10–0.20 band is 78% same-event while
+0.20–0.35 is only 56%. Treating the reranker score as a calibrated probability
+would be a mistake.
+
+### The bug: splitting still ran on cosine
+
+Sweeping thresholds at the story level made something obvious that pair metrics
+hid. The average-linkage split — added to break single-linkage chaining, when
+edges still came from cosine — was still computing distances from **cosine
+vectors**. So the reranker decided which articles belonged together and cosine
+then quietly took them apart again:
+
+| story | with cosine split | without any split |
+|---|---|---|
+| Kushner / Gaza (5 articles) | 2 clusters | 1 |
+| Val Roseg carriage deaths (7) | 3 clusters | 1 |
+| Hormuz / Oman (5) | 2 clusters | 1 |
+
+But removing the split entirely let blobs return (127 articles in one cluster).
+The fix is to split on the same signal that formed the links: distances now come
+from reranker scores (`1 - score`), with never-retrieved pairs at maximum
+distance, which is correct rather than merely convenient — retrieval already
+judged them not to be among each other's nearest thirty.
+
+### Result
+
+With `rerank_threshold` 0.15 and `cluster_distance_cut` 0.90 (in reranker
+distance, not cosine):
+
+| | before tuning | after |
+|---|---|---|
+| stories past the gate | 36 | **54** |
+| cross-language | 24 | **37** |
+| all three languages | 9 | **14** |
+
+Val Roseg now unifies 10 articles across 5 newsrooms in DE and IT; the Oman /
+Hormuz story unifies the Italian coverage with the German. Spot-checking the
+clusters whose slugs looked like digests found all of them coherent.
+
+### Known misses, and why they are not threshold problems
+
+Five genuine cross-language pairs score below any usable threshold:
+
+| score | pair |
+|---|---|
+| 0.039 | *Plus de 3,5 tonnes de mercure retirées des sols du Haut-Valais* / *Belastete Böden in Raron – 3.5 Tonnen Quecksilber* |
+| 0.041 | *Nahost: Jared Kushner versucht, US-Friedensplan zu retten* / *Netanyahu et Kushner discutent d'une supervision militaire* |
+| 0.055 | *Incidente in Val Roseg, s'indaga per omicidio colposo* / *Patricia T. (67) sass in der Engadiner Todeskutsche* |
+| 0.068 | *Tensione a Hormuz: colpita una nave* / *Trump veröffentlicht Karte von Hormus* |
+| 0.085 | *Interventi a Olivone, in Vallemaggia e sul Gambarogno* / *Waldbrand am Monte Gambarogno* |
+
+The first names "3.5 tonnes of mercury" in both headlines and still scores
+0.039. These are reranker failures on short cross-language text, not tuning
+errors; lowering the threshold far enough to catch them would admit large
+amounts of noise. Three of the five end up in the right story anyway through
+transitivity. The fix is more signal — body text — not a lower threshold.
+
+Overall cross-language median for labelled same-event pairs is 0.472 against
+0.512 same-language, so the reranker is not systematically weaker across
+languages; it just fails hard on a few.
