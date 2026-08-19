@@ -33,8 +33,15 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv run --no-sync python -m spacy download fr_core_news_sm && \
     uv run --no-sync python -m spacy download it_core_news_sm
 
+# /opt/dagster/home/storage must exist in the image, and be owned by the
+# runtime user, before the named volume is mounted over it. Docker initialises
+# an empty named volume from the image content -- but only if the path exists;
+# otherwise it creates it root-owned and the container, which runs as uid
+# 10001, cannot write there. That failure only appears under Compose, never in
+# a manual run with a host-side DAGSTER_HOME, which is precisely why the
+# unattended acceptance run exists.
 RUN useradd --create-home --uid 10001 perspekt && \
-    mkdir -p /opt/dagster/home && \
+    mkdir -p /opt/dagster/home/storage /opt/dagster/home/compute_logs && \
     chown -R perspekt:perspekt /app /opt/dagster
 USER perspekt
 

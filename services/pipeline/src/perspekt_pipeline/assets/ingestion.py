@@ -196,7 +196,7 @@ def fetch_fulltext(context: AssetExecutionContext, db: PostgresResource) -> Outp
     """
     settings = get_settings()
     fetched = teaser_only = blocked = failed = 0
-    batch_size = 150
+    batch_size = settings.fetch_batch_size
 
     with db.session() as session, polite_client() as fetcher:
         pending = session.scalars(

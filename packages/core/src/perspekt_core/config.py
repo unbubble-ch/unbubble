@@ -50,6 +50,10 @@ class Settings(BaseSettings):
 
     # --- Legal / retention (CLAUDE.md 2.2, open item 4) --------------------
     fulltext_retention_days: int = 30
+    #: Articles fetched per run. Raising this does not make the crawl less
+    #: polite -- the per-host rate limiter is unchanged, the run just takes
+    #: longer -- but it does let a backlog clear in hours instead of days.
+    fetch_batch_size: int = 400
     teaser_max_chars: int = 200
     quote_max_words: int = 25
 
