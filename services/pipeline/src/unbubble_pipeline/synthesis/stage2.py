@@ -306,7 +306,7 @@ def _persist(
 
 
 HEADINGS = {
-    Language.DE: ("Worum es geht", "Unbubbleiven", "Was fehlt"),
+    Language.DE: ("Worum es geht", "Perspektiven", "Was fehlt"),
     Language.FR: ("De quoi il s'agit", "Perspectives", "Ce qui manque"),
     Language.IT: ("Di cosa si tratta", "Prospettive", "Cosa manca"),
 }

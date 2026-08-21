@@ -114,8 +114,8 @@ def test_headings_are_in_the_output_language(language: Language, heading: str) -
 def test_section_order_is_fixed() -> None:
     """The structure is a product constraint, not a stylistic preference."""
     rendered = _as_markdown(make(Language.DE))
-    assert rendered.index("Worum es geht") < rendered.index("Unbubbleiven")
-    assert rendered.index("Unbubbleiven") < rendered.index("Was fehlt")
+    assert rendered.index("Worum es geht") < rendered.index("Perspektiven")
+    assert rendered.index("Perspektiven") < rendered.index("Was fehlt")
 
 
 def test_no_conclusion_section_is_ever_rendered() -> None:

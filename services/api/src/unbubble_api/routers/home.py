@@ -108,13 +108,36 @@ def home(
     # with eight labels on it.
     placed: set[uuid.UUID] = set()
 
+    # Also deduped by headline. Clustering leans towards splitting, so one
+    # event can legitimately produce two story records; if both are published
+    # the front page would otherwise carry the same headline twice, which reads
+    # as a bug whatever the data says. Merging them is a human decision
+    # (story_merge), so the front page simply declines to print it twice.
+    seen_titles: set[str] = set()
+
+    def facet(candidates: list[StorySummary], count: int) -> list[StorySummary]:
+        """Pick for a facet: dedupe by headline within this list only."""
+        chosen: list[StorySummary] = []
+        titles: set[str] = set()
+        for summary in candidates:
+            title = " ".join(summary.title.casefold().split())
+            if title in titles:
+                continue
+            chosen.append(summary)
+            titles.add(title)
+            if len(chosen) >= count:
+                break
+        return chosen
+
     def take(candidates: list[StorySummary], count: int) -> list[StorySummary]:
         chosen: list[StorySummary] = []
         for summary in candidates:
-            if summary.id in placed:
+            title = " ".join(summary.title.casefold().split())
+            if summary.id in placed or title in seen_titles:
                 continue
             chosen.append(summary)
             placed.add(summary.id)
+            seen_titles.add(title)
             if len(chosen) >= count:
                 break
         return chosen
@@ -127,16 +150,23 @@ def home(
     for_the_left = _section("for_the_left", take(_missing_side(summaries, "left"), per_section))
     for_the_right = _section("for_the_right", take(_missing_side(summaries, "right"), per_section))
     most_contested = _section("most_contested", take(_contested(summaries), per_section))
-    all_three = take([s for s in by_coverage if len(s.language_coverage) == 3], per_section)
+    # The sections above are a ranking: each story earns one slot, so they
+    # dedupe against each other. What follows is a set of *facets* -- "what is
+    # Romandie reading", "which stories crossed all three languages" -- and a
+    # facet that excluded a story merely because a ranking already used it
+    # would answer its own question wrongly. So facets dedupe only within
+    # themselves.
+    all_three = facet([s for s in by_coverage if len(s.language_coverage) == 3], per_section)
+    # Ranked by how much of the coverage comes from that region, not by whether
+    # the region covered it at all. Presence alone made all three columns
+    # identical, because a big Swiss story is carried everywhere -- which
+    # answers "what is Romandie reading" with "the same as everyone".
     by_region = {
-        code.value: take(
-            [s for s in by_coverage if s.coverage.by_language.get(code.value)], per_section
-        )
-        for code in ALL_LANGUAGES
+        code.value: facet(_regional(summaries, code.value), per_section) for code in ALL_LANGUAGES
     }
     public_only = _section(
         "public_only",
-        take(
+        facet(
             [
                 s
                 for s in by_coverage
@@ -145,8 +175,10 @@ def home(
             per_section,
         ),
     )
-    # Latest comes last so it mops up whatever no themed section claimed.
-    latest = take(newest, per_section)
+    # Latest is a facet, not a ranking: "newest, regardless of how many
+    # newsrooms covered it" is a different question, and competing for slots
+    # with the themed sections left it empty on a small corpus.
+    latest = facet(newest, per_section)
 
     return HomePage(
         lead=lead[0] if lead else None,
@@ -167,6 +199,25 @@ def _section(key: str, stories: list[StorySummary]) -> Section:
         stories=stories,
         rated_newsrooms=sum(s.coverage.rated_newsrooms for s in stories) or None,
     )
+
+
+def _regional(summaries: list[StorySummary], code: str) -> list[StorySummary]:
+    """Stories a language region covered most heavily, that region first.
+
+    Sorted by the share of covering newsrooms from that region, then by the
+    absolute count, so a story carried by four Romandie newsrooms and one
+    German one outranks one carried everywhere.
+    """
+    scored: list[tuple[float, int, StorySummary]] = []
+    for summary in summaries:
+        counts = summary.coverage.by_language
+        here = counts.get(code, 0)
+        if not here:
+            continue
+        total = sum(counts.values()) or 1
+        scored.append((here / total, here, summary))
+    scored.sort(key=lambda row: (-row[0], -row[1]))
+    return [summary for _, _, summary in scored]
 
 
 def _age_key(summary: StorySummary) -> float:
