@@ -70,6 +70,13 @@
         ]
       },
       {
+        "h": "Come la mappa assegna le regioni linguistiche",
+        "p": [
+          "La mappa mostra in quali regioni linguistiche una notizia è stata trattata: chiaro se nessuna redazione della regione l'ha ripresa, intermedio per una, scuro per più di una.",
+          "Ogni cantone è assegnato alla lingua della sua maggioranza. Friburgo, il Vallese, Berna e i Grigioni sono plurilingui e appaiono comunque di un solo colore. È una semplificazione a favore della leggibilità che segue grosso modo i mercati mediatici: la RTS serve la Romandia, incluso il Giura bernese francofono. La mappa indica la copertura, non una statistica linguistica."
+        ]
+      },
+      {
         "h": "Cosa fa – e non fa – l'IA",
         "p": [
           "Due passaggi: un'analisi strutturata per articolo (affermazioni principali, inquadramento, tono), poi un testo comparativo per storia, prodotto tre volte – una in tedesco, una in francese e una in italiano. Non produciamo una lingua per poi tradurla.",
@@ -85,7 +92,15 @@
           "Gli articoli a pagamento non vengono mai aggirati. Di essi restano titolo e sommario – ciò che l'editore stesso mostra pubblicamente."
         ]
       }
-    ]
+    ],
+    "mapCredit": {
+      "h": "Base cartografica",
+      "body": "La mappa delle regioni linguistiche si basa su «{title}» di {author}. L'originale è di",
+      "licence": "dominio pubblico",
+      "voluntary": "e non richiede alcuna attribuzione; la indichiamo comunque.",
+      "changes": "Modifiche: cantoni raggruppati in regioni linguistiche, curve convertite in poligoni, geometria semplificata, piccole enclavi rimosse, nuovi colori.",
+      "sourceLink": "File originale"
+    }
   },
   "common": {
     "loading": "Caricamento …",

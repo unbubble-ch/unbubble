@@ -16,3 +16,4 @@ verification. Each of those should end up here.
 | [0005](0005-ingestion-sources.md) | How each outlet is actually ingested | accepted |
 | [0006](0006-story-slugs.md) | Generate story slugs with a small LLM | **open — deferred to Phase 3** |
 | [0007](0007-inference-provider.md) | Apertus via the Public AI Inference Utility | accepted for development |
+| [0008](0008-language-region-map.md) | Language-region map from a public-domain base map | accepted |

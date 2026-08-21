@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import regions from '~/assets/geo/language-regions.json'
 /**
  * The credibility surface (CLAUDE.md 8.3). It exists to answer, in the
  * reader's own language, "who are you to call NZZ right-leaning" — the answer
@@ -16,6 +17,21 @@ const sections = computed<Section[]>(() =>
       p: (section.p ?? []).map(paragraph => rt(paragraph as string))
     }
   })
+)
+
+/**
+ * The map's base is public domain, so this credit is a courtesy rather than an
+ * obligation — `attribution.required` says which, and the voluntary sentence
+ * disappears by itself if the base map is ever swapped for a licensed one.
+ * Read straight off the generated asset so the credit cannot drift away from
+ * the geometry it belongs to.
+ */
+const attribution = regions.attribution
+
+/** Kept out of the template because a newline there would put a space in
+    front of the full stop, and the linter insists on the newline. */
+const licenceSuffix = computed(() =>
+  attribution.required ? '.' : ` ${t('methodology.mapCredit.voluntary')}`
 )
 
 useSeoMeta({
@@ -49,6 +65,28 @@ useSeoMeta({
         class="leading-relaxed text-default"
       >
         {{ paragraph }}
+      </p>
+    </section>
+
+    <section class="space-y-2 border-t border-default pt-6">
+      <h2 class="text-sm font-semibold">
+        {{ $t('methodology.mapCredit.h') }}
+      </h2>
+      <p class="text-sm leading-relaxed text-muted">
+        {{ $t('methodology.mapCredit.body', { title: attribution.title, author: attribution.author }) }}
+        <ULink
+          :to="attribution.licence_url"
+          target="_blank"
+          rel="license noopener"
+          class="underline"
+        >{{ $t('methodology.mapCredit.licence') }}</ULink>{{ licenceSuffix }}
+        {{ $t('methodology.mapCredit.changes') }}
+        <ULink
+          :to="attribution.source"
+          target="_blank"
+          rel="noopener"
+          class="underline"
+        >{{ $t('methodology.mapCredit.sourceLink') }}</ULink>.
       </p>
     </section>
   </UContainer>

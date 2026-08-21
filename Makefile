@@ -99,6 +99,12 @@ openapi: ## Regenerate the committed OpenAPI spec
 client: openapi ## Regenerate the typed frontend client from the spec
 	pnpm --filter @unbubble/web generate:client
 
+.PHONY: map
+map: ## Rebuild the language-region map asset from its base map
+	# shapely is ephemeral on purpose: nothing at runtime needs it, and what
+	# ships is the generated JSON. See docs/decisions/0008.
+	uv run --with shapely python tools/geo/build_language_regions.py
+
 # --- quality ----------------------------------------------------------------
 
 .PHONY: fmt

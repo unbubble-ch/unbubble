@@ -70,6 +70,13 @@
         ]
       },
       {
+        "h": "Wie die Karte die Sprachregionen zuordnet",
+        "p": [
+          "Die Karte zeigt, in welchen Sprachregionen über eine Geschichte berichtet wurde: hell, wenn keine Redaktion der Region sie aufgegriffen hat, mittel bei einer, dunkel bei mehreren.",
+          "Jeder Kanton ist der Sprache seiner Mehrheit zugeordnet. Freiburg, Wallis, Bern und Graubünden sind mehrsprachig und erscheinen trotzdem einfarbig. Das ist eine Vereinfachung zugunsten der Lesbarkeit, die den Medienmärkten ungefähr folgt – RTS bedient die Romandie inklusive des französischsprachigen Berner Juras. Die Karte ist ein Hinweis auf Berichterstattung, keine Sprachstatistik."
+        ]
+      },
+      {
         "h": "Was die KI tut – und was nicht",
         "p": [
           "Zwei Schritte: pro Artikel eine strukturierte Analyse (Kernaussagen, Rahmung, Ton), dann pro Geschichte ein Vergleichstext, dreimal erzeugt – je einmal auf Deutsch, Französisch und Italienisch. Es wird nicht eine Sprache erzeugt und übersetzt.",
@@ -85,7 +92,15 @@
           "Bezahlartikel werden nie umgangen. Von ihnen bleiben Titel und Vorschautext – das, was der Verlag selbst öffentlich zeigt."
         ]
       }
-    ]
+    ],
+    "mapCredit": {
+      "h": "Kartengrundlage",
+      "body": "Die Karte der Sprachregionen basiert auf «{title}» von {author}. Die Vorlage ist",
+      "licence": "gemeinfrei",
+      "voluntary": "und verlangt keine Namensnennung; wir nennen sie trotzdem.",
+      "changes": "Änderungen: Kantone zu Sprachregionen zusammengefasst, Kurven in Polygone umgewandelt, Geometrie vereinfacht, kleine Enklaven entfernt, neu eingefärbt.",
+      "sourceLink": "Originaldatei"
+    }
   },
   "common": {
     "loading": "Wird geladen …",

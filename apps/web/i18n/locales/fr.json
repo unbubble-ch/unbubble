@@ -70,6 +70,13 @@
         ]
       },
       {
+        "h": "Comment la carte répartit les régions linguistiques",
+        "p": [
+          "La carte montre dans quelles régions linguistiques un sujet a été traité: clair si aucune rédaction de la région ne l'a couvert, intermédiaire pour une, foncé pour plusieurs.",
+          "Chaque canton est rattaché à la langue de sa majorité. Fribourg, le Valais, Berne et les Grisons sont plurilingues et apparaissent malgré tout d'une seule couleur. C'est une simplification au profit de la lisibilité, qui suit approximativement les marchés médiatiques – la RTS dessert la Romandie, y compris le Jura bernois francophone. La carte indique une couverture, pas une statistique linguistique."
+        ]
+      },
+      {
         "h": "Ce que l'IA fait – et ne fait pas",
         "p": [
           "Deux étapes: une analyse structurée par article (affirmations principales, cadrage, ton), puis un texte comparatif par sujet, produit trois fois – une fois en allemand, en français et en italien. Nous ne produisons pas une langue pour la traduire ensuite.",
@@ -85,7 +92,15 @@
           "Les articles payants ne sont jamais contournés. Il n'en reste que le titre et le chapeau – ce que l'éditeur montre lui-même publiquement."
         ]
       }
-    ]
+    ],
+    "mapCredit": {
+      "h": "Fond de carte",
+      "body": "La carte des régions linguistiques est basée sur «{title}» de {author}. L'original est dans le",
+      "licence": "domaine public",
+      "voluntary": "et n'exige aucune mention; nous la faisons quand même.",
+      "changes": "Modifications: cantons regroupés en régions linguistiques, courbes converties en polygones, géométrie simplifiée, petites enclaves supprimées, nouvelles couleurs.",
+      "sourceLink": "Fichier d'origine"
+    }
   },
   "common": {
     "loading": "Chargement …",
