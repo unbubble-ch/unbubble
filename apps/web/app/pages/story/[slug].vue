@@ -1,15 +1,41 @@
 <script setup lang="ts">
+import type { ArticleTeaser } from '~/client'
 import { getStoryQuery } from '~/client/@pinia/colada.gen'
 
 const route = useRoute()
 const { t, locale } = useI18n()
+const localePath = useLocalePath()
 const slug = computed(() => String(route.params.slug))
 
 const { data: story, isLoading, error } = useQuery(
   () => getStoryQuery({ path: { slug: slug.value }, query: { lang: locale.value } })
 )
 
-useSeoMeta({ title: () => story.value?.title ?? t('common.loading') })
+useSeoMeta({
+  title: () => story.value?.title ?? t('common.loading'),
+  description: () => story.value?.synthesis?.shared_facts ?? t('site.description')
+})
+
+/** Outlets involved, for the perspective blocks and the counts line. */
+const outlets = computed(() => story.value?.outlets ?? [])
+
+/** Grouped by language so a reader sees the other regions as regions. */
+type Article = ArticleTeaser
+
+const byLanguage = computed<Record<string, Article[]>>(() => {
+  const groups: Record<string, Article[]> = {}
+  for (const article of story.value?.articles ?? []) {
+    const bucket = groups[article.language] ?? (groups[article.language] = [])
+    bucket.push(article)
+  }
+  return groups
+})
+
+const LANGUAGE_LABELS: Record<string, string> = {
+  de: 'Deutsch',
+  fr: 'Français',
+  it: 'Italiano'
+}
 </script>
 
 <template>
@@ -31,78 +57,86 @@ useSeoMeta({ title: () => story.value?.title ?? t('common.loading') })
 
     <template v-else-if="story">
       <header class="space-y-3">
-        <h1 class="text-3xl font-bold tracking-tight">
+        <h1 class="text-3xl font-bold tracking-tight leading-tight">
           {{ story.title }}
         </h1>
-        <UTooltip :text="$t('story.syndicationHint')">
-          <p class="text-sm text-muted">
-            {{ $t('story.counts', { articles: story.article_count, newsrooms: story.newsroom_count }) }}
-          </p>
-        </UTooltip>
+
+        <!-- Syndication transparency: several mastheads often carry one text,
+             so both counts are shown (CLAUDE.md 3.3). -->
+        <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <UTooltip :text="$t('story.syndicationHint')">
+            <span class="underline decoration-dotted">
+              {{ $t('story.counts', { articles: story.article_count, newsrooms: story.newsroom_count }) }}
+            </span>
+          </UTooltip>
+          <span aria-hidden="true">·</span>
+          <span class="uppercase tracking-wide">
+            {{ (story.language_coverage ?? []).join(' / ') }}
+          </span>
+        </div>
+
+        <div
+          v-if="story.topic_tags?.length"
+          class="flex flex-wrap gap-1"
+        >
+          <UBadge
+            v-for="tag in story.topic_tags"
+            :key="tag"
+            variant="soft"
+            size="sm"
+          >
+            {{ tag }}
+          </UBadge>
+        </div>
       </header>
 
-      <!-- A story page never depends on the hardest LLM call succeeding. If
-           the synthesis failed validation twice, the page still renders from
-           the member articles (CLAUDE.md 7.3). -->
+      <!-- A story page never depends on the hardest model call succeeding: when
+           no approved synthesis exists in this language, the page still renders
+           from the member articles (CLAUDE.md 7.3). -->
       <UAlert
         v-if="!story.synthesis"
         color="neutral"
         variant="subtle"
+        icon="i-lucide-clock"
         :title="$t('story.synthesisPending')"
         :description="$t('story.synthesisPendingHint')"
       />
-
-      <section
+      <SynthesisView
         v-else
-        class="space-y-6"
-      >
-        <!-- Rendered as text, not HTML. Phase 4 swaps this for a markdown
-             renderer with sanitisation: the string is model output, so it is
-             never trusted as markup. -->
-        <div class="prose dark:prose-invert max-w-none whitespace-pre-line">
-          {{ story.synthesis.output_md }}
-        </div>
-        <p class="text-xs text-muted border-l-2 border-default pl-3">
-          {{ $t('story.noVerdict') }}
-        </p>
-      </section>
+        :synthesis="story.synthesis"
+        :outlets="outlets"
+      />
 
       <section class="space-y-4">
         <h2 class="text-xl font-semibold">
           {{ $t('story.sources') }}
         </h2>
-        <ul class="space-y-4">
-          <li
-            v-for="article in story.articles"
-            :key="article.id"
-            class="space-y-1"
-          >
-            <OutletChip :outlet="article.outlet" />
-            <!-- Headlines stay in their original language on purpose: seeing
-                 the actual French headline is the bubble-breaking part. -->
-            <p class="font-medium leading-snug">
-              {{ article.title }}
-            </p>
-            <p
-              v-if="article.gist"
-              class="text-sm text-muted"
-            >
-              {{ article.gist }}
-            </p>
-            <!-- Reading the original is the conversion metric, not time on
-                 perspekt. So this is the primary action on the page. -->
-            <UButton
-              :to="article.url"
-              target="_blank"
-              rel="noopener"
-              trailing-icon="i-lucide-external-link"
-              size="sm"
-            >
-              {{ $t('story.readOriginal') }}
-            </UButton>
-          </li>
-        </ul>
+        <div
+          v-for="(articles, language) in byLanguage"
+          :key="language"
+          class="space-y-1"
+        >
+          <h3 class="text-sm font-medium text-muted uppercase tracking-wide">
+            {{ LANGUAGE_LABELS[language] ?? language }}
+          </h3>
+          <ul class="divide-y divide-default">
+            <ArticleCard
+              v-for="article in articles"
+              :key="article.id"
+              :article="article"
+            />
+          </ul>
+        </div>
       </section>
+
+      <UButton
+        variant="link"
+        color="neutral"
+        :to="localePath('/')"
+        icon="i-lucide-arrow-left"
+      >
+        {{ $t('nav.feed') }}
+      </UButton>
     </template>
   </UContainer>
 </template>

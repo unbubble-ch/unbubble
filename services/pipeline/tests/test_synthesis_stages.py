@@ -71,12 +71,27 @@ def test_claims_are_offered_but_never_as_quotable() -> None:
 # -- markdown rendering -----------------------------------------------------
 
 
+#: Real text per language: the guardrails now check that a synthesis is
+#: actually written in the language it claims, so fixtures must be too.
+HEADLINES = {
+    Language.DE: "Parlament verabschiedet die Vorlage",
+    Language.FR: "Le Parlement adopte le projet de loi",
+    Language.IT: "Il Parlamento approva il progetto di legge",
+}
+FACTS = {
+    Language.DE: "Das Parlament hat die Vorlage verabschiedet, und die Kosten sind umstritten.",
+    Language.FR: "Le Parlement a adopté le projet et les coûts sont contestés par les partis.",
+    Language.IT: "Il Parlamento ha approvato il progetto e i costi sono contestati dai partiti.",
+}
+
+
 def make(language: Language, quote: str | None = None) -> StorySynthesis:
     return StorySynthesis(
         language=language,
-        shared_facts="Beide berichten über dieselbe Vorlage.",
-        perspectives=[PerspectiveParagraph(outlet_slug="nzz", text="Kostenfrage.", quote=quote)],
-        blind_spots="Kein Tessiner Blickwinkel.",
+        headline=HEADLINES[language],
+        shared_facts=FACTS[language],
+        perspectives=[PerspectiveParagraph(outlet_slug="nzz", text=FACTS[language], quote=quote)],
+        blind_spots=FACTS[language],
         claims=[],
     )
 
@@ -90,7 +105,10 @@ def make(language: Language, quote: str | None = None) -> StorySynthesis:
     ],
 )
 def test_headings_are_in_the_output_language(language: Language, heading: str) -> None:
-    assert _as_markdown(make(language)).startswith(heading)
+    rendered = _as_markdown(make(language))
+    # The neutral headline comes first, then the fixed sections.
+    assert rendered.startswith(f"# {HEADLINES[language]}")
+    assert heading in rendered
 
 
 def test_section_order_is_fixed() -> None:

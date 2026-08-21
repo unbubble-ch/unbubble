@@ -35,6 +35,12 @@ export const getOutlet = <ThrowOnError extends boolean = false>(options: Options
 
 /**
  * Story feed
+ *
+ * Published stories, newest first.
+ *
+ * ``only_language`` is opt-in and filters by *coverage*, not by the reader's
+ * interface language. Leaving it unset returns the whole country, which is
+ * the product thesis rather than an oversight (CLAUDE.md 8.1).
  */
 export const listStories = <ThrowOnError extends boolean = false>(options?: Options<ListStoriesData, ThrowOnError>): RequestResult<ListStoriesResponses, ListStoriesErrors, ThrowOnError> => (options?.client ?? client).get<ListStoriesResponses, ListStoriesErrors, ThrowOnError>({ url: '/stories', ...options });
 

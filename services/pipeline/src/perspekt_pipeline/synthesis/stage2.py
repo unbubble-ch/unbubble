@@ -288,6 +288,12 @@ def _persist(
             model=model,
             prompt_version=prompt_version,
             input_snapshot=snapshot,
+            headline=output.headline,
+            sections={
+                "shared_facts": output.shared_facts,
+                "perspectives": [p.model_dump(mode="json") for p in output.perspectives],
+                "blind_spots": output.blind_spots,
+            },
             output_md=_as_markdown(output),
             claims=[claim.model_dump(mode="json") for claim in output.claims],
             # Draft, not published: launch runs in "a human approves
@@ -309,7 +315,16 @@ HEADINGS = {
 def _as_markdown(output: StorySynthesis) -> str:
     """Render the structured output into the fixed section order (CLAUDE.md 7.2)."""
     facts, perspectives, blind = HEADINGS[output.language]
-    lines = [f"## {facts}", "", output.shared_facts, "", f"## {perspectives}", ""]
+    lines = [
+        f"# {output.headline}",
+        "",
+        f"## {facts}",
+        "",
+        output.shared_facts,
+        "",
+        f"## {perspectives}",
+        "",
+    ]
     for paragraph in output.perspectives:
         lines.append(f"**{paragraph.outlet_slug}** — {paragraph.text}")
         if paragraph.quote:

@@ -97,6 +97,12 @@ export const listStoriesQueryKey = (options?: Options<ListStoriesData>) => creat
 
 /**
  * Story feed
+ *
+ * Published stories, newest first.
+ *
+ * ``only_language`` is opt-in and filters by *coverage*, not by the reader's
+ * interface language. Leaving it unset returns the whole country, which is
+ * the product thesis rather than an oversight (CLAUDE.md 8.1).
  */
 export const listStoriesQuery = defineQueryOptions<Options<ListStoriesData>, ListStoriesResponse, ListStoriesError>((options?: Options<ListStoriesData>) => ({
     key: listStoriesQueryKey(options),

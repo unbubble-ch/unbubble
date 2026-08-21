@@ -495,6 +495,7 @@ def story_gate(context: AssetExecutionContext, db: PostgresResource) -> Output[i
                 story_of_article[article_id].add(story.id)
             promoted += 1
 
+        merges += _reconcile_duplicates(session, membership)
         total = session.scalar(select(func.count()).select_from(Story)) or 0
 
     context.log.info(
@@ -511,6 +512,71 @@ def story_gate(context: AssetExecutionContext, db: PostgresResource) -> Output[i
             "stories_total": total,
         },
     )
+
+
+def _reconcile_duplicates(session: Session, membership: dict[uuid.UUID, set[uuid.UUID]]) -> int:
+    """Collapse stories that turned out to be the same event.
+
+    The clustering bias is towards splitting, which is right -- a merged story
+    is incoherent while a split one is merely smaller. But two clusters covering
+    one event become two stories, and the feed then shows "Jean-Michel Cina
+    quitte la présidence de la SSR" twice, which is the same defect wearing a
+    different coat.
+
+    A candidate story was never published, so it can be absorbed outright: its
+    articles move to the older story, which keeps its URL. A *published* story
+    is never touched -- collapsing it would change what a live URL shows -- so
+    the overlap is logged as a merge proposal for a human instead
+    (CLAUDE.md 6).
+    """
+    stories = {
+        story.id: story for story in session.scalars(select(Story).order_by(Story.created_at))
+    }
+    absorbed: set[uuid.UUID] = set()
+    proposals = 0
+
+    ordered = list(stories.values())
+    for index, keeper in enumerate(ordered):
+        if keeper.id in absorbed:
+            continue
+        for other in ordered[index + 1 :]:
+            if other.id in absorbed or other.id == keeper.id:
+                continue
+            mine, theirs = membership.get(keeper.id, set()), membership.get(other.id, set())
+            if not mine or not theirs:
+                continue
+            overlap = len(mine & theirs)
+            if not overlap or overlap / min(len(mine), len(theirs)) < STORY_MATCH_RATIO:
+                continue
+
+            if other.status == StoryStatus.PUBLISHED or keeper.status == StoryStatus.PUBLISHED:
+                session.add(
+                    StoryMerge(
+                        from_story_id=other.id,
+                        into_story_id=keeper.id,
+                        reason=f"{overlap} shared articles; one side is published",
+                    )
+                )
+                proposals += 1
+                continue
+
+            for article_id in theirs - mine:
+                session.add(StoryArticle(story_id=keeper.id, article_id=article_id))
+            membership[keeper.id] = mine | theirs
+            session.add(
+                StoryMerge(
+                    from_story_id=other.id,
+                    into_story_id=keeper.id,
+                    reason=f"{overlap} shared articles; absorbed while still a candidate",
+                )
+            )
+            session.flush()
+            session.query(StoryArticle).filter(StoryArticle.story_id == other.id).delete()
+            session.delete(other)
+            absorbed.add(other.id)
+            proposals += 1
+
+    return proposals
 
 
 #: How much of the smaller set must overlap for a cluster and an existing story

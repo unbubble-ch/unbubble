@@ -45,7 +45,47 @@
   },
   "methodology": {
     "title": "Methodik",
-    "intro": "Was perspekt misst, woher die Zahlen kommen und was die KI tut – und was nicht."
+    "intro": "Was perspekt misst, woher die Zahlen kommen, und was die KI tut – und was nicht.",
+    "sections": [
+      {
+        "h": "Was perspekt tut",
+        "p": [
+          "perspekt sammelt Artikel von ausgewählten Schweizer Medien aus allen drei Sprachregionen, gruppiert Artikel zum selben Ereignis und beschreibt, wie unterschiedliche Redaktionen dasselbe Thema rahmen.",
+          "perspekt ersetzt keine Artikel. Die Zusammenfassung erklärt Unterschiede in der Berichterstattung; sie erzählt die Nachricht nicht nach. Der Weg zum Originalartikel ist auf jeder Seite die wichtigste Handlung."
+        ]
+      },
+      {
+        "h": "Woher die Einstufungen kommen",
+        "p": [
+          "Die Links-rechts-Werte stammen aus einer Studie des fög (Forschungszentrum Öffentlichkeit und Gesellschaft, Universität Zürich) zur politischen Positionierung journalistischer Medien in Volksabstimmungen: manuelle Inhaltsanalyse von 44 eidgenössischen Abstimmungen zwischen 2018 und 2023, Skala −100 bis +100.",
+          "perspekt sagt nie selbst, ein Medium sei links oder rechts. Die Studie sagt es, mit Quellenangabe. Jeder Wert nennt den exakt gemessenen Titel: nzz.ch ist nicht dasselbe wie NZZ am Sonntag, und ein Wert wird nie von einem Titel auf einen anderen übertragen.",
+          "Die Studie hat keine italienischsprachigen Medien gemessen. Diese Titel tragen darum «keine fög-Einstufung» – wir erfinden keinen Wert."
+        ]
+      },
+      {
+        "h": "Wann aus Artikeln eine Geschichte wird",
+        "p": [
+          "Eine Gruppe von Artikeln wird erst zur öffentlichen Geschichte, wenn mindestens drei unterschiedliche Redaktionen darüber berichtet haben.",
+          "Gezählt werden Redaktionen, nicht Zeitungsköpfe. Mehrere Titel übernehmen oft denselben Text – in der Schweiz ist die Medienkonzentration hoch. Solche Kopien zählen einmal. Darum steht auf jeder Geschichte «X Artikel, Y Redaktionen»: die Differenz ist selbst eine Information."
+        ]
+      },
+      {
+        "h": "Was die KI tut – und was nicht",
+        "p": [
+          "Zwei Schritte: pro Artikel eine strukturierte Analyse (Kernaussagen, Rahmung, Ton), dann pro Geschichte ein Vergleichstext, dreimal erzeugt – je einmal auf Deutsch, Französisch und Italienisch. Es wird nicht eine Sprache erzeugt und übersetzt.",
+          "Verwendet wird Apertus, ein offenes Schweizer Sprachmodell. Es wird nichts trainiert; die Modelle lesen die Artikel nur zum Vergleich.",
+          "Die KI urteilt nicht darüber, wer recht hat. Jeder erzeugte Text wird maschinell geprüft: kein Medium darf genannt werden, das nicht berichtet hat; jedes Zitat muss wörtlich aus dem zitierten Medium stammen und höchstens 25 Wörter lang sein; der Text muss in der richtigen Sprache sein. Wer diese Prüfungen nicht besteht, wird nicht veröffentlicht.",
+          "Vor der Veröffentlichung liest ein Mensch jede Zusammenfassung."
+        ]
+      },
+      {
+        "h": "Volltexte und Aufbewahrung",
+        "p": [
+          "Für die Analyse wird der Text frei zugänglicher Artikel gelesen. Er wird getrennt gespeichert, ist über die öffentliche Schnittstelle nicht erreichbar und wird nach einer festen Frist gelöscht.",
+          "Bezahlartikel werden nie umgangen. Von ihnen bleiben Titel und Vorschautext – das, was der Verlag selbst öffentlich zeigt."
+        ]
+      }
+    ]
   },
   "common": {
     "loading": "Wird geladen …",

@@ -17,7 +17,10 @@ SOURCES = {
 def make(**overrides: object) -> StorySynthesis:
     payload: dict[str, object] = {
         "language": Language.DE,
-        "shared_facts": "Das Parlament hat die Vorlage verabschiedet.",
+        "headline": "Parlament verabschiedet die Vorlage",
+        "shared_facts": (
+            "Das Parlament hat die Vorlage verabschiedet, und die Kosten sind umstritten."
+        ),
         "perspectives": [
             PerspectiveParagraph(
                 outlet_slug="nzz",
@@ -147,7 +150,37 @@ def test_two_quotes_from_one_newsroom_is_rejected() -> None:
     assert any("more than one quote" in error for error in report.errors)
 
 
+#: The guardrails now check that the text is written in the declared language,
+#: so each case needs real text in that language rather than German throughout.
+IN_LANGUAGE = {
+    Language.DE: (
+        "Parlament verabschiedet die Vorlage",
+        "Das Parlament hat die Vorlage verabschiedet, und die Kosten sind umstritten.",
+    ),
+    Language.FR: (
+        "Le Parlement adopte le projet de loi",
+        "Le Parlement a adopté le projet et les coûts sont contestés par les partis.",
+    ),
+    Language.IT: (
+        "Il Parlamento approva il progetto di legge",
+        "Il Parlamento ha approvato il progetto e i costi sono contestati dai partiti.",
+    ),
+}
+
+
 @pytest.mark.parametrize("language", list(Language))
 def test_every_language_is_accepted(language: Language) -> None:
-    report = validate(make(language=language), requested_language=language)
+    headline, body = IN_LANGUAGE[language]
+    report = validate(
+        make(
+            language=language,
+            headline=headline,
+            shared_facts=body,
+            blind_spots=body,
+            perspectives=[
+                PerspectiveParagraph(outlet_slug="nzz", text=body, quote=None),
+            ],
+        ),
+        requested_language=language,
+    )
     assert report.ok, report.errors

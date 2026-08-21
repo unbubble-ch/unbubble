@@ -286,6 +286,31 @@ export type PageStorySummary = {
 export type PaywallModel = 'free' | 'metered' | 'hard';
 
 /**
+ * Perspective
+ *
+ * One newsroom's framing, as data.
+ *
+ * The API deliberately does not serve the model's markdown. Rendering
+ * model-written markup in a browser is an XSS surface for no benefit, and the
+ * story page wants these as components anyway so a claim can link to the
+ * articles behind it.
+ */
+export type Perspective = {
+    /**
+     * Outlet Slug
+     */
+    outlet_slug: string;
+    /**
+     * Quote
+     */
+    quote?: string | null;
+    /**
+     * Text
+     */
+    text: string;
+};
+
+/**
  * RatingDimension
  */
 export type RatingDimension = 'left_right' | 'factuality' | 'quality';
@@ -411,7 +436,12 @@ export type StorySummary = {
 /**
  * SynthesisClaim
  *
- * One claim from the synthesis, with the articles backing it.
+ * One claim from the synthesis, with the outlets backing it.
+ *
+ * Keyed by slug rather than id: that is what the model produces, what the
+ * guardrails validate, and what the story page matches against. Declaring
+ * ``outlet_ids`` here meant Pydantic silently dropped the attribution on the
+ * way out, so the source chips rendered with nothing behind them.
  */
 export type SynthesisClaim = {
     /**
@@ -419,23 +449,27 @@ export type SynthesisClaim = {
      */
     claim: string;
     /**
-     * Outlet Ids
+     * Outlet Slugs
      */
-    outlet_ids?: Array<string>;
+    outlet_slugs?: Array<string>;
     /**
      * Quote
      */
     quote?: string | null;
     /**
-     * Quote Outlet Id
+     * Quote Outlet Slug
      */
-    quote_outlet_id?: string | null;
+    quote_outlet_slug?: string | null;
 };
 
 /**
  * SynthesisRead
  */
 export type SynthesisRead = {
+    /**
+     * Blind Spots
+     */
+    blind_spots: string;
     /**
      * Claims
      */
@@ -444,15 +478,23 @@ export type SynthesisRead = {
      * Created At
      */
     created_at: string;
+    /**
+     * Headline
+     */
+    headline: string;
     language: Language;
     /**
      * Model
      */
     model: string;
     /**
-     * Output Md
+     * Perspectives
      */
-    output_md: string;
+    perspectives?: Array<Perspective>;
+    /**
+     * Shared Facts
+     */
+    shared_facts: string;
     /**
      * Version
      */

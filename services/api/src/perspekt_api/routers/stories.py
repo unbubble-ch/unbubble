@@ -1,17 +1,20 @@
 """Story feed and story detail -- the centrepiece routes."""
 
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
+from sqlalchemy import Select, func, select
+from sqlalchemy.orm import Session, selectinload
 
 from perspekt_api.deps import CurrentLanguage, DbSession
 from perspekt_core.enums import Language, StoryStatus, SynthesisStatus
-from perspekt_core.models import Article, Story, StoryArticle, Synthesis
+from perspekt_core.models import Article, Newsroom, Outlet, Story, StoryArticle, Synthesis
 from perspekt_core.schemas import (
     ArticleTeaser,
+    OutletRead,
     Page,
+    Perspective,
     StoryDetail,
     StorySummary,
     SynthesisRead,
@@ -26,22 +29,44 @@ def list_stories(
     language: CurrentLanguage,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
-    #: Opt-in only. Leaving this unset returns the whole country on purpose.
     only_language: Annotated[Language | None, Query()] = None,
     tag: Annotated[str | None, Query(max_length=60)] = None,
 ) -> Page[StorySummary]:
-    del language, only_language, tag  # wired up in Phase 4
-    stmt = (
-        select(Story)
-        .where(Story.status == StoryStatus.PUBLISHED)
-        .order_by(Story.first_published_at.desc())
-        .limit(limit)
-        .offset(offset)
+    """Published stories, newest first.
+
+    ``only_language`` is opt-in and filters by *coverage*, not by the reader's
+    interface language. Leaving it unset returns the whole country, which is
+    the product thesis rather than an oversight (CLAUDE.md 8.1).
+    """
+    stmt = _published_stories()
+    if only_language is not None:
+        stmt = stmt.where(Story.language_coverage.contains([only_language.value]))
+    if tag:
+        stmt = stmt.where(Story.topic_tags.contains([tag]))
+
+    total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    stories = list(
+        db.scalars(
+            stmt.options(
+                selectinload(Story.story_articles)
+                .selectinload(StoryArticle.article)
+                .selectinload(Article.outlet)
+                .selectinload(Outlet.newsroom)
+                .selectinload(Newsroom.owner),
+                selectinload(Story.story_articles)
+                .selectinload(StoryArticle.article)
+                .selectinload(Article.outlet)
+                .selectinload(Outlet.ratings),
+            )
+            .order_by(Story.first_published_at.desc().nullslast())
+            .limit(limit)
+            .offset(offset)
+        )
     )
-    stories = list(db.scalars(stmt))
+    headlines = _headlines(db, [story.id for story in stories], language)
     return Page[StorySummary](
-        items=[_summary(story) for story in stories],
-        total=len(stories),
+        items=[_summary(story, headlines.get(story.id), language) for story in stories],
+        total=total,
         limit=limit,
         offset=offset,
     )
@@ -50,17 +75,53 @@ def list_stories(
 @router.get("/{slug}", summary="Story detail")
 def get_story(slug: str, db: DbSession, language: CurrentLanguage) -> StoryDetail:
     story = db.scalar(
-        select(Story)
-        .where(Story.slug == slug, Story.status == StoryStatus.PUBLISHED)
-        .options(selectinload(Story.story_articles).selectinload(StoryArticle.article))
+        _published_stories()
+        .where(Story.slug == slug)
+        .options(
+            selectinload(Story.story_articles)
+            .selectinload(StoryArticle.article)
+            .selectinload(Article.outlet)
+            .selectinload(Outlet.newsroom)
+            .selectinload(Newsroom.owner),
+            selectinload(Story.story_articles)
+            .selectinload(StoryArticle.article)
+            .selectinload(Article.outlet)
+            .selectinload(Outlet.ratings),
+        )
     )
     if story is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
 
-    synthesis = db.scalar(
+    synthesis = _latest_published_synthesis(db, story.id, language)
+    articles = [membership.article for membership in story.story_articles]
+    # Original headlines, deliberately untranslated, grouped by language so a
+    # reader sees the other regions rather than scrolling past them.
+    articles.sort(key=lambda a: (a.language.value, a.outlet.slug))
+
+    return StoryDetail(
+        **_summary(story, synthesis.headline if synthesis else None, language).model_dump(),
+        synthesis=_synthesis(synthesis) if synthesis else None,
+        articles=[_teaser(article, language) for article in articles],
+    )
+
+
+def _published_stories() -> Select[tuple[Story]]:
+    return select(Story).where(Story.status == StoryStatus.PUBLISHED)
+
+
+def _latest_published_synthesis(
+    db: Session, story_id: uuid.UUID, language: Language
+) -> Synthesis | None:
+    """The newest approved synthesis in this language, or None.
+
+    None is a supported state, not an error: the story page renders from
+    extracts and says "Zusammenfassung folgt". A story page never depends on
+    the hardest model call having succeeded (CLAUDE.md 7.3).
+    """
+    return db.scalar(
         select(Synthesis)
         .where(
-            Synthesis.story_id == story.id,
+            Synthesis.story_id == story_id,
             Synthesis.language == language,
             Synthesis.status == SynthesisStatus.PUBLISHED,
         )
@@ -68,27 +129,73 @@ def get_story(slug: str, db: DbSession, language: CurrentLanguage) -> StoryDetai
         .limit(1)
     )
 
-    return StoryDetail(
-        **_summary(story).model_dump(),
-        # None here is a supported state, not an error: the page renders from
-        # extracts and shows "Zusammenfassung folgt" (CLAUDE.md 7.3).
-        synthesis=SynthesisRead.model_validate(synthesis) if synthesis else None,
-        articles=[_teaser(membership.article, language) for membership in story.story_articles],
-    )
+
+def _headlines(db: Session, story_ids: list[uuid.UUID], language: Language) -> dict[uuid.UUID, str]:
+    """Neutral headlines for the feed, in the reader's language."""
+    if not story_ids:
+        return {}
+    rows = db.execute(
+        select(Synthesis.story_id, Synthesis.headline, Synthesis.version)
+        .where(
+            Synthesis.story_id.in_(story_ids),
+            Synthesis.language == language,
+            Synthesis.status == SynthesisStatus.PUBLISHED,
+        )
+        .order_by(Synthesis.story_id, Synthesis.version.desc())
+    ).all()
+    best: dict[uuid.UUID, str] = {}
+    for story_id, headline, _version in rows:
+        best.setdefault(story_id, headline)
+    return best
 
 
-def _summary(story: Story) -> StorySummary:
+def _fallback_title(story: Story, language: Language) -> str:
+    """A real headline when no synthesis exists in the reader's language yet.
+
+    Not the slug: de-slugifying produced feed entries reading "britische
+    medienberichte prinz harry und meghan ziehen zurueck", which is worse than
+    borrowing a real headline. Prefers one already in the reader's language, so
+    the fallback usually reads naturally.
+    """
+    articles = [membership.article for membership in story.story_articles]
+    if not articles:
+        return story.slug.replace("-", " ")
+    same_language = [a for a in articles if a.language == language]
+    return (same_language or articles)[0].title
+
+
+def _summary(story: Story, headline: str | None, language: Language) -> StorySummary:
+    outlets: dict[str, Outlet] = {}
+    for membership in story.story_articles:
+        outlets.setdefault(membership.article.outlet.slug, membership.article.outlet)
     return StorySummary(
         id=story.id,
         slug=story.slug,
         status=story.status,
-        title=story.slug.replace("-", " "),  # replaced by the synthesis title in Phase 4
+        title=headline or _fallback_title(story, language),
         article_count=story.article_count,
         newsroom_count=story.newsroom_count,
         language_coverage=list(story.language_coverage),
         topic_tags=list(story.topic_tags),
         first_published_at=story.first_published_at,
-        outlets=[],
+        outlets=[OutletRead.model_validate(outlet) for outlet in outlets.values()],
+    )
+
+
+def _synthesis(synthesis: Synthesis) -> SynthesisRead:
+    sections = synthesis.sections or {}
+    return SynthesisRead(
+        language=synthesis.language,
+        version=synthesis.version,
+        headline=synthesis.headline,
+        shared_facts=str(sections.get("shared_facts", "")),
+        perspectives=[
+            Perspective.model_validate(item) for item in sections.get("perspectives", [])
+        ],
+        blind_spots=str(sections.get("blind_spots", "")),
+        claims=synthesis.claims,
+        model=synthesis.model,
+        created_at=synthesis.created_at,
     )
 
 
@@ -97,13 +204,15 @@ def _teaser(article: Article, language: Language) -> ArticleTeaser:
     gists = article.gists or {}
     return ArticleTeaser(
         id=article.id,
-        url=article.url,
+        # canonical_url is where a redirector actually landed, so it is the
+        # address a reader should be sent to.
+        url=article.canonical_url or article.url,
         title=article.title,
         teaser=article.teaser,
         language=article.language,
         published_at=article.published_at,
         is_opinion=article.is_opinion,
         paywalled=article.paywalled,
-        outlet=article.outlet,
+        outlet=OutletRead.model_validate(article.outlet),
         gist=gists.get(language.value),
     )

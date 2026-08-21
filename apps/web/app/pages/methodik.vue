@@ -1,31 +1,55 @@
 <script setup lang="ts">
-const { t } = useI18n()
-useSeoMeta({ title: () => t('methodology.title') })
+/**
+ * The credibility surface (CLAUDE.md 8.3). It exists to answer, in the
+ * reader's own language, "who are you to call NZZ right-leaning" — the answer
+ * being that we do not, the study does, and here is which study.
+ */
+const { t, tm, rt } = useI18n()
+
+interface Section { h: string, p: string[] }
+
+const sections = computed<Section[]>(() =>
+  (tm('methodology.sections') as unknown[]).map((raw) => {
+    const section = raw as { h: unknown, p: unknown[] }
+    return {
+      h: rt(section.h as string),
+      p: (section.p ?? []).map(paragraph => rt(paragraph as string))
+    }
+  })
+)
+
+useSeoMeta({
+  title: () => t('methodology.title'),
+  description: () => t('methodology.intro')
+})
 </script>
 
 <template>
-  <UContainer class="py-10 max-w-3xl space-y-6">
-    <h1 class="text-3xl font-bold tracking-tight">
-      {{ $t('methodology.title') }}
-    </h1>
-    <p class="text-muted">
-      {{ $t('methodology.intro') }}
-    </p>
+  <UContainer class="py-10 max-w-3xl space-y-10">
+    <header class="space-y-3">
+      <h1 class="text-3xl font-bold tracking-tight">
+        {{ $t('methodology.title') }}
+      </h1>
+      <p class="text-lg text-muted">
+        {{ $t('methodology.intro') }}
+      </p>
+    </header>
 
-    <!--
-      Phase 4 fills this in, in all three languages. It must cover, at minimum:
-        * the fög scale, what it measured, and which titles it did not measure
-        * the newsroom gate: why 3 newsrooms, and how syndication is collapsed
-        * exactly what the AI does (compare framing) and does not do (judge,
-          retell the news, or replace the original article)
-        * the retention policy on full text
-      This page is the credibility surface. Do not ship it as filler.
-    -->
-    <UAlert
-      color="neutral"
-      variant="subtle"
-      title="Phase 4"
-      description="Methodology content is written in Phase 4, in DE/FR/IT."
-    />
+    <section
+      v-for="section in sections"
+      :key="section.h"
+      class="space-y-3"
+    >
+      <h2 class="text-xl font-semibold">
+        {{ section.h }}
+      </h2>
+      <p
+        v-for="(paragraph, index) in section.p"
+        :key="index"
+        class="leading-relaxed text-default"
+      >
+        {{ paragraph }}
+      </p>
+    </section>
   </UContainer>
 </template>

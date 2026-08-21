@@ -45,6 +45,10 @@ ingest-status: ## Feed health and article counts
 benchmark-pool: ## Regenerate the embedding benchmark's retrieval corpus
 	uv run python -m perspekt_pipeline.export_pool
 
+.PHONY: review
+review: ## Approve syntheses for publication (ARGS="approve <slug>")
+	uv run python -m perspekt_pipeline.review $(ARGS)
+
 .PHONY: stories
 stories: ## Eyeball the clustered stories (--cross, --rejected)
 	uv run python -m perspekt_pipeline.stories $(ARGS)

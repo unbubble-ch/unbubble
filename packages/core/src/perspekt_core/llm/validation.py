@@ -15,6 +15,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
 from perspekt_core.enums import Language
+from perspekt_core.llm.langid import detect
 from perspekt_core.llm.schemas import StorySynthesis
 
 
@@ -81,6 +82,23 @@ def validate_synthesis(
 
     if synthesis.language != requested_language:
         report.fail(f"output language {synthesis.language!r} != requested {requested_language!r}")
+
+    # And the text must actually be in that language. The declared field is not
+    # evidence: an Italian synthesis came back headlined "Grossbrand in einem
+    # Restaurant in Thusis" with `language: "it"` set correctly, so every
+    # field-level check passed. This is the "French article got German summary"
+    # failure CLAUDE.md 5 wants caught by construction.
+    body = " \n ".join(
+        [synthesis.headline, synthesis.shared_facts, synthesis.blind_spots]
+        + [paragraph.text for paragraph in synthesis.perspectives]
+    )
+    detected = detect(body)
+    if detected is not None and detected != requested_language:
+        report.fail(f"text is written in {detected.value!r}, not {requested_language.value!r}")
+    elif detect(synthesis.headline) not in (None, requested_language):
+        # Quotes stay in their original language by design, so only the headline
+        # is checked on its own: it is the one line that must be the reader's.
+        report.fail(f"headline is not in {requested_language.value!r}")
 
     # 1. Every outlet named in the output must exist in the input extracts.
     #    A hallucinated "Blick schreibt..." is the worst possible failure.

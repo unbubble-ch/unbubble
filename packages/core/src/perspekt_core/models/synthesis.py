@@ -54,6 +54,13 @@ class Synthesis(Base):
     #: so retention holds while syntheses stay reproducible.
     input_snapshot: Mapped[dict[str, Any]]
 
+    #: A neutral headline in this synthesis's language.
+    headline: Mapped[str] = mapped_column(String(200), default="")
+    #: The validated structured output: shared_facts, perspectives, blind_spots.
+    #: Served as data so the frontend renders components rather than parsing
+    #: model-written markup, which keeps model output off the HTML path
+    #: entirely. ``output_md`` is kept for review and archival.
+    sections: Mapped[dict[str, Any] | None]
     output_md: Mapped[str] = mapped_column(Text)
     #: ``[{"claim": ..., "outlet_ids": [...], "quote": ...}]`` -- powers the
     #: source chips on the story page.

@@ -453,6 +453,36 @@
         "title": "PaywallModel",
         "type": "string"
       },
+      "Perspective": {
+        "description": "One newsroom's framing, as data.\n\nThe API deliberately does not serve the model's markdown. Rendering\nmodel-written markup in a browser is an XSS surface for no benefit, and the\nstory page wants these as components anyway so a claim can link to the\narticles behind it.",
+        "properties": {
+          "outlet_slug": {
+            "title": "Outlet Slug",
+            "type": "string"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outlet_slug",
+          "text"
+        ],
+        "title": "Perspective",
+        "type": "object"
+      },
       "RatingDimension": {
         "enum": [
           "left_right",
@@ -668,19 +698,18 @@
         "type": "object"
       },
       "SynthesisClaim": {
-        "description": "One claim from the synthesis, with the articles backing it.",
+        "description": "One claim from the synthesis, with the outlets backing it.\n\nKeyed by slug rather than id: that is what the model produces, what the\nguardrails validate, and what the story page matches against. Declaring\n``outlet_ids`` here meant Pydantic silently dropped the attribution on the\nway out, so the source chips rendered with nothing behind them.",
         "properties": {
           "claim": {
             "title": "Claim",
             "type": "string"
           },
-          "outlet_ids": {
+          "outlet_slugs": {
             "default": [],
             "items": {
-              "format": "uuid",
               "type": "string"
             },
-            "title": "Outlet Ids",
+            "title": "Outlet Slugs",
             "type": "array"
           },
           "quote": {
@@ -694,17 +723,16 @@
             ],
             "title": "Quote"
           },
-          "quote_outlet_id": {
+          "quote_outlet_slug": {
             "anyOf": [
               {
-                "format": "uuid",
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Quote Outlet Id"
+            "title": "Quote Outlet Slug"
           }
         },
         "required": [
@@ -715,6 +743,10 @@
       },
       "SynthesisRead": {
         "properties": {
+          "blind_spots": {
+            "title": "Blind Spots",
+            "type": "string"
+          },
           "claims": {
             "default": [],
             "items": {
@@ -728,6 +760,10 @@
             "title": "Created At",
             "type": "string"
           },
+          "headline": {
+            "title": "Headline",
+            "type": "string"
+          },
           "language": {
             "$ref": "#/components/schemas/Language"
           },
@@ -735,8 +771,16 @@
             "title": "Model",
             "type": "string"
           },
-          "output_md": {
-            "title": "Output Md",
+          "perspectives": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Perspective"
+            },
+            "title": "Perspectives",
+            "type": "array"
+          },
+          "shared_facts": {
+            "title": "Shared Facts",
             "type": "string"
           },
           "version": {
@@ -747,7 +791,9 @@
         "required": [
           "language",
           "version",
-          "output_md",
+          "headline",
+          "shared_facts",
+          "blind_spots",
           "model",
           "created_at"
         ],
@@ -893,6 +939,7 @@
     },
     "/stories": {
       "get": {
+        "description": "Published stories, newest first.\n\n``only_language`` is opt-in and filters by *coverage*, not by the reader's\ninterface language. Leaving it unset returns the whole country, which is\nthe product thesis rather than an oversight (CLAUDE.md 8.1).",
         "operationId": "list_stories",
         "parameters": [
           {

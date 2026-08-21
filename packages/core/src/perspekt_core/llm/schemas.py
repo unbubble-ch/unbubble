@@ -79,6 +79,11 @@ class StorySynthesis(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     language: Language
+    #: A neutral headline for the whole story, in the target language. The feed
+    #: and story page show this instead of one outlet's headline: naming a
+    #: story in a single newsroom's voice is the thing this product exists to
+    #: avoid. Kept short enough to work as a page title.
+    headline: str = Field(max_length=120)
     #: "Worum es geht" -- 2-3 sentences of facts all outlets agree on.
     shared_facts: str
     #: One short paragraph per *newsroom*, keyed by outlet slug.

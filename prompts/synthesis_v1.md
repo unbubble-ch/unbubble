@@ -16,7 +16,13 @@ The `language` field of your JSON must be exactly the two-letter code
 
 ## Structure
 
-Produce exactly these three parts, in this order.
+First a **headline**: one neutral line, at most 12 words, written in
+{target_language_name} — every word of it, including place names' local forms
+where they differ — describing the event. Not any newsroom's headline and
+not a summary of the disagreement — just what happened, in words all the
+sources would accept.
+
+Then exactly these three parts, in this order.
 
 1. **Shared facts** — 2–3 sentences covering only what all the outlets agree on.
    No framing, no interpretation.
@@ -61,6 +67,7 @@ Return JSON only, matching this schema exactly. No prose, no code fences.
 ```json
 {
   "language": "{target_language}",   // exactly this code
+  "headline": "...",
   "shared_facts": "...",
   "perspectives": [
     {"outlet_slug": "...", "text": "...", "quote": "... or null"}

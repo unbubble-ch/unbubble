@@ -14,6 +14,7 @@ from perspekt_core.schemas.media import (
 )
 from perspekt_core.schemas.story import (
     ArticleTeaser,
+    Perspective,
     StoryDetail,
     StorySummary,
     SynthesisClaim,
@@ -30,6 +31,7 @@ __all__ = [
     "OutletRead",
     "OwnerRead",
     "Page",
+    "Perspective",
     "RatingRead",
     "StoryDetail",
     "StorySummary",
