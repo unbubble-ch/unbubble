@@ -7,7 +7,9 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, selectinload
 
-from perspekt_api.deps import CurrentLanguage, DbSession
+from perspekt_api.coverage import describe
+from perspekt_api.deps import AppSettings, CurrentLanguage, DbSession
+from perspekt_core.config import Settings
 from perspekt_core.enums import Language, StoryStatus, SynthesisStatus
 from perspekt_core.models import Article, Newsroom, Outlet, Story, StoryArticle, Synthesis
 from perspekt_core.schemas import (
@@ -27,6 +29,7 @@ router = APIRouter(prefix="/stories", tags=["stories"])
 def list_stories(
     db: DbSession,
     language: CurrentLanguage,
+    settings: AppSettings,
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
     only_language: Annotated[Language | None, Query()] = None,
@@ -65,7 +68,7 @@ def list_stories(
     )
     headlines = _headlines(db, [story.id for story in stories], language)
     return Page[StorySummary](
-        items=[_summary(story, headlines.get(story.id), language) for story in stories],
+        items=[_summary(story, headlines.get(story.id), language, settings) for story in stories],
         total=total,
         limit=limit,
         offset=offset,
@@ -73,7 +76,9 @@ def list_stories(
 
 
 @router.get("/{slug}", summary="Story detail")
-def get_story(slug: str, db: DbSession, language: CurrentLanguage) -> StoryDetail:
+def get_story(
+    slug: str, db: DbSession, language: CurrentLanguage, settings: AppSettings
+) -> StoryDetail:
     story = db.scalar(
         _published_stories()
         .where(Story.slug == slug)
@@ -99,7 +104,9 @@ def get_story(slug: str, db: DbSession, language: CurrentLanguage) -> StoryDetai
     articles.sort(key=lambda a: (a.language.value, a.outlet.slug))
 
     return StoryDetail(
-        **_summary(story, synthesis.headline if synthesis else None, language).model_dump(),
+        **_summary(
+            story, synthesis.headline if synthesis else None, language, settings
+        ).model_dump(),
         synthesis=_synthesis(synthesis) if synthesis else None,
         articles=[_teaser(article, language) for article in articles],
     )
@@ -164,10 +171,13 @@ def _fallback_title(story: Story, language: Language) -> str:
     return (same_language or articles)[0].title
 
 
-def _summary(story: Story, headline: str | None, language: Language) -> StorySummary:
+def _summary(
+    story: Story, headline: str | None, language: Language, settings: Settings
+) -> StorySummary:
     outlets: dict[str, Outlet] = {}
     for membership in story.story_articles:
         outlets.setdefault(membership.article.outlet.slug, membership.article.outlet)
+    articles = [membership.article for membership in story.story_articles]
     return StorySummary(
         id=story.id,
         slug=story.slug,
@@ -179,6 +189,7 @@ def _summary(story: Story, headline: str | None, language: Language) -> StorySum
         topic_tags=list(story.topic_tags),
         first_published_at=story.first_published_at,
         outlets=[OutletRead.model_validate(outlet) for outlet in outlets.values()],
+        coverage=describe(articles, settings),
     )
 
 

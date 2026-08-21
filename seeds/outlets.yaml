@@ -57,7 +57,7 @@
       valid_from: 2023-01-01
       citation:
         study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
-        measured_title: srf.ch
+        measured_title: SRF
         year: 2023
         url: https://www.foeg.uzh.ch/
         note: >-
@@ -108,7 +108,7 @@
       valid_from: 2023-01-01
       citation:
         study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
-        measured_title: rts.ch
+        measured_title: RTS
         year: 2023
         url: https://www.foeg.uzh.ch/
 
@@ -183,7 +183,20 @@
       kind: rss
       verified: true
       probe: { date: 2026-08-18, status: 200, entries: 50 }
-  ratings: []
+  ratings:
+    - dimension: left_right
+      value: -9
+      scale: foeg_-100_100
+      valid_from: 2023-01-01
+      citation:
+        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
+        year: 2023
+        url: https://www.foeg.uzh.ch/
+        measured_title: tagesanzeiger.ch
+        note: >-
+          Read off the study's left-right chart. The measured title is the
+          website, not the print edition: SonntagsZeitung is measured
+          separately at -11 and that value must not be used here.
 
 - slug: le-temps
   name: Le Temps
@@ -200,7 +213,20 @@
       # Le Temps serves `Content-Signal: search=yes,ai-train=no,use=reference`.
       # perspekt trains nothing and links out, so `use=reference` describes
       # exactly what we do -- but raise it in the pre-launch legal session.
-  ratings: []   # OPEN: same as Tages-Anzeiger -- number not yet read off the study.
+  ratings:
+    - dimension: left_right
+      value: -10
+      scale: foeg_-100_100
+      valid_from: 2023-01-01
+      citation:
+        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
+        year: 2023
+        url: https://www.foeg.uzh.ch/
+        measured_title: letemps.ch
+        note: >-
+          Read off the study's left-right chart. Le Matin Dimanche (-12),
+          lematin.ch (-8) and tdg.ch (-9) are separate measured titles and
+          their values must not be used here.
 
 - slug: woz
   name: WOZ Die Wochenzeitung
@@ -229,7 +255,7 @@
       valid_from: 2023-01-01
       citation:
         study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
-        measured_title: WOZ Die Wochenzeitung
+        measured_title: WOZ
         year: 2023
         url: https://www.foeg.uzh.ch/
         note: Left pole of the measured spectrum.
@@ -264,7 +290,7 @@
       valid_from: 2023-01-01
       citation:
         study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
-        measured_title: Die Weltwoche
+        measured_title: Weltwoche
         year: 2023
         url: https://www.foeg.uzh.ch/
         note: >-

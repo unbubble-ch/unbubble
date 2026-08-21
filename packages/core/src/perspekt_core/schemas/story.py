@@ -79,6 +79,50 @@ class SynthesisRead(DisplaySchema):
     created_at: datetime
 
 
+class LeanBucket(DisplaySchema):
+    """How many newsrooms of one political position covered a story."""
+
+    newsrooms: int = 0
+    #: Outlet slugs, so the UI can name who is meant rather than assert a count.
+    outlets: list[str] = []
+
+
+class Coverage(DisplaySchema):
+    """The shape of a story's coverage: political, linguistic, structural.
+
+    This is perspekt's substitute for a photograph. A newspaper front page
+    ranks stories by editorial judgement; this ranks them by who covered them,
+    which is information no front page carries.
+
+    ``unrated`` is displayed, never hidden. fög measured no Italian-language
+    title and did not measure Watson under that name, so a story can be
+    genuinely well covered and still have a large unrated share. Normalising
+    that away would turn an honest gap into an implied claim.
+    """
+
+    left: LeanBucket = LeanBucket()
+    centre: LeanBucket = LeanBucket()
+    right: LeanBucket = LeanBucket()
+    unrated: LeanBucket = LeanBucket()
+
+    #: Newsrooms per language region.
+    by_language: dict[str, int] = {}
+    #: SRG SSR versus everyone else. Complete for every outlet, unlike lean.
+    public_newsrooms: int = 0
+    private_newsrooms: int = 0
+
+    #: Widest gap between two covering outlets on the fög scale, or None when
+    #: fewer than two are rated. High values mark contested stories.
+    lean_spread: float | None = None
+    #: Coverage-weighted mean position, for ordering rather than for display as
+    #: a verdict.
+    lean_mean: float | None = None
+
+    @property
+    def rated_newsrooms(self) -> int:
+        return self.left.newsrooms + self.centre.newsrooms + self.right.newsrooms
+
+
 class StorySummary(DisplaySchema):
     """Feed item. The default feed shows the whole country, not one language."""
 
@@ -95,6 +139,7 @@ class StorySummary(DisplaySchema):
     topic_tags: list[str] = []
     first_published_at: datetime | None = None
     outlets: list[OutletRead] = []
+    coverage: Coverage = Coverage()
 
 
 class StoryDetail(StorySummary):

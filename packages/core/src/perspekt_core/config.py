@@ -78,6 +78,14 @@ class Settings(BaseSettings):
     cluster_similarity_threshold: float = 0.52
     syndication_similarity_threshold: float = 0.95
     story_gate_min_newsrooms: int = 3
+    #: Where the fög scale is cut into left / centre / right for display.
+    #: Swiss mainstream titles cluster tightly -- measured, eight of our outlets
+    #: sit between -79 and +59 with six inside -14..+17 -- so a wider cut would
+    #: put almost everything in the centre and make the sections meaningless.
+    #: These are a presentation choice, not a finding, and are stated as such
+    #: on the methodology page.
+    lean_left_max: float = -10.0
+    lean_right_min: float = 10.0
     #: How far shared named entities may lift an embedding score. Measured to
     #: NOT help and disabled by default: hard negatives share entities by
     #: construction, so the boost lifts false pairs as much as true ones

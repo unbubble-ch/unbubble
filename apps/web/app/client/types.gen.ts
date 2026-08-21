@@ -94,6 +94,49 @@ export type Citation = {
 };
 
 /**
+ * Coverage
+ *
+ * The shape of a story's coverage: political, linguistic, structural.
+ *
+ * This is perspekt's substitute for a photograph. A newspaper front page
+ * ranks stories by editorial judgement; this ranks them by who covered them,
+ * which is information no front page carries.
+ *
+ * ``unrated`` is displayed, never hidden. fög measured no Italian-language
+ * title and did not measure Watson under that name, so a story can be
+ * genuinely well covered and still have a large unrated share. Normalising
+ * that away would turn an honest gap into an implied claim.
+ */
+export type Coverage = {
+    /**
+     * By Language
+     */
+    by_language?: {
+        [key: string]: number;
+    };
+    centre?: LeanBucket;
+    /**
+     * Lean Mean
+     */
+    lean_mean?: number | null;
+    /**
+     * Lean Spread
+     */
+    lean_spread?: number | null;
+    left?: LeanBucket;
+    /**
+     * Private Newsrooms
+     */
+    private_newsrooms?: number;
+    /**
+     * Public Newsrooms
+     */
+    public_newsrooms?: number;
+    right?: LeanBucket;
+    unrated?: LeanBucket;
+};
+
+/**
  * HTTPValidationError
  */
 export type HttpValidationError = {
@@ -115,6 +158,35 @@ export type Health = {
      * Status
      */
     status: string;
+};
+
+/**
+ * HomePage
+ */
+export type HomePage = {
+    /**
+     * All Three Languages
+     */
+    all_three_languages?: Array<StorySummary>;
+    /**
+     * Breaking
+     */
+    breaking?: Array<StorySummary>;
+    /**
+     * By Region
+     */
+    by_region?: {
+        [key: string]: Array<StorySummary>;
+    };
+    for_the_left?: Section;
+    for_the_right?: Section;
+    /**
+     * Latest
+     */
+    latest?: Array<StorySummary>;
+    lead?: StorySummary | null;
+    most_contested?: Section;
+    public_only?: Section;
 };
 
 /**
@@ -143,6 +215,22 @@ export type I18nString = {
  * The three Swiss language regions perspekt covers. No English at launch.
  */
 export type Language = 'de' | 'fr' | 'it';
+
+/**
+ * LeanBucket
+ *
+ * How many newsrooms of one political position covered a story.
+ */
+export type LeanBucket = {
+    /**
+     * Newsrooms
+     */
+    newsrooms?: number;
+    /**
+     * Outlets
+     */
+    outlets?: Array<string>;
+};
 
 /**
  * NewsroomRead
@@ -336,6 +424,26 @@ export type RatingRead = {
 };
 
 /**
+ * Section
+ *
+ * A titled list of stories, plus why these stories are in it.
+ */
+export type Section = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Rated Newsrooms
+     */
+    rated_newsrooms?: number | null;
+    /**
+     * Stories
+     */
+    stories?: Array<StorySummary>;
+};
+
+/**
  * StoryDetail
  */
 export type StoryDetail = {
@@ -347,6 +455,7 @@ export type StoryDetail = {
      * Articles
      */
     articles?: Array<ArticleTeaser>;
+    coverage?: Coverage;
     /**
      * First Published At
      */
@@ -398,6 +507,7 @@ export type StorySummary = {
      * Article Count
      */
     article_count: number;
+    coverage?: Coverage;
     /**
      * First Published At
      */
@@ -544,6 +654,46 @@ export type HealthResponses = {
 };
 
 export type HealthResponse = HealthResponses[keyof HealthResponses];
+
+export type HomeData = {
+    body?: never;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Per Section
+         */
+        per_section?: number;
+        /**
+         * Lang
+         */
+        lang?: string | null;
+    };
+    url: '/home';
+};
+
+export type HomeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type HomeError = HomeErrors[keyof HomeErrors];
+
+export type HomeResponses = {
+    /**
+     * Successful Response
+     */
+    200: HomePage;
+};
+
+export type HomeResponse = HomeResponses[keyof HomeResponses];
 
 export type ListOutletsData = {
     body?: never;

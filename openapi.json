@@ -142,6 +142,81 @@
         "title": "Citation",
         "type": "object"
       },
+      "Coverage": {
+        "description": "The shape of a story's coverage: political, linguistic, structural.\n\nThis is perspekt's substitute for a photograph. A newspaper front page\nranks stories by editorial judgement; this ranks them by who covered them,\nwhich is information no front page carries.\n\n``unrated`` is displayed, never hidden. f\u00f6g measured no Italian-language\ntitle and did not measure Watson under that name, so a story can be\ngenuinely well covered and still have a large unrated share. Normalising\nthat away would turn an honest gap into an implied claim.",
+        "properties": {
+          "by_language": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "By Language",
+            "type": "object"
+          },
+          "centre": {
+            "$ref": "#/components/schemas/LeanBucket",
+            "default": {
+              "newsrooms": 0,
+              "outlets": []
+            }
+          },
+          "lean_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lean Mean"
+          },
+          "lean_spread": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lean Spread"
+          },
+          "left": {
+            "$ref": "#/components/schemas/LeanBucket",
+            "default": {
+              "newsrooms": 0,
+              "outlets": []
+            }
+          },
+          "private_newsrooms": {
+            "default": 0,
+            "title": "Private Newsrooms",
+            "type": "integer"
+          },
+          "public_newsrooms": {
+            "default": 0,
+            "title": "Public Newsrooms",
+            "type": "integer"
+          },
+          "right": {
+            "$ref": "#/components/schemas/LeanBucket",
+            "default": {
+              "newsrooms": 0,
+              "outlets": []
+            }
+          },
+          "unrated": {
+            "$ref": "#/components/schemas/LeanBucket",
+            "default": {
+              "newsrooms": 0,
+              "outlets": []
+            }
+          }
+        },
+        "title": "Coverage",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -171,6 +246,69 @@
           "database"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "HomePage": {
+        "properties": {
+          "all_three_languages": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StorySummary"
+            },
+            "title": "All Three Languages",
+            "type": "array"
+          },
+          "breaking": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StorySummary"
+            },
+            "title": "Breaking",
+            "type": "array"
+          },
+          "by_region": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/StorySummary"
+              },
+              "type": "array"
+            },
+            "default": {},
+            "title": "By Region",
+            "type": "object"
+          },
+          "for_the_left": {
+            "$ref": "#/components/schemas/Section"
+          },
+          "for_the_right": {
+            "$ref": "#/components/schemas/Section"
+          },
+          "latest": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StorySummary"
+            },
+            "title": "Latest",
+            "type": "array"
+          },
+          "lead": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StorySummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "most_contested": {
+            "$ref": "#/components/schemas/Section"
+          },
+          "public_only": {
+            "$ref": "#/components/schemas/Section"
+          }
+        },
+        "title": "HomePage",
         "type": "object"
       },
       "I18nString": {
@@ -206,6 +344,26 @@
         ],
         "title": "Language",
         "type": "string"
+      },
+      "LeanBucket": {
+        "description": "How many newsrooms of one political position covered a story.",
+        "properties": {
+          "newsrooms": {
+            "default": 0,
+            "title": "Newsrooms",
+            "type": "integer"
+          },
+          "outlets": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Outlets",
+            "type": "array"
+          }
+        },
+        "title": "LeanBucket",
+        "type": "object"
       },
       "NewsroomRead": {
         "properties": {
@@ -520,6 +678,39 @@
         "title": "RatingRead",
         "type": "object"
       },
+      "Section": {
+        "description": "A titled list of stories, plus why these stories are in it.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "rated_newsrooms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rated Newsrooms"
+          },
+          "stories": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StorySummary"
+            },
+            "title": "Stories",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "Section",
+        "type": "object"
+      },
       "StoryDetail": {
         "properties": {
           "article_count": {
@@ -533,6 +724,30 @@
             },
             "title": "Articles",
             "type": "array"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage",
+            "default": {
+              "by_language": {},
+              "centre": {
+                "newsrooms": 0,
+                "outlets": []
+              },
+              "left": {
+                "newsrooms": 0,
+                "outlets": []
+              },
+              "private_newsrooms": 0,
+              "public_newsrooms": 0,
+              "right": {
+                "newsrooms": 0,
+                "outlets": []
+              },
+              "unrated": {
+                "newsrooms": 0,
+                "outlets": []
+              }
+            }
           },
           "first_published_at": {
             "anyOf": [
@@ -628,6 +843,30 @@
           "article_count": {
             "title": "Article Count",
             "type": "integer"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage",
+            "default": {
+              "by_language": {},
+              "centre": {
+                "newsrooms": 0,
+                "outlets": []
+              },
+              "left": {
+                "newsrooms": 0,
+                "outlets": []
+              },
+              "private_newsrooms": 0,
+              "public_newsrooms": 0,
+              "right": {
+                "newsrooms": 0,
+                "outlets": []
+              },
+              "unrated": {
+                "newsrooms": 0,
+                "outlets": []
+              }
+            }
           },
           "first_published_at": {
             "anyOf": [
@@ -867,6 +1106,83 @@
         "summary": "Health check",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/home": {
+      "get": {
+        "operationId": "home",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "per_section",
+            "required": false,
+            "schema": {
+              "default": 4,
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Per Section",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Front page",
+        "tags": [
+          "home"
         ]
       }
     },

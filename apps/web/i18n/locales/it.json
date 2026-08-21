@@ -91,5 +91,33 @@
     "loading": "Caricamento …",
     "error": "Qualcosa è andato storto.",
     "retry": "Riprova"
+  },
+  "coverage": {
+    "left": "Sinistra",
+    "centre": "Centro",
+    "right": "Destra",
+    "unrated": "Senza classificazione fög",
+    "summary": "{rated} redazioni su {total} classificate dal fög",
+    "spread": "Divario di {spread} sulla scala fög"
+  },
+  "home": {
+    "lead": "Storia più coperta",
+    "breaking": "Grandi storie",
+    "forTheLeft": "Per i lettori di sinistra",
+    "forTheLeftHint": "Coperta dal centro e dalla destra, ma non dalla sinistra.",
+    "forTheRight": "Per i lettori di destra",
+    "forTheRightHint": "Coperta dal centro e dalla sinistra, ma non dalla destra.",
+    "mostContested": "Divario più ampio",
+    "mostContestedHint": "Qui le posizioni delle testate che ne parlano sono più distanti.",
+    "latest": "Ultime storie",
+    "allThree": "In tutte le tre regioni linguistiche",
+    "allThreeHint": "Storie trattate in tedesco, francese e italiano.",
+    "publicOnly": "Solo il servizio pubblico",
+    "publicOnlyHint": "Coperta dalle redazioni SSR, da nessun editore privato.",
+    "regionDe": "Popolare nella Svizzera tedesca",
+    "regionFr": "Popolare nella Romandia",
+    "regionIt": "Popolare nella Svizzera italiana",
+    "seeAll": "Vedi tutto",
+    "empty": "Ancora nulla in questa sezione."
   }
 }

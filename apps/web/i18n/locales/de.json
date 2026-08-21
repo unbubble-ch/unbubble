@@ -91,5 +91,33 @@
     "loading": "Wird geladen …",
     "error": "Etwas ist schiefgelaufen.",
     "retry": "Erneut versuchen"
+  },
+  "coverage": {
+    "left": "Links",
+    "centre": "Mitte",
+    "right": "Rechts",
+    "unrated": "Ohne fög-Einstufung",
+    "summary": "{rated} von {total} Redaktionen mit fög-Einstufung",
+    "spread": "Spannweite {spread} auf der fög-Skala"
+  },
+  "home": {
+    "lead": "Meistberichtete Geschichte",
+    "breaking": "Grosse Geschichten",
+    "forTheLeft": "Für Linksleser",
+    "forTheLeftHint": "Von der Mitte und von rechts berichtet, von links nicht.",
+    "forTheRight": "Für Rechtsleser",
+    "forTheRightHint": "Von der Mitte und von links berichtet, von rechts nicht.",
+    "mostContested": "Grösste Spannweite",
+    "mostContestedHint": "Hier liegen die Positionen der berichtenden Medien am weitesten auseinander.",
+    "latest": "Neuste Geschichten",
+    "allThree": "In allen drei Sprachregionen",
+    "allThreeHint": "Geschichten, über die auf Deutsch, Französisch und Italienisch berichtet wird.",
+    "publicOnly": "Nur beim öffentlichen Rundfunk",
+    "publicOnlyHint": "Von SRG-Redaktionen berichtet, von privaten Verlagen nicht.",
+    "regionDe": "Beliebt in der Deutschschweiz",
+    "regionFr": "Beliebt in der Romandie",
+    "regionIt": "Beliebt in der Svizzera italiana",
+    "seeAll": "Alle ansehen",
+    "empty": "Noch nichts in dieser Rubrik."
   }
 }

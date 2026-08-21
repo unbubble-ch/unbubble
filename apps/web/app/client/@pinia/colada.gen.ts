@@ -4,8 +4,8 @@ import { type _JSONValue, defineQueryOptions } from '@pinia/colada';
 
 import { serializeQueryKeyValue } from '../client';
 import { client } from '../client.gen';
-import { getOutlet, getStory, health, listOutlets, listStories, type Options } from '../sdk.gen';
-import type { GetOutletData, GetOutletError, GetOutletResponse, GetStoryData, GetStoryError, GetStoryResponse, HealthData, HealthResponse, ListOutletsData, ListOutletsResponse, ListStoriesData, ListStoriesError, ListStoriesResponse } from '../types.gen';
+import { getOutlet, getStory, health, home, listOutlets, listStories, type Options } from '../sdk.gen';
+import type { GetOutletData, GetOutletError, GetOutletResponse, GetStoryData, GetStoryError, GetStoryResponse, HealthData, HealthResponse, HomeData, HomeError, HomeResponse, ListOutletsData, ListOutletsResponse, ListStoriesData, ListStoriesError, ListStoriesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'path'> & {
@@ -51,6 +51,23 @@ export const healthQuery = defineQueryOptions<Options<HealthData>, HealthRespons
     key: healthQueryKey(options),
     query: async (context) => {
         const { data } = await health({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+export const homeQueryKey = (options?: Options<HomeData>) => createQueryKey('home', options);
+
+/**
+ * Front page
+ */
+export const homeQuery = defineQueryOptions<Options<HomeData>, HomeResponse, HomeError>((options?: Options<HomeData>) => ({
+    key: homeQueryKey(options),
+    query: async (context) => {
+        const { data } = await home({
             ...options,
             ...context,
             throwOnError: true

@@ -14,6 +14,8 @@ from perspekt_core.schemas.media import (
 )
 from perspekt_core.schemas.story import (
     ArticleTeaser,
+    Coverage,
+    LeanBucket,
     Perspective,
     StoryDetail,
     StorySummary,
@@ -24,8 +26,10 @@ from perspekt_core.schemas.story import (
 __all__ = [
     "ArticleTeaser",
     "Citation",
+    "Coverage",
     "DisplaySchema",
     "I18nString",
+    "LeanBucket",
     "NewsroomRead",
     "OutletDetail",
     "OutletRead",

@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 
-from perspekt_api.routers import health, outlets, stories
+from perspekt_api.routers import health, home, outlets, stories
 from perspekt_core.config import get_settings
 
 log = structlog.get_logger(__name__)
@@ -64,6 +64,7 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(health.router)
+    app.include_router(home.router)
     app.include_router(stories.router)
     app.include_router(outlets.router)
     return app
