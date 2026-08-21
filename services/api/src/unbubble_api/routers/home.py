@@ -25,6 +25,7 @@ from fastapi import APIRouter, Query
 from pydantic import Field
 from sqlalchemy.orm import selectinload
 
+from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_api.routers.stories import _headlines, _published_stories, _summary
 from unbubble_core.enums import ALL_LANGUAGES
@@ -95,7 +96,10 @@ def home(
         return HomePage()
 
     headlines = _headlines(db, [story.id for story in stories], language)
-    summaries = [_summary(story, headlines.get(story.id), language, settings) for story in stories]
+    tracked = tracked_newsrooms(db)
+    summaries = [
+        _summary(story, headlines.get(story.id), language, settings, tracked) for story in stories
+    ]
 
     by_coverage = sorted(
         summaries, key=lambda s: (-s.newsroom_count, -s.article_count, _age_key(s))

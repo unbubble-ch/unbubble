@@ -1,26 +1,29 @@
 """Story feed and story detail -- the centrepiece routes."""
 
 import uuid
+from collections.abc import Mapping
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, selectinload
 
-from unbubble_api.coverage import describe
+from unbubble_api.coverage import bucket_of, describe, outlet_read, tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language, StoryStatus, SynthesisStatus
 from unbubble_core.models import Article, Newsroom, Outlet, Story, StoryArticle, Synthesis
 from unbubble_core.schemas import (
     ArticleTeaser,
-    OutletRead,
+    NewsroomRead,
     Page,
     Perspective,
     StoryDetail,
+    StorySource,
     StorySummary,
     SynthesisRead,
 )
+from unbubble_core.sources import SourceGroup, group_sources
 
 router = APIRouter(prefix="/stories", tags=["stories"])
 
@@ -67,8 +70,12 @@ def list_stories(
         )
     )
     headlines = _headlines(db, [story.id for story in stories], language)
+    tracked = tracked_newsrooms(db)
     return Page[StorySummary](
-        items=[_summary(story, headlines.get(story.id), language, settings) for story in stories],
+        items=[
+            _summary(story, headlines.get(story.id), language, settings, tracked)
+            for story in stories
+        ],
         total=total,
         limit=limit,
         offset=offset,
@@ -104,14 +111,11 @@ def get_story(
         else None
     )
     articles = [membership.article for membership in story.story_articles]
-    # Original headlines, deliberately untranslated, grouped by language so a
-    # reader sees the other regions rather than scrolling past them.
-    articles.sort(key=lambda a: (a.language.value, a.outlet.slug))
 
     return StoryDetail(
-        **_summary(story, published, language, settings).model_dump(),
+        **_summary(story, published, language, settings, tracked_newsrooms(db)).model_dump(),
         synthesis=_synthesis(synthesis) if synthesis else None,
-        articles=[_teaser(article, language, settings) for article in articles],
+        sources=[_source(group, language, settings) for group in group_sources(articles)],
     )
 
 
@@ -204,6 +208,7 @@ def _summary(
     published: tuple[str, str | None] | None,
     language: Language,
     settings: Settings,
+    tracked: Mapping[str, int],
 ) -> StorySummary:
     headline, abstract = published if published else (None, None)
     outlets: dict[str, Outlet] = {}
@@ -221,8 +226,8 @@ def _summary(
         language_coverage=list(story.language_coverage),
         topic_tags=list(story.topic_tags),
         first_published_at=story.first_published_at,
-        outlets=[OutletRead.model_validate(outlet) for outlet in outlets.values()],
-        coverage=describe(articles, settings),
+        outlets=[outlet_read(outlet, settings) for outlet in outlets.values()],
+        coverage=describe(articles, settings, tracked),
         preview_image_url=_preview(articles, settings),
     )
 
@@ -254,6 +259,18 @@ def _synthesis(synthesis: Synthesis) -> SynthesisRead:
     )
 
 
+def _source(group: SourceGroup, language: Language, settings: Settings) -> StorySource:
+    """One row of the source list, from the same grouping the counts use."""
+    return StorySource(
+        newsroom=NewsroomRead.model_validate(group.outlet.newsroom),
+        outlet=outlet_read(group.outlet, settings),
+        lean=bucket_of(group.outlet, settings),
+        article=_teaser(group.article, language, settings),
+        more_from_newsroom=[_teaser(a, language, settings) for a in group.more],
+        syndicated_copies=[_teaser(a, language, settings) for a in group.syndicated],
+    )
+
+
 def _teaser(article: Article, language: Language, settings: Settings) -> ArticleTeaser:
     """Original headline, untranslated, with a gist in the reader's language."""
     gists = article.gists or {}
@@ -268,7 +285,11 @@ def _teaser(article: Article, language: Language, settings: Settings) -> Article
         published_at=article.published_at,
         is_opinion=article.is_opinion,
         paywalled=article.paywalled,
-        outlet=OutletRead.model_validate(article.outlet),
+        outlet=outlet_read(article.outlet, settings),
         gist=gists.get(language.value),
         preview_image_url=(article.preview_image_url if settings.display_preview_images else None),
+        syndication_group=(
+            str(article.syndication_group_id) if article.syndication_group_id else None
+        ),
+        is_syndication_primary=article.is_syndication_primary,
     )

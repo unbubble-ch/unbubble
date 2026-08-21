@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { ArticleTeaser } from '~/client'
 import { getStoryQuery } from '~/client/@pinia/colada.gen'
 
 const route = useRoute()
@@ -16,30 +15,38 @@ useSeoMeta({
   description: () => story.value?.synthesis?.shared_facts ?? t('site.description')
 })
 
-/** Outlets involved, for the perspective blocks and the counts line. */
 const outlets = computed(() => story.value?.outlets ?? [])
+const age = computed(() => relativeAge(story.value?.first_published_at, locale.value))
 
-/** Grouped by language so a reader sees the other regions as regions. */
-type Article = ArticleTeaser
+/** Facts about who covered this, in the same order as on the feed tiles. */
+const BADGES = ['for_the_left', 'for_the_right', 'contested', 'all_languages', 'public_only']
+const badges = computed(() =>
+  BADGES.filter(flag => (story.value?.coverage?.flags ?? []).includes(flag))
+)
 
-const byLanguage = computed<Record<string, Article[]>>(() => {
-  const groups: Record<string, Article[]> = {}
-  for (const article of story.value?.articles ?? []) {
-    const bucket = groups[article.language] ?? (groups[article.language] = [])
-    bucket.push(article)
+/**
+ * Framings and originals live in separate tabs rather than stacked.
+ *
+ * Both on one page meant a reader met seven framing paragraphs and seven source
+ * rows at once, which reads as an article about the news instead of a way into
+ * it. The counts sit in the labels so the choice is informed before the click.
+ */
+const tabs = computed(() => [
+  {
+    label: t('story.tabPerspectives'),
+    slot: 'perspectives' as const,
+    badge: story.value?.synthesis?.perspectives?.length ?? 0
+  },
+  {
+    label: t('story.tabSources'),
+    slot: 'sources' as const,
+    badge: story.value?.sources?.length ?? 0
   }
-  return groups
-})
-
-const LANGUAGE_LABELS: Record<string, string> = {
-  de: 'Deutsch',
-  fr: 'Français',
-  it: 'Italiano'
-}
+])
 </script>
 
 <template>
-  <UContainer class="py-10 max-w-3xl space-y-10">
+  <UContainer class="max-w-6xl py-8">
     <div
       v-if="isLoading"
       class="space-y-4"
@@ -56,84 +63,112 @@ const LANGUAGE_LABELS: Record<string, string> = {
     />
 
     <template v-else-if="story">
-      <header class="space-y-3">
-        <h1 class="text-3xl font-bold tracking-tight leading-tight">
+      <header class="space-y-4 pb-8">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          <UTooltip :text="$t('story.syndicationHint')">
+            <span class="eyebrow underline decoration-dotted">
+              {{ $t('story.counts', {
+                articles: story.article_count,
+                newsrooms: story.newsroom_count
+              }) }}
+            </span>
+          </UTooltip>
+          <span
+            v-if="age"
+            class="text-muted tabular-nums"
+          >{{ age }}</span>
+        </div>
+
+        <!-- The neutral, generated headline, not any one outlet's. The member
+             headlines stay in their own voices further down the page. -->
+        <h1 class="headline text-3xl leading-tight sm:text-4xl">
           {{ story.title }}
         </h1>
 
-        <!-- Syndication transparency: several mastheads often carry one text,
-             so both counts are shown (CLAUDE.md 3.3). -->
-        <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
-          <UTooltip :text="$t('story.syndicationHint')">
-            <span class="underline decoration-dotted">
-              {{ $t('story.counts', { articles: story.article_count, newsrooms: story.newsroom_count }) }}
-            </span>
-          </UTooltip>
-          <span aria-hidden="true">·</span>
-          <span class="uppercase tracking-wide">
-            {{ (story.language_coverage ?? []).join(' / ') }}
-          </span>
-        </div>
-
         <div
-          v-if="story.topic_tags?.length"
+          v-if="badges.length"
           class="flex flex-wrap gap-1"
         >
-          <UBadge
-            v-for="tag in story.topic_tags"
-            :key="tag"
-            variant="soft"
-            size="sm"
+          <UTooltip
+            v-for="flag in badges"
+            :key="flag"
+            :text="$t(`tag.${flag}Hint`)"
           >
-            {{ tag }}
-          </UBadge>
+            <UBadge
+              variant="soft"
+              size="sm"
+              class="rounded-full"
+            >
+              {{ $t(`tag.${flag}`) }}
+            </UBadge>
+          </UTooltip>
+        </div>
+
+        <!-- On a narrow screen the sidebar sits below the whole article, so the
+             coverage shape is repeated here where it is the first thing seen.
+             On desktop the sidebar has it and this would be redundant. -->
+        <div class="max-w-sm lg:hidden">
+          <CoverageBar :coverage="story.coverage" />
         </div>
       </header>
 
-      <!-- A story page never depends on the hardest model call succeeding: when
-           no approved synthesis exists in this language, the page still renders
-           from the member articles (CLAUDE.md 7.3). -->
-      <UAlert
-        v-if="!story.synthesis"
-        color="neutral"
-        variant="subtle"
-        icon="i-lucide-clock"
-        :title="$t('story.synthesisPending')"
-        :description="$t('story.synthesisPendingHint')"
-      />
-      <SynthesisView
-        v-else
-        :synthesis="story.synthesis"
-        :outlets="outlets"
-      />
+      <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+        <main class="min-w-0 space-y-10">
+          <!-- A story page never depends on the hardest model call succeeding:
+               with no approved synthesis in this language the page still
+               renders from its member articles (CLAUDE.md 7.3). -->
+          <UAlert
+            v-if="!story.synthesis"
+            color="neutral"
+            variant="subtle"
+            icon="i-lucide-clock"
+            :title="$t('story.synthesisPending')"
+            :description="$t('story.synthesisPendingHint')"
+          />
+          <StoryOverview
+            v-else
+            :synthesis="story.synthesis"
+          />
 
-      <section class="space-y-4">
-        <h2 class="text-xl font-semibold">
-          {{ $t('story.sources') }}
-        </h2>
-        <div
-          v-for="(articles, language) in byLanguage"
-          :key="language"
-          class="space-y-1"
-        >
-          <h3 class="text-sm font-medium text-muted uppercase tracking-wide">
-            {{ LANGUAGE_LABELS[language] ?? language }}
-          </h3>
-          <ul class="divide-y divide-default">
-            <ArticleCard
-              v-for="article in articles"
-              :key="article.id"
-              :article="article"
-            />
-          </ul>
-        </div>
-      </section>
+          <!-- With no synthesis there is nothing to tab between, so the source
+               list stands alone rather than sitting behind a single tab. -->
+          <SourceList
+            v-if="!story.synthesis"
+            :sources="story.sources ?? []"
+          />
+          <UTabs
+            v-else
+            :items="tabs"
+            variant="link"
+            :ui="{ trigger: 'grow' }"
+            class="gap-6"
+          >
+            <template #perspectives>
+              <PerspectiveGroups
+                :synthesis="story.synthesis"
+                :outlets="outlets"
+              />
+            </template>
+            <template #sources>
+              <SourceList :sources="story.sources ?? []" />
+            </template>
+          </UTabs>
+        </main>
+
+        <aside class="lg:sticky lg:top-6 lg:h-fit">
+          <CoverageDetails
+            :coverage="story.coverage"
+            :outlets="outlets"
+          />
+        </aside>
+      </div>
 
       <UButton
         variant="link"
         color="neutral"
         :to="localePath('/')"
         icon="i-lucide-arrow-left"
+        class="mt-10"
       >
         {{ $t('nav.feed') }}
       </UButton>

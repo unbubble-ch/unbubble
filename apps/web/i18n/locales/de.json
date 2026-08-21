@@ -21,7 +21,7 @@
     "sharedFacts": "Worum es geht",
     "perspectives": "Perspektiven",
     "blindSpots": "Was fehlt",
-    "sources": "Originalartikel",
+    "sources": "Wer berichtet hat",
     "readOriginal": "Original lesen",
     "counts": "{articles} Artikel, {newsrooms} Redaktionen",
     "syndicationHint": "Mehrere Titel können denselben Text übernehmen. Wir zählen Redaktionen, nicht Zeitungsköpfe.",
@@ -29,7 +29,24 @@
     "synthesisPendingHint": "Diese Geschichte ist veröffentlicht, die vergleichende Einordnung wird noch geprüft.",
     "noVerdict": "unbubble beurteilt nicht, wer recht hat. Wir beschreiben, wie unterschiedlich berichtet wird.",
     "opinion": "Meinung",
-    "paywalled": "Bezahlartikel"
+    "paywalled": "Bezahlartikel",
+    "sourcesHint": "Älteste zuerst",
+    "allSources": "Alle",
+    "coverageDetails": "Details zur Berichterstattung",
+    "firstToReport": "zuerst berichtet",
+    "alsoAt": "Derselbe Text auch bei",
+    "languageRegions": "Sprachregionen",
+    "ownership": "Eigentümerschaft",
+    "publicBroadcaster": "Öffentlich (SRG SSR)",
+    "privatePublishers": "Privat",
+    "spread": "Spannweite",
+    "spreadPoints": "Punkte auf der fög-Skala",
+    "spreadHint": "Abstand zwischen der am weitesten links und der am weitesten rechts eingestuften berichtenden Redaktion.",
+    "howWeMeasure": "Wie unbubble messt und was die KI tut",
+    "moreFromNewsroom": "Weiter aus dieser Redaktion",
+    "claimBackedBy": "Diese Aussage machen: {outlets}",
+    "tabPerspectives": "Perspektiven",
+    "tabSources": "Originalartikel"
   },
   "outlet": {
     "owner": "Eigentümer",
@@ -119,7 +136,9 @@
     "mapLabel": "Berichterstattung nach Sprachregion",
     "region_de": "Deutschschweiz",
     "region_fr": "Romandie",
-    "region_it": "Svizzera italiana"
+    "region_it": "Svizzera italiana",
+    "leanSource": "Einstufung laut fög-Studie. Details auf dem Medienprofil.",
+    "regionCount": "{covering} von {tracked} Redaktionen"
   },
   "home": {
     "lead": "Meistberichtete Geschichte",

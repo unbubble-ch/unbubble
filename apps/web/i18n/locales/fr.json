@@ -21,7 +21,7 @@
     "sharedFacts": "De quoi il s'agit",
     "perspectives": "Perspectives",
     "blindSpots": "Ce qui manque",
-    "sources": "Articles originaux",
+    "sources": "Qui en a parlé",
     "readOriginal": "Lire l'original",
     "counts": "{articles} articles, {newsrooms} rédactions",
     "syndicationHint": "Plusieurs titres peuvent reprendre le même texte. Nous comptons les rédactions, pas les mastheads.",
@@ -29,7 +29,24 @@
     "synthesisPendingHint": "Ce sujet est publié, la comparaison est encore en cours de vérification.",
     "noVerdict": "unbubble ne juge pas qui a raison. Nous décrivons les différences de traitement.",
     "opinion": "Opinion",
-    "paywalled": "Article payant"
+    "paywalled": "Article payant",
+    "sourcesHint": "Les plus anciens d'abord",
+    "allSources": "Tous",
+    "coverageDetails": "Détails de la couverture",
+    "firstToReport": "a publié en premier",
+    "alsoAt": "Le même texte aussi chez",
+    "languageRegions": "Régions linguistiques",
+    "ownership": "Propriété",
+    "publicBroadcaster": "Public (SSR)",
+    "privatePublishers": "Privé",
+    "spread": "Écart",
+    "spreadPoints": "points sur l'échelle fög",
+    "spreadHint": "Distance entre la rédaction la plus à gauche et la plus à droite parmi celles qui ont couvert le sujet.",
+    "howWeMeasure": "Ce que mesure unbubble et ce que fait l'IA",
+    "moreFromNewsroom": "Autres articles de cette rédaction",
+    "claimBackedBy": "Cette affirmation est faite par: {outlets}",
+    "tabPerspectives": "Perspectives",
+    "tabSources": "Articles d'origine"
   },
   "outlet": {
     "owner": "Propriétaire",
@@ -119,7 +136,9 @@
     "mapLabel": "Couverture par région linguistique",
     "region_de": "Suisse alémanique",
     "region_fr": "Romandie",
-    "region_it": "Suisse italienne"
+    "region_it": "Suisse italienne",
+    "leanSource": "Classification selon l'étude fög. Détails sur le profil du média.",
+    "regionCount": "{covering} rédactions sur {tracked}"
   },
   "home": {
     "lead": "Sujet le plus couvert",

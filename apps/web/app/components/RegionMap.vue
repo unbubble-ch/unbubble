@@ -5,24 +5,23 @@ import regions from '~/assets/geo/language-regions.json'
  * Where in Switzerland a story was covered.
  *
  * Real canton geometry, grouped into the three language regions and simplified
- * at build time by `tools/geo/build_language_regions.py`. It was hand-drawn
- * before, which was legible but was an impression of the country rather than
- * the country. On a site about Swiss media the outline is worth getting right.
+ * at build time by `tools/geo/build_language_regions.py` (docs/decisions/0008).
  *
- * Three steps, read like a weather map: pale where a region did not cover the
- * story, mid for one newsroom, solid for several. A glance then answers the
- * question this product exists for — did the other language regions report
- * this at all?
- *
- * The base map is CC BY-SA; the credit lives on the methodology page and the
- * machine-readable provenance travels inside the generated asset.
+ * The shading is a *share*, not a count: how much of what unbubble follows in
+ * that region picked the story up. That distinction matters more than it looks.
+ * We track seven German-language newsrooms but only two French and two Italian
+ * ones, so shading by raw count would leave the Romandie pale even when both
+ * titles we follow there covered the story — presenting a gap in our source
+ * list as indifference in Suisse romande. Six steps, because three could not
+ * tell "one of seven" from "five of seven".
  */
 const props = defineProps<{
-  /** Newsrooms per language code, e.g. { de: 5, fr: 2 }. */
+  /** Newsrooms per language code that covered the story, e.g. { de: 5, fr: 2 }. */
   byLanguage?: Record<string, number>
+  /** Newsrooms unbubble tracks per region: the denominator. */
+  tracked?: Record<string, number>
   size?: number
-  /** Inverts the scale for the deep green ground, where a dark-green fill is
-      invisible against the background. */
+  /** Inverts the scale for the deep green ground, where dark fills vanish. */
   onDark?: boolean
 }>()
 
@@ -30,28 +29,63 @@ const size = computed(() => props.size ?? 56)
 const height = computed(() => Math.round(size.value * (regions.height / regions.width)))
 
 const ORDER = ['de', 'fr', 'it'] as const
+const shape = regions.paths as Record<string, string>
 
-function count(code: string) {
+/** Light to dark. Step 0 is "no newsroom here reported it". */
+const STEPS = [
+  'var(--color-hairline)',
+  'var(--color-pine-200)',
+  'var(--color-pine-400)',
+  'var(--color-pine-600)',
+  'var(--color-pine-800)',
+  'var(--color-pine-950)'
+]
+const STEPS_ON_DARK = [
+  'rgba(255,255,255,0.14)',
+  'rgba(255,255,255,0.30)',
+  'rgba(255,255,255,0.45)',
+  'rgba(255,255,255,0.62)',
+  'rgba(255,255,255,0.82)',
+  '#ffffff'
+]
+
+function covering(code: string) {
   return props.byLanguage?.[code] ?? 0
 }
 
-function tone(code: string) {
-  const n = count(code)
-  if (props.onDark) {
-    if (n === 0) return 'rgba(255,255,255,0.16)'
-    if (n === 1) return 'rgba(255,255,255,0.5)'
-    return '#ffffff'
-  }
-  if (n === 0) return 'var(--color-hairline)'
-  if (n === 1) return 'var(--color-pine-300)'
-  return 'var(--color-pine-800)'
+/**
+ * Fallback denominators for the rare caller that has no totals to hand. Kept
+ * in sync with the launch set; wrong only if a region gains a newsroom and
+ * nobody passes `tracked`, in which case the region reads slightly darker.
+ */
+const FALLBACK: Record<string, number> = { de: 7, fr: 2, it: 2 }
+
+function step(code: string) {
+  const covered = covering(code)
+  if (covered <= 0) return 0
+  const total = props.tracked?.[code] ?? FALLBACK[code] ?? covered
+  const share = total > 0 ? Math.min(1, covered / total) : 1
+  // Any coverage at all is at least step 1, so "one of seven" never renders as
+  // "nobody".
+  return Math.max(1, Math.ceil(share * (STEPS.length - 1)))
 }
 
-const shape = regions.paths as Record<string, string>
+function tone(code: string) {
+  return (props.onDark ? STEPS_ON_DARK : STEPS)[step(code)]
+}
 
-/** The uncovered tone, also used for the base layer under the regions. */
-const baseTone = computed(() => tone('none'))
-const paths = computed(() => ORDER.map(code => ({ code, d: shape[code] ?? '' })))
+const baseTone = computed(() =>
+  props.onDark ? STEPS_ON_DARK[0] : STEPS[0]
+)
+
+const paths = computed(() =>
+  ORDER.map(code => ({
+    code,
+    d: shape[code] ?? '',
+    covering: covering(code),
+    tracked: props.tracked?.[code] ?? FALLBACK[code] ?? 0
+  }))
+)
 </script>
 
 <template>
@@ -76,9 +110,7 @@ const paths = computed(() => ORDER.map(code => ({ code, d: shape[code] ?? '' }))
          distinguishable even when all three carry the same tone — otherwise a
          story covered everywhere reads as one undivided shape and the point of
          the map is lost. non-scaling-stroke keeps it one hairline wide whether
-         this renders at 36px in a tile or 180px on a story page; a scaled
-         stroke would vanish at the first size and fatten into a border at the
-         second. -->
+         this renders at 36px in a tile or 180px on a story page. -->
     <!-- Native <title>, not UTooltip: the latter renders a wrapper element,
          which is not valid inside an <svg>. -->
     <g
@@ -94,7 +126,9 @@ const paths = computed(() => ORDER.map(code => ({ code, d: shape[code] ?? '' }))
         stroke-linejoin="round"
         vector-effect="non-scaling-stroke"
       />
-      <title>{{ $t('coverage.region_' + region.code) }}: {{ count(region.code) }}</title>
+      <title>{{ $t('coverage.region_' + region.code) }}: {{
+        $t('coverage.regionCount', { covering: region.covering, tracked: region.tracked })
+      }}</title>
     </g>
   </svg>
 </template>

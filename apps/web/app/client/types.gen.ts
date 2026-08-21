@@ -26,6 +26,10 @@ export type ArticleTeaser = {
      * Is Opinion
      */
     is_opinion?: boolean | null;
+    /**
+     * Is Syndication Primary
+     */
+    is_syndication_primary?: boolean;
     language: Language;
     outlet: OutletRead;
     /**
@@ -40,6 +44,10 @@ export type ArticleTeaser = {
      * Published At
      */
     published_at?: string | null;
+    /**
+     * Syndication Group
+     */
+    syndication_group?: string | null;
     /**
      * Teaser
      */
@@ -140,6 +148,12 @@ export type Coverage = {
      * Left Share
      */
     left_share?: number;
+    /**
+     * Newsrooms Tracked
+     */
+    newsrooms_tracked?: {
+        [key: string]: number;
+    };
     /**
      * Private Newsrooms
      */
@@ -287,6 +301,10 @@ export type OutletDetail = {
     id: string;
     language: Language;
     /**
+     * Lean
+     */
+    lean?: 'left' | 'centre' | 'right' | null;
+    /**
      * Name
      */
     name: string;
@@ -320,6 +338,10 @@ export type OutletRead = {
      */
     id: string;
     language: Language;
+    /**
+     * Lean
+     */
+    lean?: 'left' | 'centre' | 'right' | null;
     /**
      * Name
      */
@@ -471,10 +493,6 @@ export type StoryDetail = {
      * Article Count
      */
     article_count: number;
-    /**
-     * Articles
-     */
-    articles?: Array<ArticleTeaser>;
     coverage?: Coverage;
     /**
      * First Published At
@@ -504,6 +522,10 @@ export type StoryDetail = {
      * Slug
      */
     slug: string;
+    /**
+     * Sources
+     */
+    sources?: Array<StorySource>;
     status: StoryStatus;
     /**
      * Summary
@@ -518,6 +540,35 @@ export type StoryDetail = {
      * Topic Tags
      */
     topic_tags?: Array<string>;
+};
+
+/**
+ * StorySource
+ *
+ * One counted newsroom's contribution to a story.
+ *
+ * The story page renders one row per entry, so the seven rows under
+ * "7 Redaktionen" are the same seven the gate counted -- by construction,
+ * not because two pieces of code agree. Grouping in the browser instead
+ * produced a list where Watson appeared twice and the filter counted eleven
+ * sources beside a sidebar saying seven.
+ */
+export type StorySource = {
+    article: ArticleTeaser;
+    /**
+     * Lean
+     */
+    lean?: 'left' | 'centre' | 'right' | null;
+    /**
+     * More From Newsroom
+     */
+    more_from_newsroom?: Array<ArticleTeaser>;
+    newsroom: NewsroomRead;
+    outlet: OutletRead;
+    /**
+     * Syndicated Copies
+     */
+    syndicated_copies?: Array<ArticleTeaser>;
 };
 
 /**

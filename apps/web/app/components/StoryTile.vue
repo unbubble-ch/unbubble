@@ -18,30 +18,8 @@ const localePath = useLocalePath()
 const variant = computed(() => props.variant ?? 'card')
 const to = computed(() => localePath(`/story/${props.story.slug}`))
 
-/**
- * Relative age, with the granularity the age deserves: minutes for something
- * an hour old, days for something from last week. Intl does the localisation,
- * so this reads correctly in all three languages without a table of strings.
- */
 const { locale } = useI18n()
-const age = computed(() => {
-  const published = props.story.first_published_at
-  if (!published) return null
-  const seconds = (Date.now() - new Date(published).getTime()) / 1000
-  const format = new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' })
-  const steps: [Intl.RelativeTimeFormatUnit, number][] = [
-    ['minute', 60],
-    ['hour', 3600],
-    ['day', 86400],
-    ['week', 604800],
-    ['month', 2629800]
-  ]
-  let chosen: [Intl.RelativeTimeFormatUnit, number] = steps[0]!
-  for (const step of steps) {
-    if (seconds >= step[1]) chosen = step
-  }
-  return format.format(-Math.max(1, Math.round(seconds / chosen[1])), chosen[0])
-})
+const age = computed(() => relativeAge(props.story.first_published_at, locale.value))
 
 /** Only the flags worth a badge, in priority order, capped at two. */
 const BADGES = ['for_the_left', 'for_the_right', 'contested', 'public_only']
@@ -130,6 +108,7 @@ const badges = computed(() =>
         </div>
         <RegionMap
           :by-language="story.coverage?.by_language"
+          :tracked="story.coverage?.newsrooms_tracked"
           :size="variant === 'row' ? 36 : 52"
         />
       </div>

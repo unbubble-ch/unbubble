@@ -26,6 +26,7 @@ from unbubble_core.models import (
     StoryMerge,
 )
 from unbubble_core.rerank import Reranker
+from unbubble_core.sources import distinct_newsrooms
 from unbubble_core.vectors import ArticlePoint, VectorStore
 from unbubble_pipeline.assets.ingestion import fetch_fulltext
 from unbubble_pipeline.clustering import (
@@ -443,7 +444,7 @@ def story_gate(context: AssetExecutionContext, db: PostgresResource) -> Output[i
 
         for cluster in clusters:
             articles = [m.article for m in cluster.members]
-            newsrooms = _distinct_newsrooms(articles)
+            newsrooms = distinct_newsrooms(articles)
             if len(newsrooms) < settings.story_gate_min_newsrooms:
                 skipped += 1
                 continue
@@ -624,20 +625,6 @@ def _refresh_counts(story: Story, articles: list[Article], newsrooms: set[uuid.U
             else min(story.first_published_at, earliest)
         )
     story.last_activity_at = datetime.now(UTC)
-
-
-def _distinct_newsrooms(articles: list[Article]) -> set[uuid.UUID]:
-    """Newsrooms represented, counting each syndication group once."""
-    newsrooms: set[uuid.UUID] = set()
-    seen_groups: set[uuid.UUID] = set()
-    for article in articles:
-        group_id = article.syndication_group_id
-        if group_id is not None:
-            if group_id in seen_groups:
-                continue
-            seen_groups.add(group_id)
-        newsrooms.add(article.outlet.newsroom_id)
-    return newsrooms
 
 
 def _lead_article(

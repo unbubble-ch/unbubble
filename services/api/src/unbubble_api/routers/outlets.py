@@ -5,7 +5,8 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from unbubble_api.deps import DbSession
+from unbubble_api.coverage import bucket_of, outlet_read
+from unbubble_api.deps import AppSettings, DbSession
 from unbubble_core.models import Newsroom, Outlet
 from unbubble_core.schemas import OutletDetail, OutletRead
 
@@ -13,7 +14,7 @@ router = APIRouter(prefix="/outlets", tags=["outlets"])
 
 
 @router.get("", summary="All covered outlets")
-def list_outlets(db: DbSession) -> list[OutletRead]:
+def list_outlets(db: DbSession, settings: AppSettings) -> list[OutletRead]:
     stmt = (
         select(Outlet)
         .where(Outlet.active.is_(True))
@@ -23,11 +24,11 @@ def list_outlets(db: DbSession) -> list[OutletRead]:
         )
         .order_by(Outlet.name)
     )
-    return [OutletRead.model_validate(outlet) for outlet in db.scalars(stmt)]
+    return [outlet_read(outlet, settings) for outlet in db.scalars(stmt)]
 
 
 @router.get("/{slug}", summary="Outlet profile")
-def get_outlet(slug: str, db: DbSession) -> OutletDetail:
+def get_outlet(slug: str, db: DbSession, settings: AppSettings) -> OutletDetail:
     outlet = db.scalar(
         select(Outlet)
         .where(Outlet.slug == slug)
@@ -38,4 +39,6 @@ def get_outlet(slug: str, db: DbSession) -> OutletDetail:
     )
     if outlet is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Outlet not found")
-    return OutletDetail.model_validate(outlet)
+    return OutletDetail.model_validate(outlet).model_copy(
+        update={"lean": bucket_of(outlet, settings)}
+    )

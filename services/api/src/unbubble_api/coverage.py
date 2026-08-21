@@ -10,11 +10,17 @@ displayed is traceable to a citation or to ownership research.
 """
 
 from collections import defaultdict
+from collections.abc import Mapping
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
 from unbubble_core.enums import RatingDimension
 from unbubble_core.models import Article, Outlet
-from unbubble_core.schemas import Coverage, LeanBucket
+from unbubble_core.schemas import Coverage, LeanBucket, OutletRead
+from unbubble_core.schemas.media import LeanSide
+from unbubble_core.sources import group_sources
 
 #: The public broadcaster. Its owner slug is stable reference data.
 PUBLIC_OWNER_SLUG = "srg-ssr"
@@ -28,49 +34,75 @@ def lean_of(outlet: Outlet) -> float | None:
     return None
 
 
-def describe(articles: list[Article], settings: Settings) -> Coverage:
+def bucket_of(outlet: Outlet, settings: Settings) -> LeanSide | None:
+    """Which side of the scale an outlet sits on, or None if never measured.
+
+    The one place the thresholds are applied. A second copy in the frontend
+    would eventually disagree with the coverage bar rendered beside it.
+    """
+    lean = lean_of(outlet)
+    if lean is None:
+        return None
+    if lean <= settings.lean_left_max:
+        return "left"
+    if lean >= settings.lean_right_min:
+        return "right"
+    return "centre"
+
+
+def outlet_read(outlet: Outlet, settings: Settings) -> OutletRead:
+    """An outlet as served, with its lean bucket filled in."""
+    return OutletRead.model_validate(outlet).model_copy(
+        update={"lean": bucket_of(outlet, settings)}
+    )
+
+
+def tracked_newsrooms(db: Session) -> dict[str, int]:
+    """How many newsrooms unbubble follows per language region.
+
+    Reference data, queried once per request rather than cached, because it
+    changes only when the seed set does and the read API is not hot.
+    """
+    rows = db.execute(
+        select(Outlet.language, func.count(func.distinct(Outlet.newsroom_id)))
+        .where(Outlet.active.is_(True))
+        .group_by(Outlet.language)
+    ).all()
+    return {language.value: count for language, count in rows}
+
+
+def describe(
+    articles: list[Article],
+    settings: Settings,
+    tracked: Mapping[str, int] | None = None,
+) -> Coverage:
     """Summarise coverage by newsroom, not by article.
 
     Counting articles would let one outlet publishing five follow-ups look like
     five newsrooms, which is the same distortion the story gate exists to
     prevent.
     """
-    seen_newsrooms: set[object] = set()
-    seen_syndication: set[object] = set()
     buckets: dict[str, list[str]] = defaultdict(list)
     by_language: dict[str, int] = defaultdict(int)
     public = private = 0
     leans: list[float] = []
 
-    for article in articles:
-        outlet = article.outlet
-        # Syndicated copies are one newsroom's text under several mastheads.
-        group = article.syndication_group_id
-        if group is not None:
-            if group in seen_syndication:
-                continue
-            seen_syndication.add(group)
-        if outlet.newsroom_id in seen_newsrooms:
-            continue
-        seen_newsrooms.add(outlet.newsroom_id)
-
-        by_language[article.language.value] += 1
+    for group in group_sources(articles):
+        outlet = group.outlet
+        by_language[group.article.language.value] += 1
         if outlet.newsroom.owner.slug == PUBLIC_OWNER_SLUG:
             public += 1
         else:
             private += 1
 
-        lean = lean_of(outlet)
-        if lean is None:
+        side = bucket_of(outlet, settings)
+        if side is None:
             buckets["unrated"].append(outlet.slug)
             continue
-        leans.append(lean)
-        if lean <= settings.lean_left_max:
-            buckets["left"].append(outlet.slug)
-        elif lean >= settings.lean_right_min:
-            buckets["right"].append(outlet.slug)
-        else:
-            buckets["centre"].append(outlet.slug)
+        lean = lean_of(outlet)
+        if lean is not None:
+            leans.append(lean)
+        buckets[side].append(outlet.slug)
 
     def bucket(name: str) -> LeanBucket:
         slugs = sorted(buckets.get(name, []))
@@ -113,6 +145,7 @@ def describe(articles: list[Article], settings: Settings) -> Coverage:
         right=bucket("right"),
         unrated=bucket("unrated"),
         by_language=dict(sorted(by_language.items())),
+        newsrooms_tracked=dict(sorted((tracked or {}).items())),
         public_newsrooms=public,
         private_newsrooms=private,
         # None rather than 0.0 when only one outlet is rated: a spread needs two

@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import uuid
+from typing import Literal
 
 from pydantic import ConfigDict, Field
 
 from unbubble_core.enums import Cadence, Language, PaywallModel, RatingDimension
 from unbubble_core.schemas.common import Citation, DisplaySchema, I18nString
+
+#: Which side of the fög scale an outlet sits on. Bucketed server-side, so
+#: the thresholds live in one place and a badge can never disagree with the
+#: coverage bar beside it.
+LeanSide = Literal["left", "centre", "right"]
 
 
 class OwnerRead(DisplaySchema):
@@ -48,6 +54,11 @@ class OutletRead(DisplaySchema):
     #: Empty for outlets fög did not measure -- notably all Italian titles.
     #: The UI says "no fög rating" honestly rather than inventing one.
     ratings: list[RatingRead] = []
+    #: The bucket ``ratings`` puts this outlet in, or None when fög never
+    #: measured this title. Derived, but served rather than computed in the
+    #: browser: the thresholds are configuration, and a frontend copy of them
+    #: would drift.
+    lean: LeanSide | None = None
 
 
 class OutletDetail(OutletRead):

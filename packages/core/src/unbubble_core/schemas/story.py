@@ -13,7 +13,7 @@ from pydantic import Field
 
 from unbubble_core.enums import Language, StoryStatus
 from unbubble_core.schemas.common import DisplaySchema
-from unbubble_core.schemas.media import OutletRead
+from unbubble_core.schemas.media import LeanSide, NewsroomRead, OutletRead
 
 
 class ArticleTeaser(DisplaySchema):
@@ -38,6 +38,13 @@ class ArticleTeaser(DisplaySchema):
     #: nominated none, or when display is switched off -- we never substitute a
     #: stock image, which would misrepresent the source.
     preview_image_url: str | None = None
+    #: Copies of one newsroom's text under several mastheads share this key.
+    #: The story page collapses them into a single entry that names the others,
+    #: which is the syndication-transparency feature made visible per row: the
+    #: alternative is listing the same article three times and calling it
+    #: plural coverage (CLAUDE.md 1.2, 3.3).
+    syndication_group: str | None = None
+    is_syndication_primary: bool = True
 
 
 class SynthesisClaim(DisplaySchema):
@@ -109,8 +116,17 @@ class Coverage(DisplaySchema):
     right: LeanBucket = LeanBucket()
     unrated: LeanBucket = LeanBucket()
 
-    #: Newsrooms per language region.
+    #: Newsrooms per language region that covered this story.
     by_language: dict[str, int] = {}
+    #: How many newsrooms unbubble tracks in each region -- the denominator
+    #: behind ``by_language``. Served because the map shades each region by the
+    #: *share* of its newsrooms that covered the story, not by the raw count.
+    #: unbubble follows seven German-language newsrooms but only two French and
+    #: two Italian ones, so an absolute scale would paint the Romandie and the
+    #: Svizzera italiana as indifferent even when every title we track there
+    #: reported the story. That would be an artefact of our source list
+    #: presented as a fact about Swiss media.
+    newsrooms_tracked: dict[str, int] = {}
     #: SRG SSR versus everyone else. Complete for every outlet, unlike lean.
     public_newsrooms: int = 0
     private_newsrooms: int = 0
@@ -166,8 +182,34 @@ class StorySummary(DisplaySchema):
     preview_image_url: str | None = None
 
 
+class StorySource(DisplaySchema):
+    """One counted newsroom's contribution to a story.
+
+    The story page renders one row per entry, so the seven rows under
+    "7 Redaktionen" are the same seven the gate counted -- by construction,
+    not because two pieces of code agree. Grouping in the browser instead
+    produced a list where Watson appeared twice and the filter counted eleven
+    sources beside a sidebar saying seven.
+    """
+
+    newsroom: NewsroomRead
+    #: The masthead representing this newsroom here, with its lean bucket.
+    outlet: OutletRead
+    lean: LeanSide | None = None
+    #: Its earliest article: what the row shows, and who reported first.
+    article: ArticleTeaser
+    #: Follow-ups and later pieces from the same newsroom. Additional
+    #: reporting, but not an additional voice.
+    more_from_newsroom: list[ArticleTeaser] = []
+    #: The same text under other mastheads. Not coverage at all, and naming
+    #: them is the syndication-transparency feature (CLAUDE.md 1.2, 3.3).
+    syndicated_copies: list[ArticleTeaser] = []
+
+
 class StoryDetail(StorySummary):
     #: Absent when the synthesis failed validation twice: the page still
     #: renders from extracts and shows "Zusammenfassung folgt" (CLAUDE.md 7.3).
     synthesis: SynthesisRead | None = None
-    articles: list[ArticleTeaser] = []
+    #: One entry per counted newsroom. Every member article appears exactly
+    #: once across the three article fields, so nothing is hidden by grouping.
+    sources: list[StorySource] = []

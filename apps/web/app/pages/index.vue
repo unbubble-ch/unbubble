@@ -91,6 +91,7 @@ const regionSections = computed(() => [
               </div>
               <RegionMap
                 :by-language="data.lead.coverage?.by_language"
+                :tracked="data.lead.coverage?.newsrooms_tracked"
                 :size="68"
                 on-dark
               />

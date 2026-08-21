@@ -31,6 +31,11 @@
             ],
             "title": "Is Opinion"
           },
+          "is_syndication_primary": {
+            "default": true,
+            "title": "Is Syndication Primary",
+            "type": "boolean"
+          },
           "language": {
             "$ref": "#/components/schemas/Language"
           },
@@ -64,6 +69,17 @@
               }
             ],
             "title": "Published At"
+          },
+          "syndication_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Syndication Group"
           },
           "teaser": {
             "anyOf": [
@@ -217,6 +233,14 @@
             "default": 0,
             "title": "Left Share",
             "type": "integer"
+          },
+          "newsrooms_tracked": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Newsrooms Tracked",
+            "type": "object"
           },
           "private_newsrooms": {
             "default": 0,
@@ -455,6 +479,22 @@
           "language": {
             "$ref": "#/components/schemas/Language"
           },
+          "lean": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "centre",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -518,6 +558,22 @@
           },
           "language": {
             "$ref": "#/components/schemas/Language"
+          },
+          "lean": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "centre",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lean"
           },
           "name": {
             "title": "Name",
@@ -751,14 +807,6 @@
             "title": "Article Count",
             "type": "integer"
           },
-          "articles": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/ArticleTeaser"
-            },
-            "title": "Articles",
-            "type": "array"
-          },
           "coverage": {
             "$ref": "#/components/schemas/Coverage",
             "default": {
@@ -774,6 +822,7 @@
                 "outlets": []
               },
               "left_share": 0,
+              "newsrooms_tracked": {},
               "private_newsrooms": 0,
               "public_newsrooms": 0,
               "right": {
@@ -839,6 +888,14 @@
             "title": "Slug",
             "type": "string"
           },
+          "sources": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StorySource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
           "status": {
             "$ref": "#/components/schemas/StoryStatus"
           },
@@ -887,6 +944,59 @@
         "title": "StoryDetail",
         "type": "object"
       },
+      "StorySource": {
+        "description": "One counted newsroom's contribution to a story.\n\nThe story page renders one row per entry, so the seven rows under\n\"7 Redaktionen\" are the same seven the gate counted -- by construction,\nnot because two pieces of code agree. Grouping in the browser instead\nproduced a list where Watson appeared twice and the filter counted eleven\nsources beside a sidebar saying seven.",
+        "properties": {
+          "article": {
+            "$ref": "#/components/schemas/ArticleTeaser"
+          },
+          "lean": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "centre",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lean"
+          },
+          "more_from_newsroom": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ArticleTeaser"
+            },
+            "title": "More From Newsroom",
+            "type": "array"
+          },
+          "newsroom": {
+            "$ref": "#/components/schemas/NewsroomRead"
+          },
+          "outlet": {
+            "$ref": "#/components/schemas/OutletRead"
+          },
+          "syndicated_copies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ArticleTeaser"
+            },
+            "title": "Syndicated Copies",
+            "type": "array"
+          }
+        },
+        "required": [
+          "newsroom",
+          "outlet",
+          "article"
+        ],
+        "title": "StorySource",
+        "type": "object"
+      },
       "StoryStatus": {
         "enum": [
           "candidate",
@@ -919,6 +1029,7 @@
                 "outlets": []
               },
               "left_share": 0,
+              "newsrooms_tracked": {},
               "private_newsrooms": 0,
               "public_newsrooms": 0,
               "right": {

@@ -21,7 +21,7 @@
     "sharedFacts": "Di cosa si tratta",
     "perspectives": "Prospettive",
     "blindSpots": "Cosa manca",
-    "sources": "Articoli originali",
+    "sources": "Chi ne ha parlato",
     "readOriginal": "Leggi l'originale",
     "counts": "{articles} articoli, {newsrooms} redazioni",
     "syndicationHint": "Più testate possono riprendere lo stesso testo. Contiamo le redazioni, non le testate.",
@@ -29,7 +29,24 @@
     "synthesisPendingHint": "La storia è pubblicata, il confronto è ancora in verifica.",
     "noVerdict": "unbubble non giudica chi abbia ragione. Descriviamo le differenze di racconto.",
     "opinion": "Opinione",
-    "paywalled": "Articolo a pagamento"
+    "paywalled": "Articolo a pagamento",
+    "sourcesHint": "Prima i più vecchi",
+    "allSources": "Tutti",
+    "coverageDetails": "Dettagli della copertura",
+    "firstToReport": "ne ha parlato per prima",
+    "alsoAt": "Lo stesso testo anche su",
+    "languageRegions": "Regioni linguistiche",
+    "ownership": "Proprietà",
+    "publicBroadcaster": "Pubblico (SSR)",
+    "privatePublishers": "Privato",
+    "spread": "Divario",
+    "spreadPoints": "punti sulla scala fög",
+    "spreadHint": "Distanza tra la redazione più a sinistra e quella più a destra fra quelle che hanno trattato la notizia.",
+    "howWeMeasure": "Cosa misura unbubble e cosa fa l'IA",
+    "moreFromNewsroom": "Altri articoli di questa redazione",
+    "claimBackedBy": "Questa affermazione è fatta da: {outlets}",
+    "tabPerspectives": "Prospettive",
+    "tabSources": "Articoli originali"
   },
   "outlet": {
     "owner": "Proprietario",
@@ -119,7 +136,9 @@
     "mapLabel": "Copertura per regione linguistica",
     "region_de": "Svizzera tedesca",
     "region_fr": "Romandia",
-    "region_it": "Svizzera italiana"
+    "region_it": "Svizzera italiana",
+    "leanSource": "Classificazione secondo lo studio fög. Dettagli nel profilo del media.",
+    "regionCount": "{covering} redazioni su {tracked}"
   },
   "home": {
     "lead": "Storia più coperta",
