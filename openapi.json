@@ -471,6 +471,22 @@
               }
             ]
           },
+          "embeddable": {
+            "default": false,
+            "title": "Embeddable",
+            "type": "boolean"
+          },
+          "favicon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Favicon Url"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -550,6 +566,22 @@
         "properties": {
           "cadence": {
             "$ref": "#/components/schemas/Cadence"
+          },
+          "embeddable": {
+            "default": false,
+            "title": "Embeddable",
+            "type": "boolean"
+          },
+          "favicon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Favicon Url"
           },
           "id": {
             "format": "uuid",

@@ -296,6 +296,14 @@ export type OutletDetail = {
     cadence: Cadence;
     description_md?: I18nString | null;
     /**
+     * Embeddable
+     */
+    embeddable?: boolean;
+    /**
+     * Favicon Url
+     */
+    favicon_url?: string | null;
+    /**
      * Id
      */
     id: string;
@@ -333,6 +341,14 @@ export type OutletDetail = {
  */
 export type OutletRead = {
     cadence: Cadence;
+    /**
+     * Embeddable
+     */
+    embeddable?: boolean;
+    /**
+     * Favicon Url
+     */
+    favicon_url?: string | null;
     /**
      * Id
      */

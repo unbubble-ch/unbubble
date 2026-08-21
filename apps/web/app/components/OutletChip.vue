@@ -11,6 +11,11 @@ const leanRating = computed(
 
 <template>
   <div class="inline-flex items-center gap-1.5">
+    <OutletFavicon
+      :src="outlet.favicon_url"
+      :name="outlet.name"
+      :size="18"
+    />
     <ULink
       :to="localePath(`/outlet/${outlet.slug}`)"
       class="text-sm font-medium"

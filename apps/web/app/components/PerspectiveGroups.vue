@@ -2,16 +2,19 @@
 import type { OutletRead, SynthesisRead } from '~/client'
 
 /**
- * How each newsroom framed the story, grouped by measured position.
+ * How each newsroom framed the story — in three columns, two different ways.
  *
- * Seven paragraphs in a row is a wall of text that reads like an article about
- * the news, which is the one thing this page must not be. Grouped by side, the
- * same words answer the question a reader actually arrives with — does the
- * framing split along political lines, or not? — and a group can be folded away.
+ * Seven paragraphs in a row read like an article about the news, which is the
+ * one thing this page must not be. Three columns answer the question a reader
+ * actually arrives with in one glance: "Nach Position" asks whether the
+ * framing splits along political lines; "Nach Sprachregion" asks whether it
+ * splits along the language border, which is the dimension no competitor
+ * offers at all (CLAUDE.md 1.1). Both views show the same paragraphs — only
+ * the grouping changes — so switching between them costs nothing to trust.
  *
- * The groups are a filter, never a verdict: the label is the fög bucket with
- * its citation, and "no fög rating" is a group of its own rather than a
- * remainder quietly folded into the middle.
+ * Groups are a filter, never a verdict: a column's label is either the fög
+ * bucket with its citation two clicks away, or a language, and "no fög
+ * rating" / "no coverage" are stated rather than hidden.
  */
 const props = defineProps<{
   synthesis: SynthesisRead
@@ -22,14 +25,12 @@ const bySlug = computed(() =>
   Object.fromEntries((props.outlets ?? []).map(outlet => [outlet.slug, outlet]))
 )
 
-const nameOf = (slug: string) => bySlug.value[slug]?.name ?? slug
-
 /**
  * Claims worth showing under a perspective: the ones that distinguish this
  * newsroom from the others. A claim every covering newsroom made is a shared
- * fact, and the overview already says it — rendering it again under all seven
- * perspectives repeated one sentence seven times while saying nothing about
- * framing, which is the only thing this section is for.
+ * fact, and the overview already says it — repeating it under all seven
+ * perspectives said nothing about framing, which is the only thing this
+ * section is for.
  */
 const distinctive = computed(() => {
   const covering = props.synthesis.perspectives?.length ?? 0
@@ -44,104 +45,157 @@ function claimsFor(slug: string) {
   return distinctive.value.filter(c => (c.outlet_slugs ?? []).includes(slug))
 }
 
-const ORDER = ['left', 'centre', 'right', 'unrated'] as const
+const view = ref<'position' | 'region'>('position')
 
-const groups = computed(() =>
-  ORDER.map(key => ({
+const POSITION_ORDER = ['left', 'centre', 'right'] as const
+const positionColumns = computed(() =>
+  POSITION_ORDER.map(key => ({
     key,
-    perspectives: (props.synthesis.perspectives ?? []).filter((perspective) => {
-      const lean = bySlug.value[perspective.outlet_slug]?.lean ?? null
-      return key === 'unrated' ? !lean : lean === key
-    })
-  })).filter(group => group.perspectives.length > 0)
+    perspectives: (props.synthesis.perspectives ?? []).filter(
+      p => (bySlug.value[p.outlet_slug]?.lean ?? null) === key
+    )
+  }))
+)
+const unrated = computed(() =>
+  (props.synthesis.perspectives ?? []).filter(p => !bySlug.value[p.outlet_slug]?.lean)
 )
 
-const DOT: Record<string, string> = {
+const REGION_ORDER = ['de', 'fr', 'it'] as const
+const regionColumns = computed(() =>
+  REGION_ORDER.map(key => ({
+    key,
+    perspectives: (props.synthesis.perspectives ?? []).filter(
+      p => bySlug.value[p.outlet_slug]?.language === key
+    )
+  }))
+)
+
+const POSITION_TONE: Record<string, string> = {
   left: 'var(--color-lean-left)',
   centre: 'var(--color-lean-centre)',
-  right: 'var(--color-lean-right)',
-  unrated: 'var(--color-hairline)'
+  right: 'var(--color-lean-right)'
+}
+const REGION_TONE: Record<string, string> = {
+  de: 'var(--color-pine-600)',
+  fr: 'var(--color-pine-600)',
+  it: 'var(--color-pine-600)'
 }
 </script>
 
 <template>
-  <div class="space-y-3">
-    <!-- <details> rather than an accordion component: these are open by
-         default, and folding one away is the only interaction they need. -->
-    <details
-      v-for="group in groups"
-      :key="group.key"
-      open
-      class="group rounded-xl border border-default"
+  <div class="space-y-4">
+    <!-- A lens, not a filter that hides anything: both views show every
+         perspective the story has. -->
+    <div
+      class="inline-flex gap-1 rounded-full border border-default p-0.5"
+      role="tablist"
     >
-      <summary
-        class="flex cursor-pointer items-center gap-2 p-3 text-sm font-semibold marker:content-none"
+      <button
+        v-for="option in (['position', 'region'] as const)"
+        :key="option"
+        type="button"
+        role="tab"
+        :aria-selected="view === option"
+        class="rounded-full px-3 py-1 text-xs font-medium transition-colors"
+        :class="view === option
+          ? 'bg-[var(--color-pine-900)] text-white'
+          : 'text-muted hover:text-default'"
+        @click="view = option"
       >
-        <span
-          class="size-2 shrink-0 rounded-full ring-1 ring-inset ring-black/10"
-          :style="{ backgroundColor: DOT[group.key] }"
-          aria-hidden="true"
-        />
-        {{ $t(`coverage.${group.key}`) }}
-        <span class="tabular-nums font-normal text-muted">{{ group.perspectives.length }}</span>
-        <UIcon
-          name="i-lucide-chevron-down"
-          class="ms-auto size-4 text-muted transition-transform group-open:rotate-180"
-        />
-      </summary>
+        {{ $t(`story.view${option === 'position' ? 'Position' : 'Region'}`) }}
+      </button>
+    </div>
 
-      <div class="space-y-5 border-t border-default p-4">
-        <article
-          v-for="perspective in group.perspectives"
-          :key="perspective.outlet_slug"
-          class="space-y-2"
+    <div
+      v-if="view === 'position'"
+      class="grid gap-3 md:grid-cols-3"
+    >
+      <div
+        v-for="column in positionColumns"
+        :key="column.key"
+        class="space-y-2"
+      >
+        <div
+          class="flex items-center gap-1.5 border-b-2 pb-1.5"
+          :style="{ borderColor: POSITION_TONE[column.key] }"
         >
-          <!-- The lean badge sits next to the name so a framing claim is never
-               read without the outlet's measured position and its citation. -->
-          <OutletChip
-            v-if="bySlug[perspective.outlet_slug]"
-            :outlet="bySlug[perspective.outlet_slug]!"
-          />
-          <span
-            v-else
-            class="text-sm font-medium"
-          >{{ perspective.outlet_slug }}</span>
-
-          <p class="leading-relaxed">
-            {{ perspective.text }}
-          </p>
-
-          <!-- Quotes stay in their original language on purpose. -->
-          <blockquote
-            v-if="perspective.quote"
-            class="border-l-2 border-primary pl-3 text-sm italic text-muted"
-          >
-            {{ perspective.quote }}
-          </blockquote>
-
-          <div
-            v-if="claimsFor(perspective.outlet_slug).length"
-            class="flex flex-wrap gap-1 pt-1"
-          >
-            <UTooltip
-              v-for="(claim, index) in claimsFor(perspective.outlet_slug)"
-              :key="index"
-              :text="$t('story.claimBackedBy', {
-                outlets: (claim.outlet_slugs ?? []).map(nameOf).join(', ')
-              })"
-            >
-              <UBadge
-                variant="soft"
-                size="sm"
-                class="max-w-full truncate"
-              >
-                {{ claim.claim }}
-              </UBadge>
-            </UTooltip>
-          </div>
-        </article>
+          <span class="text-sm font-semibold">{{ $t(`coverage.${column.key}`) }}</span>
+          <span class="tabular-nums text-xs text-muted">{{ column.perspectives.length }}</span>
+        </div>
+        <PerspectiveCard
+          v-for="perspective in column.perspectives"
+          :key="perspective.outlet_slug"
+          :perspective="perspective"
+          :outlet="bySlug[perspective.outlet_slug]"
+          :claims="claimsFor(perspective.outlet_slug)"
+          :outlets="outlets"
+        />
+        <p
+          v-if="!column.perspectives.length"
+          class="rounded-lg border border-dashed border-default p-3 text-xs text-muted"
+        >
+          {{ $t('story.noPerspectiveHere') }}
+        </p>
       </div>
-    </details>
+    </div>
+
+    <!-- Unrated outlets get their own strip rather than a column, so the three
+         columns keep meaning "left / centre / right" — but they are shown,
+         never folded into the middle, which would invent a position fög never
+         measured. -->
+    <div
+      v-if="view === 'position' && unrated.length"
+      class="space-y-2 rounded-lg border border-dashed border-default p-3"
+    >
+      <p class="eyebrow">
+        {{ $t('coverage.unrated') }}
+      </p>
+      <div class="grid gap-3 md:grid-cols-3">
+        <PerspectiveCard
+          v-for="perspective in unrated"
+          :key="perspective.outlet_slug"
+          :perspective="perspective"
+          :outlet="bySlug[perspective.outlet_slug]"
+          :claims="claimsFor(perspective.outlet_slug)"
+          :outlets="outlets"
+        />
+      </div>
+    </div>
+
+    <div
+      v-if="view === 'region'"
+      class="grid gap-3 md:grid-cols-3"
+    >
+      <div
+        v-for="column in regionColumns"
+        :key="column.key"
+        class="space-y-2"
+      >
+        <div
+          class="flex items-center gap-1.5 border-b-2 pb-1.5"
+          :style="{ borderColor: REGION_TONE[column.key] }"
+        >
+          <span class="text-sm font-semibold">{{ $t('coverage.region_' + column.key) }}</span>
+          <span class="tabular-nums text-xs text-muted">{{ column.perspectives.length }}</span>
+        </div>
+        <PerspectiveCard
+          v-for="perspective in column.perspectives"
+          :key="perspective.outlet_slug"
+          :perspective="perspective"
+          :outlet="bySlug[perspective.outlet_slug]"
+          :claims="claimsFor(perspective.outlet_slug)"
+          :outlets="outlets"
+        />
+        <!-- A silent region is exactly the fact this product exists to
+             surface (CLAUDE.md 1.2), so it is stated, not left blank. -->
+        <p
+          v-if="!column.perspectives.length"
+          class="rounded-lg border border-dashed border-default p-3 text-xs text-muted"
+        >
+          {{ $t('story.noCoverageHere') }}
+        </p>
+      </div>
+    </div>
 
     <p class="border-l-2 border-default pl-3 text-xs text-muted">
       {{ $t('story.noVerdict') }}

@@ -10,7 +10,11 @@ import type { StorySource } from '~/client'
  * twice. Now the rows are the newsrooms the story gate counted, and the counts
  * agree because there is only one grouping.
  */
-const props = defineProps<{ sources: StorySource[] }>()
+const props = defineProps<{
+  sources: StorySource[]
+  /** False when a tab label already says "Originalartikel" above this. */
+  standalone?: boolean
+}>()
 
 const FILTERS = ['all', 'left', 'centre', 'right', 'unrated'] as const
 type Filter = (typeof FILTERS)[number]
@@ -44,7 +48,10 @@ const firstId = computed(
 <template>
   <section class="space-y-4">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 class="text-xl font-semibold">
+      <h2
+        v-if="standalone ?? true"
+        class="text-xl font-semibold"
+      >
         {{ $t('story.sources') }}
       </h2>
       <p class="text-xs text-muted">

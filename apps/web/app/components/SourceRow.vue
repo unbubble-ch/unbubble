@@ -26,6 +26,10 @@ const copies = computed(() => props.source.syndicated_copies ?? [])
 <template>
   <li class="tile space-y-2 p-4">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+      <OutletFavicon
+        :src="source.outlet.favicon_url"
+        :name="source.outlet.name"
+      />
       <LeanDot :lean="source.lean ?? null" />
       <ULink
         :to="localePath(`/outlet/${source.outlet.slug}`)"
@@ -80,6 +84,15 @@ const copies = computed(() => props.source.syndicated_copies ?? [])
     >
       {{ article.gist }}
     </p>
+
+    <!-- Where the publisher's own headers allow it: read without leaving the
+         page. Renders nothing at all for the five outlets that refuse framing,
+         rather than an iframe that would come back blank. -->
+    <ArticleEmbed
+      :url="article.url"
+      :embeddable="source.outlet.embeddable ?? false"
+      :outlet-name="source.outlet.name"
+    />
 
     <div class="flex flex-wrap items-center gap-1">
       <UBadge

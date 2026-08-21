@@ -113,7 +113,7 @@ const tabs = computed(() => [
       </header>
 
       <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
-        <main class="min-w-0 space-y-10">
+        <main class="min-w-0 space-y-8">
           <!-- A story page never depends on the hardest model call succeeding:
                with no approved synthesis in this language the page still
                renders from its member articles (CLAUDE.md 7.3). -->
@@ -139,9 +139,10 @@ const tabs = computed(() => [
           <UTabs
             v-else
             :items="tabs"
-            variant="link"
-            :ui="{ trigger: 'grow' }"
-            class="gap-6"
+            variant="pill"
+            size="lg"
+            :ui="{ list: 'bg-[var(--color-pine-50)]', trigger: 'grow font-semibold' }"
+            class="gap-5 border-t border-default pt-6"
           >
             <template #perspectives>
               <PerspectiveGroups
@@ -150,7 +151,10 @@ const tabs = computed(() => [
               />
             </template>
             <template #sources>
-              <SourceList :sources="story.sources ?? []" />
+              <SourceList
+                :sources="story.sources ?? []"
+                :standalone="false"
+              />
             </template>
           </UTabs>
         </main>

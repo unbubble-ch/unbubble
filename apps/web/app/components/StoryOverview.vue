@@ -14,18 +14,31 @@ defineProps<{ synthesis: SynthesisRead }>()
 
 <template>
   <div class="space-y-5">
-    <p class="text-lg leading-relaxed text-default">
-      {{ synthesis.shared_facts }}
-    </p>
+    <div class="space-y-1.5">
+      <p class="eyebrow">
+        {{ $t('story.sharedFacts') }}
+      </p>
+      <p class="text-lg leading-relaxed text-default">
+        {{ synthesis.shared_facts }}
+      </p>
+    </div>
 
-    <!-- The section that makes this unbubble rather than an aggregator. -->
-    <div class="rounded-xl border border-default bg-[var(--color-pine-50)] p-4">
-      <p class="eyebrow mb-1">
-        {{ $t('story.blindSpots') }}
-      </p>
-      <p class="text-sm leading-relaxed text-default">
-        {{ synthesis.blind_spots }}
-      </p>
+    <!-- The section that makes this unbubble rather than an aggregator, so it
+         gets a mark of its own rather than the eyebrow every other section
+         uses. -->
+    <div class="flex gap-3 rounded-xl border border-default bg-[var(--color-pine-50)] p-4">
+      <UIcon
+        name="i-lucide-search"
+        class="mt-0.5 size-4 shrink-0 text-[var(--color-pine-600)]"
+      />
+      <div class="space-y-1">
+        <p class="eyebrow">
+          {{ $t('story.blindSpots') }}
+        </p>
+        <p class="text-sm leading-relaxed text-default">
+          {{ synthesis.blind_spots }}
+        </p>
+      </div>
     </div>
   </div>
 </template>

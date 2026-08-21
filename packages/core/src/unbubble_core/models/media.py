@@ -86,6 +86,22 @@ class Outlet(TimestampMixin, Base):
     #: Shown on the outlet profile: what unbubble does and does not claim.
     description_md: Mapped[dict[str, str] | None]
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    #: The publisher's own icon, hotlinked like the article preview images
+    #: (CLAUDE.md 8.2): the reader's browser fetches it from the publisher, we
+    #: never copy or resize it. Discovered by hand from each site's own
+    #: `<link rel="icon">` (or its domain-root `/favicon.ico` fallback) and
+    #: recorded in seeds/outlets.yaml -- eleven static rows do not need a
+    #: crawler of their own.
+    favicon_url: Mapped[str | None] = mapped_column(String(500))
+    #: Whether the publisher's own headers (`X-Frame-Options` /
+    #: `Content-Security-Policy: frame-ancestors`) permit a third party to load
+    #: their article pages in an iframe, checked by hand against a real article
+    #: URL per outlet. Never inferred from robots.txt: that governs *our*
+    #: crawler fetching a page server-side, not a reader's browser framing it,
+    #: and the two answer different questions. Recorded rather than probed live
+    #: because publisher policy changes rarely and a live per-request check
+    #: would add latency and a new failure mode to every story page.
+    embeddable: Mapped[bool] = mapped_column(Boolean, default=False)
 
     newsroom: Mapped[Newsroom] = relationship(back_populates="outlets")
     ratings: Mapped[list[OutletRating]] = relationship(

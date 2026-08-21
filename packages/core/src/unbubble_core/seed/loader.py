@@ -95,6 +95,8 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
         outlet.description_md = row.get("description_md")
         outlet.newsroom = newsrooms_by_slug[row["newsroom"]]
         outlet.active = row.get("active", True)
+        outlet.favicon_url = row.get("favicon_url")
+        outlet.embeddable = row.get("embeddable", False)
         session.flush()
         counts["outlets"] += 1
 

@@ -46,7 +46,14 @@
     "moreFromNewsroom": "Weiter aus dieser Redaktion",
     "claimBackedBy": "Diese Aussage machen: {outlets}",
     "tabPerspectives": "Perspektiven",
-    "tabSources": "Originalartikel"
+    "tabSources": "Originalartikel",
+    "viewPosition": "Nach Position",
+    "viewRegion": "Nach Sprachregion",
+    "noPerspectiveHere": "Keine Redaktion in dieser Gruppe.",
+    "noCoverageHere": "Keine Berichterstattung in dieser Sprachregion.",
+    "embedOpen": "Bei {outlet} lesen",
+    "embedClose": "Einbettung schliessen",
+    "embedNotice": "Wird direkt von {outlet} geladen. Cookies und Tracking dieser Seite gelten wie beim Original."
   },
   "outlet": {
     "owner": "Eigentümer",
