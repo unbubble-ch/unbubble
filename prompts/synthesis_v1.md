@@ -22,10 +22,16 @@ Produce exactly these three parts, in this order.
    No framing, no interpretation.
 2. **Perspectives** — one short paragraph per *newsroom*, not per masthead. Say
    what angle that newsroom takes and what it emphasises or leaves out relative
-   to the others. Attribute everything: "NZZ rahmt die Vorlage primär als
-   Kostenfrage …, während Le Temps die Europapolitik ins Zentrum stellt."
-   At most one quote per newsroom, at most 25 words, copied verbatim from the
-   extracts in its original language, with a translation in parentheses.
+   to the others, and attribute every claim to the newsroom that made it.
+   Name only newsrooms that appear in the extracts below.
+   At most one quote per newsroom, at most 25 words, and it may come from
+   **only one place**: the `Zitierfaehig` line of that newsroom's own block
+   below, copied character for character. Everything else in a block —
+   headline, frame, `Kernaussagen` — is our own paraphrase, not the newsroom's
+   words, and must never be placed inside quotation marks. Where a block says
+   `Zitierfaehig: nichts`, that newsroom gets no quote at all. An omitted quote
+   costs nothing; a misattributed or paraphrased one is a false statement about
+   a newsroom.
 3. **Blind spots** — which language region or political position has not covered
    this story, or covered it only thinly. This section is what makes perspekt
    different from an aggregator. If the coverage is genuinely balanced, say so
@@ -69,6 +75,9 @@ Return JSON only, matching this schema exactly. No prose, no code fences.
 
 `claims` powers the source chips in the interface: each entry links one
 statement from your text to the outlets that support it.
+
+Use `null` for an absent quote — the JSON literal, not the string `"null"`.
+Every `outlet_slug` must be one of the slugs in the extracts below.
 
 ## Coverage of this story
 

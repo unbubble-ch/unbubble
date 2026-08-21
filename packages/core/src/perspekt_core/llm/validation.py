@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
 from perspekt_core.enums import Language
@@ -43,14 +43,29 @@ def word_count(text: str) -> int:
     return len(re.findall(r"\S+", text))
 
 
+#: Outlet names that are also ordinary words, so finding them in prose proves
+#: nothing. "Blick" is German for glance and "Watson" is a surname; German
+#: capitalises every noun, so capitalisation does not disambiguate either.
+#: Excluded from the prose check rather than pretended about.
+AMBIGUOUS_OUTLET_NAMES = frozenset({"blick", "watson", "le temps"})
+
+
 def validate_synthesis(
     synthesis: StorySynthesis,
     *,
     requested_language: Language,
     sources: Mapping[str, str],
+    foreign_outlet_names: Iterable[str] = (),
     quote_max_words: int = 25,
 ) -> ValidationReport:
     """Check a Stage 2 output against its own inputs.
+
+    ``foreign_outlet_names`` are outlets that exist in the world but not in
+    this story. They must not appear in the prose: a sentence naming NZZ in a
+    story NZZ never covered is false, and checking only the ``outlet_slug``
+    fields misses it entirely. That gap was real -- the model copied an example
+    sentence out of the prompt, naming two uninvolved outlets, and the
+    slug-only check passed it.
 
     ``sources`` maps outlet slug to that outlet's Stage 1 extract -- claims and
     quotes, not full articles. Keyed by outlet on purpose: a quote has to be
@@ -74,6 +89,10 @@ def validate_synthesis(
         named.update(claim.outlet_slugs)
         if claim.quote_outlet_slug:
             named.add(claim.quote_outlet_slug)
+    # Models sometimes render an absent optional as the *string* "null" rather
+    # than the JSON literal. That is a formatting artefact, not a claim about a
+    # newsroom that does not exist, so it is dropped rather than reported.
+    named -= {"null", "none", "nil", ""}
     for slug in sorted(named - known_outlet_slugs):
         report.fail(f"unknown outlet referenced: {slug!r}")
 
@@ -102,7 +121,21 @@ def validate_synthesis(
             report.fail(f"more than one quote attributed to {slug!r}")
         seen.add(slug)
 
-    # 4. The blind-spots section is what makes this perspekt and not a summary.
+    # 4. Outlets named in the prose, not just in the slug fields.
+    prose = " \n ".join(
+        [synthesis.shared_facts, synthesis.blind_spots]
+        + [p.text for p in synthesis.perspectives]
+        + [c.claim for c in synthesis.claims]
+    )
+    normalised_prose = _normalise(prose)
+    for name in foreign_outlet_names:
+        needle = _normalise(name)
+        if not needle or needle in AMBIGUOUS_OUTLET_NAMES:
+            continue
+        if re.search(rf"(?<!\w){re.escape(needle)}(?!\w)", normalised_prose):
+            report.fail(f"names {name!r}, which did not cover this story")
+
+    # 5. The blind-spots section is what makes this perspekt and not a summary.
     if not synthesis.blind_spots.strip():
         report.fail("blind_spots section is empty")
 

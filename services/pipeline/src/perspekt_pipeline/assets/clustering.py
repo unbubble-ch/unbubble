@@ -17,7 +17,14 @@ from sqlalchemy.orm import Session, selectinload
 
 from perspekt_core.config import Settings, get_settings
 from perspekt_core.enums import StoryStatus
-from perspekt_core.models import Article, Cluster, ClusterMember, Story, StoryArticle
+from perspekt_core.models import (
+    Article,
+    Cluster,
+    ClusterMember,
+    Story,
+    StoryArticle,
+    StoryMerge,
+)
 from perspekt_core.rerank import Reranker
 from perspekt_core.vectors import ArticlePoint, VectorStore
 from perspekt_pipeline.assets.ingestion import fetch_fulltext
@@ -393,30 +400,47 @@ def _decide_edges(
 
 @asset(group_name=GROUP, compute_kind="python", deps=[cluster_stories], retry_policy=RETRY)
 def story_gate(context: AssetExecutionContext, db: PostgresResource) -> Output[int]:
-    """Promote clusters that clear the newsroom gate into stories.
+    """Promote clusters past the newsroom gate, reusing existing stories.
 
     The gate counts distinct newsrooms reached through outlet -> newsroom, with
     syndication groups collapsed to one. A cluster of seven Tamedia mastheads
     carrying one text is one newsroom, not seven -- that is the whole point.
+
+    Crucially this must be *idempotent across runs*. Clusters are disposable and
+    ``cluster_stories`` recreates them hourly, so "promote every cluster that
+    has no story" mints a fresh story every hour: it produced 1682 stories from
+    248 real events, sixteen copies apiece. A story is therefore matched to an
+    existing one by article overlap and updated in place, keeping its slug and
+    URL, exactly as CLAUDE.md 6 requires. Only genuinely new events create
+    stories.
     """
     settings = get_settings()
     store = VectorStore(settings)
-    promoted = skipped = 0
+    promoted = updated = skipped = merges = 0
 
     with db.session() as session:
         clusters = session.scalars(
-            select(Cluster)
-            .options(
+            select(Cluster).options(
                 selectinload(Cluster.members)
                 .selectinload(ClusterMember.article)
                 .selectinload(Article.outlet)
             )
-            .where(Cluster.story == None)  # noqa: E711
         ).all()
+
+        # Existing membership, so a cluster can be recognised as a story we
+        # already publish rather than as a new one.
+        membership: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+        story_of_article: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+        for story_id, article_id in session.execute(
+            select(StoryArticle.story_id, StoryArticle.article_id)
+        ):
+            membership[story_id].add(article_id)
+            story_of_article[article_id].add(story_id)
 
         vectors = _fetch_vectors(
             store, [m.article_id for cluster in clusters for m in cluster.members]
         )
+
         for cluster in clusters:
             articles = [m.article for m in cluster.members]
             newsrooms = _distinct_newsrooms(articles)
@@ -424,40 +448,116 @@ def story_gate(context: AssetExecutionContext, db: PostgresResource) -> Output[i
                 skipped += 1
                 continue
 
+            article_ids = {a.id for a in articles}
+            matches = _matching_stories(article_ids, membership, story_of_article)
+            if matches:
+                best, *others = matches
+                story = session.get(Story, best)
+                if story is None:
+                    continue
+                added = article_ids - membership[best]
+                for article_id in added:
+                    session.add(StoryArticle(story_id=best, article_id=article_id))
+                membership[best] |= added
+                story.cluster_id = cluster.id
+                _refresh_counts(story, articles, newsrooms)
+                updated += 1
+                # A second story matching the same cluster is a merge proposal.
+                # Logged, never executed automatically: collapsing two published
+                # stories changes what a URL shows.
+                for other in others:
+                    session.add(
+                        StoryMerge(
+                            from_story_id=other,
+                            into_story_id=best,
+                            reason=(
+                                "re-clustering placed both stories' articles in one "
+                                f"cluster ({len(article_ids)} articles)"
+                            ),
+                        )
+                    )
+                    merges += 1
+                continue
+
             lead = _lead_article(articles, vectors)
             story = Story(
                 cluster_id=cluster.id,
                 slug=story_slug(lead.title, session),
                 status=StoryStatus.CANDIDATE,
-                newsroom_count=len(newsrooms),
-                article_count=len(articles),
-                language_coverage=sorted({a.language.value for a in articles}),
-                first_published_at=min(
-                    (a.published_at for a in articles if a.published_at),
-                    default=datetime.now(UTC),
-                ),
-                last_activity_at=datetime.now(UTC),
             )
+            _refresh_counts(story, articles, newsrooms)
             session.add(story)
             session.flush()
-            # Membership is snapshotted here, so a re-clustering backfill can
-            # never change what a published story shows.
             for article in articles:
                 session.add(StoryArticle(story_id=story.id, article_id=article.id))
+            membership[story.id] = set(article_ids)
+            for article_id in article_ids:
+                story_of_article[article_id].add(story.id)
             promoted += 1
 
         total = session.scalar(select(func.count()).select_from(Story)) or 0
 
-    context.log.info("promoted %d clusters, %d below the gate", promoted, skipped)
+    context.log.info(
+        "promoted %d new stories, updated %d, %d below the gate", promoted, updated, skipped
+    )
     return Output(
         promoted,
         metadata={
-            "promoted": promoted,
+            "new_stories": promoted,
+            "updated_stories": updated,
             "below_gate": skipped,
+            "merge_proposals": merges,
             "min_newsrooms": settings.story_gate_min_newsrooms,
             "stories_total": total,
         },
     )
+
+
+#: How much of the smaller set must overlap for a cluster and an existing story
+#: to count as the same event. Deliberately generous: a story gains articles as
+#: coverage grows, so an exact match is the exception.
+STORY_MATCH_RATIO = 0.5
+
+
+def _matching_stories(
+    article_ids: set[uuid.UUID],
+    membership: dict[uuid.UUID, set[uuid.UUID]],
+    story_of_article: dict[uuid.UUID, set[uuid.UUID]],
+) -> list[uuid.UUID]:
+    """Existing stories this cluster is a continuation of, best first."""
+    candidates: set[uuid.UUID] = set()
+    for article_id in article_ids:
+        candidates |= story_of_article.get(article_id, set())
+
+    scored: list[tuple[float, int, uuid.UUID]] = []
+    for story_id in candidates:
+        existing = membership[story_id]
+        overlap = len(article_ids & existing)
+        if not overlap:
+            continue
+        ratio = overlap / min(len(article_ids), len(existing))
+        if ratio >= STORY_MATCH_RATIO:
+            scored.append((ratio, overlap, story_id))
+    scored.sort(reverse=True)
+    return [story_id for _, _, story_id in scored]
+
+
+def _refresh_counts(story: Story, articles: list[Article], newsrooms: set[uuid.UUID]) -> None:
+    """Denormalised counts, recomputed whenever membership changes."""
+    story.newsroom_count = len(newsrooms)
+    story.article_count = len(articles)
+    story.language_coverage = sorted({a.language.value for a in articles})
+    published = [a.published_at for a in articles if a.published_at]
+    if published:
+        earliest = min(published)
+        # first_published_at only ever moves earlier: a story does not become
+        # newer because later coverage arrived.
+        story.first_published_at = (
+            earliest
+            if story.first_published_at is None
+            else min(story.first_published_at, earliest)
+        )
+    story.last_activity_at = datetime.now(UTC)
 
 
 def _distinct_newsrooms(articles: list[Article]) -> set[uuid.UUID]:

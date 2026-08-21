@@ -66,6 +66,10 @@ class Settings(BaseSettings):
     #: polite -- the per-host rate limiter is unchanged, the run just takes
     #: longer -- but it does let a backlog clear in hours instead of days.
     fetch_batch_size: int = 400
+    #: Articles extracted per run (Stage 1) and stories synthesised per run
+    #: (Stage 2). Both are model-bound, so these are the cost dials.
+    extract_batch_size: int = 40
+    synthesis_batch_size: int = 6
     teaser_max_chars: int = 200
     quote_max_words: int = 25
 
