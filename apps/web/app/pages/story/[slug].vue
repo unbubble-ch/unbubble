@@ -64,6 +64,18 @@ const tabs = computed(() => [
 
     <template v-else-if="story">
       <header class="space-y-4 pb-8">
+        <!-- The lead article's own image, same as the feed tile this page was
+             opened from -- it was missing here, which made the page look
+             unfinished right where a reader arrives. Never a stock photo: an
+             outlet that nominated none simply gets the branded fallback. -->
+        <PreviewImage
+          :src="story.preview_image_url"
+          :alt="story.title"
+          ratio="wide"
+          rounded="rounded-2xl"
+          class="max-h-[420px]"
+        />
+
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <UTooltip :text="$t('story.syndicationHint')">
             <span class="eyebrow underline decoration-dotted">
