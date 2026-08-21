@@ -4,9 +4,10 @@ import uuid
 
 import pytest
 
-from unbubble_core.enums import Language
+from unbubble_core.enums import Cadence, Language, PaywallModel
 from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
-from unbubble_pipeline.synthesis.stage2 import _as_markdown, render_extracts
+from unbubble_core.models import Article, Newsroom, Outlet, Owner, StoryArticle
+from unbubble_pipeline.synthesis.stage2 import _as_markdown, coverage_breakdown, render_extracts
 
 
 def snapshot(quote: str | None = "Das ist woertlich so gesagt worden.") -> dict:
@@ -153,3 +154,72 @@ def test_full_text_is_capped() -> None:
     article = Article(url="https://x.ch/a", title="Titel", teaser="t")
     content = ArticleContent(article_id=uuid.uuid4(), fulltext="x" * 50_000)
     assert len(body_for(article, content)) == MAX_BODY_CHARS
+
+
+def _outlet(slug: str, *, newsroom: str, language: Language) -> Outlet:
+    owner = Owner(id=uuid.uuid4(), name=f"{newsroom} AG", slug=f"{newsroom}-ag")
+    desk = Newsroom(id=uuid.uuid4(), name=newsroom, slug=newsroom, owner=owner)
+    return Outlet(
+        id=uuid.uuid4(),
+        newsroom_id=desk.id,
+        newsroom=desk,
+        name=slug,
+        slug=slug,
+        url=f"https://{slug}.example",
+        language=language,
+        paywall_model=PaywallModel.FREE,
+        cadence=Cadence.DAILY,
+    )
+
+
+def _member(outlet: Outlet) -> StoryArticle:
+    article = Article(
+        id=uuid.uuid4(),
+        outlet=outlet,
+        title=f"{outlet.slug} headline",
+        url=f"https://{outlet.slug}.example/{uuid.uuid4()}",
+        language=outlet.language,
+    )
+    return StoryArticle(article=article)
+
+
+def test_coverage_breakdown_names_only_regions_with_a_newsroom() -> None:
+    """The prompt input and the guardrail's `covered_languages` come from the
+    same computation, so they can never disagree about what "covered" means."""
+    srf = _outlet("srf-news", newsroom="srf", language=Language.DE)
+    rts = _outlet("rts-info", newsroom="rts", language=Language.FR)
+    story_articles = [_member(srf), _member(rts)]
+
+    class FakeStory:
+        pass
+
+    fake = FakeStory()
+    fake.story_articles = story_articles  # type: ignore[attr-defined]
+
+    lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
+    assert covered == {"de", "fr"}
+    assert "italienischsprachige Schweiz: keine Redaktion" in lines
+    assert "Deutschschweiz: 1 Redaktion(en) -- srf" in lines
+
+
+def test_coverage_breakdown_collapses_syndication() -> None:
+    """A wire story run by two mastheads of the same newsroom is one Redaktion
+    in the breakdown -- otherwise the prompt tells the model there is more
+    coverage than the story gate itself counted."""
+    watson = _outlet("watson", newsroom="watson", language=Language.DE)
+    blick = _outlet("blick", newsroom="blick", language=Language.DE)
+    wire = uuid.uuid4()
+    members = [_member(watson), _member(blick)]
+    members[0].article.syndication_group_id = wire
+    members[1].article.syndication_group_id = wire
+    members[1].article.is_syndication_primary = False
+
+    class FakeStory:
+        pass
+
+    fake = FakeStory()
+    fake.story_articles = members  # type: ignore[attr-defined]
+
+    lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
+    assert covered == {"de"}
+    assert "Deutschschweiz: 1 Redaktion(en)" in lines

@@ -50,6 +50,69 @@ def word_count(text: str) -> int:
 #: Excluded from the prose check rather than pretended about.
 AMBIGUOUS_OUTLET_NAMES = frozenset({"blick", "watson", "le temps"})
 
+#: How a language region gets named in prose, keyed by the region and then by
+#: the *output* language of the synthesis. Deliberately generous with
+#: synonyms: this check only ever fires on a false "zero coverage" claim, so a
+#: missed synonym costs nothing and an over-eager match only sends one more
+#: synthesis to human review.
+_REGION_MENTIONS: dict[str, dict[Language, tuple[str, ...]]] = {
+    "de": {
+        Language.DE: ("deutschschweiz", "deutschsprachige schweiz", "deutschsprachigen schweiz"),
+        Language.FR: ("suisse alemanique", "suisse alémanique", "presse alemanique"),
+        Language.IT: ("svizzera tedesca", "stampa di lingua tedesca"),
+    },
+    "fr": {
+        Language.DE: (
+            "romandie",
+            "westschweiz",
+            "welschschweiz",
+            "französischsprachige schweiz",
+            "franzoesischsprachige schweiz",
+        ),
+        Language.FR: ("romandie", "suisse romande", "presse romande"),
+        Language.IT: ("romandia", "svizzera romanda", "svizzera francese"),
+    },
+    "it": {
+        Language.DE: (
+            "tessin",
+            "svizzera italiana",
+            "italienischsprachige schweiz",
+            "italienischsprachigen schweiz",
+        ),
+        Language.FR: ("tessin", "suisse italienne", "svizzera italiana"),
+        Language.IT: ("ticino", "svizzera italiana", "stampa di lingua italiana"),
+    },
+}
+
+#: Negation cues near a region mention. A whole-word search within a character
+#: window, not a parser -- this catches both "keine Berichterstattung aus der
+#: Romandie" and "aus der Romandie liegt keine Berichterstattung vor" without
+#: needing to parse the sentence.
+_NEGATION_MARKERS: dict[Language, tuple[str, ...]] = {
+    Language.DE: ("keine", "kein", "keiner", "keinerlei", "nichts"),
+    Language.FR: ("aucune", "aucun", "pas de", "sans"),
+    Language.IT: ("nessuna", "nessun", "nessuno", "priva di", "priva"),
+}
+
+#: How far a negation may sit from the region mention and still count as
+#: describing it. Wide enough to span "liegt keine Berichterstattung aus der
+#: Romandie vor", tight enough that an unrelated negation two sentences away
+#: does not trigger it.
+_NEGATION_WINDOW = 80
+
+
+def _claims_zero_coverage(prose: str, language: Language, region: str) -> bool:
+    """Whether the prose asserts *no* coverage from a region, in this language."""
+    for mention in _REGION_MENTIONS[region].get(language, ()):
+        for match in re.finditer(rf"(?<!\w){re.escape(mention)}(?!\w)", prose):
+            start = max(0, match.start() - _NEGATION_WINDOW)
+            end = min(len(prose), match.end() + _NEGATION_WINDOW)
+            window = prose[start:end]
+            markers = _NEGATION_MARKERS[language]
+            if any(re.search(rf"(?<!\w){re.escape(marker)}(?!\w)", window) for marker in markers):
+                return True
+    return False
+
 
 def validate_synthesis(
     synthesis: StorySynthesis,
@@ -57,6 +120,7 @@ def validate_synthesis(
     requested_language: Language,
     sources: Mapping[str, str],
     foreign_outlet_names: Iterable[str] = (),
+    covered_languages: Iterable[str] = (),
     quote_max_words: int = 25,
 ) -> ValidationReport:
     """Check a Stage 2 output against its own inputs.
@@ -75,6 +139,14 @@ def validate_synthesis(
     one newsroom to another, which reads as authoritative and is false. Apertus
     did exactly that on the first live run: it attributed an RTS quote, in
     French, to SRF.
+
+    ``covered_languages`` are the language codes ('de'/'fr'/'it') with at least
+    one genuinely covering article, from ``story.language_coverage`` -- not the
+    model's opinion of its own input. A synthesis claiming "keine
+    Berichterstattung aus der Romandie" while RTS Info sits three paragraphs
+    above it in the Perspektiven section is a false statement about who
+    covered a story, the same failure mode the outlet-name and quote checks
+    above exist for, applied to regions instead of newsrooms.
     """
     report = ValidationReport()
     known_outlet_slugs = set(sources)
@@ -156,5 +228,16 @@ def validate_synthesis(
     # 5. The blind-spots section is what makes this unbubble and not a summary.
     if not synthesis.blind_spots.strip():
         report.fail("blind_spots section is empty")
+
+    # 6. A blind spot must be true. The blind-spots text is already known to be
+    #    in ``requested_language`` by this point, or the language check above
+    #    already failed the synthesis -- so that is the language its region
+    #    mentions are checked against.
+    for region in sorted(set(covered_languages) & set(_REGION_MENTIONS)):
+        if _claims_zero_coverage(normalised_prose, requested_language, region):
+            report.fail(
+                f"blind_spots claims no coverage from {region!r}, "
+                f"which the story's own language coverage contradicts"
+            )
 
     return report

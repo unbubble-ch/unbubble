@@ -184,3 +184,44 @@ def test_every_language_is_accepted(language: Language) -> None:
         requested_language=language,
     )
     assert report.ok, report.errors
+
+
+#: Real German text naming the Romandie as uncovered, for the region checks
+#: below. Kept separate from IN_LANGUAGE because these tests need the phrase
+#: to survive validation's own language check.
+ROMANDIE_BLIND_SPOT_DE = "Aus der Romandie liegt keine Berichterstattung vor."
+
+
+def test_a_false_zero_coverage_claim_is_rejected() -> None:
+    """The bug this check exists for: RTS Info covered the story, and the
+    synthesis said the Romandie had no coverage at all."""
+    synthesis = make(blind_spots=ROMANDIE_BLIND_SPOT_DE)
+    report = validate(synthesis, covered_languages={"de", "fr"})
+    assert not report.ok
+    assert any("no coverage from 'fr'" in error for error in report.errors)
+
+
+def test_the_same_claim_passes_when_the_region_truly_has_no_coverage() -> None:
+    """Without covered_languages including 'fr', the claim is true and must
+    not be flagged -- the check only fires on a contradiction."""
+    synthesis = make(blind_spots=ROMANDIE_BLIND_SPOT_DE)
+    report = validate(synthesis, covered_languages={"de"})
+    assert report.ok, report.errors
+
+
+def test_thin_coverage_is_not_treated_as_a_false_claim() -> None:
+    """Saying a region was covered only thinly is a legitimate blind spot, not
+    a false "zero" claim, even when that region is in covered_languages."""
+    synthesis = make(blind_spots="Aus der Romandie liegt nur duenne Berichterstattung vor.")
+    report = validate(synthesis, covered_languages={"de", "fr"})
+    assert report.ok, report.errors
+
+
+def test_zero_coverage_claim_about_an_uncovered_region_is_fine() -> None:
+    """Only the *actually covered* regions are checked against; a true blind
+    spot must still be sayable."""
+    synthesis = make(
+        blind_spots="Aus der italienischsprachigen Schweiz liegt keine Berichterstattung vor."
+    )
+    report = validate(synthesis, covered_languages={"de", "fr"})
+    assert report.ok, report.errors

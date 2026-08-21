@@ -22,6 +22,7 @@ from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.llm.schemas import StorySynthesis
 from unbubble_core.llm.validation import validate_synthesis
 from unbubble_core.models import Article, Story, StoryArticle, Synthesis
+from unbubble_core.sources import group_sources
 from unbubble_pipeline.synthesis.ledger import dead_letter, record
 
 log = structlog.get_logger(__name__)
@@ -160,6 +161,35 @@ def render_extracts(snapshot: dict[str, Any]) -> str:
     return "\n\n".join(blocks)
 
 
+REGION_NAMES = {"de": "Deutschschweiz", "fr": "Romandie", "it": "italienischsprachige Schweiz"}
+
+
+def coverage_breakdown(story: Story) -> tuple[str, set[str]]:
+    """A per-region newsroom breakdown, and which regions genuinely have one.
+
+    Spelled out explicitly rather than left for the model to infer from the
+    per-outlet blocks below, because leaving it implicit is what produced a
+    blind-spots section claiming "keine Berichterstattung aus der Romandie"
+    while RTS Info's block sat a few hundred tokens above it. The returned set
+    is also what the mechanical guardrail checks the output against
+    (CLAUDE.md 7.3), so the prompt and the check agree by construction.
+    """
+    groups = group_sources([membership.article for membership in story.story_articles])
+    by_region: dict[str, list[str]] = {code: [] for code in REGION_NAMES}
+    for group in groups:
+        by_region.setdefault(group.article.language.value, []).append(group.outlet.newsroom.name)
+
+    lines = []
+    for code, name in REGION_NAMES.items():
+        newsrooms = sorted(set(by_region.get(code, [])))
+        if newsrooms:
+            lines.append(f"- {name}: {len(newsrooms)} Redaktion(en) -- {', '.join(newsrooms)}")
+        else:
+            lines.append(f"- {name}: keine Redaktion")
+    covered = {code for code, newsrooms in by_region.items() if newsrooms}
+    return "\n".join(lines), covered
+
+
 def foreign_outlet_names(session: Session, present: set[str]) -> list[str]:
     """Outlets that exist but did not cover this story.
 
@@ -190,9 +220,15 @@ def synthesise_story(
     snapshot, sources = built
     template, prompt_version = load_prompt(PROMPT)
     extracts = render_extracts(snapshot)
+    region_lines, covered_languages = coverage_breakdown(story)
     coverage = (
-        f"{story.article_count} Artikel aus {story.newsroom_count} Redaktionen; "
-        f"Sprachen: {', '.join(story.language_coverage)}"
+        f"{story.article_count} Artikel aus {story.newsroom_count} Redaktionen.\n\n"
+        f"Abdeckung nach Sprachregion (Syndizierung bereits zusammengefasst):\n"
+        f"{region_lines}\n\n"
+        f'Nenne eine Sprachregion in "Was fehlt" nur dann als Leerstelle, wenn '
+        f'sie oben mit "keine Redaktion" steht. Fuer eine Region mit '
+        f'mindestens einer Redaktion darfst du hoechstens "duenn" oder '
+        f'"nur eine Redaktion" schreiben, niemals "keine Berichterstattung".'
     )
     model = f"openai/{settings.model_synthesis}"
     foreign = foreign_outlet_names(session, set(sources))
@@ -233,6 +269,7 @@ def synthesise_story(
             requested_language=language,
             sources=sources,
             foreign_outlet_names=foreign,
+            covered_languages=covered_languages,
             quote_max_words=settings.quote_max_words,
         )
         # A synthesis that fails the mechanical checks is stored as rejected,

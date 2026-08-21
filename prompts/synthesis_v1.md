@@ -42,6 +42,11 @@ Then exactly these three parts, in this order.
    this story, or covered it only thinly. This section is what makes unbubble
    different from an aggregator. If the coverage is genuinely balanced, say so
    plainly rather than inventing a gap.
+   Use the "Abdeckung nach Sprachregion" breakdown below, not your own reading
+   of the extracts, to decide what "no coverage" means. Call a region a blind
+   spot only when it is listed there with zero newsrooms. A region with even
+   one newsroom gets "thin coverage" at most — never "no coverage" — and must
+   still be true to what that one newsroom actually wrote.
 
 ## Absolute rules
 
