@@ -25,21 +25,28 @@ const badges = computed(() =>
 )
 
 /**
- * Framings and originals live in separate tabs rather than stacked.
+ * Two bubbles, not two tabs for "our take" versus "their words".
  *
- * Both on one page meant a reader met seven framing paragraphs and seven source
- * rows at once, which reads as an article about the news instead of a way into
- * it. The counts sit in the labels so the choice is informed before the click.
+ * The previous design split unbubble's framing paragraphs from the source
+ * list into separate tabs, so a reader had to hold one open in their head
+ * while checking the other to see whether a framing matched its source. Each
+ * card now carries both for the same outlet (BubbleCard), and the tabs are the
+ * two lenses over that one set of cards instead: the political bubble
+ * (left/centre/right) and the language bubble (de/fr/it) -- the dimension no
+ * competitor offers at all (CLAUDE.md 1.1). Grouping is independent of the
+ * synthesis existing (it comes from `outlet.lean` and `outlet.language`), so
+ * both bubbles render even while a synthesis is still pending; cards then
+ * simply carry no "Unsere Einordnung" section yet.
  */
 const tabs = computed(() => [
   {
-    label: t('story.tabPerspectives'),
-    slot: 'perspectives' as const,
-    badge: story.value?.synthesis?.perspectives?.length ?? 0
+    label: t('story.politicalBubble'),
+    slot: 'position' as const,
+    badge: story.value?.sources?.length ?? 0
   },
   {
-    label: t('story.tabSources'),
-    slot: 'sources' as const,
+    label: t('story.languageBubble'),
+    slot: 'region' as const,
     badge: story.value?.sources?.length ?? 0
   }
 ])
@@ -142,30 +149,27 @@ const tabs = computed(() => [
             :synthesis="story.synthesis"
           />
 
-          <!-- With no synthesis there is nothing to tab between, so the source
-               list stands alone rather than sitting behind a single tab. -->
-          <SourceList
-            v-if="!story.synthesis"
-            :sources="story.sources ?? []"
-          />
           <UTabs
-            v-else
             :items="tabs"
             variant="pill"
             size="lg"
             :ui="{ list: 'bg-[var(--color-pine-50)]', trigger: 'grow font-semibold' }"
             class="gap-5 border-t border-default pt-6"
           >
-            <template #perspectives>
-              <PerspectiveGroups
+            <template #position>
+              <BubbleColumns
+                lens="position"
+                :sources="story.sources ?? []"
                 :synthesis="story.synthesis"
                 :outlets="outlets"
               />
             </template>
-            <template #sources>
-              <SourceList
+            <template #region>
+              <BubbleColumns
+                lens="region"
                 :sources="story.sources ?? []"
-                :standalone="false"
+                :synthesis="story.synthesis"
+                :outlets="outlets"
               />
             </template>
           </UTabs>

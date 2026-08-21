@@ -1,0 +1,239 @@
+<script setup lang="ts">
+import type { OutletRead, StorySource, SynthesisClaim, SynthesisRead } from '~/client'
+
+/**
+ * One article, one card: the newsroom's own reporting and unbubble's reading
+ * of it, together.
+ *
+ * These used to be two tabs -- Perspektiven (unbubble's framing paragraphs)
+ * and Originalartikel (the source list) -- and a reader had to hold one in
+ * mind while checking the other to see whether a framing matched its source.
+ * Married into one card, "what the newsroom wrote" and "how unbubble reads it"
+ * sit side by side for the same outlet, which is what a reader actually wants
+ * to compare.
+ *
+ * The two are still visually separated, not blended: the headline and gist
+ * are the newsroom's own words, hotlinked out to them; "Unsere Einordnung" is
+ * unbubble's own paraphrase, and keeping a label on it is the same rule that
+ * keeps a claim out of quotation marks (CLAUDE.md 1.3, 7.3) -- attribution
+ * must survive a redesign, not just a guardrail.
+ */
+const props = defineProps<{
+  source: StorySource
+  /** Absent when this outlet's article never got a Stage 1 extraction, or no
+      synthesis exists yet for the story at all. */
+  perspective?: NonNullable<SynthesisRead['perspectives']>[number]
+  claims: SynthesisClaim[]
+  outlets: OutletRead[]
+  /** Published before every other member of this story. */
+  first?: boolean
+}>()
+
+const { locale } = useI18n()
+const localePath = useLocalePath()
+
+const article = computed(() => props.source.article)
+const age = computed(() => relativeAge(article.value.published_at, locale.value))
+const more = computed(() => props.source.more_from_newsroom ?? [])
+const copies = computed(() => props.source.syndicated_copies ?? [])
+
+const bySlug = computed(() =>
+  Object.fromEntries((props.outlets ?? []).map(o => [o.slug, o]))
+)
+const nameOf = (slug: string) => bySlug.value[slug]?.name ?? slug
+const leanRating = computed(
+  () => props.source.outlet.ratings?.find(r => r.dimension === 'left_right') ?? null
+)
+</script>
+
+<template>
+  <article class="tile space-y-2 p-4">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+      <OutletFavicon
+        :src="source.outlet.favicon_url"
+        :name="source.outlet.name"
+      />
+      <ULink
+        :to="localePath(`/outlet/${source.outlet.slug}`)"
+        class="font-semibold"
+      >
+        {{ source.outlet.name }}
+      </ULink>
+      <!-- "Our data regarding the left-right score": the fög value itself,
+           not just which bucket it falls in, with the citation a tap away. -->
+      <LeanBadge :rating="leanRating" />
+      <span class="text-muted">{{ source.newsroom.owner.name }}</span>
+
+      <span class="ms-auto flex items-center gap-2">
+        <UBadge
+          v-if="first"
+          color="primary"
+          variant="soft"
+          size="sm"
+          class="rounded-full"
+        >
+          {{ $t('story.firstToReport') }}
+        </UBadge>
+        <span
+          v-if="age"
+          class="whitespace-nowrap tabular-nums text-muted"
+        >{{ age }}</span>
+      </span>
+    </div>
+
+    <!-- The original headline, deliberately untranslated: seeing the actual
+         French or Italian headline is part of the bubble-breaking experience
+         (CLAUDE.md 8.2). This and the gist below are the newsroom's own
+         words -- the outbound link is what makes that literally true. -->
+    <a
+      :href="article.url"
+      target="_blank"
+      rel="noopener"
+      class="group block"
+    >
+      <p
+        class="font-medium leading-snug transition-colors group-hover:text-primary-700"
+        :lang="article.language"
+      >
+        {{ article.title }}
+        <UIcon
+          name="i-lucide-external-link"
+          class="ms-0.5 inline size-3.5 align-baseline text-muted"
+        />
+      </p>
+    </a>
+
+    <!-- ...with a one-line abstract underneath in the reader's own language. -->
+    <p
+      v-if="article.gist"
+      class="text-[13px] leading-snug text-muted"
+    >
+      {{ article.gist }}
+    </p>
+
+    <!-- Where the publisher's own headers allow it: read without leaving the
+         page. Renders nothing at all for outlets that refuse framing, rather
+         than an iframe that would come back blank. -->
+    <ArticleEmbed
+      :url="article.url"
+      :embeddable="source.outlet.embeddable ?? false"
+      :outlet-name="source.outlet.name"
+    />
+
+    <div class="flex flex-wrap items-center gap-1">
+      <UBadge
+        v-if="article.is_opinion"
+        color="neutral"
+        variant="outline"
+        size="sm"
+      >
+        {{ $t('story.opinion') }}
+      </UBadge>
+      <UBadge
+        v-if="article.paywalled"
+        color="neutral"
+        variant="soft"
+        size="sm"
+      >
+        {{ $t('story.paywalled') }}
+      </UBadge>
+    </div>
+
+    <!-- unbubble's own reading of this article -- clearly labelled, because
+         this is the one paragraph on the card that is our paraphrase rather
+         than the newsroom's words (CLAUDE.md 1.3). -->
+    <div
+      v-if="perspective"
+      class="space-y-1.5 rounded-lg bg-[var(--color-pine-50)] p-2.5"
+    >
+      <p class="eyebrow">
+        {{ $t('story.ourAssessment') }}
+      </p>
+      <p class="text-[13px] leading-relaxed">
+        {{ perspective.text }}
+      </p>
+      <!-- Quotes stay in their original language on purpose. -->
+      <blockquote
+        v-if="perspective.quote"
+        class="border-l-2 border-primary pl-2.5 text-xs italic text-muted"
+      >
+        {{ perspective.quote }}
+      </blockquote>
+      <!-- Which other newsrooms made the same claim: the set is smaller than
+           "everyone", which is what shows a reader where the coverage
+           divides. -->
+      <div
+        v-if="claims.length"
+        class="flex flex-wrap gap-1 pt-0.5"
+      >
+        <UTooltip
+          v-for="(claim, index) in claims"
+          :key="index"
+          :text="$t('story.claimBackedBy', {
+            outlets: (claim.outlet_slugs ?? []).map(nameOf).join(', ')
+          })"
+        >
+          <UBadge
+            variant="soft"
+            size="sm"
+            class="max-w-full truncate"
+          >
+            {{ claim.claim }}
+          </UBadge>
+        </UTooltip>
+      </div>
+    </div>
+
+    <!-- Further pieces from the same newsroom: more reporting, but not
+         another voice, so they sit inside this card rather than counting
+         again. -->
+    <div
+      v-if="more.length"
+      class="space-y-1 border-t border-default pt-2"
+    >
+      <p class="eyebrow">
+        {{ $t('story.moreFromNewsroom') }}
+      </p>
+      <a
+        v-for="item in more"
+        :key="item.id"
+        :href="item.url"
+        target="_blank"
+        rel="noopener"
+        class="block text-xs text-muted hover:text-default"
+        :lang="item.language"
+      >{{ item.title }}</a>
+    </div>
+
+    <!-- Syndication made visible: several mastheads carrying one newsroom's
+         text is the illusion of plural coverage this product exists to
+         expose (CLAUDE.md 1.2). Each copy still links out, because a reader
+         may only have access to one of them. -->
+    <p
+      v-if="copies.length"
+      class="border-t border-default pt-2 text-xs text-muted"
+    >
+      {{ $t('story.alsoAt') }}
+      <span
+        v-for="copy in copies"
+        :key="copy.id"
+        class="repost"
+      >
+        <a
+          :href="copy.url"
+          target="_blank"
+          rel="noopener"
+          class="underline"
+        >{{ copy.outlet.name }}</a>
+      </span>
+    </p>
+  </article>
+</template>
+
+<style scoped>
+/* Separators in CSS rather than in the template: joining the names in markup
+   means either a linter fight over line breaks or a space before every comma. */
+.repost:not(:last-child)::after {
+  content: ', ';
+}
+</style>
