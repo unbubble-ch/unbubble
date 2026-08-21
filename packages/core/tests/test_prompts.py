@@ -1,6 +1,6 @@
 """Prompt files are versioned artefacts and are loaded by hash."""
 
-from perspekt_core.llm.prompts import load_prompt, render
+from unbubble_core.llm.prompts import load_prompt, render
 
 
 def test_prompts_load_with_a_stable_hash() -> None:

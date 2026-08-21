@@ -33,6 +33,10 @@ export type ArticleTeaser = {
      */
     paywalled?: boolean;
     /**
+     * Preview Image Url
+     */
+    preview_image_url?: string | null;
+    /**
      * Published At
      */
     published_at?: string | null;
@@ -98,7 +102,7 @@ export type Citation = {
  *
  * The shape of a story's coverage: political, linguistic, structural.
  *
- * This is perspekt's substitute for a photograph. A newspaper front page
+ * This is unbubble's substitute for a photograph. A newspaper front page
  * ranks stories by editorial judgement; this ranks them by who covered them,
  * which is information no front page carries.
  *
@@ -212,7 +216,7 @@ export type I18nString = {
 /**
  * Language
  *
- * The three Swiss language regions perspekt covers. No English at launch.
+ * The three Swiss language regions unbubble covers. No English at launch.
  */
 export type Language = 'de' | 'fr' | 'it';
 
@@ -477,6 +481,10 @@ export type StoryDetail = {
      */
     outlets?: Array<OutletRead>;
     /**
+     * Preview Image Url
+     */
+    preview_image_url?: string | null;
+    /**
      * Slug
      */
     slug: string;
@@ -528,6 +536,10 @@ export type StorySummary = {
      * Outlets
      */
     outlets?: Array<OutletRead>;
+    /**
+     * Preview Image Url
+     */
+    preview_image_url?: string | null;
     /**
      * Slug
      */

@@ -3,8 +3,8 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from perspekt_core.enums import Language
-from perspekt_pipeline.ingest import canonicalise, clean_text, parse_rss
+from unbubble_core.enums import Language
+from unbubble_pipeline.ingest import canonicalise, clean_text, parse_rss
 
 RSS = """<?xml version="1.0"?>
 <rss version="2.0"><channel>
@@ -62,7 +62,7 @@ def test_epoch_pubdate_becomes_none() -> None:
 
 
 def test_teaser_is_capped_at_the_configured_limit() -> None:
-    from perspekt_core.config import get_settings
+    from unbubble_core.config import get_settings
 
     long_rss = RSS.replace("entschieden.", "x" * 900)
     teaser = parse_rss(long_rss)[0].teaser
@@ -85,7 +85,7 @@ class _FakeSession:
 
 
 def test_upsert_creates_a_new_article() -> None:
-    from perspekt_pipeline.ingest import upsert_article
+    from unbubble_pipeline.ingest import upsert_article
 
     session = _FakeSession()
     created = upsert_article(
@@ -104,8 +104,8 @@ def test_upsert_creates_a_new_article() -> None:
 
 def test_upsert_enriches_rather_than_duplicates() -> None:
     """A sitemap entry can supply the date an RSS item lacked, and vice versa."""
-    from perspekt_core.models import Article
-    from perspekt_pipeline.ingest import upsert_article
+    from unbubble_core.models import Article
+    from unbubble_pipeline.ingest import upsert_article
 
     existing = Article(url="https://x.ch/a", title="", teaser=None, published_at=None)
     session = _FakeSession(existing)

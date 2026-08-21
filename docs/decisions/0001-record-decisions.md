@@ -5,7 +5,7 @@ Status: accepted
 
 ## Context
 
-perspekt is a media-criticism product. Its central argument to readers and to
+unbubble is a media-criticism product. Its central argument to readers and to
 publishers is that the whole pipeline is inspectable. That argument is weaker
 if the reasoning behind the pipeline lives in someone's memory.
 

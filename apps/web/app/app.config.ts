@@ -1,8 +1,12 @@
 export default defineAppConfig({
   ui: {
     colors: {
-      primary: 'sky',
-      neutral: 'slate'
+      primary: 'pine',
+      neutral: 'neutral'
+    },
+    button: {
+      // The template's buttons are pills.
+      defaultVariants: { size: 'md' }
     }
   }
 })

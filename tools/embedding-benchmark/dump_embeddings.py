@@ -1,6 +1,6 @@
 """Dump labelled-document embeddings so the entity boost can be scored.
 
-The boost lives in perspekt_pipeline and needs spaCy, which is not in this
+The boost lives in unbubble_pipeline and needs spaCy, which is not in this
 tool's environment. So: embed here, score there.
 """
 

@@ -55,36 +55,53 @@ const regionSections = computed(() => [
       </div>
 
       <template v-else-if="data">
-        <!-- Hero: the most-covered story of the day. The dark panel is the
-             reference design's hero treatment; where it carried a photograph,
-             this carries the coverage breakdown. -->
+        <!-- Hero, matching the template's split panel: deep green text side,
+             image side. Ours also carries the coverage bar, which is the thing
+             a newspaper front page cannot show. -->
         <section
           v-if="data.lead"
-          class="rounded-2xl bg-primary-950 text-white p-8 md:p-12"
+          class="grid md:grid-cols-2 rounded-2xl overflow-hidden bg-pine-900 text-white"
         >
-          <p class="text-xs uppercase tracking-widest text-white/60 mb-3">
-            {{ $t('home.lead') }}
-          </p>
+          <div class="p-7 sm:p-10 flex flex-col justify-center gap-5 order-2 md:order-1">
+            <p class="eyebrow text-white/50">
+              {{ $t('home.lead') }}
+            </p>
+            <NuxtLink
+              :to="localePath(`/story/${data.lead.slug}`)"
+              class="group"
+            >
+              <h1 class="headline text-2xl sm:text-3xl lg:text-4xl group-hover:underline decoration-2 underline-offset-4">
+                {{ data.lead.title }}
+              </h1>
+            </NuxtLink>
+            <p class="text-sm text-white/70">
+              {{ $t('story.counts', { articles: data.lead.article_count, newsrooms: data.lead.newsroom_count }) }}
+            </p>
+            <div class="max-w-sm [&_p]:text-white/60">
+              <CoverageBar :coverage="data.lead.coverage" />
+            </div>
+            <UButton
+              :to="localePath(`/story/${data.lead.slug}`)"
+              class="self-start rounded-full"
+              color="neutral"
+              variant="solid"
+              trailing-icon="i-lucide-arrow-right"
+            >
+              {{ $t('story.perspectives') }}
+            </UButton>
+          </div>
+
           <NuxtLink
             :to="localePath(`/story/${data.lead.slug}`)"
-            class="block group"
+            class="order-1 md:order-2 min-h-56 md:min-h-0"
           >
-            <h1 class="text-3xl md:text-5xl font-bold leading-tight tracking-tight max-w-3xl group-hover:underline decoration-2 underline-offset-4">
-              {{ data.lead.title }}
-            </h1>
+            <PreviewImage
+              :src="data.lead.preview_image_url"
+              :alt="data.lead.title"
+              rounded="rounded-none"
+              class="h-full !aspect-auto"
+            />
           </NuxtLink>
-          <div class="mt-6 max-w-md">
-            <CoverageBar :coverage="data.lead.coverage" />
-          </div>
-          <UButton
-            :to="localePath(`/story/${data.lead.slug}`)"
-            class="mt-6"
-            color="neutral"
-            variant="solid"
-            trailing-icon="i-lucide-arrow-right"
-          >
-            {{ $t('story.perspectives') }}
-          </UButton>
         </section>
 
         <HomeSection
@@ -124,7 +141,7 @@ const regionSections = computed(() => [
           :rated-newsrooms="data.for_the_right?.rated_newsrooms"
         />
 
-        <!-- Cross-language reach: the signal only perspekt has. -->
+        <!-- Cross-language reach: the signal only unbubble has. -->
         <HomeSection
           :title="$t('home.allThree')"
           :hint="$t('home.allThreeHint')"

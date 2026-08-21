@@ -1,12 +1,12 @@
 [project]
-name = "perspekt"
+name = "unbubble"
 version = "0.1.0"
-description = "perspekt.ch - Swiss news perspective platform (workspace root)"
+description = "unbubble.ch - Swiss news perspective platform (workspace root)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "perspekt-core",
-    "perspekt-api",
-    "perspekt-pipeline",
+    "unbubble-core",
+    "unbubble-api",
+    "unbubble-pipeline",
 ]
 
 [dependency-groups]
@@ -24,9 +24,9 @@ dev = [
 members = ["packages/*", "services/*"]
 
 [tool.uv.sources]
-perspekt-core = { workspace = true }
-perspekt-api = { workspace = true }
-perspekt-pipeline = { workspace = true }
+unbubble-core = { workspace = true }
+unbubble-api = { workspace = true }
+unbubble-pipeline = { workspace = true }
 
 [tool.ruff]
 line-length = 100
@@ -59,7 +59,7 @@ ignore = [
 # TYPE_CHECKING block would break every model in this repo.
 
 [tool.ruff.lint.isort]
-known-first-party = ["perspekt_core", "perspekt_api", "perspekt_pipeline"]
+known-first-party = ["unbubble_core", "unbubble_api", "unbubble_pipeline"]
 
 [tool.ruff.lint.per-file-ignores]
 # Test fixtures quote real Swiss headlines, which legitimately contain en
@@ -67,11 +67,11 @@ known-first-party = ["perspekt_core", "perspekt_api", "perspekt_pipeline"]
 "**/tests/**" = ["ANN", "S", "RUF001", "RUF003"]
 # Pydantic and SQLAlchemy copy field defaults per instance, so a list literal
 # as a model default is correct here, not a shared-mutable-state bug.
-"packages/core/src/perspekt_core/schemas/*.py" = ["RUF012"]
-"services/api/src/perspekt_api/routers/*.py" = ["RUF012"]
-"packages/core/src/perspekt_core/models/*.py" = ["RUF012", "N811"]
+"packages/core/src/unbubble_core/schemas/*.py" = ["RUF012"]
+"services/api/src/unbubble_api/routers/*.py" = ["RUF012"]
+"packages/core/src/unbubble_core/models/*.py" = ["RUF012", "N811"]
 # Typographic quote characters are the subject matter of this module.
-"packages/core/src/perspekt_core/llm/validation.py" = ["RUF001"]
+"packages/core/src/unbubble_core/llm/validation.py" = ["RUF001"]
 "packages/core/migrations/**" = ["ANN", "E501", "N999"]
 
 [tool.mypy]

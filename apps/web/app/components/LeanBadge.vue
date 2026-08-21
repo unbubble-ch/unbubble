@@ -2,7 +2,7 @@
 import type { RatingRead } from '~/client'
 
 /**
- * A political-lean badge. perspekt never says an outlet is left or right in
+ * A political-lean badge. unbubble never says an outlet is left or right in
  * its own voice, so the badge always carries the study, the year and the
  * exact measured title in its tooltip (CLAUDE.md 1.3, 3.1).
  */

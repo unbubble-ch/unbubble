@@ -3,52 +3,58 @@ import type { StorySummary } from '~/client'
 
 const props = defineProps<{
   story: StorySummary
-  /** 'lead' is the hero, 'card' a grid tile, 'row' a dense list entry. */
-  variant?: 'lead' | 'card' | 'row'
+  /** 'card' is a grid tile, 'row' a dense list entry with a thumbnail. */
+  variant?: 'card' | 'row'
 }>()
 
 const localePath = useLocalePath()
 const variant = computed(() => props.variant ?? 'card')
+const to = computed(() => localePath(`/story/${props.story.slug}`))
 </script>
 
 <template>
-  <component
-    :is="variant === 'lead' ? 'div' : 'article'"
-    :class="variant === 'lead' ? 'space-y-4' : 'space-y-2'"
-  >
-    <!-- Meta line first, as in the reference design, but carrying counts
-         instead of a category and a date: the counts are the story here. -->
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-      <UTooltip :text="$t('story.syndicationHint')">
-        <span class="underline decoration-dotted">
-          {{ $t('story.counts', { articles: story.article_count, newsrooms: story.newsroom_count }) }}
-        </span>
-      </UTooltip>
-      <span aria-hidden="true">·</span>
-      <span class="uppercase tracking-wide">{{ (story.language_coverage ?? []).join(' / ') }}</span>
-      <template v-if="story.coverage?.lean_spread != null">
-        <span aria-hidden="true">·</span>
-        <span>{{ $t('coverage.spread', { spread: Math.round(story.coverage.lean_spread) }) }}</span>
-      </template>
-    </div>
-
+  <article :class="variant === 'row' ? 'flex gap-3 items-start' : 'space-y-3'">
     <NuxtLink
-      :to="localePath(`/story/${story.slug}`)"
-      class="block group"
+      :to="to"
+      :class="variant === 'row' ? 'w-24 shrink-0' : 'block'"
     >
-      <h3
-        :class="variant === 'lead'
-          ? 'text-3xl md:text-4xl font-bold leading-tight tracking-tight'
-          : variant === 'row' ? 'text-sm font-medium leading-snug' : 'text-lg font-semibold leading-snug'"
-        class="group-hover:text-primary transition-colors"
-      >
-        {{ story.title }}
-      </h3>
+      <PreviewImage
+        :src="story.preview_image_url"
+        :alt="story.title"
+        :ratio="variant === 'row' ? 'square' : 'wide'"
+        :rounded="variant === 'row' ? 'rounded-lg' : 'rounded-xl'"
+      />
     </NuxtLink>
 
-    <CoverageBar
-      :coverage="story.coverage"
-      :compact="variant !== 'lead'"
-    />
-  </component>
+    <div :class="variant === 'row' ? 'min-w-0 space-y-1.5' : 'space-y-2'">
+      <!-- Meta line, as in the template, but carrying the counts rather than a
+           category and a date: here the counts are the story. -->
+      <div class="flex flex-wrap items-center gap-x-2 text-[11px] text-muted">
+        <UTooltip :text="$t('story.syndicationHint')">
+          <span class="underline decoration-dotted">
+            {{ $t('story.counts', { articles: story.article_count, newsrooms: story.newsroom_count }) }}
+          </span>
+        </UTooltip>
+        <span aria-hidden="true">·</span>
+        <span class="uppercase tracking-wide">{{ (story.language_coverage ?? []).join('/') }}</span>
+      </div>
+
+      <NuxtLink
+        :to="to"
+        class="block group"
+      >
+        <h3
+          class="headline group-hover:text-primary-700 transition-colors"
+          :class="variant === 'row' ? 'text-[13px] leading-snug' : 'text-base leading-snug'"
+        >
+          {{ story.title }}
+        </h3>
+      </NuxtLink>
+
+      <CoverageBar
+        :coverage="story.coverage"
+        compact
+      />
+    </div>
+  </article>
 </template>

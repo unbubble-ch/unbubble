@@ -1,4 +1,4 @@
-# perspekt.ch -- common tasks. `make help` lists everything.
+# unbubble.ch -- common tasks. `make help` lists everything.
 
 SHELL := /bin/bash
 COMPOSE := docker compose
@@ -39,19 +39,19 @@ stack-logs: ## Follow the pipeline logs of the local stack
 
 .PHONY: ingest-status
 ingest-status: ## Feed health and article counts
-	uv run python -m perspekt_pipeline.status
+	uv run python -m unbubble_pipeline.status
 
 .PHONY: benchmark-pool
 benchmark-pool: ## Regenerate the embedding benchmark's retrieval corpus
-	uv run python -m perspekt_pipeline.export_pool
+	uv run python -m unbubble_pipeline.export_pool
 
 .PHONY: review
 review: ## Approve syntheses for publication (ARGS="approve <slug>")
-	uv run python -m perspekt_pipeline.review $(ARGS)
+	uv run python -m unbubble_pipeline.review $(ARGS)
 
 .PHONY: stories
 stories: ## Eyeball the clustered stories (--cross, --rejected)
-	uv run python -m perspekt_pipeline.stories $(ARGS)
+	uv run python -m unbubble_pipeline.stories $(ARGS)
 
 .PHONY: bootstrap
 bootstrap: up migrate seed ## Fresh local environment, ready to run
@@ -72,32 +72,32 @@ migration-check: ## Fail if models and migrations have drifted apart
 
 .PHONY: seed
 seed: ## Load owners, newsrooms, outlets, feeds and ratings from seeds/
-	uv run perspekt-seed
+	uv run unbubble-seed
 
 # --- run --------------------------------------------------------------------
 
 .PHONY: api
 api: ## Run the API with reload
-	uv run uvicorn perspekt_api.main:app --reload --port 8000
+	uv run uvicorn unbubble_api.main:app --reload --port 8000
 
 .PHONY: web
 web: ## Run the Nuxt dev server
-	pnpm --filter @perspekt/web dev
+	pnpm --filter @unbubble/web dev
 
 .PHONY: dagster
 dagster: ## Run the Dagster UI locally
 	DAGSTER_HOME=$(PWD)/.dagster_home uv run dagster dev \
-		-m perspekt_pipeline.definitions
+		-m unbubble_pipeline.definitions
 
 # --- contract ---------------------------------------------------------------
 
 .PHONY: openapi
 openapi: ## Regenerate the committed OpenAPI spec
-	uv run perspekt-export-openapi openapi.json
+	uv run unbubble-export-openapi openapi.json
 
 .PHONY: client
 client: openapi ## Regenerate the typed frontend client from the spec
-	pnpm --filter @perspekt/web generate:client
+	pnpm --filter @unbubble/web generate:client
 
 # --- quality ----------------------------------------------------------------
 
@@ -105,18 +105,18 @@ client: openapi ## Regenerate the typed frontend client from the spec
 fmt: ## Format Python and fix lint
 	uv run ruff format .
 	uv run ruff check --fix .
-	pnpm --filter @perspekt/web exec eslint . --fix
+	pnpm --filter @unbubble/web exec eslint . --fix
 
 .PHONY: lint
 lint: ## Lint everything
 	uv run ruff format --check .
 	uv run ruff check .
-	pnpm --filter @perspekt/web lint
+	pnpm --filter @unbubble/web lint
 
 .PHONY: types
 types: ## Typecheck everything
 	uv run mypy packages/core/src services/api/src services/pipeline/src
-	pnpm --filter @perspekt/web typecheck
+	pnpm --filter @unbubble/web typecheck
 
 .PHONY: test
 test: ## Run the Python test suite

@@ -36,7 +36,7 @@ defineProps<{ article: ArticleTeaser }>()
       {{ article.gist }}
     </p>
 
-    <!-- Reading the original is the conversion metric, not time on perspekt,
+    <!-- Reading the original is the conversion metric, not time on unbubble,
          so this is the primary action (CLAUDE.md 8.2). -->
     <UButton
       :to="article.url"

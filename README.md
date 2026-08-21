@@ -1,6 +1,6 @@
-# perspekt.ch
+# unbubble.ch
 
-A Swiss news perspective platform. perspekt ingests articles from a
+A Swiss news perspective platform. unbubble ingests articles from a
 hand-selected set of Swiss outlets across all three language regions, clusters
 articles about the same event into stories, and generates a trilingual
 comparison of how different newsrooms frame the topic.
@@ -18,7 +18,7 @@ The full product vision, legal reasoning and phase plan are in
 1. **Drive readers to articles, never replace them.** The synthesis explains
    differences in coverage. Outbound links are the primary action on every
    story page.
-2. **Never judge, always attribute.** perspekt never calls an outlet left or
+2. **Never judge, always attribute.** unbubble never calls an outlet left or
    right in its own voice. The study says it, with a citation, and the AI output
    describes framing differences and renders no verdict.
 3. **Process, do not republish.** Full article text lives in `article_content`,

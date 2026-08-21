@@ -1,6 +1,6 @@
 """Story slugs are public URLs and must be stable."""
 
-from perspekt_pipeline.slugs import slugify
+from unbubble_pipeline.slugs import slugify
 
 
 def test_umlauts_transliterate_the_german_way() -> None:

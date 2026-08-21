@@ -82,7 +82,7 @@ function claimsFor(slug: string) {
       </article>
     </section>
 
-    <!-- The section that makes this perspekt rather than an aggregator. -->
+    <!-- The section that makes this unbubble rather than an aggregator. -->
     <section class="space-y-3">
       <h2 class="text-xl font-semibold">
         {{ $t('story.blindSpots') }}

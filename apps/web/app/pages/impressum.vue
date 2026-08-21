@@ -10,7 +10,7 @@ useSeoMeta({ title: () => t('nav.imprint') })
     </h1>
     <!--
       Phase 4/6: Impressum, nDSG privacy statement, contact address, a visible
-      feedback channel, and the PerspektBot transparency page publishers are
+      feedback channel, and the UnbubbleBot transparency page publishers are
       pointed to from the crawler's user agent.
     -->
     <UAlert

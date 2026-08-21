@@ -48,4 +48,4 @@ Downloads a few GB of model weights on first run. Uses CUDA when available.
   similarity. This matters more than recall: it is the room a threshold has
   to live in.
 * **best F1 and the threshold that achieves it** — this feeds
-  `PERSPEKT_CLUSTER_SIMILARITY_THRESHOLD` directly.
+  `UNBUBBLE_CLUSTER_SIMILARITY_THRESHOLD` directly.

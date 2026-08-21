@@ -4,10 +4,10 @@ requires-python = "==3.12.*"
 
 [manifest]
 members = [
-    "perspekt",
-    "perspekt-api",
-    "perspekt-core",
-    "perspekt-pipeline",
+    "unbubble",
+    "unbubble-api",
+    "unbubble-core",
+    "unbubble-pipeline",
 ]
 
 [[package]]
@@ -1280,134 +1280,6 @@ wheels = [
 ]
 
 [[package]]
-name = "perspekt"
-version = "0.1.0"
-source = { virtual = "." }
-dependencies = [
-    { name = "perspekt-api" },
-    { name = "perspekt-core" },
-    { name = "perspekt-pipeline" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "lxml-stubs" },
-    { name = "mypy" },
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
-    { name = "pytest-cov" },
-    { name = "ruff" },
-    { name = "types-pyyaml" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "perspekt-api", editable = "services/api" },
-    { name = "perspekt-core", editable = "packages/core" },
-    { name = "perspekt-pipeline", editable = "services/pipeline" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "lxml-stubs", specifier = ">=0.5" },
-    { name = "mypy", specifier = ">=1.14" },
-    { name = "pytest", specifier = ">=8.3" },
-    { name = "pytest-asyncio", specifier = ">=0.24" },
-    { name = "pytest-cov", specifier = ">=6.0" },
-    { name = "ruff", specifier = ">=0.9" },
-    { name = "types-pyyaml", specifier = ">=6.0" },
-]
-
-[[package]]
-name = "perspekt-api"
-version = "0.1.0"
-source = { editable = "services/api" }
-dependencies = [
-    { name = "fastapi" },
-    { name = "perspekt-core" },
-    { name = "sentry-sdk", extra = ["fastapi"] },
-    { name = "uvicorn", extra = ["standard"] },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = ">=0.115" },
-    { name = "perspekt-core", editable = "packages/core" },
-    { name = "sentry-sdk", extras = ["fastapi"], specifier = ">=2.19" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.34" },
-]
-
-[[package]]
-name = "perspekt-core"
-version = "0.1.0"
-source = { editable = "packages/core" }
-dependencies = [
-    { name = "alembic" },
-    { name = "httpx" },
-    { name = "litellm" },
-    { name = "psycopg", extra = ["binary"] },
-    { name = "pydantic" },
-    { name = "pydantic-settings" },
-    { name = "pyyaml" },
-    { name = "qdrant-client" },
-    { name = "sqlalchemy" },
-    { name = "structlog" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "alembic", specifier = ">=1.14" },
-    { name = "httpx", specifier = ">=0.28" },
-    { name = "litellm", specifier = ">=1.59" },
-    { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
-    { name = "pydantic", specifier = ">=2.10" },
-    { name = "pydantic-settings", specifier = ">=2.7" },
-    { name = "pyyaml", specifier = ">=6.0" },
-    { name = "qdrant-client", specifier = ">=1.12" },
-    { name = "sqlalchemy", specifier = ">=2.0.36" },
-    { name = "structlog", specifier = ">=24.4" },
-]
-
-[[package]]
-name = "perspekt-pipeline"
-version = "0.1.0"
-source = { editable = "services/pipeline" }
-dependencies = [
-    { name = "dagster" },
-    { name = "dagster-postgres" },
-    { name = "feedparser" },
-    { name = "httpx" },
-    { name = "perspekt-core" },
-    { name = "protego" },
-    { name = "scipy" },
-    { name = "sentry-sdk" },
-    { name = "spacy" },
-    { name = "trafilatura" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "dagster-webserver" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "dagster", specifier = ">=1.9" },
-    { name = "dagster-postgres", specifier = ">=0.25" },
-    { name = "feedparser", specifier = ">=6.0" },
-    { name = "httpx", specifier = ">=0.28" },
-    { name = "perspekt-core", editable = "packages/core" },
-    { name = "protego", specifier = ">=0.3" },
-    { name = "scipy", specifier = ">=1.14" },
-    { name = "sentry-sdk", specifier = ">=2.19" },
-    { name = "spacy", specifier = ">=3.8" },
-    { name = "trafilatura", specifier = ">=2.0" },
-]
-
-[package.metadata.requires-dev]
-dev = [{ name = "dagster-webserver", specifier = ">=1.9" }]
-
-[[package]]
 name = "platformdirs"
 version = "4.11.3"
 source = { registry = "https://pypi.org/simple" }
@@ -2322,6 +2194,134 @@ sdist = { url = "https://files.pythonhosted.org/packages/81/5b/879b2f932adfa7a05
 wheels = [
     { url = "https://files.pythonhosted.org/packages/9e/a4/017a7a6cbe387d961a688ec31364ae60a5c4e22c96ae9921b79a947c855d/tzlocal-5.4.4-py3-none-any.whl", hash = "sha256:aae09f0126a8a86fa736be266eb4a471380d26a0de3bc14844e7821fee3e2a15", size = 18115, upload-time = "2026-06-29T08:03:38.666Z" },
 ]
+
+[[package]]
+name = "unbubble"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "unbubble-api" },
+    { name = "unbubble-core" },
+    { name = "unbubble-pipeline" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "lxml-stubs" },
+    { name = "mypy" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "pytest-cov" },
+    { name = "ruff" },
+    { name = "types-pyyaml" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "unbubble-api", editable = "services/api" },
+    { name = "unbubble-core", editable = "packages/core" },
+    { name = "unbubble-pipeline", editable = "services/pipeline" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "lxml-stubs", specifier = ">=0.5" },
+    { name = "mypy", specifier = ">=1.14" },
+    { name = "pytest", specifier = ">=8.3" },
+    { name = "pytest-asyncio", specifier = ">=0.24" },
+    { name = "pytest-cov", specifier = ">=6.0" },
+    { name = "ruff", specifier = ">=0.9" },
+    { name = "types-pyyaml", specifier = ">=6.0" },
+]
+
+[[package]]
+name = "unbubble-api"
+version = "0.1.0"
+source = { editable = "services/api" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "sentry-sdk", extra = ["fastapi"] },
+    { name = "unbubble-core" },
+    { name = "uvicorn", extra = ["standard"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.115" },
+    { name = "sentry-sdk", extras = ["fastapi"], specifier = ">=2.19" },
+    { name = "unbubble-core", editable = "packages/core" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.34" },
+]
+
+[[package]]
+name = "unbubble-core"
+version = "0.1.0"
+source = { editable = "packages/core" }
+dependencies = [
+    { name = "alembic" },
+    { name = "httpx" },
+    { name = "litellm" },
+    { name = "psycopg", extra = ["binary"] },
+    { name = "pydantic" },
+    { name = "pydantic-settings" },
+    { name = "pyyaml" },
+    { name = "qdrant-client" },
+    { name = "sqlalchemy" },
+    { name = "structlog" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "alembic", specifier = ">=1.14" },
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "litellm", specifier = ">=1.59" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
+    { name = "pydantic", specifier = ">=2.10" },
+    { name = "pydantic-settings", specifier = ">=2.7" },
+    { name = "pyyaml", specifier = ">=6.0" },
+    { name = "qdrant-client", specifier = ">=1.12" },
+    { name = "sqlalchemy", specifier = ">=2.0.36" },
+    { name = "structlog", specifier = ">=24.4" },
+]
+
+[[package]]
+name = "unbubble-pipeline"
+version = "0.1.0"
+source = { editable = "services/pipeline" }
+dependencies = [
+    { name = "dagster" },
+    { name = "dagster-postgres" },
+    { name = "feedparser" },
+    { name = "httpx" },
+    { name = "protego" },
+    { name = "scipy" },
+    { name = "sentry-sdk" },
+    { name = "spacy" },
+    { name = "trafilatura" },
+    { name = "unbubble-core" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "dagster-webserver" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "dagster", specifier = ">=1.9" },
+    { name = "dagster-postgres", specifier = ">=0.25" },
+    { name = "feedparser", specifier = ">=6.0" },
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "protego", specifier = ">=0.3" },
+    { name = "scipy", specifier = ">=1.14" },
+    { name = "sentry-sdk", specifier = ">=2.19" },
+    { name = "spacy", specifier = ">=3.8" },
+    { name = "trafilatura", specifier = ">=2.0" },
+    { name = "unbubble-core", editable = "packages/core" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "dagster-webserver", specifier = ">=1.9" }]
 
 [[package]]
 name = "universal-pathlib"

@@ -93,7 +93,7 @@ share entities *by construction* — that is what makes them hard. Two different
 Trump stories both contain "Trump". The boost lifts false pairs as much as true
 ones.
 
-The mechanism is kept (`cluster_entity_boost`, `perspekt_pipeline.clustering.
+The mechanism is kept (`cluster_entity_boost`, `unbubble_pipeline.clustering.
 entities`) but defaults to **0.0**. It is cheap to re-enable if a future
 benchmark on a larger labelled set says otherwise. spaCy remains useful for
 Phase 3 extraction regardless.
@@ -141,7 +141,7 @@ There is no threshold that both keeps events together and avoids a blob
 swallowing most of the corpus. Requiring mutual top-k membership barely helped.
 So grouping became: generous union-find for recall, average-linkage splitting
 inside each blob, then recursive tightening for anything still oversized. See
-`perspekt_pipeline.clustering.grouping`.
+`unbubble_pipeline.clustering.grouping`.
 
 This is why the benchmark's F1-optimal threshold was misleading on its own: it
 scored *pairs*, and pair quality does not imply cluster quality.

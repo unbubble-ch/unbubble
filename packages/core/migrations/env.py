@@ -5,8 +5,8 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from perspekt_core.config import get_settings
-from perspekt_core.models import Base
+from unbubble_core.config import get_settings
+from unbubble_core.models import Base
 
 config = context.config
 if config.config_file_name is not None:
@@ -20,7 +20,7 @@ target_metadata = Base.metadata
 def include_object(
     obj: object, name: str | None, type_: str, reflected: bool, compare_to: object
 ) -> bool:
-    """Only ever consider tables perspekt owns.
+    """Only ever consider tables unbubble owns.
 
     Dagster keeps its run and event storage in Postgres too. Without this
     filter, autogenerate sees ~20 unknown tables and helpfully proposes

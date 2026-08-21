@@ -2,9 +2,9 @@
 
 import pytest
 
-from perspekt_core.enums import Language
-from perspekt_core.llm.schemas import PerspectiveParagraph, StorySynthesis, SynthesisClaim
-from perspekt_core.llm.validation import validate_synthesis
+from unbubble_core.enums import Language
+from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis, SynthesisClaim
+from unbubble_core.llm.validation import validate_synthesis
 
 #: Keyed by outlet slug: a quote must be found in the extract of the outlet it
 #: is attributed to, not merely somewhere in the pooled sources.
@@ -111,7 +111,7 @@ def test_wrong_output_language_is_rejected() -> None:
 
 
 def test_empty_blind_spots_is_rejected() -> None:
-    """The blind-spots section is what makes this perspekt, not an aggregator."""
+    """The blind-spots section is what makes this unbubble, not an aggregator."""
     report = validate(make(blind_spots="   "))
     assert not report.ok
     assert any("blind_spots" in error for error in report.errors)

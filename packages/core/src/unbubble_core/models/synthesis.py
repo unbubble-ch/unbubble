@@ -1,0 +1,140 @@
+"""Syntheses, their reviews, and the operational tables around the LLM calls.
+
+Syntheses are versioned and append-only: a prompt improvement ships as a
+backfill that creates version n+1, and version n keeps its reviews so the two
+can be compared on numbers rather than vibes (CLAUDE.md 7.4).
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import TYPE_CHECKING, Any
+
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from unbubble_core.enums import Language, SynthesisStatus
+from unbubble_core.models.base import Base, TimestampMixin, enum_column, uuid_pk
+
+if TYPE_CHECKING:
+    from unbubble_core.models.clustering import Story
+
+
+class Synthesis(Base):
+    """One comparative perspective text, in one language, at one version."""
+
+    __tablename__ = "synthesis"
+    __table_args__ = (
+        UniqueConstraint("story_id", "language", "version", name="synthesis_version_unique"),
+        Index("ix_synthesis_lookup", "story_id", "language", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    story_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("story.id", ondelete="CASCADE"))
+    language: Mapped[Language] = mapped_column(enum_column(Language, "language"))
+    version: Mapped[int] = mapped_column(Integer, default=1)
+
+    model: Mapped[str] = mapped_column(String(120))
+    #: Hash of the prompt file in ``prompts/``.
+    prompt_version: Mapped[str] = mapped_column(String(64))
+
+    #: The exact Stage 1 extracts fed to the model -- extracts, not full text,
+    #: so retention holds while syntheses stay reproducible.
+    input_snapshot: Mapped[dict[str, Any]]
+
+    #: A neutral headline in this synthesis's language.
+    headline: Mapped[str] = mapped_column(String(200), default="")
+    #: The validated structured output: shared_facts, perspectives, blind_spots.
+    #: Served as data so the frontend renders components rather than parsing
+    #: model-written markup, which keeps model output off the HTML path
+    #: entirely. ``output_md`` is kept for review and archival.
+    sections: Mapped[dict[str, Any] | None]
+    output_md: Mapped[str] = mapped_column(Text)
+    #: ``[{"claim": ..., "outlet_ids": [...], "quote": ...}]`` -- powers the
+    #: source chips on the story page.
+    claims: Mapped[list[dict[str, Any]]]
+
+    status: Mapped[SynthesisStatus] = mapped_column(
+        enum_column(SynthesisStatus, "synthesis_status"), default=SynthesisStatus.DRAFT
+    )
+    #: Mechanical guardrail results (CLAUDE.md 7.3), not an LLM judgement.
+    validation_report: Mapped[dict[str, Any] | None]
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+    story: Mapped[Story] = relationship(back_populates="syntheses")
+    reviews: Mapped[list[SynthesisReview]] = relationship(
+        back_populates="synthesis", cascade="all, delete-orphan"
+    )
+
+
+class SynthesisReview(Base):
+    """The eval harness. Human faithfulness scores decide prompt versions."""
+
+    __tablename__ = "synthesis_review"
+    __table_args__ = (CheckConstraint("faithfulness BETWEEN 1 AND 5", name="faithfulness_range"),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    synthesis_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("synthesis.id", ondelete="CASCADE"))
+    reviewer: Mapped[str] = mapped_column(String(120))
+    faithfulness: Mapped[int] = mapped_column(Integer)
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+    synthesis: Mapped[Synthesis] = relationship(back_populates="reviews")
+
+
+class LlmCall(Base):
+    """Cost and latency ledger. Every model call lands here (CLAUDE.md 7.4)."""
+
+    __tablename__ = "llm_call"
+    __table_args__ = (Index("ix_llm_call_created", text("created_at DESC")),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    #: ``'extract'`` | ``'synthesize'`` | ``'classify'`` | ``'embed'``.
+    purpose: Mapped[str] = mapped_column(String(40))
+    model: Mapped[str] = mapped_column(String(120))
+    provider: Mapped[str | None] = mapped_column(String(60))
+    prompt_tokens: Mapped[int | None] = mapped_column(Integer)
+    completion_tokens: Mapped[int | None] = mapped_column(Integer)
+    cost_chf: Mapped[float | None] = mapped_column(Float)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    ok: Mapped[bool] = mapped_column(default=True)
+    error: Mapped[str | None] = mapped_column(Text)
+    #: Free-form link back to what triggered the call (article id, story id...).
+    subject_id: Mapped[uuid.UUID | None]
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class DeadLetter(TimestampMixin, Base):
+    """Where a twice-failed structured LLM output goes to be looked at."""
+
+    __tablename__ = "dead_letter"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    stage: Mapped[str] = mapped_column(String(40))
+    subject_id: Mapped[uuid.UUID | None]
+    payload: Mapped[dict[str, Any]]
+    error: Mapped[str] = mapped_column(Text)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+__all__ = ["DeadLetter", "LlmCall", "Synthesis", "SynthesisReview"]

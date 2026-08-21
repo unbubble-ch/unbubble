@@ -1,8 +1,8 @@
 {
   "site": {
-    "name": "perspekt",
+    "name": "unbubble",
     "tagline": "Comment les rédactions suisses cadrent le même sujet",
-    "description": "perspekt compare la manière dont les médias alémaniques, romands et tessinois traitent une même actualité – avec sources, sans verdict."
+    "description": "unbubble compare la manière dont les médias alémaniques, romands et tessinois traitent une même actualité – avec sources, sans verdict."
   },
   "nav": {
     "feed": "Actualité",
@@ -27,7 +27,7 @@
     "syndicationHint": "Plusieurs titres peuvent reprendre le même texte. Nous comptons les rédactions, pas les mastheads.",
     "synthesisPending": "Synthèse à venir",
     "synthesisPendingHint": "Ce sujet est publié, la comparaison est encore en cours de vérification.",
-    "noVerdict": "perspekt ne juge pas qui a raison. Nous décrivons les différences de traitement.",
+    "noVerdict": "unbubble ne juge pas qui a raison. Nous décrivons les différences de traitement.",
     "opinion": "Opinion",
     "paywalled": "Article payant"
   },
@@ -45,20 +45,20 @@
   },
   "methodology": {
     "title": "Méthodologie",
-    "intro": "Ce que perspekt mesure, d'où viennent les chiffres, et ce que l'IA fait – ou ne fait pas.",
+    "intro": "Ce que unbubble mesure, d'où viennent les chiffres, et ce que l'IA fait – ou ne fait pas.",
     "sections": [
       {
-        "h": "Ce que fait perspekt",
+        "h": "Ce que fait unbubble",
         "p": [
-          "perspekt rassemble des articles de médias suisses sélectionnés dans les trois régions linguistiques, regroupe ceux qui traitent d'un même événement et décrit comment les rédactions cadrent différemment le même sujet.",
-          "perspekt ne remplace pas les articles. La synthèse explique les différences de traitement; elle ne raconte pas l'actualité à leur place. Le lien vers l'article original est l'action principale de chaque page."
+          "unbubble rassemble des articles de médias suisses sélectionnés dans les trois régions linguistiques, regroupe ceux qui traitent d'un même événement et décrit comment les rédactions cadrent différemment le même sujet.",
+          "unbubble ne remplace pas les articles. La synthèse explique les différences de traitement; elle ne raconte pas l'actualité à leur place. Le lien vers l'article original est l'action principale de chaque page."
         ]
       },
       {
         "h": "D'où viennent les classifications",
         "p": [
           "Les valeurs gauche-droite proviennent d'une étude du fög (Centre de recherche sur le public et la société, Université de Zurich) sur le positionnement politique des médias lors des votations fédérales: analyse de contenu manuelle de 44 votations entre 2018 et 2023, échelle de −100 à +100.",
-          "perspekt ne dit jamais de lui-même qu'un média est de gauche ou de droite. C'est l'étude qui le dit, avec sa référence. Chaque valeur indique le titre exactement mesuré: nzz.ch n'est pas NZZ am Sonntag, et une valeur n'est jamais transférée d'un titre à un autre.",
+          "unbubble ne dit jamais de lui-même qu'un média est de gauche ou de droite. C'est l'étude qui le dit, avec sa référence. Chaque valeur indique le titre exactement mesuré: nzz.ch n'est pas NZZ am Sonntag, et une valeur n'est jamais transférée d'un titre à un autre.",
           "L'étude n'a mesuré aucun média de langue italienne. Ces titres portent donc «pas de classification fög» – nous n'inventons pas de valeur."
         ]
       },

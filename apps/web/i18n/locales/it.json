@@ -1,8 +1,8 @@
 {
   "site": {
-    "name": "perspekt",
+    "name": "unbubble",
     "tagline": "Come le redazioni svizzere inquadrano lo stesso tema",
-    "description": "perspekt confronta come i media della Svizzera tedesca, romanda e italiana raccontano la stessa notizia – con fonti, senza verdetti."
+    "description": "unbubble confronta come i media della Svizzera tedesca, romanda e italiana raccontano la stessa notizia – con fonti, senza verdetti."
   },
   "nav": {
     "feed": "Attualità",
@@ -27,7 +27,7 @@
     "syndicationHint": "Più testate possono riprendere lo stesso testo. Contiamo le redazioni, non le testate.",
     "synthesisPending": "Sintesi in arrivo",
     "synthesisPendingHint": "La storia è pubblicata, il confronto è ancora in verifica.",
-    "noVerdict": "perspekt non giudica chi abbia ragione. Descriviamo le differenze di racconto.",
+    "noVerdict": "unbubble non giudica chi abbia ragione. Descriviamo le differenze di racconto.",
     "opinion": "Opinione",
     "paywalled": "Articolo a pagamento"
   },
@@ -45,20 +45,20 @@
   },
   "methodology": {
     "title": "Metodologia",
-    "intro": "Cosa misura perspekt, da dove vengono i numeri e cosa fa – e non fa – l'IA.",
+    "intro": "Cosa misura unbubble, da dove vengono i numeri e cosa fa – e non fa – l'IA.",
     "sections": [
       {
-        "h": "Cosa fa perspekt",
+        "h": "Cosa fa unbubble",
         "p": [
-          "perspekt raccoglie articoli di testate svizzere selezionate nelle tre regioni linguistiche, raggruppa quelli che trattano lo stesso evento e descrive come le diverse redazioni inquadrano lo stesso tema.",
-          "perspekt non sostituisce gli articoli. La sintesi spiega le differenze nel racconto; non racconta la notizia al posto loro. Il collegamento all'articolo originale è l'azione principale di ogni pagina."
+          "unbubble raccoglie articoli di testate svizzere selezionate nelle tre regioni linguistiche, raggruppa quelli che trattano lo stesso evento e descrive come le diverse redazioni inquadrano lo stesso tema.",
+          "unbubble non sostituisce gli articoli. La sintesi spiega le differenze nel racconto; non racconta la notizia al posto loro. Il collegamento all'articolo originale è l'azione principale di ogni pagina."
         ]
       },
       {
         "h": "Da dove vengono le classificazioni",
         "p": [
           "I valori sinistra-destra provengono da uno studio del fög (Centro di ricerca su sfera pubblica e società, Università di Zurigo) sul posizionamento politico dei media nelle votazioni federali: analisi manuale dei contenuti di 44 votazioni tra il 2018 e il 2023, scala da −100 a +100.",
-          "perspekt non afferma mai di propria voce che una testata sia di sinistra o di destra. Lo dice lo studio, con la sua citazione. Ogni valore indica la testata esattamente misurata: nzz.ch non è NZZ am Sonntag, e un valore non viene mai trasferito da una testata a un'altra.",
+          "unbubble non afferma mai di propria voce che una testata sia di sinistra o di destra. Lo dice lo studio, con la sua citazione. Ogni valore indica la testata esattamente misurata: nzz.ch non è NZZ am Sonntag, e un valore non viene mai trasferito da una testata a un'altra.",
           "Lo studio non ha misurato alcuna testata di lingua italiana. Per questo tali testate riportano «nessuna classificazione fög» – non inventiamo un valore."
         ]
       },

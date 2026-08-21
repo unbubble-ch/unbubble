@@ -1,10 +1,10 @@
 [project]
-name = "perspekt-pipeline"
+name = "unbubble-pipeline"
 version = "0.1.0"
-description = "Dagster ingestion, clustering and synthesis pipeline for perspekt.ch"
+description = "Dagster ingestion, clustering and synthesis pipeline for unbubble.ch"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "perspekt-core",
+    "unbubble-core",
     "dagster>=1.9",
     "dagster-postgres>=0.25",
     "feedparser>=6.0",
@@ -20,15 +20,15 @@ dependencies = [
 dev = ["dagster-webserver>=1.9"]
 
 [tool.uv.sources]
-perspekt-core = { workspace = true }
+unbubble-core = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/perspekt_pipeline"]
+packages = ["src/unbubble_pipeline"]
 
 [tool.dagster]
-module_name = "perspekt_pipeline.definitions"
-code_location_name = "perspekt"
+module_name = "unbubble_pipeline.definitions"
+code_location_name = "unbubble"

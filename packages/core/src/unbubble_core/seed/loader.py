@@ -1,0 +1,167 @@
+"""Idempotent loader for the YAML reference data in ``seeds/``.
+
+Seeds are the system of record for owners, newsrooms, outlets, feeds and
+ratings. Re-running the loader updates existing rows by slug and inserts new
+ones; it never deletes, because an outlet row is referenced by every article
+ever ingested from it.
+"""
+
+from __future__ import annotations
+
+import os
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import structlog
+import yaml
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from unbubble_core.enums import (
+    Cadence,
+    FeedKind,
+    Language,
+    PaywallModel,
+    RatingDimension,
+)
+from unbubble_core.models import Feed, Newsroom, Outlet, OutletRating, Owner
+from unbubble_core.paths import find_repo_data_root
+
+log = structlog.get_logger(__name__)
+
+SEEDS_DIR_ENV = "UNBUBBLE_SEEDS_DIR"
+
+
+def seeds_dir() -> Path:
+    override = os.environ.get(SEEDS_DIR_ENV)
+    if override:
+        return Path(override)
+    return find_repo_data_root() / "seeds"
+
+
+def _load_yaml(name: str) -> list[dict[str, Any]]:
+    path = seeds_dir() / name
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(data, list):
+        raise ValueError(f"{path} must contain a YAML list")
+    return data
+
+
+def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, int]:
+    """Load owners, newsrooms and outlets. Returns per-entity upsert counts."""
+    if directory is not None:
+        os.environ[SEEDS_DIR_ENV] = str(directory)
+
+    counts = {"owners": 0, "newsrooms": 0, "outlets": 0, "feeds": 0, "ratings": 0}
+
+    owners_by_slug: dict[str, Owner] = {}
+    for row in _load_yaml("owners.yaml"):
+        owner = session.scalar(select(Owner).where(Owner.slug == row["slug"]))
+        if owner is None:
+            owner = Owner(slug=row["slug"])
+            session.add(owner)
+        owner.name = row["name"]
+        owner.legal_form = row.get("legal_form")
+        owner.notes_md = row.get("notes_md")
+        owners_by_slug[row["slug"]] = owner
+        counts["owners"] += 1
+    session.flush()
+
+    newsrooms_by_slug: dict[str, Newsroom] = {}
+    for row in _load_yaml("newsrooms.yaml"):
+        newsroom = session.scalar(select(Newsroom).where(Newsroom.slug == row["slug"]))
+        if newsroom is None:
+            newsroom = Newsroom(slug=row["slug"])
+            session.add(newsroom)
+        newsroom.name = row["name"]
+        newsroom.notes_md = row.get("notes_md")
+        newsroom.owner = owners_by_slug[row["owner"]]
+        newsrooms_by_slug[row["slug"]] = newsroom
+        counts["newsrooms"] += 1
+    session.flush()
+
+    for row in _load_yaml("outlets.yaml"):
+        outlet = session.scalar(select(Outlet).where(Outlet.slug == row["slug"]))
+        if outlet is None:
+            outlet = Outlet(slug=row["slug"])
+            session.add(outlet)
+        outlet.name = row["name"]
+        outlet.url = row["url"]
+        outlet.language = Language(row["language"])
+        outlet.region = row.get("region")
+        outlet.paywall_model = PaywallModel(row.get("paywall_model", "free"))
+        outlet.cadence = Cadence(row.get("cadence", "daily"))
+        outlet.description_md = row.get("description_md")
+        outlet.newsroom = newsrooms_by_slug[row["newsroom"]]
+        outlet.active = row.get("active", True)
+        session.flush()
+        counts["outlets"] += 1
+
+        counts["feeds"] += _sync_feeds(session, outlet, row.get("feeds", []))
+        counts["ratings"] += _sync_ratings(session, outlet, row.get("ratings", []))
+
+    log.info("seed.loaded", **counts)
+    return counts
+
+
+def _sync_feeds(session: Session, outlet: Outlet, rows: list[dict[str, Any]]) -> int:
+    count = 0
+    seen_urls: set[str] = set()
+    for row in rows:
+        feed = session.scalar(select(Feed).where(Feed.url == row["url"]))
+        if feed is None:
+            feed = Feed(url=row["url"])
+            session.add(feed)
+        feed.outlet = outlet
+        feed.kind = FeedKind(row.get("kind", "rss"))
+        # `verified: false` marks a feed URL that has not been confirmed to
+        # resolve *and* to be permitted by robots.txt. Unverified feeds are
+        # seeded inactive, so an unattended run never depends on a guess.
+        feed.active = bool(row.get("verified", False)) and row.get("active", True)
+        feed.crawl_delay_seconds = float(row.get("crawl_delay_seconds", 2.0))
+        feed.config = row.get("config")
+        seen_urls.add(row["url"])
+        count += 1
+
+    # A feed removed from the seed file is retired, not deleted: articles still
+    # reference it, but nothing polls it again.
+    for stale in session.scalars(select(Feed).where(Feed.outlet_id == outlet.id)):
+        if stale.url not in seen_urls and stale.active:
+            stale.active = False
+            stale.last_error = "retired: no longer present in seeds/outlets.yaml"
+            log.info("seed.feed_retired", url=stale.url)
+    return count
+
+
+def _sync_ratings(session: Session, outlet: Outlet, rows: list[dict[str, Any]]) -> int:
+    count = 0
+    for row in rows:
+        dimension = RatingDimension(row["dimension"])
+        valid_from = _as_date(row["valid_from"])
+        rating = session.scalar(
+            select(OutletRating).where(
+                OutletRating.outlet_id == outlet.id,
+                OutletRating.dimension == dimension,
+                OutletRating.scale == row["scale"],
+                OutletRating.valid_from == valid_from,
+            )
+        )
+        if rating is None:
+            rating = OutletRating(
+                outlet=outlet, dimension=dimension, scale=row["scale"], valid_from=valid_from
+            )
+            session.add(rating)
+        rating.value = float(row["value"])
+        rating.source_citation = {
+            key: str(value) for key, value in row["citation"].items() if value is not None
+        }
+        rating.valid_to = _as_date(row["valid_to"]) if row.get("valid_to") else None
+        count += 1
+    return count
+
+
+def _as_date(value: object) -> date:
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value))

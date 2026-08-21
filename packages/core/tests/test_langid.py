@@ -2,8 +2,8 @@
 
 import pytest
 
-from perspekt_core.enums import Language
-from perspekt_core.llm.langid import detect
+from unbubble_core.enums import Language
+from unbubble_core.llm.langid import detect
 
 SAMPLES = {
     Language.DE: (

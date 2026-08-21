@@ -57,5 +57,5 @@ cooler — a URL should be the same every time the same cluster is named, and
 
 ## Until then
 
-`perspekt_pipeline.slugs` and `_lead_article` hold the current behaviour, and
+`unbubble_pipeline.slugs` and `_lead_article` hold the current behaviour, and
 `_DIGEST_HEADLINE` is documented as a heuristic to extend as needed.

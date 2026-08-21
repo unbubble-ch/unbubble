@@ -3,9 +3,9 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from perspekt_core.enums import Language, RatingDimension
-from perspekt_core.models import Newsroom, Outlet, OutletRating
-from perspekt_core.seed import load_seeds
+from unbubble_core.enums import Language, RatingDimension
+from unbubble_core.models import Newsroom, Outlet, OutletRating
+from unbubble_core.seed import load_seeds
 
 
 def test_seeding_is_idempotent(session: Session) -> None:
@@ -64,8 +64,8 @@ def test_unverified_feeds_are_seeded_inactive(session: Session) -> None:
     """
     import yaml
 
-    from perspekt_core.models import Feed
-    from perspekt_core.seed import seeds_dir
+    from unbubble_core.models import Feed
+    from unbubble_core.seed import seeds_dir
 
     load_seeds(session)
     session.flush()
@@ -90,7 +90,7 @@ def test_stored_full_text_always_carries_a_purge_date(session: Session) -> None:
     A NULL purge_after would make an article's full text immortal, which is
     exactly the thing the two-store design exists to prevent.
     """
-    from perspekt_core.models import ArticleContent
+    from unbubble_core.models import ArticleContent
 
     orphans = session.scalars(
         select(ArticleContent).where(ArticleContent.purge_after.is_(None))

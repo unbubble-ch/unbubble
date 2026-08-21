@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from perspekt_core.db import get_engine, session_scope
+from unbubble_core.db import get_engine, session_scope
 
 
 def _database_available() -> bool:
@@ -31,6 +31,6 @@ def database_available() -> bool:
 @pytest.fixture
 def session(database_available: bool) -> Iterator[Session]:
     if not database_available:
-        pytest.skip("Postgres not reachable; run `make up` or set PERSPEKT_DATABASE_URL")
+        pytest.skip("Postgres not reachable; run `make up` or set UNBUBBLE_DATABASE_URL")
     with session_scope() as db_session:
         yield db_session

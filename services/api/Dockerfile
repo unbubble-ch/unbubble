@@ -16,18 +16,18 @@ COPY packages/core/pyproject.toml packages/core/
 COPY services/api/pyproject.toml services/api/
 COPY services/pipeline/pyproject.toml services/pipeline/
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-install-workspace --no-dev --package perspekt-api
+    uv sync --frozen --no-install-workspace --no-dev --package unbubble-api
 
 COPY packages/core packages/core
 COPY services/api services/api
 COPY prompts prompts
 COPY seeds seeds
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --package perspekt-api
+    uv sync --frozen --no-dev --package unbubble-api
 
-RUN useradd --create-home --uid 10001 perspekt && chown -R perspekt:perspekt /app
-USER perspekt
+RUN useradd --create-home --uid 10001 unbubble && chown -R unbubble:unbubble /app
+USER unbubble
 
 EXPOSE 8000
-CMD ["uv", "run", "--no-sync", "uvicorn", "perspekt_api.main:app", \
+CMD ["uv", "run", "--no-sync", "uvicorn", "unbubble_api.main:app", \
      "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]

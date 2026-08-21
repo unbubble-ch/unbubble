@@ -37,7 +37,7 @@ Live, against the real endpoint:
    trilingual requirement rather than hoping for it. A defensive pruner strips
    unsupported keywords from any schema before sending.
 3. **Cloudflare rejects default client signatures** with error 1010. Any honest
-   agent string passes, so inference calls now send the same `PerspektBot`
+   agent string passes, so inference calls now send the same `UnbubbleBot`
    agent as the crawler. Note for the record: a browser user-agent also works,
    and we deliberately do not use one — CLAUDE.md 2.1's rule against
    masquerading is about honesty, not only about publishers.

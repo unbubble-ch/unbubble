@@ -16,8 +16,8 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 # out-of-date generated client can never reach production.
 COPY openapi.json ./
 COPY apps/web apps/web
-RUN pnpm --filter @perspekt/web run generate:client \
- && pnpm --filter @perspekt/web run build
+RUN pnpm --filter @unbubble/web run generate:client \
+ && pnpm --filter @unbubble/web run build
 
 FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production NITRO_PORT=3000 NITRO_HOST=0.0.0.0
@@ -25,8 +25,8 @@ WORKDIR /app
 
 COPY --from=build /repo/apps/web/.output ./.output
 
-RUN useradd --create-home --uid 10001 perspekt && chown -R perspekt:perspekt /app
-USER perspekt
+RUN useradd --create-home --uid 10001 unbubble && chown -R unbubble:unbubble /app
+USER unbubble
 
 EXPOSE 3000
 CMD ["node", ".output/server/index.mjs"]

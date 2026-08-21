@@ -6,8 +6,8 @@ from typing import Any
 import pytest
 import yaml
 
-from perspekt_core.enums import FeedKind, Language, PaywallModel, RatingDimension
-from perspekt_core.seed import seeds_dir
+from unbubble_core.enums import FeedKind, Language, PaywallModel, RatingDimension
+from unbubble_core.seed import seeds_dir
 
 REQUIRED_CITATION_KEYS = {"study", "measured_title", "year"}
 

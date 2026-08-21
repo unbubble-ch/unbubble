@@ -492,7 +492,7 @@ wheels = [
 ]
 
 [[package]]
-name = "perspekt-embedding-benchmark"
+name = "unbubble-embedding-benchmark"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

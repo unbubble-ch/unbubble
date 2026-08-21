@@ -5,7 +5,7 @@ import type { Coverage } from '~/client'
  * A story's coverage as a stacked bar: who reported it, by measured political
  * position, plus the share of newsrooms the study never measured.
  *
- * This is perspekt's substitute for a press photograph. It carries information
+ * This is unbubble's substitute for a press photograph. It carries information
  * a newspaper front page cannot, and unlike a photo it is derived entirely from
  * cited data.
  *

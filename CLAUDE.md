@@ -1,28 +1,28 @@
-# perspekt.ch - Project Handover Document
+# unbubble.ch - Project Handover Document
 
 Version 1.0, August 2026
 Audience: contractor building the MVP. This document contains the product vision, the reasoning behind every major decision, the technical specification, and the implementation plan. Where a decision is still open it is marked OPEN.
 
 ---
 
-## 1. What perspekt.ch is and why it exists
+## 1. What unbubble.ch is and why it exists
 
 ### 1.1 The idea in one paragraph
 
-perspekt.ch is a Swiss news perspective platform. It ingests articles from a hand-selected set of high-quality Swiss news outlets across all three major language regions (German, French, Italian), clusters articles about the same event into "stories", and for each story generates a trilingual, AI-written comparison of how different newsrooms frame the topic. Each outlet is labeled with a political lean based on published academic research (fög, University of Zurich) and with ownership and quality information. The product's job is to give Swiss readers perspective across political and language bubbles and to send them to well-written original articles. It is inspired by Ground News but is not a clone: the cross-language dimension, the academic rating provenance, the Swiss sovereign AI stack, and the direct-democracy focus are the differentiators.
+unbubble.ch is a Swiss news perspective platform. It ingests articles from a hand-selected set of high-quality Swiss news outlets across all three major language regions (German, French, Italian), clusters articles about the same event into "stories", and for each story generates a trilingual, AI-written comparison of how different newsrooms frame the topic. Each outlet is labeled with a political lean based on published academic research (fög, University of Zurich) and with ownership and quality information. The product's job is to give Swiss readers perspective across political and language bubbles and to send them to well-written original articles. It is inspired by Ground News but is not a clone: the cross-language dimension, the academic rating provenance, the Swiss sovereign AI stack, and the direct-democracy focus are the differentiators.
 
 ### 1.2 Why Switzerland needs this
 
 - Three language regions that barely read each other's media. A reader in Lausanne almost never learns how Deutschschweizer papers frame a topic, and vice versa. Nobody offers this today.
 - Direct democracy: citizens vote on complex Vorlagen four times a year. Framing differences between outlets directly affect opinion formation.
 - Heavy media concentration: Tamedia, CH Media, and Ringier own most mastheads. The same article is often syndicated across many titles, creating an illusion of plural coverage. Surfacing this ("7 articles, but only 3 newsrooms") is itself a media-literacy feature.
-- Legitimacy advantage over Ground News: instead of fuzzy third-party ratings (AllSides, Ad Fontes), perspekt uses peer-adjacent academic research about the exact outlets covered, with citations.
+- Legitimacy advantage over Ground News: instead of fuzzy third-party ratings (AllSides, Ad Fontes), unbubble uses peer-adjacent academic research about the exact outlets covered, with citations.
 
 ### 1.3 Product philosophy (binding design constraints)
 
 1. **Drive readers TO articles, never replace them.** The AI summary explains differences between coverage. It is never a retelling of the news that makes reading the original unnecessary. Outbound links are the primary call to action on every story page.
 2. **Reward quality journalism.** Deeply reported articles get prominence. Commodity content (20 Minuten style) is at most detection fuel, visually de-emphasized.
-3. **Never judge, always attribute.** perspekt never says an outlet is right or wrong, or left or right, in its own voice. The fög study says it, with citation. The AI output describes framing differences with attribution and explicitly renders no verdict.
+3. **Never judge, always attribute.** unbubble never says an outlet is right or wrong, or left or right, in its own voice. The fög study says it, with citation. The AI output describes framing differences with attribution and explicitly renders no verdict.
 4. **Trilingual natively.** UI, syntheses, and methodology pages exist in DE, FR, and IT for every story, regardless of which languages covered it.
 5. **Swiss sovereign stack.** Apertus (Swiss open LLM, Apache 2.0) for all generation, Infomaniak for hosting and inference, data stays in Switzerland. This is a trust argument for a media-criticism product: the whole pipeline is inspectable.
 
@@ -46,13 +46,13 @@ Disclaimer: this section summarizes research and reasoning, it is not legal advi
 ### 2.1 The Swiss legal situation
 
 - **Ingesting and analyzing free articles is on solid ground.** Art. 24d URG (Wissenschaftsschranke) permits reproductions for text and data mining for scientific research with lawful access, explicitly including commercial research, and Switzerland has no EU-style TDM opt-out; contractual clauses forbidding such use are widely considered ineffective against the statutory exception. Art. 24a URG covers temporary technical copies. Switzerland has no sui generis database right. Whether an ongoing consumer product counts as "wissenschaftliche Forschung" is debatable, so do not rely on 24d alone; the bias-measurement layer has genuine scientific character and a future academic collaboration (fög/ZHAW) would strengthen this.
-- **Display is where constraints bite.** Short snippets (headline + teaser + link) are currently unprotected due to brevity. The proposed Leistungsschutzrecht targets only services reaching at least 10 percent of the Swiss population annually, far above perspekt's horizon. Own-words comparative summaries are perspekt's own expression (copyright protects expression, not facts). Short attributed quotes are covered by the Zitatrecht (Art. 25 URG). Long extractive summaries that substitute the article drift toward unfreie Übernahme and UWG Art. 5 problems and are forbidden by product design anyway.
+- **Display is where constraints bite.** Short snippets (headline + teaser + link) are currently unprotected due to brevity. The proposed Leistungsschutzrecht targets only services reaching at least 10 percent of the Swiss population annually, far above unbubble's horizon. Own-words comparative summaries are unbubble's own expression (copyright protects expression, not facts). Short attributed quotes are covered by the Zitatrecht (Art. 25 URG). Long extractive summaries that substitute the article drift toward unfreie Übernahme and UWG Art. 5 problems and are forbidden by product design anyway.
 - **Watch item:** the Bundesrat/IGE will present a URG revision draft in 2026 (Motion Gössi) explicitly regulating AI training and retrieval with a collective-licensing model. Aimed at large model providers, but build so a ProLitteris licensing layer could be bolted on later.
-- **Lawful access is a hard requirement.** Never circumvent paywalls or registration walls. Respect robots.txt. Identify the crawler (user agent "PerspektBot" with contact URL) and honor crawl delays.
-- **What the publishers actually say (read in Phase 1, quote to counsel verbatim).** Several launch outlets ban AI-training crawlers by name and then carve out precisely what perspekt does:
-  - **RTS and RSI** both `Disallow: /` for `gptbot`, `claudebot`, `ccbot`, `google-extended` and others. RTS's robots.txt then states the training prohibition *"does not apply to automated access for the sole purpose of retrieval-augmented generation (RAG) or grounding, provided that such access complies with the technical directives specified in this file and that the content is attributed to its original source."* perspekt trains nothing, attributes everything and links out — but the carve-out is **conditional on honouring the technical directives**, which turns robots.txt compliance from good manners into a licence condition.
+- **Lawful access is a hard requirement.** Never circumvent paywalls or registration walls. Respect robots.txt. Identify the crawler (user agent "UnbubbleBot" with contact URL) and honor crawl delays.
+- **What the publishers actually say (read in Phase 1, quote to counsel verbatim).** Several launch outlets ban AI-training crawlers by name and then carve out precisely what unbubble does:
+  - **RTS and RSI** both `Disallow: /` for `gptbot`, `claudebot`, `ccbot`, `google-extended` and others. RTS's robots.txt then states the training prohibition *"does not apply to automated access for the sole purpose of retrieval-augmented generation (RAG) or grounding, provided that such access complies with the technical directives specified in this file and that the content is attributed to its original source."* unbubble trains nothing, attributes everything and links out — but the carve-out is **conditional on honouring the technical directives**, which turns robots.txt compliance from good manners into a licence condition.
   - **Le Temps** serves `Content-Signal: search=yes,ai-train=no,use=reference`. Again: no training, and `use=reference` describes the product.
-  - Consequence: PerspektBot must remain a genuinely distinct, honestly identified user agent. It must never masquerade as a browser, and never as one of the banned AI crawlers.
+  - Consequence: UnbubbleBot must remain a genuinely distinct, honestly identified user agent. It must never masquerade as a browser, and never as one of the banned AI crawlers.
   - `partnermanagement@srgssr.ch` is SRG's stated contact for permission requests. SRG runs a credentialed API covering SRF, RTS, RSI and SWI — three of our newsrooms in one place. That is the concrete thing to ask for in the Phase 6 publisher letters rather than to engineer around.
 - **robots.txt handling is fail-closed.** If robots.txt cannot be read (401, 403, 5xx, network error) we do not fetch; a 404 is the conventional "no rules". Parsing uses Protego, not `urllib.robotparser`, which lacks longest-match precedence and wrongly returns ALLOW for paths a publisher closed. Two real rules that a naive path-prefix check would miss: RTS disallows `/*?*rts_source=` while every link in its feeds carries `?rts_source=rss_t` (so the query string must be stripped before fetching), and RSI disallows `/*1000`, which matches any URL *containing* 1000, including article ids.
 - **One narrow exception to fail-closed:** a sitemap URL named in an outlet's own robots.txt is honoured even when it sits on a host that serves no robots.txt. Corriere del Ticino's sitemap CDN returns 403; fail-closed would drop the outlet, yet the publisher explicitly named that URL in the file whose purpose is to say where to fetch. The grant covers only that directory; article pages are always checked against their own host.
@@ -66,7 +66,7 @@ Disclaimer: this section summarizes research and reasoning, it is not legal advi
 
 ### 2.3 Publisher relations
 
-Before or at launch, send short letters to all covered publishers: what perspekt is, that it links out and does not republish, a contact for concerns, an offer to talk. perspekt's pitch to publishers is genuinely friendly ("we send readers to your best work, built on the Swiss sovereign stack"). Written permission from even two or three houses turns gray zones into non-issues. CH Media and SRF are plausible first movers.
+Before or at launch, send short letters to all covered publishers: what unbubble is, that it links out and does not republish, a contact for concerns, an offer to talk. unbubble's pitch to publishers is genuinely friendly ("we send readers to your best work, built on the Swiss sovereign stack"). Written permission from even two or three houses turns gray zones into non-issues. CH Media and SRF are plausible first movers.
 
 ---
 
@@ -103,8 +103,8 @@ Notes:
 - The three SRG portals are separate Redaktionen: they count as distinct newsrooms for the story gate while the UI displays the shared owner.
 - The header previously read "8 newsrooms, 6 owners". The outlets listed actually decompose into 11 newsrooms and 9 owners, which is what `seeds/` contains.
 - WOZ and Weltwoche are the measured poles (-79 / +59). They are weeklies: they enrich stories rather than trigger them. Excluding the right pole would undermine credibility; the ratings-with-citation UI does the contextualizing. `outlet.cadence` marks them, so monitoring expects their silence and clustering can treat them differently.
-- Tages-Anzeiger and Le Temps carry **no** `left_right` rating in the seed data. This document describes their leaning in prose but gives no measured fög value, and an unsourced badge is exactly what perspekt must never ship. Read the numbers off the study before adding them.
-- 20 Minuten (fög +1) is deliberately excluded from launch despite being neutral and free: it is the product perspekt pulls readers away from. Post-MVP it may join as a detection-only, visually de-emphasized source.
+- Tages-Anzeiger and Le Temps carry **no** `left_right` rating in the seed data. This document describes their leaning in prose but gives no measured fög value, and an unsourced badge is exactly what unbubble must never ship. Read the numbers off the study before adding them.
+- 20 Minuten (fög +1) is deliberately excluded from launch despite being neutral and free: it is the product unbubble pulls readers away from. Post-MVP it may join as a detection-only, visually de-emphasized source.
 - Natural expansions later: CH Media regional dailies, 24 heures, La Liberté, tio.ch or laRegione for Ticino depth.
 - **Feed discovery lesson (Phase 1).** Of eleven guessed feed URLs, four 404'd and two returned 200 with no entries. Every working replacement came from the site itself: `<link rel="alternate">`, `Sitemap:` lines in robots.txt, or publisher documentation. RSI uses `?f=rss` and RTS uses `?flux=rss` — guessing English conventions finds neither. Never add a source by assuming a feed path.
 - **Sitemaps are a primary ingestion path, not a weeklies-only fallback.** SRF, Tages-Anzeiger and Blick publish Google News sitemaps carrying title, publication date and language, which beats their RSS. Weltwoche and Corriere del Ticino have no working RSS at all.
@@ -206,10 +206,10 @@ The bias throughout is towards splitting rather than merging. A split story is t
 ### Deployment
 
 - **One Infomaniak VPS + Docker Compose** is the correct architecture, not a compromise: batch pipeline plus read-mostly site, no scaling problem. Start 8 GB RAM / 4 vCPU, Ubuntu LTS. Sovereignty (data and compute in Switzerland) is part of the product pitch.
-- Compose services: `caddy`, `postgres`, `qdrant`, `api`, `web`, `dagster-webserver`, `dagster-daemon`, `dagster-code`. Dagster UI never public: behind Caddy basic auth on ops.perspekt.ch or WireGuard only.
+- Compose services: `caddy`, `postgres`, `qdrant`, `api`, `web`, `dagster-webserver`, `dagster-daemon`, `dagster-code`. Dagster UI never public: behind Caddy basic auth on ops.unbubble.ch or WireGuard only.
 - CI/CD: GitHub Actions, images to GHCR, deploy via SSH + `docker compose pull && up -d`. Explicit deploys, no Watchtower.
 - Backups: nightly `pg_dump` to Infomaniak Object Storage. Qdrant is not backed up: vectors are derived and rebuilt via one Dagster backfill.
-- **Dagster's run and event storage lives in its own database** (`perspekt_dagster`), not alongside the application tables. Sharing one database makes Alembic autogenerate treat Dagster's ~20 internal tables as unknown and propose dropping every one of them. Alembic's `include_object` filter enforces the same boundary a second time.
+- **Dagster's run and event storage lives in its own database** (`unbubble_dagster`), not alongside the application tables. Sharing one database makes Alembic autogenerate treat Dagster's ~20 internal tables as unknown and propose dropping every one of them. Alembic's `include_object` filter enforces the same boundary a second time.
 - Dagster schedules are defined with `default_status=RUNNING`. The Dagster default is STOPPED, which means a fresh deployment silently does nothing until someone clicks a toggle.
 - Secrets: `.env` on the server, outside git.
 - Hardening: SSH keys only, ufw, fail2ban, unattended-upgrades, container resource limits, healthchecks, external uptime monitoring on `/` and `/api/health`.
@@ -338,7 +338,7 @@ Do NOT generate one language and translate. Instead:
 
 1. **What it is about** (Worum es geht / De quoi il s'agit / Di cosa si tratta): 2-3 sentences of shared facts all outlets agree on.
 2. **Perspectives**: per newsroom (not masthead), one short paragraph on framing, max one attributed quote in its original language with a translation in parentheses. Example register: "NZZ rahmt die Vorlage primaer als Kostenfrage (quote), waehrend Le Temps die Europapolitik ins Zentrum stellt."
-3. **Blind spots** (Was fehlt): which language region or political side has not covered the story, or covered it thinly. This section is unique to perspekt.
+3. **Blind spots** (Was fehlt): which language region or political side has not covered the story, or covered it thinly. This section is unique to unbubble.
 4. **No conclusion, no verdict.** The prompt explicitly forbids judging who is right.
 
 ### 7.3 Guardrails (mechanical, not LLM-judged)
@@ -372,11 +372,11 @@ Post-generation validation on every synthesis:
 - Member articles listed with their ORIGINAL headlines, deliberately untranslated, each with a one-line gist underneath in the reader's language (from Stage 1). Seeing the actual French headline is part of the bubble-breaking experience.
 - Per outlet: lean badge with citation tooltip ("according to foeg 2023, scale -100..+100"), owner, paywall marker.
 - "X Artikel, Y Redaktionen" syndication transparency.
-- Outbound links styled as the primary action. Reading the original is the conversion metric, not time on perspekt.
+- Outbound links styled as the primary action. Reading the original is the conversion metric, not time on unbubble.
 
 ### 8.3 Other pages
 
-- Outlet profiles: ownership, ratings with citations, what perspekt does and does not claim, recent articles. This doubles as the transparency layer and the answer to "who are you to call NZZ right-leaning" (answer: we do not, the study does).
+- Outlet profiles: ownership, ratings with citations, what unbubble does and does not claim, recent articles. This doubles as the transparency layer and the answer to "who are you to call NZZ right-leaning" (answer: we do not, the study does).
 - Methodology page in three languages: the foeg scale, the newsroom gate, exactly what the AI does and does not do.
 - Impressum, privacy (nDSG; minimal or no analytics, self-hosted Plausible at most), contact, visible feedback channel.
 - Internal (authed): review UI (7.4), dead-letter queues, story merge proposals, weekly quality report.
@@ -385,9 +385,9 @@ Post-generation validation on every synthesis:
 
 ## 9. Implementation plan
 
-Detailed acceptance criteria per phase are in the companion document `perspekt-implementation-plan.md`; summary here.
+Detailed acceptance criteria per phase are in the companion document `unbubble-implementation-plan.md`; summary here.
 
-- **Phase 0 (week 1), walking skeleton — DONE:** monorepo (uv + pnpm workspaces, strict tooling, CI to GHCR), VPS provisioned and hardened, full Compose stack deployed with placeholder app, Caddy TLS on perspekt.ch, Dagster UI secured, nightly pg_dump from day one. Deployment is never a big-bang event.
+- **Phase 0 (week 1), walking skeleton — DONE:** monorepo (uv + pnpm workspaces, strict tooling, CI to GHCR), VPS provisioned and hardened, full Compose stack deployed with placeholder app, Caddy TLS on unbubble.ch, Dagster UI secured, nightly pg_dump from day one. Deployment is never a big-bang event.
 - **Phase 1 (weeks 2-3), ingestion — DONE, except Sentry:** schema v1 + Alembic, seed data as YAML, rss_poll / sitemap_poll / fetch_fulltext / retention assets, robots.txt and rate-limit compliance, paywall detection. First real run collected 1666 articles across DE/FR/IT from all eleven outlets. Sitemap ingestion turned out to be a primary path rather than a WOZ/Weltwoche fallback. Error tracking is deferred until Sentry vs GlitchTip is decided (open item 6); the hooks exist and no-op without a DSN, so pipeline health currently comes from the Dagster UI and `make ingest-status`.
   - Paywall detection is layered and conservative: the publisher's own `isAccessibleForFree`, then structural markers, then an explicit subscribers-only phrase in DE/FR/IT, then length against the declared model. The phrase layer exists because Weltwoche served 1623 characters of navigation chrome ending in "nur für Abonnenten zugänglich", which cleared the length threshold and was stored as though it were an article.
   - Extractions under 600 characters are not stored at all. Blick's video pages yield 180-390 characters: not paywalled, simply too thin to earn a retention window. Keep `paywalled` meaning what the publisher does.
@@ -397,12 +397,12 @@ Detailed acceptance criteria per phase are in the companion document `perspekt-i
   - **Still to do:** evaluate over a full news week rather than two days. Note the reranker score is not monotonic (the 0.10–0.20 band is 78% same-event, 0.20–0.35 only 56%), so it must not be treated as a calibrated probability.
 - **Phase 3 (weeks 6-7), synthesis — SUBSTANTIALLY DONE:** Apertus 70B reached via the Public AI Inference Utility (`docs/decisions/0007`), Stage 1 + Stage 2 assets, mechanical validation, append-only versioned syntheses with frozen input snapshots, prompts as versioned files, cost logging in `llm_call`. Trilingual output is good: real per-newsroom differentiation, correct section order, no verdict.
   - **The prompt iteration is measurable**, which is the point of hashing prompts: acceptance across three versions of `synthesis_v1` went 44% → 50% → 100% on the same stories, and the versioned append-only design meant each rerun added a version rather than overwriting one.
-  - **Quotes were the whole difficulty.** Two guardrail holes had to be closed before the pass rate moved. First, quotes were checked against the *pooled* text of all sources, so a real sentence moved from one newsroom to another passed — Apertus did exactly that, attributing an RTS quote in French to SRF. Second, and more subtly, the model was condensing our own Stage 1 `key_claims` into plausible-looking quotations. Claims are perspekt's paraphrase, so quoting one attributes wording to a newsroom that never wrote it. Only `notable_quote` is verbatim, and it is now the only quotable material; an outlet with none is explicitly marked unquotable.
+  - **Quotes were the whole difficulty.** Two guardrail holes had to be closed before the pass rate moved. First, quotes were checked against the *pooled* text of all sources, so a real sentence moved from one newsroom to another passed — Apertus did exactly that, attributing an RTS quote in French to SRF. Second, and more subtly, the model was condensing our own Stage 1 `key_claims` into plausible-looking quotations. Claims are unbubble's paraphrase, so quoting one attributes wording to a newsroom that never wrote it. Only `notable_quote` is verbatim, and it is now the only quotable material; an outlet with none is explicitly marked unquotable.
   - **A third hole: prose was never checked.** The guardrails validated `outlet_slug` fields but never read the text, so the model could name any outlet it liked in a paragraph. It copied an example sentence out of the prompt — naming NZZ and Le Temps in a story about the SRG president — and validation passed it. Outlet names that did not cover a story are now rejected in prose too, minus a documented list of names that are also ordinary words (`Blick` is German for glance).
   - **Still to do:** ten stories reviewed by a human for faithfulness (Phase 5's review UI), and neutral slug generation (`docs/decisions/0006`).
 - **Phase 4 (weeks 8-10), API + frontend:** display-safe read endpoints, committed OpenAPI spec, hey-api + Pinia Colada client generation wired into CI, trilingual Nuxt app with the story page as specified, SSR on feed and story routes, outlet profiles, methodology and legal pages. Acceptance: a test user per language region can browse, understand, click through to originals, and switch languages in place.
 - **Phase 5 (week 11), quality loop:** review UI, human-approves-everything publication mode, dead-letter views, weekly quality report. Acceptance: one full week fully reviewed, 50+ reviews, one data-driven improvement.
-- **Phase 6 (weeks 12-13), hardening + launch:** restore drill on a scratch VPS (documented runbook), resource limits and monitoring, Swiss IP lawyer session, publisher letters, PerspektBot transparency page, two weeks of seed content including one strong cross-language story, announcement in Swiss tech/media circles (the Apertus/sovereign angle is the press hook).
+- **Phase 6 (weeks 12-13), hardening + launch:** restore drill on a scratch VPS (documented runbook), resource limits and monitoring, Swiss IP lawyer session, publisher letters, UnbubbleBot transparency page, two weeks of seed content including one strong cross-language story, announcement in Swiss tech/media circles (the Apertus/sovereign angle is the press hook).
 
 **Deferred post-MVP:** Abstimmungs-Mode with a `vote` entity (first priority after launch, target the next Abstimmungstermin), 20 Minuten and regional dailies as detection sources, accounts and bubble-nudges, Capacitor mobile app, fact-checking, digests, formalized foeg collaboration.
 
@@ -423,4 +423,4 @@ Detailed acceptance criteria per phase are in the companion document `perspekt-i
 
 ## 11. Definition of done for the MVP
 
-perspekt.ch is publicly reachable, trilingual, showing real stories from the launch sources with reviewed Apertus syntheses, every rating carries its citation, no full article text is served anywhere, backups restore in a drill, publishers have been informed, and a stranger in each language region can find a story, understand the perspectives, and click through to an original article.
+unbubble.ch is publicly reachable, trilingual, showing real stories from the launch sources with reviewed Apertus syntheses, every rating carries its citation, no full article text is served anywhere, backups restore in a drill, publishers have been informed, and a stranger in each language region can find a story, understand the perspectives, and click through to an original article.

@@ -2,7 +2,7 @@
 
 import pytest
 
-from perspekt_pipeline.crawl.paywall import detect
+from unbubble_pipeline.crawl.paywall import detect
 
 BODY = "Ein vollstaendiger Artikel. " * 60  # ~1600 chars, comfortably free
 

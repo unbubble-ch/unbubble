@@ -1,5 +1,5 @@
 [project]
-name = "perspekt-embedding-benchmark"
+name = "unbubble-embedding-benchmark"
 version = "0.1.0"
 description = "One-off: pick the cross-language embedding model (CLAUDE.md 4.3)"
 requires-python = ">=3.12,<3.13"
@@ -9,6 +9,6 @@ dependencies = [
     "numpy>=2.0",
 ]
 
-# Deliberately NOT a workspace member. perspekt does not self-host models
+# Deliberately NOT a workspace member. unbubble does not self-host models
 # (CLAUDE.md 4.2); torch has no business in the production lockfile. This
 # project exists to answer one question and then sit in the repo as evidence.

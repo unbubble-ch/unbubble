@@ -2,7 +2,7 @@
 
 Prompt files are versioned artefacts, not string literals in code.
 
-`perspekt_core.llm.prompts.load_prompt` returns the template together with a
+`unbubble_core.llm.prompts.load_prompt` returns the template together with a
 sha256 prefix, which is written to `synthesis.prompt_version`. That means:
 
 * every synthesis row records exactly which prompt produced it;

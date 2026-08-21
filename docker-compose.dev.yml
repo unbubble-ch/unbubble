@@ -2,7 +2,7 @@
 # host with `make api`, `make web`, `make dagster` for fast reloads.
 #
 #   docker compose -f docker-compose.yml -f docker-compose.dev.yml up postgres qdrant
-name: perspekt
+name: unbubble
 
 services:
   api:

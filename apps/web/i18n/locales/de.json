@@ -1,8 +1,8 @@
 {
   "site": {
-    "name": "perspekt",
+    "name": "unbubble",
     "tagline": "Wie Schweizer Redaktionen dasselbe Thema rahmen",
-    "description": "perspekt vergleicht, wie Deutschschweizer, Westschweizer und Tessiner Medien über dieselbe Geschichte berichten – mit Quellenangabe, ohne Urteil."
+    "description": "unbubble vergleicht, wie Deutschschweizer, Westschweizer und Tessiner Medien über dieselbe Geschichte berichten – mit Quellenangabe, ohne Urteil."
   },
   "nav": {
     "feed": "Aktuell",
@@ -19,7 +19,7 @@
   },
   "story": {
     "sharedFacts": "Worum es geht",
-    "perspectives": "Perspektiven",
+    "perspectives": "Unbubbleiven",
     "blindSpots": "Was fehlt",
     "sources": "Originalartikel",
     "readOriginal": "Original lesen",
@@ -27,7 +27,7 @@
     "syndicationHint": "Mehrere Titel können denselben Text übernehmen. Wir zählen Redaktionen, nicht Zeitungsköpfe.",
     "synthesisPending": "Zusammenfassung folgt",
     "synthesisPendingHint": "Diese Geschichte ist veröffentlicht, die vergleichende Einordnung wird noch geprüft.",
-    "noVerdict": "perspekt beurteilt nicht, wer recht hat. Wir beschreiben, wie unterschiedlich berichtet wird.",
+    "noVerdict": "unbubble beurteilt nicht, wer recht hat. Wir beschreiben, wie unterschiedlich berichtet wird.",
     "opinion": "Meinung",
     "paywalled": "Bezahlartikel"
   },
@@ -45,20 +45,20 @@
   },
   "methodology": {
     "title": "Methodik",
-    "intro": "Was perspekt misst, woher die Zahlen kommen, und was die KI tut – und was nicht.",
+    "intro": "Was unbubble misst, woher die Zahlen kommen, und was die KI tut – und was nicht.",
     "sections": [
       {
-        "h": "Was perspekt tut",
+        "h": "Was unbubble tut",
         "p": [
-          "perspekt sammelt Artikel von ausgewählten Schweizer Medien aus allen drei Sprachregionen, gruppiert Artikel zum selben Ereignis und beschreibt, wie unterschiedliche Redaktionen dasselbe Thema rahmen.",
-          "perspekt ersetzt keine Artikel. Die Zusammenfassung erklärt Unterschiede in der Berichterstattung; sie erzählt die Nachricht nicht nach. Der Weg zum Originalartikel ist auf jeder Seite die wichtigste Handlung."
+          "unbubble sammelt Artikel von ausgewählten Schweizer Medien aus allen drei Sprachregionen, gruppiert Artikel zum selben Ereignis und beschreibt, wie unterschiedliche Redaktionen dasselbe Thema rahmen.",
+          "unbubble ersetzt keine Artikel. Die Zusammenfassung erklärt Unterschiede in der Berichterstattung; sie erzählt die Nachricht nicht nach. Der Weg zum Originalartikel ist auf jeder Seite die wichtigste Handlung."
         ]
       },
       {
         "h": "Woher die Einstufungen kommen",
         "p": [
           "Die Links-rechts-Werte stammen aus einer Studie des fög (Forschungszentrum Öffentlichkeit und Gesellschaft, Universität Zürich) zur politischen Positionierung journalistischer Medien in Volksabstimmungen: manuelle Inhaltsanalyse von 44 eidgenössischen Abstimmungen zwischen 2018 und 2023, Skala −100 bis +100.",
-          "perspekt sagt nie selbst, ein Medium sei links oder rechts. Die Studie sagt es, mit Quellenangabe. Jeder Wert nennt den exakt gemessenen Titel: nzz.ch ist nicht dasselbe wie NZZ am Sonntag, und ein Wert wird nie von einem Titel auf einen anderen übertragen.",
+          "unbubble sagt nie selbst, ein Medium sei links oder rechts. Die Studie sagt es, mit Quellenangabe. Jeder Wert nennt den exakt gemessenen Titel: nzz.ch ist nicht dasselbe wie NZZ am Sonntag, und ein Wert wird nie von einem Titel auf einen anderen übertragen.",
           "Die Studie hat keine italienischsprachigen Medien gemessen. Diese Titel tragen darum «keine fög-Einstufung» – wir erfinden keinen Wert."
         ]
       },

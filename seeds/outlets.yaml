@@ -211,7 +211,7 @@
       verified: true
       probe: { date: 2026-08-18, status: 200, entries: 21 }
       # Le Temps serves `Content-Signal: search=yes,ai-train=no,use=reference`.
-      # perspekt trains nothing and links out, so `use=reference` describes
+      # unbubble trains nothing and links out, so `use=reference` describes
       # exactly what we do -- but raise it in the pre-launch legal session.
   ratings:
     - dimension: left_right

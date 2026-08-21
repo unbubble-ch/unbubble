@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from perspekt_core.schemas import (
+from unbubble_core.schemas import (
     ArticleTeaser,
     OutletDetail,
     OutletRead,
@@ -64,7 +64,7 @@ def test_teaser_is_length_capped() -> None:
 
 
 def test_openapi_spec_exposes_no_fulltext() -> None:
-    from perspekt_api.main import create_app
+    from unbubble_api.main import create_app
 
     spec = create_app().openapi()
     rendered = str(spec)

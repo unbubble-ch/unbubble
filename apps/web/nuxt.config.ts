@@ -12,6 +12,18 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  /*
+   * Light only. The reference design is a single visual language built on a
+   * deep green accent over warm off-white, and a dark variant would be a
+   * second design rather than an inversion of this one. Also removes a whole
+   * class of contrast bugs in the coverage bars, whose four segments have to
+   * stay distinguishable from each other and from their ground.
+   */
+  colorMode: {
+    preference: 'light',
+    fallback: 'light'
+  },
+
   runtimeConfig: {
     // Used during SSR: the server talks to the API over the Compose network,
     // never back out through Caddy.
@@ -47,6 +59,16 @@ export default defineNuxtConfig({
     }
   },
 
+  /*
+   * Fonts are self-hosted by @nuxt/fonts rather than pulled from Google. For a
+   * product whose pitch is that data stays in Switzerland, sending every
+   * visitor's IP to a font CDN would undercut the argument, and it is a
+   * needless nDSG exposure.
+   */
+  fonts: {
+    families: [{ name: 'Manrope', provider: 'google', weights: [400, 500, 600, 700, 800] }]
+  },
+
   // Trilingual by construction (CLAUDE.md 8.1). Prefix routing means every
   // story has three canonical URLs, and hreflang links them together.
   i18n: {
@@ -61,7 +83,7 @@ export default defineNuxtConfig({
     // routes are never redirected away from the user's explicit choice.
     detectBrowserLanguage: {
       useCookie: true,
-      cookieKey: 'perspekt_lang',
+      cookieKey: 'unbubble_lang',
       redirectOn: 'root',
       alwaysRedirect: false
     }

@@ -1,13 +1,88 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
+/*
+ * Palette taken from the reference design: a deep pine green as the single
+ * accent, a warm off-white page, white content surfaces. Light only -- see
+ * nuxt.config.ts for why there is no dark variant.
+ */
 @theme static {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Manrope', ui-sans-serif, system-ui, sans-serif;
 
-  /* Political-lean scale, used only for the fög badges. Deliberately not
-     red/blue: the point is a measured position on a published scale, not a
-     team colour. */
-  --color-lean-left: #4f6ea8;
-  --color-lean-centre: #8a8f98;
-  --color-lean-right: #a8794f;
+  /* The accent. --color-pine-900 is the hero and footer ground. */
+  --color-pine-50: #eef5f2;
+  --color-pine-100: #d3e5de;
+  --color-pine-200: #a7cbbe;
+  --color-pine-300: #74ab99;
+  --color-pine-400: #4a8b76;
+  --color-pine-500: #2f6f5b;
+  --color-pine-600: #235747;
+  --color-pine-700: #1b4739;
+  --color-pine-800: #163b2f;
+  --color-pine-900: #123a31;
+  --color-pine-950: #0c2a23;
+
+  /* Page ground and rules, matching the template's soft grey. */
+  --color-paper: #efeeeb;
+  --color-surface: #ffffff;
+  --color-hairline: #e6e4e0;
+
+  /*
+   * Political-lean scale for the coverage bars. Deliberately not red/blue:
+   * the point is a measured position on a published scale, not a team colour.
+   */
+  --color-lean-left: #4a7fa8;
+  --color-lean-centre: #9a9c98;
+  --color-lean-right: #b5763f;
+}
+
+/* Nuxt UI reads these; forcing the light values keeps one visual language. */
+:root {
+  --ui-bg: var(--color-surface);
+  --ui-bg-muted: #f6f5f3;
+  --ui-bg-elevated: #f1efec;
+  --ui-border: var(--color-hairline);
+  --ui-text: #14171a;
+  --ui-text-muted: #6b7280;
+  --ui-text-dimmed: #9aa0a6;
+}
+
+html {
+  background-color: var(--color-paper);
+  color-scheme: light;
+}
+
+body {
+  /* An explicit font-family declaration, not only the Tailwind token:
+     @nuxt/fonts detects fonts by scanning for `font-family`, and a
+     `--font-sans` custom property is not one, so the face never got
+     downloaded or self-hosted. */
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--color-paper);
+  color: var(--ui-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Headline treatment from the template: heavy weight, tight tracking, tight
+ * leading. Applied by class rather than globally so body copy stays readable.
+ */
+.headline {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* The template's cards have no chrome: whitespace and a hairline do the work. */
+.tile {
+  border-top: 1px solid var(--color-hairline);
+  padding-top: 0.875rem;
 }

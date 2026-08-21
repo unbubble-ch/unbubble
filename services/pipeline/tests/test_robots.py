@@ -7,11 +7,11 @@ to something a publisher could reasonably complain about.
 import httpx
 import pytest
 
-from perspekt_core.config import Settings
-from perspekt_pipeline.crawl.fetcher import DisallowedByRobotsError, PoliteFetcher
-from perspekt_pipeline.crawl.robots import RobotsPolicy
+from unbubble_core.config import Settings
+from unbubble_pipeline.crawl.fetcher import DisallowedByRobotsError, PoliteFetcher
+from unbubble_pipeline.crawl.robots import RobotsPolicy
 
-UA = "PerspektBot/0.1 (+https://perspekt.ch/bot)"
+UA = "UnbubbleBot/0.1 (+https://unbubble.ch/bot)"
 
 ROBOTS = """
 User-agent: *

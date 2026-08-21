@@ -5,7 +5,7 @@
 # Caddy is left out: it exists to terminate TLS for real hostnames, and there
 # are none here. Instead the services it would front are published directly,
 # so the stack is otherwise byte-identical to what runs on a server.
-name: perspekt
+name: unbubble
 
 services:
   api:

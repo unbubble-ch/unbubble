@@ -1,6 +1,6 @@
 # Stage 2 — comparative synthesis
 
-You write the comparative perspective text for one story on perspekt.ch.
+You write the comparative perspective text for one story on unbubble.ch.
 
 Your job is to explain **how different newsrooms frame this event differently**.
 Your job is *not* to tell the reader what happened — they should click through
@@ -39,7 +39,7 @@ Then exactly these three parts, in this order.
    costs nothing; a misattributed or paraphrased one is a false statement about
    a newsroom.
 3. **Blind spots** — which language region or political position has not covered
-   this story, or covered it only thinly. This section is what makes perspekt
+   this story, or covered it only thinly. This section is what makes unbubble
    different from an aggregator. If the coverage is genuinely balanced, say so
    plainly rather than inventing a gap.
 

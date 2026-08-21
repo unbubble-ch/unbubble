@@ -1,5 +1,5 @@
 {
-  "name": "perspekt",
+  "name": "unbubble",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.20.0",
@@ -7,10 +7,10 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --filter @perspekt/web dev",
-    "build": "pnpm --filter @perspekt/web build",
-    "lint": "pnpm --filter @perspekt/web lint",
-    "typecheck": "pnpm --filter @perspekt/web typecheck",
-    "generate:client": "pnpm --filter @perspekt/web generate:client"
+    "dev": "pnpm --filter @unbubble/web dev",
+    "build": "pnpm --filter @unbubble/web build",
+    "lint": "pnpm --filter @unbubble/web lint",
+    "typecheck": "pnpm --filter @unbubble/web typecheck",
+    "generate:client": "pnpm --filter @unbubble/web generate:client"
   }
 }

@@ -103,17 +103,17 @@ to counsel verbatim:
 
 1. **RTS and RSI both ban AI-training crawlers by name** (`gptbot`,
    `claudebot`, `ccbot`, `google-extended`, …) — and both then carve out
-   exactly what perspekt does. RTS's robots.txt states the training
+   exactly what unbubble does. RTS's robots.txt states the training
    prohibition *"does not apply to automated access for the sole purpose of
    retrieval-augmented generation (RAG) or grounding, provided that such
    access complies with the technical directives specified in this file and
-   that the content is attributed to its original source."* perspekt trains
+   that the content is attributed to its original source."* unbubble trains
    nothing, attributes everything and links out — but note that the carve-out
    is *conditional on complying with the technical directives*, which is what
    makes the `rts_source` stripping above a legal requirement.
 2. **Le Temps serves `Content-Signal: search=yes,ai-train=no,use=reference`.**
    Again: no training, and `use=reference` describes the product exactly.
-3. **PerspektBot must stay a genuinely distinct user agent.** It must never
+3. **UnbubbleBot must stay a genuinely distinct user agent.** It must never
    masquerade as a browser, and never as one of the banned AI crawlers.
 
 `partnermanagement@srgssr.ch` is the stated contact for permission requests at

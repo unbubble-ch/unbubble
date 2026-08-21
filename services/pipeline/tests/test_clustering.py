@@ -5,8 +5,8 @@ import uuid
 import numpy as np
 import pytest
 
-from perspekt_pipeline.clustering.grouping import Edge, UnionFind, blobs, group, split_blob
-from perspekt_pipeline.clustering.similarity import ClusterParams, combined_score
+from unbubble_pipeline.clustering.grouping import Edge, UnionFind, blobs, group, split_blob
+from unbubble_pipeline.clustering.similarity import ClusterParams, combined_score
 
 
 def ids(n: int) -> list[uuid.UUID]:
@@ -67,7 +67,7 @@ def test_tight_group_survives_splitting() -> None:
 
 def test_oversized_clusters_are_split_further_or_dropped() -> None:
     """A cluster of 54 unrelated culture briefs is a catch-all, not a story."""
-    from perspekt_pipeline.clustering.grouping import pair_distances
+    from unbubble_pipeline.clustering.grouping import pair_distances
 
     n = 40
     members = ids(n)
@@ -108,7 +108,7 @@ def test_splitting_uses_reranker_distance_not_cosine() -> None:
 
 
 def test_pairs_that_were_never_candidates_get_maximum_distance() -> None:
-    from perspekt_pipeline.clustering.grouping import pair_distances
+    from unbubble_pipeline.clustering.grouping import pair_distances
 
     a, b, c = ids(3)
     condensed = pair_distances([a, b, c], {(a, b): 0.9})
@@ -143,7 +143,7 @@ def test_digest_headlines_do_not_name_a_story() -> None:
     """Slugs are permanent public URLs. SRF publishes roundups that arrive
     first and mention several events; letting one anchor the slug produced
     "kulturnews-in-kurzform-zz-top-drummer-frank-beard"."""
-    from perspekt_pipeline.assets.clustering import _DIGEST_HEADLINE
+    from unbubble_pipeline.assets.clustering import _DIGEST_HEADLINE
 
     for digest in (
         "Kulturnews in Kurzform – ZZ-Top-Drummer Frank Beard gestorben",

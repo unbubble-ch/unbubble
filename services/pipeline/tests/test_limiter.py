@@ -2,7 +2,7 @@
 
 import time
 
-from perspekt_pipeline.crawl.limiter import HostRateLimiter
+from unbubble_pipeline.crawl.limiter import HostRateLimiter
 
 
 def test_first_request_to_a_host_does_not_wait() -> None:

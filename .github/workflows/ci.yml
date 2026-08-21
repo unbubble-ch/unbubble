@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  PERSPEKT_DATABASE_URL: postgresql+psycopg://perspekt:perspekt@localhost:5432/perspekt
+  UNBUBBLE_DATABASE_URL: postgresql+psycopg://unbubble:unbubble@localhost:5432/unbubble
 
 jobs:
   python:
@@ -19,9 +19,9 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: perspekt
-          POSTGRES_PASSWORD: perspekt
-          POSTGRES_DB: perspekt
+          POSTGRES_USER: unbubble
+          POSTGRES_PASSWORD: unbubble
+          POSTGRES_DB: unbubble
         ports: ["5432:5432"]
         options: >-
           --health-cmd pg_isready --health-interval 10s
@@ -55,7 +55,7 @@ jobs:
         run: uv run pytest
 
       - name: Dagster definitions load
-        run: uv run python -c "from perspekt_pipeline.definitions import defs"
+        run: uv run python -c "from unbubble_pipeline.definitions import defs"
 
   openapi:
     # The committed spec is the contract between backend and frontend. If a
@@ -70,7 +70,7 @@ jobs:
           enable-cache: true
       - run: uv sync --frozen
       - name: Regenerate the spec
-        run: uv run perspekt-export-openapi openapi.json
+        run: uv run unbubble-export-openapi openapi.json
       - name: Spec is up to date
         run: |
           if ! git diff --quiet -- openapi.json; then
@@ -94,13 +94,13 @@ jobs:
 
       - name: Generated client matches the spec
         run: |
-          pnpm --filter @perspekt/web generate:client
+          pnpm --filter @unbubble/web generate:client
           if ! git diff --quiet -- apps/web/app/client; then
             echo "::error::The generated client is stale. Run 'make client' and commit."
             git --no-pager diff --stat -- apps/web/app/client
             exit 1
           fi
 
-      - run: pnpm --filter @perspekt/web lint
-      - run: pnpm --filter @perspekt/web typecheck
-      - run: pnpm --filter @perspekt/web build
+      - run: pnpm --filter @unbubble/web lint
+      - run: pnpm --filter @unbubble/web typecheck
+      - run: pnpm --filter @unbubble/web build

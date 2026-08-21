@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from perspekt_pipeline.crawl.sitemap import parse_index, parse_urlset
+from unbubble_pipeline.crawl.sitemap import parse_index, parse_urlset
 
 NEWS_SITEMAP = """<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"

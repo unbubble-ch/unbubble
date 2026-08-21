@@ -2,47 +2,47 @@
 # batch pipeline plus a read-mostly site has no scaling problem, and keeping
 # data and compute in Switzerland is part of the product pitch (CLAUDE.md 5).
 
-name: perspekt
+name: unbubble
 
 x-python-env: &python-env
-  PERSPEKT_ENVIRONMENT: ${PERSPEKT_ENVIRONMENT:-local}
+  UNBUBBLE_ENVIRONMENT: ${UNBUBBLE_ENVIRONMENT:-local}
   # Dagster's own run/event storage config in deploy/dagster/dagster.yaml
   # resolves these by name, so they must be present in the container.
-  POSTGRES_USER: ${POSTGRES_USER:-perspekt}
-  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-perspekt}
-  POSTGRES_DB: ${POSTGRES_DB:-perspekt}
+  POSTGRES_USER: ${POSTGRES_USER:-unbubble}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unbubble}
+  POSTGRES_DB: ${POSTGRES_DB:-unbubble}
   # Dagster's run/event storage lives in its own database so its ~20 internal
-  # tables never appear in perspekt's Alembic autogenerate diffs.
-  DAGSTER_POSTGRES_DB: ${DAGSTER_POSTGRES_DB:-perspekt_dagster}
-  PERSPEKT_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-perspekt}:${POSTGRES_PASSWORD:-perspekt}@postgres:5432/${POSTGRES_DB:-perspekt}
-  PERSPEKT_QDRANT_URL: http://qdrant:6333
-  PERSPEKT_LLM_API_BASE: ${PERSPEKT_LLM_API_BASE:-}
-  PERSPEKT_LLM_API_KEY: ${PERSPEKT_LLM_API_KEY:-}
+  # tables never appear in unbubble's Alembic autogenerate diffs.
+  DAGSTER_POSTGRES_DB: ${DAGSTER_POSTGRES_DB:-unbubble_dagster}
+  UNBUBBLE_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-unbubble}:${POSTGRES_PASSWORD:-unbubble}@postgres:5432/${POSTGRES_DB:-unbubble}
+  UNBUBBLE_QDRANT_URL: http://qdrant:6333
+  UNBUBBLE_LLM_API_BASE: ${UNBUBBLE_LLM_API_BASE:-}
+  UNBUBBLE_LLM_API_KEY: ${UNBUBBLE_LLM_API_KEY:-}
   OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL:-}
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-  PERSPEKT_LLM_FALLBACK_API_BASE: ${PERSPEKT_LLM_FALLBACK_API_BASE:-}
-  PERSPEKT_LLM_FALLBACK_API_KEY: ${PERSPEKT_LLM_FALLBACK_API_KEY:-}
-  PERSPEKT_EMBEDDINGS_API_BASE: http://embeddings:8080
-  PERSPEKT_RERANKER_API_BASE: http://reranker:8080
-  PERSPEKT_SENTRY_DSN: ${PERSPEKT_SENTRY_DSN:-}
+  UNBUBBLE_LLM_FALLBACK_API_BASE: ${UNBUBBLE_LLM_FALLBACK_API_BASE:-}
+  UNBUBBLE_LLM_FALLBACK_API_KEY: ${UNBUBBLE_LLM_FALLBACK_API_KEY:-}
+  UNBUBBLE_EMBEDDINGS_API_BASE: http://embeddings:8080
+  UNBUBBLE_RERANKER_API_BASE: http://reranker:8080
+  UNBUBBLE_SENTRY_DSN: ${UNBUBBLE_SENTRY_DSN:-}
 
 services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-perspekt}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-perspekt}
-      POSTGRES_DB: ${POSTGRES_DB:-perspekt}
+      POSTGRES_USER: ${POSTGRES_USER:-unbubble}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unbubble}
+      POSTGRES_DB: ${POSTGRES_DB:-unbubble}
       # Read by the init script that creates Dagster's separate database.
-      DAGSTER_POSTGRES_DB: ${DAGSTER_POSTGRES_DB:-perspekt_dagster}
+      DAGSTER_POSTGRES_DB: ${DAGSTER_POSTGRES_DB:-unbubble_dagster}
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-perspekt}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-unbubble}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -119,11 +119,11 @@ services:
     build:
       context: .
       dockerfile: services/api/Dockerfile
-    image: ghcr.io/${GHCR_OWNER:-perspekt}/perspekt-api:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-api:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       <<: *python-env
-      PERSPEKT_API_CORS_ORIGINS: '["https://perspekt.ch","http://localhost:3000"]'
+      UNBUBBLE_API_CORS_ORIGINS: '["https://unbubble.ch","http://localhost:3000"]'
     depends_on:
       postgres:
         condition: service_healthy
@@ -142,10 +142,10 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-    image: ghcr.io/${GHCR_OWNER:-perspekt}/perspekt-web:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-web:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
-      NUXT_PUBLIC_API_BASE: ${NUXT_PUBLIC_API_BASE:-https://perspekt.ch/api}
+      NUXT_PUBLIC_API_BASE: ${NUXT_PUBLIC_API_BASE:-https://unbubble.ch/api}
       # Server-side rendering talks to the API over the Compose network.
       NUXT_API_INTERNAL_BASE: http://api:8000
       NITRO_PORT: 3000
@@ -160,14 +160,14 @@ services:
     build:
       context: .
       dockerfile: services/pipeline/Dockerfile
-    image: ghcr.io/${GHCR_OWNER:-perspekt}/perspekt-pipeline:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-pipeline:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       <<: *python-env
       DAGSTER_HOME: /opt/dagster/home
     command: >-
       uv run dagster api grpc -h 0.0.0.0 -p 4000
-      -m perspekt_pipeline.definitions
+      -m unbubble_pipeline.definitions
     volumes:
       # Config is bind-mounted from the repo. A named volume over
       # /opt/dagster/home would be seeded from the image once and then never
@@ -184,7 +184,7 @@ services:
           memory: 3g
 
   dagster-webserver:
-    image: ghcr.io/${GHCR_OWNER:-perspekt}/perspekt-pipeline:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-pipeline:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       <<: *python-env
@@ -203,7 +203,7 @@ services:
           memory: 1g
 
   dagster-daemon:
-    image: ghcr.io/${GHCR_OWNER:-perspekt}/perspekt-pipeline:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-pipeline:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       <<: *python-env
@@ -227,8 +227,8 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      SITE_DOMAIN: ${SITE_DOMAIN:-perspekt.ch}
-      OPS_DOMAIN: ${OPS_DOMAIN:-ops.perspekt.ch}
+      SITE_DOMAIN: ${SITE_DOMAIN:-unbubble.ch}
+      OPS_DOMAIN: ${OPS_DOMAIN:-ops.unbubble.ch}
       # bcrypt hash, generated with: docker run --rm caddy caddy hash-password
       OPS_BASICAUTH_HASH: ${OPS_BASICAUTH_HASH:-}
     volumes:

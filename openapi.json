@@ -42,6 +42,17 @@
             "title": "Paywalled",
             "type": "boolean"
           },
+          "preview_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Image Url"
+          },
           "published_at": {
             "anyOf": [
               {
@@ -143,7 +154,7 @@
         "type": "object"
       },
       "Coverage": {
-        "description": "The shape of a story's coverage: political, linguistic, structural.\n\nThis is perspekt's substitute for a photograph. A newspaper front page\nranks stories by editorial judgement; this ranks them by who covered them,\nwhich is information no front page carries.\n\n``unrated`` is displayed, never hidden. f\u00f6g measured no Italian-language\ntitle and did not measure Watson under that name, so a story can be\ngenuinely well covered and still have a large unrated share. Normalising\nthat away would turn an honest gap into an implied claim.",
+        "description": "The shape of a story's coverage: political, linguistic, structural.\n\nThis is unbubble's substitute for a photograph. A newspaper front page\nranks stories by editorial judgement; this ranks them by who covered them,\nwhich is information no front page carries.\n\n``unrated`` is displayed, never hidden. f\u00f6g measured no Italian-language\ntitle and did not measure Watson under that name, so a story can be\ngenuinely well covered and still have a large unrated share. Normalising\nthat away would turn an honest gap into an implied claim.",
         "properties": {
           "by_language": {
             "additionalProperties": {
@@ -336,7 +347,7 @@
         "type": "object"
       },
       "Language": {
-        "description": "The three Swiss language regions perspekt covers. No English at launch.",
+        "description": "The three Swiss language regions unbubble covers. No English at launch.",
         "enum": [
           "de",
           "fr",
@@ -786,6 +797,17 @@
             "title": "Outlets",
             "type": "array"
           },
+          "preview_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Image Url"
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -904,6 +926,17 @@
             },
             "title": "Outlets",
             "type": "array"
+          },
+          "preview_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Image Url"
           },
           "slug": {
             "title": "Slug",
@@ -1082,8 +1115,8 @@
     }
   },
   "info": {
-    "description": "Read API for perspekt.ch.\n\nServes stories, comparative syntheses and outlet metadata. It cannot serve\narticle full text: that lives in a separate table with no schema and no code\npath into this service (see the project's two-store architecture).",
-    "title": "perspekt.ch API",
+    "description": "Read API for unbubble.ch.\n\nServes stories, comparative syntheses and outlet metadata. It cannot serve\narticle full text: that lives in a separate table with no schema and no code\npath into this service (see the project's two-store architecture).",
+    "title": "unbubble.ch API",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",

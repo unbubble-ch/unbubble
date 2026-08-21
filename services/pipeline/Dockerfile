@@ -14,7 +14,7 @@ COPY packages/core/pyproject.toml packages/core/
 COPY services/api/pyproject.toml services/api/
 COPY services/pipeline/pyproject.toml services/pipeline/
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-install-workspace --package perspekt-pipeline
+    uv sync --frozen --no-install-workspace --package unbubble-pipeline
 
 COPY packages/core packages/core
 COPY services/pipeline services/pipeline
@@ -23,7 +23,7 @@ COPY seeds seeds
 COPY deploy/dagster/dagster.yaml /opt/dagster/home/dagster.yaml
 COPY deploy/dagster/workspace.yaml /opt/dagster/workspace.yaml
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --package perspekt-pipeline
+    uv sync --frozen --package unbubble-pipeline
 
 # spaCy news models for DE/FR/IT. Named entities -- people, places, dates --
 # transfer well across languages and give the lexical boost that stops
@@ -40,11 +40,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # 10001, cannot write there. That failure only appears under Compose, never in
 # a manual run with a host-side DAGSTER_HOME, which is precisely why the
 # unattended acceptance run exists.
-RUN useradd --create-home --uid 10001 perspekt && \
+RUN useradd --create-home --uid 10001 unbubble && \
     mkdir -p /opt/dagster/home/storage /opt/dagster/home/compute_logs && \
-    chown -R perspekt:perspekt /app /opt/dagster
-USER perspekt
+    chown -R unbubble:unbubble /app /opt/dagster
+USER unbubble
 
 EXPOSE 4000
 CMD ["uv", "run", "--no-sync", "dagster", "api", "grpc", \
-     "-h", "0.0.0.0", "-p", "4000", "-m", "perspekt_pipeline.definitions"]
+     "-h", "0.0.0.0", "-p", "4000", "-m", "unbubble_pipeline.definitions"]

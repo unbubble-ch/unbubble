@@ -9,8 +9,8 @@ import uuid
 
 import pytest
 
-from perspekt_core.rerank import RerankResult
-from perspekt_pipeline.clustering.rerank_edges import ordered, score_pairs
+from unbubble_core.rerank import RerankResult
+from unbubble_pipeline.clustering.rerank_edges import ordered, score_pairs
 
 
 def ids(n: int) -> list[uuid.UUID]:
