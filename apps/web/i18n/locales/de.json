@@ -43,9 +43,6 @@
     "claimBackedBy": "Diese Aussage machen: {outlets}",
     "noPerspectiveHere": "Keine Redaktion in dieser Gruppe.",
     "noCoverageHere": "Keine Berichterstattung in dieser Sprachregion.",
-    "embedOpen": "Bei {outlet} lesen",
-    "embedClose": "Einbettung schliessen",
-    "embedNotice": "Wird direkt von {outlet} geladen. Cookies und Tracking dieser Seite gelten wie beim Original.",
     "politicalBubble": "Politik-Bubble",
     "languageBubble": "Sprach-Bubble",
     "ourAssessment": "Unsere Einordnung"

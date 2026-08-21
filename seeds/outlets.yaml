@@ -33,24 +33,18 @@
 # preview images (CLAUDE.md 8.2): the reader's browser fetches it from the
 # publisher, we never copy it. Re-check by hand if a redesign breaks one.
 #
-# `embeddable` records whether the outlet's own response headers on a real
-# article page permit third-party framing, checked by hand on 2026-08-21:
-#   EMBEDDABLE (no X-Frame-Options, no enforced CSP frame-ancestors):
-#     blick, rsi-news, rts-info, tages-anzeiger, watson, weltwoche
-#   BLOCKED (X-Frame-Options DENY/SAMEORIGIN, or an enforced frame-ancestors
-#   that excludes us): corriere-del-ticino, le-temps, nzz, srf-news, woz
-# This is NOT read from robots.txt, which governs our crawler fetching a page
-# server-side and says nothing about a reader's browser framing it. Publisher
-# headers change rarely but do change; re-verify before relying on this for
-# anything beyond an inline "read here" convenience -- the outbound link
-# remains the primary action regardless (CLAUDE.md 1.3).
+# An `embeddable` flag briefly lived here too, recording which outlets'
+# headers permit framing their article pages. It backed an inline "read here"
+# iframe on the story page that only ever worked for 6 of the 11 outlets and
+# was dropped (CLAUDE.md 4, Phase 4) -- the outbound link is the product's
+# primary action regardless (CLAUDE.md 1.3), and a feature that works for
+# barely half the launch set was not worth the header-checking upkeep.
 
 - slug: srf-news
   name: SRF News
   newsroom: srf
   url: https://www.srf.ch/news
   favicon_url: https://www.srf.ch/build/assets/srf-favicon-C_rOViKC.ico
-  embeddable: false
   language: de
   region: national
   paywall_model: free
@@ -89,7 +83,6 @@
   newsroom: rts
   url: https://www.rts.ch/info
   favicon_url: https://www.rts.ch/hbv7/static/images/favicon/rts/favicon.ico
-  embeddable: true
   language: fr
   region: romandie
   paywall_model: free
@@ -139,7 +132,6 @@
   newsroom: rsi
   url: https://www.rsi.ch/info
   favicon_url: https://www.rsi.ch/favicon.ico
-  embeddable: true
   language: it
   region: ticino
   paywall_model: free
@@ -170,7 +162,6 @@
   newsroom: nzz
   url: https://www.nzz.ch
   favicon_url: https://www.nzz.ch/favicon/favicon-96x96.png?v=3
-  embeddable: false
   language: de
   region: national
   paywall_model: metered
@@ -198,7 +189,6 @@
   newsroom: tamedia
   url: https://www.tagesanzeiger.ch
   favicon_url: https://www.tagesanzeiger.ch/favicon.ico
-  embeddable: true
   language: de
   region: zurich
   paywall_model: hard
@@ -231,7 +221,6 @@
   newsroom: le-temps
   url: https://www.letemps.ch
   favicon_url: https://www.letemps.ch/favicon.ico
-  embeddable: false
   language: fr
   region: romandie
   paywall_model: metered
@@ -263,7 +252,6 @@
   newsroom: woz
   url: https://www.woz.ch
   favicon_url: https://www.woz.ch/libraries/vier/assets/icons/favicon/favicon-16x16.png?0
-  embeddable: false
   language: de
   region: national
   paywall_model: metered
@@ -297,7 +285,6 @@
   newsroom: weltwoche
   url: https://weltwoche.ch
   favicon_url: https://www.weltwoche.ch/favicon.ico
-  embeddable: true
   language: de
   region: national
   paywall_model: metered
@@ -336,7 +323,6 @@
   newsroom: watson
   url: https://www.watson.ch
   favicon_url: https://www.watson.ch/favicon.ico
-  embeddable: true
   language: de
   region: national
   paywall_model: free
@@ -354,7 +340,6 @@
   newsroom: blick
   url: https://www.blick.ch
   favicon_url: https://img.blick.ch/incoming/21486239-v0-favicon.png?ratio=free&imdensity=1
-  embeddable: true
   language: de
   region: national
   paywall_model: free
@@ -383,7 +368,6 @@
   newsroom: corriere-del-ticino
   url: https://www.cdt.ch
   favicon_url: https://naxos-cdn01.gruppocdt.ch/cdt/system/favicon/favicon/cdt-favi.ico
-  embeddable: false
   language: it
   region: ticino
   paywall_model: metered

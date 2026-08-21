@@ -43,9 +43,6 @@
     "claimBackedBy": "Questa affermazione è fatta da: {outlets}",
     "noPerspectiveHere": "Nessuna redazione in questo gruppo.",
     "noCoverageHere": "Nessuna copertura in questa regione linguistica.",
-    "embedOpen": "Leggi su {outlet}",
-    "embedClose": "Chiudi l'incorporamento",
-    "embedNotice": "Caricato direttamente da {outlet}. Cookie e tracciamento di questo sito valgono come sull'originale.",
     "politicalBubble": "Bolla politica",
     "languageBubble": "Bolla linguistica",
     "ourAssessment": "La nostra analisi"

@@ -55,69 +55,59 @@ const regionSections = computed(() => [
       </div>
 
       <template v-else-if="data">
-        <!-- Hero, matching the template's split panel: deep green text side,
-             image side. Ours also carries the coverage bar, which is the thing
-             a newspaper front page cannot show. -->
+        <!-- Hero: one full-width block. A split panel with the headline on one
+             side and an image on the other looked unfinished on every lead
+             that had no publisher-nominated image -- half the hero was then
+             just the branded fallback wordmark, which reads as broken, not as
+             a design choice. One headline, full width, carries the coverage
+             bar and map underneath it, which is the thing a newspaper front
+             page cannot show. -->
         <section
           v-if="data.lead"
-          class="grid md:grid-cols-2 rounded-2xl overflow-hidden bg-pine-900 text-white"
+          class="space-y-5 rounded-2xl bg-pine-900 p-7 text-white sm:p-10"
         >
-          <div class="p-7 sm:p-10 flex flex-col justify-center gap-5 order-2 md:order-1">
-            <div class="space-y-1">
-              <p class="eyebrow text-white/50">
-                {{ $t('home.lead') }}
-              </p>
-              <p class="text-xs text-white/50">
-                {{ $t('home.leadHint') }}
-              </p>
-            </div>
-            <NuxtLink
-              :to="localePath(`/story/${data.lead.slug}`)"
-              class="group"
-            >
-              <h1 class="headline text-2xl sm:text-3xl lg:text-4xl group-hover:underline decoration-2 underline-offset-4">
-                {{ data.lead.title }}
-              </h1>
-            </NuxtLink>
-            <p
-              v-if="data.lead.summary"
-              class="text-sm text-white/75 leading-relaxed max-w-xl line-clamp-3"
-            >
-              {{ data.lead.summary }}
+          <div class="space-y-1">
+            <p class="eyebrow text-white/50">
+              {{ $t('home.lead') }}
             </p>
-            <div class="flex items-end gap-4">
-              <div class="max-w-sm flex-1 [&_p]:text-white/60">
-                <CoverageBar :coverage="data.lead.coverage" />
-              </div>
-              <RegionMap
-                :by-language="data.lead.coverage?.by_language"
-                :tracked="data.lead.coverage?.newsrooms_tracked"
-                :size="68"
-                on-dark
-              />
-            </div>
-            <UButton
-              :to="localePath(`/story/${data.lead.slug}`)"
-              class="self-start rounded-full"
-              color="neutral"
-              variant="solid"
-              trailing-icon="i-lucide-arrow-right"
-            >
-              {{ $t('story.perspectives') }}
-            </UButton>
+            <p class="text-xs text-white/50">
+              {{ $t('home.leadHint') }}
+            </p>
           </div>
-
           <NuxtLink
             :to="localePath(`/story/${data.lead.slug}`)"
-            class="order-1 md:order-2 min-h-56 md:min-h-0"
+            class="group block"
           >
-            <PreviewImage
-              :src="data.lead.preview_image_url"
-              :alt="data.lead.title"
-              rounded="rounded-none"
-              class="h-full !aspect-auto"
-            />
+            <h1 class="headline text-2xl sm:text-3xl lg:text-4xl group-hover:underline decoration-2 underline-offset-4">
+              {{ data.lead.title }}
+            </h1>
           </NuxtLink>
+          <p
+            v-if="data.lead.summary"
+            class="max-w-3xl text-sm leading-relaxed text-white/75 line-clamp-3"
+          >
+            {{ data.lead.summary }}
+          </p>
+          <div class="flex flex-wrap items-end gap-4">
+            <div class="max-w-sm flex-1 [&_p]:text-white/60">
+              <CoverageBar :coverage="data.lead.coverage" />
+            </div>
+            <RegionMap
+              :by-language="data.lead.coverage?.by_language"
+              :tracked="data.lead.coverage?.newsrooms_tracked"
+              :size="68"
+              on-dark
+            />
+          </div>
+          <UButton
+            :to="localePath(`/story/${data.lead.slug}`)"
+            class="rounded-full"
+            color="neutral"
+            variant="solid"
+            trailing-icon="i-lucide-arrow-right"
+          >
+            {{ $t('story.perspectives') }}
+          </UButton>
         </section>
 
         <HomeSection

@@ -47,7 +47,12 @@ const leanRating = computed(
 </script>
 
 <template>
-  <article class="tile space-y-2 p-4">
+  <!-- A full border and its own surface, not just a hairline: stacked in a
+       column, adjacent cards with only a top rule blurred into one long
+       block and it was unclear where one article ended and the next began. -->
+  <article
+    class="space-y-2 rounded-xl border border-default bg-[var(--color-surface)] p-4 shadow-sm"
+  >
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
       <OutletFavicon
         :src="source.outlet.favicon_url"
@@ -110,15 +115,6 @@ const leanRating = computed(
     >
       {{ article.gist }}
     </p>
-
-    <!-- Where the publisher's own headers allow it: read without leaving the
-         page. Renders nothing at all for outlets that refuse framing, rather
-         than an iframe that would come back blank. -->
-    <ArticleEmbed
-      :url="article.url"
-      :embeddable="source.outlet.embeddable ?? false"
-      :outlet-name="source.outlet.name"
-    />
 
     <div class="flex flex-wrap items-center gap-1">
       <UBadge

@@ -28,9 +28,7 @@ def make_outlet(
 
     ``newsroom_id`` is set explicitly: assigning the relationship alone leaves
     the foreign key None until a flush, and None is exactly the value the
-    newsroom de-duplication keys on. ``embeddable`` is likewise set explicitly
-    for the same reason: the ORM's column default only applies on flush, and
-    these outlets are never flushed to a database.
+    newsroom de-duplication keys on.
     """
     owner = Owner(id=uuid.uuid4(), name=owner_slug, slug=owner_slug)
     newsroom = Newsroom(
@@ -44,7 +42,6 @@ def make_outlet(
         slug=slug,
         url=f"https://{slug}.example",
         language=language,
-        embeddable=False,
         paywall_model=PaywallModel.FREE,
         cadence=Cadence.DAILY,
     )

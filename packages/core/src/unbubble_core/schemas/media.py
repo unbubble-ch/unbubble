@@ -63,9 +63,6 @@ class OutletRead(DisplaySchema):
     #: outlet with none on record -- the UI falls back to a monogram rather
     #: than a generic newspaper glyph, which would misrepresent the source.
     favicon_url: str | None = None
-    #: Whether the publisher's own headers permit framing their articles
-    #: (seeds/outlets.yaml documents how this was checked, per outlet).
-    embeddable: bool = False
 
 
 class OutletDetail(OutletRead):

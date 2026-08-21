@@ -471,11 +471,6 @@
               }
             ]
           },
-          "embeddable": {
-            "default": false,
-            "title": "Embeddable",
-            "type": "boolean"
-          },
           "favicon_url": {
             "anyOf": [
               {
@@ -566,11 +561,6 @@
         "properties": {
           "cadence": {
             "$ref": "#/components/schemas/Cadence"
-          },
-          "embeddable": {
-            "default": false,
-            "title": "Embeddable",
-            "type": "boolean"
           },
           "favicon_url": {
             "anyOf": [

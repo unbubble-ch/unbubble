@@ -120,13 +120,3 @@ def test_favicon_urls_are_https(outlets) -> None:  # type: ignore[no-untyped-def
     mixed content and silently blocked by the browser."""
     insecure = [o["slug"] for o in outlets if not o["favicon_url"].startswith("https://")]
     assert not insecure, f"non-https favicon_url: {insecure}"
-
-
-def test_embeddable_is_explicit_per_outlet(outlets) -> None:  # type: ignore[no-untyped-def]
-    """Not a default. Every outlet's embeddability was checked by hand against
-    its own response headers (seeds/outlets.yaml, 2026-08-21) -- an outlet
-    silently defaulting to False is fine, but silently defaulting to True would
-    offer an iframe a publisher's own headers refuse to render."""
-    missing = [o["slug"] for o in outlets if "embeddable" not in o]
-    assert not missing, f"outlets with no explicit embeddable flag: {missing}"
-    assert all(isinstance(o["embeddable"], bool) for o in outlets)
