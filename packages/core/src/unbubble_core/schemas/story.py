@@ -115,12 +115,25 @@ class Coverage(DisplaySchema):
     public_newsrooms: int = 0
     private_newsrooms: int = 0
 
+    #: Share of *rated* newsrooms in each bucket, as whole percents summing to
+    #: 100. Computed over the rated subset on purpose: a percentage that
+    #: silently included unmeasured outlets in its denominator would understate
+    #: every position. The unrated count is displayed separately instead.
+    left_share: int = 0
+    centre_share: int = 0
+    right_share: int = 0
+
     #: Widest gap between two covering outlets on the fög scale, or None when
     #: fewer than two are rated. High values mark contested stories.
     lean_spread: float | None = None
     #: Coverage-weighted mean position, for ordering rather than for display as
     #: a verdict.
     lean_mean: float | None = None
+
+    #: Notable properties of this story's coverage, for badges on the tile:
+    #: ``for_the_left``, ``for_the_right``, ``contested``, ``all_languages``,
+    #: ``public_only``. Facts about who covered it, never judgements about it.
+    flags: list[str] = []
 
     @property
     def rated_newsrooms(self) -> int:
@@ -144,6 +157,11 @@ class StorySummary(DisplaySchema):
     first_published_at: datetime | None = None
     outlets: list[OutletRead] = []
     coverage: Coverage = Coverage()
+    #: Two or three sentences of what the sources agree on, in the reader's
+    #: language, taken from the approved synthesis. A tile with only a headline
+    #: tells a reader less than the headline alone would in a newspaper, where
+    #: the photograph and the section carry context.
+    summary: str | None = None
     #: Taken from the story's lead article, for the feed tiles.
     preview_image_url: str | None = None
 

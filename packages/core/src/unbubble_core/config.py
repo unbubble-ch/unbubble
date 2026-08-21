@@ -92,6 +92,10 @@ class Settings(BaseSettings):
     #: on the methodology page.
     lean_left_max: float = -10.0
     lean_right_min: float = 10.0
+    #: fög-scale gap at which a story is marked contested. Big Swiss stories
+    #: measured around 31 (blick -14 to nzz +17), so 40 requires one of the
+    #: actual poles -- WOZ at -79 or Weltwoche at +59 -- to be involved.
+    lean_contested_spread: float = 40.0
     #: How far shared named entities may lift an embedding score. Measured to
     #: NOT help and disabled by default: hard negatives share entities by
     #: construction, so the boost lifts false pairs as much as true ones

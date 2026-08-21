@@ -171,6 +171,19 @@
               "outlets": []
             }
           },
+          "centre_share": {
+            "default": 0,
+            "title": "Centre Share",
+            "type": "integer"
+          },
+          "flags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
           "lean_mean": {
             "anyOf": [
               {
@@ -200,6 +213,11 @@
               "outlets": []
             }
           },
+          "left_share": {
+            "default": 0,
+            "title": "Left Share",
+            "type": "integer"
+          },
           "private_newsrooms": {
             "default": 0,
             "title": "Private Newsrooms",
@@ -216,6 +234,11 @@
               "newsrooms": 0,
               "outlets": []
             }
+          },
+          "right_share": {
+            "default": 0,
+            "title": "Right Share",
+            "type": "integer"
           },
           "unrated": {
             "$ref": "#/components/schemas/LeanBucket",
@@ -744,16 +767,20 @@
                 "newsrooms": 0,
                 "outlets": []
               },
+              "centre_share": 0,
+              "flags": [],
               "left": {
                 "newsrooms": 0,
                 "outlets": []
               },
+              "left_share": 0,
               "private_newsrooms": 0,
               "public_newsrooms": 0,
               "right": {
                 "newsrooms": 0,
                 "outlets": []
               },
+              "right_share": 0,
               "unrated": {
                 "newsrooms": 0,
                 "outlets": []
@@ -814,6 +841,17 @@
           },
           "status": {
             "$ref": "#/components/schemas/StoryStatus"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
           },
           "synthesis": {
             "anyOf": [
@@ -874,16 +912,20 @@
                 "newsrooms": 0,
                 "outlets": []
               },
+              "centre_share": 0,
+              "flags": [],
               "left": {
                 "newsrooms": 0,
                 "outlets": []
               },
+              "left_share": 0,
               "private_newsrooms": 0,
               "public_newsrooms": 0,
               "right": {
                 "newsrooms": 0,
                 "outlets": []
               },
+              "right_share": 0,
               "unrated": {
                 "newsrooms": 0,
                 "outlets": []
@@ -944,6 +986,17 @@
           },
           "status": {
             "$ref": "#/components/schemas/StoryStatus"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
           },
           "title": {
             "title": "Title",

@@ -44,7 +44,7 @@ const layout = computed(() => props.layout ?? 'grid')
 
     <div
       :class="layout === 'grid'
-        ? 'grid gap-6 sm:grid-cols-2 lg:grid-cols-4'
+        ? 'grid gap-6 sm:grid-cols-2 lg:grid-cols-4 items-stretch'
         : 'divide-y divide-default'"
     >
       <StoryTile

@@ -98,15 +98,18 @@ def get_story(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
 
     synthesis = _latest_published_synthesis(db, story.id, language)
+    published = (
+        (synthesis.headline, _trim((synthesis.sections or {}).get("shared_facts")))
+        if synthesis
+        else None
+    )
     articles = [membership.article for membership in story.story_articles]
     # Original headlines, deliberately untranslated, grouped by language so a
     # reader sees the other regions rather than scrolling past them.
     articles.sort(key=lambda a: (a.language.value, a.outlet.slug))
 
     return StoryDetail(
-        **_summary(
-            story, synthesis.headline if synthesis else None, language, settings
-        ).model_dump(),
+        **_summary(story, published, language, settings).model_dump(),
         synthesis=_synthesis(synthesis) if synthesis else None,
         articles=[_teaser(article, language, settings) for article in articles],
     )
@@ -137,12 +140,18 @@ def _latest_published_synthesis(
     )
 
 
-def _headlines(db: Session, story_ids: list[uuid.UUID], language: Language) -> dict[uuid.UUID, str]:
-    """Neutral headlines for the feed, in the reader's language."""
+#: Feed abstracts are trimmed to about this, at a sentence boundary.
+SUMMARY_CHARS = 190
+
+
+def _headlines(
+    db: Session, story_ids: list[uuid.UUID], language: Language
+) -> dict[uuid.UUID, tuple[str, str | None]]:
+    """Neutral headline and abstract per story, in the reader's language."""
     if not story_ids:
         return {}
     rows = db.execute(
-        select(Synthesis.story_id, Synthesis.headline, Synthesis.version)
+        select(Synthesis.story_id, Synthesis.headline, Synthesis.sections, Synthesis.version)
         .where(
             Synthesis.story_id.in_(story_ids),
             Synthesis.language == language,
@@ -150,10 +159,29 @@ def _headlines(db: Session, story_ids: list[uuid.UUID], language: Language) -> d
         )
         .order_by(Synthesis.story_id, Synthesis.version.desc())
     ).all()
-    best: dict[uuid.UUID, str] = {}
-    for story_id, headline, _version in rows:
-        best.setdefault(story_id, headline)
+    best: dict[uuid.UUID, tuple[str, str | None]] = {}
+    for story_id, headline, sections, _version in rows:
+        best.setdefault(story_id, (headline, _trim((sections or {}).get("shared_facts"))))
     return best
+
+
+def _trim(text: str | None) -> str | None:
+    """Cut to a sentence boundary rather than mid-word.
+
+    A summary ending "the federal govern…" reads as broken; one ending at a
+    full stop reads as deliberate.
+    """
+    if not text:
+        return None
+    cleaned = " ".join(text.split())
+    if len(cleaned) <= SUMMARY_CHARS:
+        return cleaned
+    window = cleaned[: SUMMARY_CHARS + 60]
+    cut = max(window.rfind(". "), window.rfind("! "), window.rfind("? "))
+    if cut >= 80:
+        return window[: cut + 1]
+    space = cleaned.rfind(" ", 0, SUMMARY_CHARS)
+    return cleaned[: space if space > 0 else SUMMARY_CHARS].rstrip(" ,;:") + "…"
 
 
 def _fallback_title(story: Story, language: Language) -> str:
@@ -172,8 +200,12 @@ def _fallback_title(story: Story, language: Language) -> str:
 
 
 def _summary(
-    story: Story, headline: str | None, language: Language, settings: Settings
+    story: Story,
+    published: tuple[str, str | None] | None,
+    language: Language,
+    settings: Settings,
 ) -> StorySummary:
+    headline, abstract = published if published else (None, None)
     outlets: dict[str, Outlet] = {}
     for membership in story.story_articles:
         outlets.setdefault(membership.article.outlet.slug, membership.article.outlet)
@@ -183,6 +215,7 @@ def _summary(
         slug=story.slug,
         status=story.status,
         title=headline or _fallback_title(story, language),
+        summary=abstract,
         article_count=story.article_count,
         newsroom_count=story.newsroom_count,
         language_coverage=list(story.language_coverage),

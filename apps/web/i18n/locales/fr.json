@@ -98,7 +98,13 @@
     "right": "Droite",
     "unrated": "Sans classification fög",
     "summary": "{rated} rédactions sur {total} classées par le fög",
-    "spread": "Écart de {spread} sur l'échelle fög"
+    "spread": "Écart de {spread} sur l'échelle fög",
+    "basis": "{rated} rédactions classées par le fög",
+    "unratedCount": "{n} sans classification",
+    "mapLabel": "Couverture par région linguistique",
+    "region_de": "Suisse alémanique",
+    "region_fr": "Romandie",
+    "region_it": "Suisse italienne"
   },
   "home": {
     "lead": "Sujet le plus couvert",
@@ -118,6 +124,24 @@
     "regionFr": "Populaire en Romandie",
     "regionIt": "Populaire en Suisse italienne",
     "seeAll": "Tout voir",
-    "empty": "Rien dans cette rubrique pour l'instant."
+    "empty": "Rien dans cette rubrique pour l'instant.",
+    "leadHint": "Le sujet couvert aujourd'hui par le plus de rédactions.",
+    "breakingHint": "Les autres sujets à la couverture la plus large.",
+    "latestHint": "Publiés en dernier, quelle que soit l'ampleur de la couverture.",
+    "regionDeHint": "Ce qui est le plus couvert en Suisse alémanique.",
+    "regionFrHint": "Ce qui est le plus couvert en Romandie.",
+    "regionItHint": "Ce qui est le plus couvert en Suisse italienne."
+  },
+  "tag": {
+    "for_the_left": "Pour la gauche",
+    "for_the_right": "Pour la droite",
+    "contested": "Contesté",
+    "all_languages": "Trois langues",
+    "public_only": "SSR uniquement",
+    "for_the_leftHint": "Couvert seulement par le centre et la droite.",
+    "for_the_rightHint": "Couvert seulement par le centre et la gauche.",
+    "contestedHint": "Les médias qui en parlent sont très éloignés sur l'échelle fög.",
+    "all_languagesHint": "Couvert dans les trois régions linguistiques.",
+    "public_onlyHint": "Couvert uniquement par des rédactions de la SSR."
   }
 }

@@ -76,6 +76,37 @@ def describe(articles: list[Article], settings: Settings) -> Coverage:
         slugs = sorted(buckets.get(name, []))
         return LeanBucket(newsrooms=len(slugs), outlets=slugs)
 
+    rated = sum(len(buckets.get(name, [])) for name in ("left", "centre", "right"))
+    shares = _shares(
+        len(buckets.get("left", [])),
+        len(buckets.get("centre", [])),
+        len(buckets.get("right", [])),
+    )
+    spread = (max(leans) - min(leans)) if len(leans) >= 2 else None
+
+    flags: list[str] = []
+    # A blind-spot claim needs at least two rated newsrooms on the other side;
+    # inferring "the left is ignoring this" from one measured outlet would be
+    # an unsourced assertion, which is the one thing this product must not make.
+    if (
+        rated >= 2
+        and not buckets.get("left")
+        and (len(buckets.get("right", [])) + len(buckets.get("centre", [])) >= 2)
+    ):
+        flags.append("for_the_left")
+    if (
+        rated >= 2
+        and not buckets.get("right")
+        and (len(buckets.get("left", [])) + len(buckets.get("centre", [])) >= 2)
+    ):
+        flags.append("for_the_right")
+    if spread is not None and spread >= settings.lean_contested_spread:
+        flags.append("contested")
+    if len(by_language) == 3:
+        flags.append("all_languages")
+    if public and not private:
+        flags.append("public_only")
+
     return Coverage(
         left=bucket("left"),
         centre=bucket("centre"),
@@ -86,6 +117,27 @@ def describe(articles: list[Article], settings: Settings) -> Coverage:
         private_newsrooms=private,
         # None rather than 0.0 when only one outlet is rated: a spread needs two
         # points, and 0.0 would read as "no disagreement".
-        lean_spread=(max(leans) - min(leans)) if len(leans) >= 2 else None,
+        left_share=shares[0],
+        centre_share=shares[1],
+        right_share=shares[2],
+        lean_spread=spread,
         lean_mean=(sum(leans) / len(leans)) if leans else None,
+        flags=flags,
     )
+
+
+def _shares(left: int, centre: int, right: int) -> tuple[int, int, int]:
+    """Whole percents of the rated newsrooms, summing to exactly 100.
+
+    Rounding is corrected on the largest bucket so the printed numbers always
+    add up; three numbers on a bar that sum to 99 look like a bug.
+    """
+    total = left + centre + right
+    if not total:
+        return (0, 0, 0)
+    raw = [left / total * 100, centre / total * 100, right / total * 100]
+    rounded = [round(value) for value in raw]
+    drift = 100 - sum(rounded)
+    if drift:
+        rounded[raw.index(max(raw))] += drift
+    return (rounded[0], rounded[1], rounded[2])

@@ -98,7 +98,13 @@
     "right": "Destra",
     "unrated": "Senza classificazione fög",
     "summary": "{rated} redazioni su {total} classificate dal fög",
-    "spread": "Divario di {spread} sulla scala fög"
+    "spread": "Divario di {spread} sulla scala fög",
+    "basis": "{rated} redazioni classificate dal fög",
+    "unratedCount": "{n} senza classificazione",
+    "mapLabel": "Copertura per regione linguistica",
+    "region_de": "Svizzera tedesca",
+    "region_fr": "Romandia",
+    "region_it": "Svizzera italiana"
   },
   "home": {
     "lead": "Storia più coperta",
@@ -118,6 +124,24 @@
     "regionFr": "Popolare nella Romandia",
     "regionIt": "Popolare nella Svizzera italiana",
     "seeAll": "Vedi tutto",
-    "empty": "Ancora nulla in questa sezione."
+    "empty": "Ancora nulla in questa sezione.",
+    "leadHint": "La storia coperta oggi dal maggior numero di redazioni.",
+    "breakingHint": "Le altre storie con la copertura più ampia.",
+    "latestHint": "Pubblicate per ultime, indipendentemente dall'ampiezza della copertura.",
+    "regionDeHint": "Ciò che è più coperto nella Svizzera tedesca.",
+    "regionFrHint": "Ciò che è più coperto nella Romandia.",
+    "regionItHint": "Ciò che è più coperto nella Svizzera italiana."
+  },
+  "tag": {
+    "for_the_left": "Per la sinistra",
+    "for_the_right": "Per la destra",
+    "contested": "Contestato",
+    "all_languages": "Tre lingue",
+    "public_only": "Solo SSR",
+    "for_the_leftHint": "Coperto solo dal centro e dalla destra.",
+    "for_the_rightHint": "Coperto solo dal centro e dalla sinistra.",
+    "contestedHint": "Le testate che ne parlano sono molto distanti sulla scala fög.",
+    "all_languagesHint": "Coperto in tutte le tre regioni linguistiche.",
+    "public_onlyHint": "Coperto solo da redazioni della SSR."
   }
 }

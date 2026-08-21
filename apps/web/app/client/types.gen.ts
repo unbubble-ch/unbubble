@@ -120,6 +120,14 @@ export type Coverage = {
     };
     centre?: LeanBucket;
     /**
+     * Centre Share
+     */
+    centre_share?: number;
+    /**
+     * Flags
+     */
+    flags?: Array<string>;
+    /**
      * Lean Mean
      */
     lean_mean?: number | null;
@@ -129,6 +137,10 @@ export type Coverage = {
     lean_spread?: number | null;
     left?: LeanBucket;
     /**
+     * Left Share
+     */
+    left_share?: number;
+    /**
      * Private Newsrooms
      */
     private_newsrooms?: number;
@@ -137,6 +149,10 @@ export type Coverage = {
      */
     public_newsrooms?: number;
     right?: LeanBucket;
+    /**
+     * Right Share
+     */
+    right_share?: number;
     unrated?: LeanBucket;
 };
 
@@ -489,6 +505,10 @@ export type StoryDetail = {
      */
     slug: string;
     status: StoryStatus;
+    /**
+     * Summary
+     */
+    summary?: string | null;
     synthesis?: SynthesisRead | null;
     /**
      * Title
@@ -545,6 +565,10 @@ export type StorySummary = {
      */
     slug: string;
     status: StoryStatus;
+    /**
+     * Summary
+     */
+    summary?: string | null;
     /**
      * Title
      */

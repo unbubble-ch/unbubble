@@ -23,9 +23,9 @@ useSeoMeta({
 })
 
 const regionSections = computed(() => [
-  { code: 'de', title: t('home.regionDe') },
-  { code: 'fr', title: t('home.regionFr') },
-  { code: 'it', title: t('home.regionIt') }
+  { code: 'de', title: t('home.regionDe'), hint: t('home.regionDeHint') },
+  { code: 'fr', title: t('home.regionFr'), hint: t('home.regionFrHint') },
+  { code: 'it', title: t('home.regionIt'), hint: t('home.regionItHint') }
 ])
 </script>
 
@@ -63,9 +63,14 @@ const regionSections = computed(() => [
           class="grid md:grid-cols-2 rounded-2xl overflow-hidden bg-pine-900 text-white"
         >
           <div class="p-7 sm:p-10 flex flex-col justify-center gap-5 order-2 md:order-1">
-            <p class="eyebrow text-white/50">
-              {{ $t('home.lead') }}
-            </p>
+            <div class="space-y-1">
+              <p class="eyebrow text-white/50">
+                {{ $t('home.lead') }}
+              </p>
+              <p class="text-xs text-white/50">
+                {{ $t('home.leadHint') }}
+              </p>
+            </div>
             <NuxtLink
               :to="localePath(`/story/${data.lead.slug}`)"
               class="group"
@@ -74,11 +79,21 @@ const regionSections = computed(() => [
                 {{ data.lead.title }}
               </h1>
             </NuxtLink>
-            <p class="text-sm text-white/70">
-              {{ $t('story.counts', { articles: data.lead.article_count, newsrooms: data.lead.newsroom_count }) }}
+            <p
+              v-if="data.lead.summary"
+              class="text-sm text-white/75 leading-relaxed max-w-xl line-clamp-3"
+            >
+              {{ data.lead.summary }}
             </p>
-            <div class="max-w-sm [&_p]:text-white/60">
-              <CoverageBar :coverage="data.lead.coverage" />
+            <div class="flex items-end gap-4">
+              <div class="max-w-sm flex-1 [&_p]:text-white/60">
+                <CoverageBar :coverage="data.lead.coverage" />
+              </div>
+              <RegionMap
+                :by-language="data.lead.coverage?.by_language"
+                :size="68"
+                on-dark
+              />
             </div>
             <UButton
               :to="localePath(`/story/${data.lead.slug}`)"
@@ -153,6 +168,7 @@ const regionSections = computed(() => [
             v-for="region in regionSections"
             :key="region.code"
             :title="region.title"
+            :hint="region.hint"
             :stories="data.by_region?.[region.code] ?? []"
             layout="list"
           />

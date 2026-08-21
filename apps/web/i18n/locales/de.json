@@ -98,7 +98,13 @@
     "right": "Rechts",
     "unrated": "Ohne fög-Einstufung",
     "summary": "{rated} von {total} Redaktionen mit fög-Einstufung",
-    "spread": "Spannweite {spread} auf der fög-Skala"
+    "spread": "Spannweite {spread} auf der fög-Skala",
+    "basis": "{rated} Redaktionen mit fög-Einstufung",
+    "unratedCount": "{n} ohne Einstufung",
+    "mapLabel": "Berichterstattung nach Sprachregion",
+    "region_de": "Deutschschweiz",
+    "region_fr": "Romandie",
+    "region_it": "Svizzera italiana"
   },
   "home": {
     "lead": "Meistberichtete Geschichte",
@@ -118,6 +124,24 @@
     "regionFr": "Beliebt in der Romandie",
     "regionIt": "Beliebt in der Svizzera italiana",
     "seeAll": "Alle ansehen",
-    "empty": "Noch nichts in dieser Rubrik."
+    "empty": "Noch nichts in dieser Rubrik.",
+    "leadHint": "Die Geschichte, über die heute die meisten Redaktionen berichten.",
+    "breakingHint": "Die weiteren Geschichten mit der breitesten Berichterstattung.",
+    "latestHint": "Zuletzt erschienen, unabhängig von der Breite der Berichterstattung.",
+    "regionDeHint": "Was in der Deutschschweiz am stärksten berichtet wird.",
+    "regionFrHint": "Was in der Romandie am stärksten berichtet wird.",
+    "regionItHint": "Was in der Svizzera italiana am stärksten berichtet wird."
+  },
+  "tag": {
+    "for_the_left": "Für Linksleser",
+    "for_the_right": "Für Rechtsleser",
+    "contested": "Umstritten",
+    "all_languages": "Alle drei Sprachen",
+    "public_only": "Nur SRG",
+    "for_the_leftHint": "Nur von der Mitte und von rechts berichtet.",
+    "for_the_rightHint": "Nur von der Mitte und von links berichtet.",
+    "contestedHint": "Die berichtenden Medien liegen auf der fög-Skala weit auseinander.",
+    "all_languagesHint": "In allen drei Sprachregionen berichtet.",
+    "public_onlyHint": "Nur von SRG-Redaktionen berichtet."
   }
 }

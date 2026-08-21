@@ -8,8 +8,9 @@
  * Proxying or resizing it through us would make a copy, which is the thing we
  * are not doing.
  *
- * `referrerpolicy` stays permissive on purpose — the publisher should be able
- * to see that the request came from unbubble.
+ * When a publisher nominated no image — or the hotlink fails — the fallback is
+ * a branded panel, never a stock photograph. A substituted picture would
+ * misrepresent the source.
  */
 const props = defineProps<{
   src?: string | null
@@ -33,7 +34,7 @@ const aspect = computed(() => ({
 <template>
   <div
     :class="[aspect, rounded ?? 'rounded-xl']"
-    class="overflow-hidden bg-elevated shrink-0"
+    class="relative overflow-hidden bg-[var(--color-pine-50)] shrink-0"
   >
     <img
       v-if="src && !failed"
@@ -44,11 +45,21 @@ const aspect = computed(() => ({
       class="h-full w-full object-cover"
       @error="failed = true"
     >
-    <!-- No stock substitute when a publisher nominated no image: an invented
-         picture would misrepresent the source. -->
     <div
       v-else
-      class="h-full w-full bg-[var(--color-pine-50)]"
-    />
+      class="flex h-full w-full items-center justify-center bg-[var(--color-pine-50)]"
+    >
+      <span
+        class="headline select-none text-[var(--color-pine-200)] text-[clamp(0.9rem,22cqw,2rem)]"
+        aria-hidden="true"
+      >unbubble</span>
+    </div>
   </div>
 </template>
+
+<style scoped>
+/* Lets the fallback wordmark scale with the tile rather than the viewport. */
+div {
+  container-type: inline-size;
+}
+</style>

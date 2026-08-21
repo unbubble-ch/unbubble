@@ -2,38 +2,53 @@
 import type { Coverage } from '~/client'
 
 /**
- * A story's coverage as a stacked bar: who reported it, by measured political
- * position, plus the share of newsrooms the study never measured.
+ * The political spectrum of a story's coverage, as a labelled bar.
  *
- * This is unbubble's substitute for a press photograph. It carries information
- * a newspaper front page cannot, and unlike a photo it is derived entirely from
- * cited data.
+ * Percentages are of the *rated* newsrooms and are printed inside their own
+ * segments — an unlabelled multi-colour line turned out to say nothing to a
+ * reader, however accurate it was.
  *
- * The unrated segment is shown, never normalised away. fög measured no
- * Italian-language title and did not measure Watson under that name, so a story
- * can be well covered and still be largely unmeasured — hiding that would turn
- * an honest gap into an implied claim.
+ * The unrated count is stated beside the bar rather than being a fourth
+ * segment. fög measured no Italian-language title and did not measure Watson
+ * under that name, so a well-covered story can still be largely unmeasured.
+ * Putting that in the bar muddied the spectrum; dropping it silently would
+ * turn an honest gap into an implied claim. So: out of the bar, still on the
+ * page.
  */
 const props = defineProps<{
-  // Optional because the generated type marks it so: the field carries a
-  // server-side default, which OpenAPI reports as not-required.
   coverage?: Coverage
-  /** Compact hides the labels, for dense card grids. */
+  /** Hides the caption for dense rows where there is no room for it. */
   compact?: boolean
 }>()
+
+const LABELS: Record<string, string> = { left: 'L', centre: 'C', right: 'R' }
 
 const segments = computed(() => {
   const c = props.coverage
   if (!c) return []
   return [
-    { key: 'left', n: c.left?.newsrooms ?? 0, outlets: c.left?.outlets ?? [], class: 'bg-[var(--color-lean-left)]' },
-    { key: 'centre', n: c.centre?.newsrooms ?? 0, outlets: c.centre?.outlets ?? [], class: 'bg-[var(--color-lean-centre)]' },
-    { key: 'right', n: c.right?.newsrooms ?? 0, outlets: c.right?.outlets ?? [], class: 'bg-[var(--color-lean-right)]' },
-    { key: 'unrated', n: c.unrated?.newsrooms ?? 0, outlets: c.unrated?.outlets ?? [], class: 'bg-elevated border border-default' }
-  ].filter(segment => segment.n > 0)
+    {
+      key: 'left',
+      share: c.left_share ?? 0,
+      outlets: c.left?.outlets ?? [],
+      colour: 'var(--color-lean-left)'
+    },
+    {
+      key: 'centre',
+      share: c.centre_share ?? 0,
+      outlets: c.centre?.outlets ?? [],
+      colour: 'var(--color-lean-centre)'
+    },
+    {
+      key: 'right',
+      share: c.right_share ?? 0,
+      outlets: c.right?.outlets ?? [],
+      colour: 'var(--color-lean-right)'
+    }
+  ].filter(segment => segment.share > 0)
 })
 
-const total = computed(() => segments.value.reduce((sum, s) => sum + s.n, 0))
+const unrated = computed(() => props.coverage?.unrated?.newsrooms ?? 0)
 const rated = computed(() =>
   (props.coverage?.left?.newsrooms ?? 0)
   + (props.coverage?.centre?.newsrooms ?? 0)
@@ -43,30 +58,33 @@ const rated = computed(() =>
 
 <template>
   <div
-    v-if="total"
-    class="space-y-1.5"
+    v-if="segments.length"
+    class="space-y-1"
   >
-    <div class="flex h-1.5 w-full overflow-hidden rounded-full">
-      <UTooltip
+    <div class="flex h-[18px] w-full overflow-hidden rounded-md text-[10px] font-bold leading-none text-white">
+      <div
         v-for="segment in segments"
         :key="segment.key"
-        :text="`${$t('coverage.' + segment.key)}: ${segment.outlets.join(', ')}`"
+        class="flex h-full items-center justify-center overflow-hidden"
+        :style="{ width: `${segment.share}%`, backgroundColor: segment.colour }"
+        :title="`${$t('coverage.' + segment.key)}: ${segment.outlets.join(', ')}`"
       >
-        <div
-          :class="segment.class"
-          class="h-full"
-          :style="{ width: `${(segment.n / total) * 100}%`, minWidth: '6px' }"
-        />
-      </UTooltip>
+        <!-- Only labelled where the segment is wide enough to hold the text;
+             a clipped "R 1..." is worse than a bare colour. -->
+        <span
+          v-if="segment.share >= 18"
+          class="tabular-nums whitespace-nowrap px-1"
+        >{{ LABELS[segment.key] }} {{ segment.share }}%</span>
+      </div>
     </div>
 
     <p
       v-if="!compact"
-      class="text-xs text-muted"
+      class="text-[11px] text-muted"
     >
-      <!-- Always says how many newsrooms the political split actually rests
-           on, rather than implying the whole picture is measured. -->
-      {{ $t('coverage.summary', { rated, total }) }}
+      {{ $t('coverage.basis', { rated }) }}<template v-if="unrated">
+        · {{ $t('coverage.unratedCount', { n: unrated }) }}
+      </template>
     </p>
   </div>
 </template>
