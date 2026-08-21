@@ -6,10 +6,12 @@ from perspekt_core.enums import Language
 from perspekt_core.llm.schemas import PerspectiveParagraph, StorySynthesis, SynthesisClaim
 from perspekt_core.llm.validation import validate_synthesis
 
-SOURCES = [
-    "NZZ: Die Vorlage kostet den Bund jährlich rund zwei Milliarden Franken.",
-    "Le Temps: Cette réforme engage la Suisse dans un bras de fer avec Bruxelles.",
-]
+#: Keyed by outlet slug: a quote must be found in the extract of the outlet it
+#: is attributed to, not merely somewhere in the pooled sources.
+SOURCES = {
+    "nzz": "Die Vorlage kostet den Bund jährlich rund zwei Milliarden Franken.",
+    "le-temps": "Cette réforme engage la Suisse dans un bras de fer avec Bruxelles.",
+}
 
 
 def make(**overrides: object) -> StorySynthesis:
@@ -38,8 +40,7 @@ def make(**overrides: object) -> StorySynthesis:
 def validate(synthesis: StorySynthesis, **kwargs: object):  # type: ignore[no-untyped-def]
     defaults = {
         "requested_language": Language.DE,
-        "known_outlet_slugs": {"nzz", "le-temps"},
-        "source_texts": SOURCES,
+        "sources": SOURCES,
     }
     defaults.update(kwargs)
     return validate_synthesis(synthesis, **defaults)  # type: ignore[arg-type]
@@ -62,6 +63,23 @@ def test_hallucinated_outlet_is_rejected() -> None:
     assert any("blick" in error for error in report.errors)
 
 
+def test_a_quote_moved_between_outlets_is_rejected() -> None:
+    """Apertus did this on the first live run: it attributed an RTS quote, in
+    French, to SRF. The quote was real, just not that outlet's."""
+    synthesis = make(
+        perspectives=[
+            PerspectiveParagraph(
+                outlet_slug="nzz",
+                text="…",
+                quote="Cette réforme engage la Suisse dans un bras de fer avec Bruxelles.",
+            )
+        ]
+    )
+    report = validate(synthesis)
+    assert not report.ok
+    assert any("actually belongs to 'le-temps'" in error for error in report.errors)
+
+
 def test_invented_quote_is_rejected() -> None:
     synthesis = make(
         perspectives=[
@@ -70,14 +88,14 @@ def test_invented_quote_is_rejected() -> None:
     )
     report = validate(synthesis)
     assert not report.ok
-    assert any("not found in source" in error for error in report.errors)
+    assert any("not found in its own extract" in error for error in report.errors)
 
 
 def test_overlong_quote_is_rejected() -> None:
     long_quote = " ".join(["wort"] * 30)
     report = validate(
         make(perspectives=[PerspectiveParagraph(outlet_slug="nzz", text="…", quote=long_quote)]),
-        source_texts=[*SOURCES, long_quote],
+        sources={**SOURCES, "nzz": SOURCES["nzz"] + " " + long_quote},
     )
     assert not report.ok
     assert any("exceeds 25 words" in error for error in report.errors)

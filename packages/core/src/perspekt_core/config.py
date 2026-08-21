@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, PostgresDsn, SecretStr
+from pydantic import AliasChoices, Field, PostgresDsn, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -29,22 +29,34 @@ class Settings(BaseSettings):
     qdrant_collection: str = "articles"
 
     # --- Inference (litellm in front of Infomaniak, see CLAUDE.md 4.2) -----
-    llm_api_base: str = "https://api.infomaniak.com/1/ai"
+    #: Also accepts the plain OPENAI_* names, because that is what an
+    #: OpenAI-compatible gateway hands you and what ends up in .env.
+    llm_api_base: str = Field(
+        default="https://api.infomaniak.com/1/ai",
+        validation_alias=AliasChoices("PERSPEKT_LLM_API_BASE", "OPENAI_API_BASE_URL"),
+    )
     #: Embeddings are self-hosted (see docs/decisions/0002); generation is not.
     embeddings_api_base: str = "http://localhost:8080"
     #: Cross-encoder that decides "same event?" for retrieved candidate pairs.
     reranker_api_base: str = "http://localhost:8081"
-    llm_api_key: SecretStr | None = None
+    llm_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("PERSPEKT_LLM_API_KEY", "OPENAI_API_KEY"),
+    )
     llm_fallback_api_base: str | None = None
     llm_fallback_api_key: SecretStr | None = None
-    model_synthesis: str = "apertus-70b"
-    model_extraction: str = "apertus-8b"
+    model_synthesis: str = "swiss-ai/apertus-v1.5-70b-thinking"
+    model_extraction: str = "swiss-ai/apertus-v1.5-70b-thinking"
     model_embedding: str = "paraphrase-multilingual-mpnet-base-v2"
     model_reranker: str = "bge-reranker-v2-m3"
     embedding_dim: int = 768
 
     # --- Crawling ----------------------------------------------------------
     user_agent: str = "PerspektBot/0.1 (+https://perspekt.ch/bot)"
+    #: Sent on inference calls too. Not politeness in this case: Public AI sits
+    #: behind Cloudflare, which rejects the default urllib signature with error
+    #: 1010. Any honest agent string passes -- we do not need to, and must not,
+    #: pretend to be a browser.
     crawl_delay_seconds: float = 2.0
     request_timeout_seconds: float = 20.0
 

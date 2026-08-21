@@ -49,7 +49,10 @@ class LlmClient:
         settings = self.settings
         kwargs: dict[str, Any] = {
             "api_base": settings.llm_api_base,
-            "timeout": settings.request_timeout_seconds,
+            "timeout": settings.request_timeout_seconds * 6,
+            # Cloudflare in front of Public AI rejects default client
+            # signatures (error 1010). An honest agent string is enough.
+            "extra_headers": {"User-Agent": settings.user_agent},
         }
         if settings.llm_api_key is not None:
             kwargs["api_key"] = settings.llm_api_key.get_secret_value()
@@ -96,7 +99,12 @@ class LlmClient:
                 model=model,
                 messages=messages,
                 temperature=temperature,
-                response_format={"type": "json_object"},
+                # `json_schema`, not `json_object`: the latter is rejected
+                # outright by the Public AI gateway, and this is better anyway
+                # because the server enforces the shape rather than trusting
+                # the prompt. Validation below still runs -- a schema-conformant
+                # answer can still name an outlet that does not exist.
+                response_format=_json_schema_format(schema),
                 **self._completion_kwargs(),
             )
             raw = response.choices[0].message.content or ""
@@ -150,6 +158,36 @@ class LlmClient:
             timeout=self.settings.request_timeout_seconds,
         )
         return [item["embedding"] for item in response.data]
+
+
+#: JSON Schema keywords the constrained-decoding grammar upstream of Apertus
+#: cannot compile. It answers 400 rather than ignoring them, so they are
+#: stripped here. Pydantic emits `propertyNames` for any `dict[Enum, X]`.
+_UNSUPPORTED_SCHEMA_KEYS = ("propertyNames",)
+
+
+def _prune(node: Any) -> Any:
+    if isinstance(node, dict):
+        return {
+            key: _prune(value) for key, value in node.items() if key not in _UNSUPPORTED_SCHEMA_KEYS
+        }
+    if isinstance(node, list):
+        return [_prune(item) for item in node]
+    return node
+
+
+def _json_schema_format(schema: type[BaseModel]) -> dict[str, Any]:
+    """OpenAI-style structured-output declaration for a Pydantic model."""
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": schema.__name__,
+            # Not strict: strict mode rejects the ``$defs``/``$ref`` that
+            # Pydantic emits for nested models, and StorySynthesis is nested.
+            "strict": False,
+            "schema": _prune(schema.model_json_schema()),
+        },
+    }
 
 
 def _response_cost(response: object) -> float | None:

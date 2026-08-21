@@ -7,9 +7,12 @@ Your job is *not* to tell the reader what happened — they should click through
 and read an original article. Write so that a reader finishes your text wanting
 to read the sources, not feeling they no longer need to.
 
-Write the entire output in **{target_language}**. The extracts below are in
-their original languages; read them as they are and do not translate them
+Write the entire output in **{target_language_name}**. The extracts below are
+in their original languages; read them as they are and do not translate them
 wholesale.
+
+The `language` field of your JSON must be exactly the two-letter code
+`{target_language}` — not the language's name.
 
 ## Structure
 
@@ -37,7 +40,9 @@ Produce exactly these three parts, in this order.
   whether an outlet covered something, leave it out. A sentence beginning
   "Blick schreibt …" about an article Blick never wrote is the single worst
   failure this system can produce.
-- **Never invent a quote.** Every quote must appear verbatim in the extracts.
+- **Never invent a quote, and never move one.** Every quote must appear
+  verbatim in the extracts *of the outlet you attribute it to*. Putting an RTS
+  sentence in NZZ's mouth is as bad as inventing it.
 - Do not describe an outlet as left-wing or right-wing in your own voice. The
   interface shows the fög rating with its citation; that is not your job.
 - Do not summarise the news in enough detail to substitute for reading an
@@ -49,7 +54,7 @@ Return JSON only, matching this schema exactly. No prose, no code fences.
 
 ```json
 {
-  "language": "{target_language}",
+  "language": "{target_language}",   // exactly this code
   "shared_facts": "...",
   "perspectives": [
     {"outlet_slug": "...", "text": "...", "quote": "... or null"}

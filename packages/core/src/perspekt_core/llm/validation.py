@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from perspekt_core.enums import Language
@@ -46,17 +47,22 @@ def validate_synthesis(
     synthesis: StorySynthesis,
     *,
     requested_language: Language,
-    known_outlet_slugs: set[str],
-    source_texts: list[str],
+    sources: Mapping[str, str],
     quote_max_words: int = 25,
 ) -> ValidationReport:
     """Check a Stage 2 output against its own inputs.
 
-    ``source_texts`` are the Stage 1 extracts that were fed to the model --
-    claims and quotes, not full articles.
+    ``sources`` maps outlet slug to that outlet's Stage 1 extract -- claims and
+    quotes, not full articles. Keyed by outlet on purpose: a quote has to be
+    found in the extract of the outlet it is attributed to. Checking against
+    the pooled text of every source lets the model move a real sentence from
+    one newsroom to another, which reads as authoritative and is false. Apertus
+    did exactly that on the first live run: it attributed an RTS quote, in
+    French, to SRF.
     """
     report = ValidationReport()
-    haystack = _normalise(" \n ".join(source_texts))
+    known_outlet_slugs = set(sources)
+    normalised_sources = {slug: _normalise(text) for slug, text in sources.items()}
 
     if synthesis.language != requested_language:
         report.fail(f"output language {synthesis.language!r} != requested {requested_language!r}")
@@ -78,8 +84,16 @@ def validate_synthesis(
         assert quote is not None  # narrowed by the comprehensions above
         if word_count(quote) > quote_max_words:
             report.fail(f"quote from {slug!r} exceeds {quote_max_words} words")
-        if _normalise(quote).strip("\"' ") not in haystack:
-            report.fail(f"quote from {slug!r} not found in source extracts")
+        needle = _normalise(quote).strip("\"' ")
+        haystack = normalised_sources.get(slug)
+        if haystack is None:
+            continue  # already reported as an unknown outlet above
+        if needle not in haystack:
+            found_in = [other for other, text in normalised_sources.items() if needle in text]
+            if found_in:
+                report.fail(f"quote attributed to {slug!r} actually belongs to {found_in[0]!r}")
+            else:
+                report.fail(f"quote from {slug!r} not found in its own extract")
 
     # 3. One quote per newsroom at most.
     seen: set[str] = set()

@@ -12,6 +12,25 @@ from pydantic import BaseModel, ConfigDict, Field
 from perspekt_core.enums import Language
 
 
+class Gists(BaseModel):
+    """One-line summary in each of the three languages.
+
+    Spelled out as three fields rather than ``dict[Language, str]``: the
+    dict form makes Pydantic emit ``propertyNames``, which the Apertus
+    serving stack's grammar engine rejects outright. Being explicit also
+    states the trilingual requirement instead of hoping for it.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    de: str
+    fr: str
+    it: str
+
+    def as_dict(self) -> dict[str, str]:
+        return {"de": self.de, "fr": self.fr, "it": self.it}
+
+
 class ArticleExtraction(BaseModel):
     """Stage 1 output, produced per article in the article's own language."""
 
@@ -26,7 +45,7 @@ class ArticleExtraction(BaseModel):
     is_opinion: bool
     topic_tags: list[str] = Field(default_factory=list, max_length=6)
     #: One-line gist per language, including the article's own.
-    gists: dict[Language, str]
+    gists: Gists
 
 
 class PerspectiveParagraph(BaseModel):
