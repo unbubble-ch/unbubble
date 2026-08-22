@@ -131,30 +131,37 @@ const tabs = computed(() => [
         </div>
       </header>
 
+      <!-- Image, headline and the lead text run the full width: they are what
+           a reader arriving here reads first, and squeezing them into two
+           thirds to keep the coverage sidebar alongside made the opening of
+           the page narrower than the article list below it. The sidebar joins
+           at the bubbles, where a reader is comparing rather than reading. -->
+      <div class="space-y-8 pb-8">
+        <!-- A story page never depends on the hardest model call succeeding:
+             with no approved synthesis in this language the page still renders
+             from its member articles (CLAUDE.md 7.3). -->
+        <UAlert
+          v-if="!story.synthesis"
+          color="neutral"
+          variant="subtle"
+          icon="i-lucide-clock"
+          :title="$t('story.synthesisPending')"
+          :description="$t('story.synthesisPendingHint')"
+        />
+        <template v-else>
+          <!-- The lead text, above the overview: it is the thing a reader who
+               has read nothing needs first, and the only section that says who
+               framed the story which way. -->
+          <StoryInsight
+            :insight="story.synthesis.insight ?? ''"
+            :outlets="outlets"
+          />
+          <StoryOverview :synthesis="story.synthesis" />
+        </template>
+      </div>
+
       <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
         <main class="min-w-0 space-y-8">
-          <!-- A story page never depends on the hardest model call succeeding:
-               with no approved synthesis in this language the page still
-               renders from its member articles (CLAUDE.md 7.3). -->
-          <UAlert
-            v-if="!story.synthesis"
-            color="neutral"
-            variant="subtle"
-            icon="i-lucide-clock"
-            :title="$t('story.synthesisPending')"
-            :description="$t('story.synthesisPendingHint')"
-          />
-          <template v-else>
-            <!-- The lead text, above the overview: it is the thing a reader
-                 who has read nothing needs first, and the only section that
-                 says who framed the story which way. -->
-            <StoryInsight
-              :insight="story.synthesis.insight ?? ''"
-              :outlets="outlets"
-            />
-            <StoryOverview :synthesis="story.synthesis" />
-          </template>
-
           <UTabs
             :items="tabs"
             variant="pill"

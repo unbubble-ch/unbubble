@@ -33,6 +33,7 @@ by changing one header.
 
 import json
 import re
+from html import unescape
 from urllib.parse import urljoin
 
 import structlog
@@ -77,8 +78,11 @@ def _from_jsonld(html_text: str, base_url: str) -> str | None:
         except (ValueError, TypeError):
             continue
         for candidate in _walk_images(blob):
-            if _plausible(candidate):
-                return urljoin(base_url, candidate)
+            # Same reason as the meta path: a URL inside JSON-LD embedded in
+            # HTML can still carry encoded ampersands.
+            decoded = unescape(candidate)
+            if _plausible(decoded):
+                return urljoin(base_url, decoded)
     return None
 
 
@@ -113,7 +117,13 @@ def find(html_text: str, base_url: str) -> str | None:
         content = _CONTENT.search(match.group(0))
         if content is None:
             continue
-        candidates.setdefault(match.group("key").lower(), content.group("value").strip())
+        # The attribute is read with a regex, so HTML entities arrive raw and
+        # have to be decoded here. Blick's og:image carries five query
+        # parameters separated by `&amp;`, and leaving them encoded produced a
+        # URL that 404s -- every Blick preview silently fell back to the
+        # branded placeholder, including in the front-page hero, which read as
+        # a broken page rather than a missing image.
+        candidates.setdefault(match.group("key").lower(), unescape(content.group("value")).strip())
 
     for key in _PREFERRED:
         url = candidates.get(key)

@@ -25,6 +25,43 @@ const props = defineProps<{
 
 const sources = computed(() => props.sources ?? [])
 
+/**
+ * One entry per article, not per newsroom.
+ *
+ * A newsroom that covered the story twice gets two cards: the second piece is
+ * genuinely more reporting and deserves its own headline, abstract and link.
+ * Syndicated copies are deliberately *not* flattened -- same text under
+ * another masthead is not additional coverage, and showing it as a second card
+ * would manufacture exactly the plurality this product exists to expose
+ * (CLAUDE.md 1.2).
+ *
+ * The newsroom grouping still comes from the API, so the sidebar's newsroom
+ * counts and the story gate stay untouched; this only decides how many cards
+ * a group renders.
+ */
+type Entry = {
+  source: StorySource
+  article: NonNullable<StorySource['article']>
+  key: string
+}
+
+function entriesOf(source: StorySource): Entry[] {
+  const own = [source.article, ...(source.more_from_newsroom ?? [])]
+  return own
+    .filter((article): article is NonNullable<StorySource['article']> => Boolean(article))
+    .map(article => ({ source, article, key: String(article.id) }))
+}
+
+function entriesFor(matching: StorySource[]): Entry[] {
+  return matching
+    .flatMap(entriesOf)
+    .sort((a, b) => {
+      const left = a.article.published_at ? Date.parse(a.article.published_at) : Infinity
+      const right = b.article.published_at ? Date.parse(b.article.published_at) : Infinity
+      return left - right
+    })
+}
+
 const perspectiveBySlug = computed(() =>
   Object.fromEntries((props.synthesis?.perspectives ?? []).map(p => [p.outlet_slug, p]))
 )
@@ -50,23 +87,23 @@ function claimsFor(slug: string) {
 
 /** Who published first, across every source regardless of column. */
 const firstId = computed(
-  () => sources.value.find(s => s.article.published_at)?.article.id ?? null
+  () => entriesFor(sources.value).find(e => e.article.published_at)?.article.id ?? null
 )
 
 const POSITION_ORDER = ['left', 'centre', 'right'] as const
 const positionColumns = computed(() =>
   POSITION_ORDER.map(key => ({
     key,
-    sources: sources.value.filter(s => s.lean === key)
+    entries: entriesFor(sources.value.filter(s => s.lean === key))
   }))
 )
-const unrated = computed(() => sources.value.filter(s => !s.lean))
+const unrated = computed(() => entriesFor(sources.value.filter(s => !s.lean)))
 
 const REGION_ORDER = ['de', 'fr', 'it'] as const
 const regionColumns = computed(() =>
   REGION_ORDER.map(key => ({
     key,
-    sources: sources.value.filter(s => s.outlet.language === key)
+    entries: entriesFor(sources.value.filter(s => s.outlet.language === key))
   }))
 )
 
@@ -93,19 +130,20 @@ const POSITION_TONE: Record<string, string> = {
           :style="{ borderColor: POSITION_TONE[column.key] }"
         >
           <span class="text-sm font-semibold">{{ $t(`coverage.${column.key}`) }}</span>
-          <span class="tabular-nums text-xs text-muted">{{ column.sources.length }}</span>
+          <span class="tabular-nums text-xs text-muted">{{ column.entries.length }}</span>
         </div>
         <BubbleCard
-          v-for="source in column.sources"
-          :key="source.article.id"
-          :source="source"
-          :perspective="perspectiveBySlug[source.outlet.slug]"
-          :claims="claimsFor(source.outlet.slug)"
+          v-for="entry in column.entries"
+          :key="entry.key"
+          :source="entry.source"
+          :article="entry.article"
+          :perspective="perspectiveBySlug[entry.source.outlet.slug]"
+          :claims="claimsFor(entry.source.outlet.slug)"
           :outlets="outlets"
-          :first="source.article.id === firstId"
+          :first="entry.article.id === firstId"
         />
         <p
-          v-if="!column.sources.length"
+          v-if="!column.entries.length"
           class="rounded-lg border border-dashed border-default p-3 text-xs text-muted"
         >
           {{ $t('story.noPerspectiveHere') }}
@@ -126,13 +164,14 @@ const POSITION_TONE: Record<string, string> = {
       </p>
       <div class="grid gap-3 md:grid-cols-3">
         <BubbleCard
-          v-for="source in unrated"
-          :key="source.article.id"
-          :source="source"
-          :perspective="perspectiveBySlug[source.outlet.slug]"
-          :claims="claimsFor(source.outlet.slug)"
+          v-for="entry in unrated"
+          :key="entry.key"
+          :source="entry.source"
+          :article="entry.article"
+          :perspective="perspectiveBySlug[entry.source.outlet.slug]"
+          :claims="claimsFor(entry.source.outlet.slug)"
           :outlets="outlets"
-          :first="source.article.id === firstId"
+          :first="entry.article.id === firstId"
         />
       </div>
     </div>
@@ -148,21 +187,22 @@ const POSITION_TONE: Record<string, string> = {
       >
         <div class="flex items-center gap-1.5 border-b-2 border-[var(--color-pine-600)] pb-1.5">
           <span class="text-sm font-semibold">{{ $t('coverage.region_' + column.key) }}</span>
-          <span class="tabular-nums text-xs text-muted">{{ column.sources.length }}</span>
+          <span class="tabular-nums text-xs text-muted">{{ column.entries.length }}</span>
         </div>
         <BubbleCard
-          v-for="source in column.sources"
-          :key="source.article.id"
-          :source="source"
-          :perspective="perspectiveBySlug[source.outlet.slug]"
-          :claims="claimsFor(source.outlet.slug)"
+          v-for="entry in column.entries"
+          :key="entry.key"
+          :source="entry.source"
+          :article="entry.article"
+          :perspective="perspectiveBySlug[entry.source.outlet.slug]"
+          :claims="claimsFor(entry.source.outlet.slug)"
           :outlets="outlets"
-          :first="source.article.id === firstId"
+          :first="entry.article.id === firstId"
         />
         <!-- A silent region is exactly the fact this product exists to
              surface (CLAUDE.md 1.2), so it is stated, not left blank. -->
         <p
-          v-if="!column.sources.length"
+          v-if="!column.entries.length"
           class="rounded-lg border border-dashed border-default p-3 text-xs text-muted"
         >
           {{ $t('story.noCoverageHere') }}

@@ -312,22 +312,28 @@ def synthesise_story(
         # One retry with the failures fed back, which is what CLAUDE.md 5
         # specifies for LLM output and what `client.structured` already does
         # for schema violations -- these checks are the other half of the same
-        # contract, and without the retry a guardrail was a one-strike rejection.
-        # It earns its keep: the naming rule in particular is usually satisfied
-        # on the second attempt, because the model can see exactly what it
-        # missed.
-        if not report.ok:
+        # contract, and without the retry a guardrail was a one-strike
+        # rejection.
+        #
+        # Insight failures have to trigger it too. They are soft, so they leave
+        # `ok` true, and gating the retry on `ok` alone meant the one failure a
+        # second attempt actually fixes never got one: the insight was cleared
+        # on the first try and the story lost its lead paragraph silently.
+        if report.wants_retry:
             retried = _retry_with_errors(
                 client=client,
                 model=model,
                 user=user,
-                errors=report.errors,
+                errors=report.errors + report.insight_errors + report.insight_warnings,
+                covering=covering,
                 session=session,
                 story=story,
             )
             if retried is not None:
                 second = check(retried)
-                if second.ok or len(second.errors) < len(report.errors):
+                # Take the retry when it is strictly better: valid where the
+                # first was not, or fewer failures of either kind.
+                if _is_better(second, report):
                     output, report = retried, second
 
         # An insight that fails its own quality bar is cleared, and the rest of
@@ -369,26 +375,52 @@ def synthesise_story(
     return counts
 
 
+def _is_better(candidate: ValidationReport, previous: ValidationReport) -> bool:
+    """Whether a retry is worth taking over the first attempt.
+
+    Compared on both kinds of failure, so a retry that fixes the naming but
+    introduces nothing new wins, and one that trades a soft failure for a hard
+    one loses.
+    """
+    if candidate.ok != previous.ok:
+        return candidate.ok
+    return candidate.total_failures() < previous.total_failures()
+
+
 def _retry_with_errors(
     *,
     client: LlmClient,
     model: str,
     user: str,
     errors: list[str],
+    covering: dict[str, str],
     session: Session,
     story: Story,
 ) -> StorySynthesis | None:
     """Ask again, with the mechanical failures spelled out.
 
+    The covering newsrooms are listed again here, verbatim. Telling the model
+    only that it "names 0 of 8 covering newsrooms" left it to go back and find
+    them in a long extract block, and it kept returning the same nameless
+    prose; handing it the exact strings it is allowed to use is what actually
+    fixed it.
+
     Returns None on any provider trouble: a failed retry must leave the first
     attempt's verdict standing, never take the story down with it.
     """
     complaint = "\n".join(f"- {error}" for error in errors)
+    names = ", ".join(sorted(covering.values()))
     retry_user = (
         f"{user}\n\n## Korrektur\n\n"
         "Dein vorheriger Versuch wurde von der maschinellen Pruefung "
         "abgelehnt:\n"
         f"{complaint}\n\n"
+        f"Die Redaktionen, die diese Geschichte abgedeckt haben, heissen genau: "
+        f"{names}.\n"
+        "Verwende in `insight` mindestens zwei dieser Namen wortwoertlich. "
+        "Wenn sich die Berichterstattung kaum unterscheidet, nenne die Namen "
+        "und schreibe, dass sie uebereinstimmen -- das ist eine gueltige "
+        "Aussage und verlangt keinen erfundenen Gegensatz.\n\n"
         "Behebe genau diese Punkte. Alles andere bleibt wie beschrieben. "
         "Erfinde nichts hinzu, um einen Punkt zu erfuellen."
     )

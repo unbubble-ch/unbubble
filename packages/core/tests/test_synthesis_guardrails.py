@@ -346,10 +346,11 @@ def test_the_known_miss_is_documented_not_accidental() -> None:
 COVERING = {"nzz": "Neue Zürcher Zeitung", "le-temps": "Le Temps"}
 
 
-def test_an_insight_that_names_no_newsroom_is_rejected() -> None:
-    """Its whole job is to show who framed the story which way. "Die
-    deutschsprachigen Redaktionen betonen die politische Dimension" is
-    unfalsifiable by the reader and unverifiable by us."""
+def test_an_insight_that_names_no_newsroom_is_flagged_for_a_retry() -> None:
+    """Its whole job is to show who framed the story which way, so "die
+    deutschsprachigen Redaktionen betonen die politische Dimension" earns
+    another attempt -- but it is not *false*, and deleting it left the page
+    with no analysis at all, which is a worse answer than a general one."""
     report = validate(
         make(
             insight=(
@@ -359,9 +360,10 @@ def test_an_insight_that_names_no_newsroom_is_rejected() -> None:
         ),
         covering_outlets=COVERING,
     )
-    assert report.ok, "a bad insight must not veto the whole synthesis"
-    assert report.drop_insight
-    assert any("covering newsrooms" in error for error in report.insight_errors)
+    assert report.ok, "a weak insight must not veto the whole synthesis"
+    assert not report.drop_insight, "a nameless insight is weak, not false; keep it"
+    assert report.wants_retry
+    assert any("covering newsrooms" in warning for warning in report.insight_warnings)
 
 
 def test_an_insight_naming_two_newsrooms_passes() -> None:
@@ -419,8 +421,8 @@ def test_a_generic_word_alone_does_not_count_as_naming() -> None:
         make(insight="Die News aus der Region berichten ueber die Vorlage."),
         covering_outlets={"srf-news": "SRF News", "rsi-news": "RSI News"},
     )
-    assert report.drop_insight
-    assert any("covering newsrooms" in error for error in report.insight_errors)
+    assert report.wants_retry
+    assert any("covering newsrooms" in warning for warning in report.insight_warnings)
 
 
 def test_an_outlet_hallucinated_in_the_insight_still_vetoes_everything() -> None:
@@ -434,3 +436,45 @@ def test_an_outlet_hallucinated_in_the_insight_still_vetoes_everything() -> None
     )
     assert not report.ok
     assert any("did not cover this story" in error for error in report.errors)
+
+
+def test_slug_short_forms_count_as_naming() -> None:
+    """ "SRF und RTS berichten ..." names two newsrooms. The first version of
+    this check did not recognise either, because it only knew "SRF News" and
+    "RTS Info" -- so it demanded names while refusing the ones a fluent writer
+    uses, and cleared the insight it had just asked for."""
+    report = validate(
+        make(
+            insight=(
+                "Zwei Initiativen kommen zur Abstimmung. SRF und RTS betonen die "
+                "Umfragewerte, waehrend Blick die Parteienspaltung hervorhebt."
+            )
+        ),
+        covering_outlets={
+            "srf-news": "SRF News",
+            "rts-info": "RTS Info",
+            "blick": "Blick",
+        },
+    )
+    assert report.ok, report.errors
+    assert not report.drop_insight, report.insight_errors
+
+
+def test_a_single_section_in_the_wrong_language_is_caught() -> None:
+    """A live Italian synthesis shipped with German blind spots: "Keine
+    Berichterstattung aus der französischsprachigen Schweiz" rendered under
+    COSA MANCA on the Italian page. The pooled language check passed it,
+    because the rest of the document was Italian and the vote is a majority."""
+    headline, body = IN_LANGUAGE[Language.IT]
+    report = validate(
+        make(
+            language=Language.IT,
+            headline=headline,
+            shared_facts=body,
+            blind_spots="Keine Berichterstattung aus der franzoesischsprachigen Schweiz.",
+            perspectives=[PerspectiveParagraph(outlet_slug="nzz", text=body, quote=None)],
+        ),
+        requested_language=Language.IT,
+    )
+    assert not report.ok
+    assert any("blind_spots is written in 'de'" in error for error in report.errors)

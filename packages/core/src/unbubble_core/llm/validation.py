@@ -28,18 +28,29 @@ class ValidationReport:
     the whole synthesis, because a document containing a lie cannot be part-way
     published.
 
-    ``insight_errors`` are failures of the insight's own quality bar, where the
-    text is not false, only not good enough to lead the page: no newsrooms
-    named, or a quotation nothing can verify. Vetoing the whole synthesis for
-    one of those threw away perfectly good perspectives, shared facts and blind
-    spots along with it. The insight is cleared instead and the rest publishes;
-    the page already falls back to the shared-facts section when there is no
-    insight, which is exactly what it did before the field existed.
+    ``insight_errors`` disqualify the insight itself without touching the rest.
+    Only one thing lands here: a quotation mark, because a quote in that field
+    carries no slug and nothing can check who said it. Clearing the field
+    removes the risk, and vetoing the whole synthesis for it would throw away
+    perfectly good perspectives, shared facts and blind spots -- the page falls
+    back to the shared-facts section, exactly as it did before the field
+    existed.
+
+    ``insight_warnings`` are weaknesses, not faults. An insight that names no
+    newsrooms is unverifiable by a reader and worth one more attempt, so a
+    warning triggers the retry -- but it is not false, and deleting it left the
+    page with no analysis at all, which is a worse answer to "what does the
+    coverage look like" than a general one. On a wire-service poll story where
+    every newsroom reports the same figures, "all of them report the numbers
+    and each leaves something out" is the honest finding, and the model refuses
+    to name names for it however hard it is pushed. So: try again, then publish
+    what came back and leave the shortfall on the record for the reviewer.
     """
 
     ok: bool = True
     errors: list[str] = field(default_factory=list)
     insight_errors: list[str] = field(default_factory=list)
+    insight_warnings: list[str] = field(default_factory=list)
 
     def fail(self, message: str) -> None:
         self.ok = False
@@ -48,15 +59,26 @@ class ValidationReport:
     def fail_insight(self, message: str) -> None:
         self.insight_errors.append(message)
 
+    def warn_insight(self, message: str) -> None:
+        self.insight_warnings.append(message)
+
     @property
     def drop_insight(self) -> bool:
         return bool(self.insight_errors)
+
+    @property
+    def wants_retry(self) -> bool:
+        return not self.ok or bool(self.insight_errors) or bool(self.insight_warnings)
+
+    def total_failures(self) -> int:
+        return len(self.errors) + len(self.insight_errors) + len(self.insight_warnings)
 
     def as_dict(self) -> dict[str, object]:
         return {
             "ok": self.ok,
             "errors": list(self.errors),
             "insight_errors": list(self.insight_errors),
+            "insight_warnings": list(self.insight_warnings),
         }
 
 
@@ -188,6 +210,16 @@ def _mentions_outlet(normalised_text: str, slug: str, name: str) -> bool:
     false miss costs a correct synthesis.
     """
     aliases = {_normalise(name), _normalise(slug), _normalise(slug.replace("-", " "))}
+    # Slug segments carry the short forms readers and models actually write:
+    # "srf-news" gives SRF, "rts-info" gives RTS, "rsi-news" gives RSI. Without
+    # these, an insight reading "SRF und RTS berichten ..." was scored as
+    # naming nobody and thrown away -- the check demanding names while refusing
+    # to recognise the ones a fluent writer uses.
+    aliases.update(
+        part
+        for part in _normalise(slug).split("-")
+        if len(part) >= 3 and part not in _GENERIC_NAME_WORDS
+    )
     aliases.update(
         word
         for word in _normalise(name).split()
@@ -289,6 +321,25 @@ def validate_synthesis(
         # is checked on its own: it is the one line that must be the reader's.
         report.fail(f"headline is not in {requested_language.value!r}")
 
+    # Sections that must be in the reader's language are also checked one at a
+    # time. The pooled check above passes as long as *most* of the text is
+    # right, and an Italian synthesis shipped with its blind-spots section in
+    # German -- "Keine Berichterstattung aus der französischsprachigen Schweiz"
+    # sitting under COSA MANCA on the Italian page. One stray sentence is
+    # invisible to a majority vote and glaring to a reader.
+    for name, section in (
+        ("insight", synthesis.insight),
+        ("shared_facts", synthesis.shared_facts),
+        ("blind_spots", synthesis.blind_spots),
+    ):
+        if not section.strip():
+            continue
+        section_language = detect(section)
+        if section_language is not None and section_language != requested_language:
+            report.fail(
+                f"{name} is written in {section_language.value!r}, not {requested_language.value!r}"
+            )
+
     # 1. Every outlet named in the output must exist in the input extracts.
     #    A hallucinated "Blick schreibt..." is the worst possible failure.
     named = {p.outlet_slug for p in synthesis.perspectives}
@@ -382,7 +433,7 @@ def validate_synthesis(
             if _mentions_outlet(normalised_insight, slug, name)
         }
         if len(named) < 2:
-            report.fail_insight(
+            report.warn_insight(
                 f"insight names {len(named)} of {len(covering)} covering newsrooms; "
                 f"it must name at least two so a reader can see who framed what"
             )

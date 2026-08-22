@@ -20,6 +20,12 @@ import type { OutletRead, StorySource, SynthesisClaim, SynthesisRead } from '~/c
  */
 const props = defineProps<{
   source: StorySource
+  /** The one article this card shows. A newsroom that covered the story twice
+      gets two cards -- the second piece is genuinely more reporting, and
+      hiding it under a "more from this newsroom" line made it look like a
+      footnote to the first. Syndicated copies are the opposite case and stay
+      collapsed below: same text, another masthead, no additional reporting. */
+  article: NonNullable<StorySource['article']>
   /** Absent when this outlet's article never got a Stage 1 extraction, or no
       synthesis exists yet for the story at all. */
   perspective?: NonNullable<SynthesisRead['perspectives']>[number]
@@ -32,18 +38,18 @@ const props = defineProps<{
 const { locale } = useI18n()
 const localePath = useLocalePath()
 
-const article = computed(() => props.source.article)
+const article = computed(() => props.article)
 const age = computed(() => relativeAge(article.value.published_at, locale.value))
-const more = computed(() => props.source.more_from_newsroom ?? [])
-const copies = computed(() => props.source.syndicated_copies ?? [])
+// Syndicated copies belong to the group, not to each of its articles, so they
+// are named once -- on the card for the article they are actually copies of.
+const copies = computed(() =>
+  props.article.id === props.source.article?.id ? props.source.syndicated_copies ?? [] : []
+)
 
 const bySlug = computed(() =>
   Object.fromEntries((props.outlets ?? []).map(o => [o.slug, o]))
 )
 const nameOf = (slug: string) => bySlug.value[slug]?.name ?? slug
-const leanRating = computed(
-  () => props.source.outlet.ratings?.find(r => r.dimension === 'left_right') ?? null
-)
 </script>
 
 <template>
@@ -64,9 +70,12 @@ const leanRating = computed(
       >
         {{ source.outlet.name }}
       </ULink>
-      <!-- "Our data regarding the left-right score": the fög value itself,
-           not just which bucket it falls in, with the citation a tap away. -->
-      <LeanBadge :rating="leanRating" />
+      <!-- No fög number here. "-9" or "+59" means nothing to a reader who has
+           not read the methodology, and the card already sits in a column
+           headed Links, Mitte or Rechts, which is the same information in a
+           form that needs no explaining. The number, its scale and its
+           citation live on the outlet profile, where there is room to say what
+           they mean (CLAUDE.md 8.3). -->
       <span class="text-muted">{{ source.newsroom.owner.name }}</span>
 
       <span class="ms-auto flex items-center gap-2">
@@ -191,27 +200,6 @@ const leanRating = computed(
           </UBadge>
         </UTooltip>
       </div>
-    </div>
-
-    <!-- Further pieces from the same newsroom: more reporting, but not
-         another voice, so they sit inside this card rather than counting
-         again. -->
-    <div
-      v-if="more.length"
-      class="space-y-1 border-t border-default pt-2"
-    >
-      <p class="eyebrow">
-        {{ $t('story.moreFromNewsroom') }}
-      </p>
-      <a
-        v-for="item in more"
-        :key="item.id"
-        :href="item.url"
-        target="_blank"
-        rel="noopener"
-        class="block text-xs text-muted hover:text-default"
-        :lang="item.language"
-      >{{ item.title }}</a>
     </div>
 
     <!-- Syndication made visible: several mastheads carrying one newsroom's

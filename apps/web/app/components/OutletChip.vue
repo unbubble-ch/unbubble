@@ -1,12 +1,8 @@
 <script setup lang="ts">
 import type { OutletRead } from '~/client'
 
-const props = defineProps<{ outlet: OutletRead }>()
+defineProps<{ outlet: OutletRead }>()
 const localePath = useLocalePath()
-
-const leanRating = computed(
-  () => props.outlet.ratings?.find(r => r.dimension === 'left_right') ?? null
-)
 </script>
 
 <template>
@@ -22,7 +18,6 @@ const leanRating = computed(
     >
       {{ outlet.name }}
     </ULink>
-    <LeanBadge :rating="leanRating" />
     <UBadge
       v-if="outlet.paywall_model !== 'free'"
       color="neutral"
