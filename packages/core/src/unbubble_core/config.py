@@ -118,6 +118,13 @@ class Settings(BaseSettings):
         return frozenset(int(part) for part in ids if part)
 
     synthesis_batch_size: int = 10
+    #: How long to leave a story alone before re-synthesising it because its
+    #: newsroom set grew. A breaking story can gain a newsroom every twenty
+    #: minutes; without this the same story would be re-synthesised all
+    #: afternoon and land back in the review queue each time. Three hours is
+    #: long enough that a burst settles into one re-run, short enough that a
+    #: false blind-spot claim is not served for a whole news cycle.
+    resynthesis_cooldown_hours: int = 3
     teaser_max_chars: int = 200
     #: Whether preview image URLs are served to browsers at all. Capture is
     #: always on -- a stored URL is not a reproduction -- but display is a

@@ -1,13 +1,19 @@
 """Stage 1 and Stage 2 helpers, tested without a model or a database."""
 
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from unbubble_core.enums import Cadence, Language, PaywallModel
 from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
-from unbubble_core.models import Article, Newsroom, Outlet, Owner, StoryArticle
-from unbubble_pipeline.synthesis.stage2 import _as_markdown, coverage_breakdown, render_extracts
+from unbubble_core.models import Article, Newsroom, Outlet, Owner, Story, StoryArticle
+from unbubble_pipeline.synthesis.stage2 import (
+    _as_markdown,
+    coverage_breakdown,
+    outgrown,
+    render_extracts,
+)
 
 
 def snapshot(quote: str | None = "Das ist woertlich so gesagt worden.") -> dict:
@@ -272,3 +278,133 @@ class TestOutageDetection:
         from unbubble_pipeline.assets.synthesis import _fail_if_nothing_worked
 
         _fail_if_nothing_worked(asset="extract_article", done=0, failed=0)
+
+
+class TestOutgrown:
+    """A story keeps absorbing articles after it is synthesised, so the
+    synthesis has to be able to notice. Measured on the first fourteen published
+    stories: six had grown, one by five newsrooms."""
+
+    SYNTHESISED = datetime(2026, 8, 20, 12, 0, tzinfo=UTC)
+
+    def _story(self, members: list[StoryArticle]) -> Story:
+        return Story(id=uuid.uuid4(), slug="a-story", story_articles=members)
+
+    @staticmethod
+    def _desk(name: str) -> Newsroom:
+        """One newsroom object, shared by every masthead that belongs to it.
+
+        `_outlet` mints a fresh Newsroom per call, so two outlets asked for the
+        same newsroom by *name* still got different ids -- the very
+        masthead/newsroom conflation the gate exists to avoid, reproduced in the
+        fixtures.
+        """
+        owner = Owner(id=uuid.uuid4(), name=f"{name} AG", slug=f"{name}-ag")
+        return Newsroom(id=uuid.uuid4(), name=name, slug=name, owner=owner)
+
+    @staticmethod
+    def _masthead(desk: Newsroom, slug: str, language: Language) -> Outlet:
+        return Outlet(
+            id=uuid.uuid4(),
+            newsroom_id=desk.id,
+            newsroom=desk,
+            name=slug,
+            slug=slug,
+            url=f"https://{slug}.example",
+            language=language,
+            paywall_model=PaywallModel.FREE,
+            cadence=Cadence.DAILY,
+        )
+
+    def _at(
+        self, outlet: Outlet, when: datetime, *, group: uuid.UUID | None = None
+    ) -> StoryArticle:
+        member = _member(outlet)
+        member.added_at = when
+        if group is not None:
+            member.article.syndication_group_id = group
+        return member
+
+    def test_an_unchanged_story_is_left_alone(self) -> None:
+        srf = _outlet("srf", newsroom="srf", language=Language.DE)
+        nzz = _outlet("nzz", newsroom="nzz", language=Language.DE)
+        story = self._story(
+            [
+                self._at(srf, self.SYNTHESISED - timedelta(hours=2)),
+                self._at(nzz, self.SYNTHESISED - timedelta(hours=1)),
+            ]
+        )
+        assert outgrown(story, self.SYNTHESISED) is None
+
+    def test_a_new_newsroom_triggers_a_refresh(self) -> None:
+        srf = _outlet("srf", newsroom="srf", language=Language.DE)
+        nzz = _outlet("nzz", newsroom="nzz", language=Language.DE)
+        story = self._story(
+            [
+                self._at(srf, self.SYNTHESISED - timedelta(hours=2)),
+                self._at(nzz, self.SYNTHESISED + timedelta(hours=1)),
+            ]
+        )
+        reason = outgrown(story, self.SYNTHESISED)
+        assert reason is not None and "newsroom" in reason
+
+    def test_a_syndicated_copy_does_not_trigger_a_refresh(self) -> None:
+        """The cost rule. Seven Tamedia mastheads carrying one text are one
+        newsroom (CLAUDE.md 3.3), so the comparison does not change and a
+        re-synthesis would be spent for nothing."""
+        group = uuid.uuid4()
+        tamedia = self._desk("tamedia")
+        tamedia_a = self._masthead(tamedia, "tages-anzeiger", Language.DE)
+        tamedia_b = self._masthead(tamedia, "bernerzeitung", Language.DE)
+        nzz = _outlet("nzz", newsroom="nzz", language=Language.DE)
+        story = self._story(
+            [
+                self._at(tamedia_a, self.SYNTHESISED - timedelta(hours=2), group=group),
+                self._at(nzz, self.SYNTHESISED - timedelta(hours=2)),
+                self._at(tamedia_b, self.SYNTHESISED + timedelta(hours=1), group=group),
+            ]
+        )
+        assert outgrown(story, self.SYNTHESISED) is None
+
+    def test_a_second_outlet_of_the_same_newsroom_does_not_trigger(self) -> None:
+        """Same newsroom, different masthead, genuinely different text: still one
+        newsroom in the gate's terms, so the comparison is unchanged."""
+        srf = self._desk("srf")
+        a = self._masthead(srf, "srf-news", Language.DE)
+        b = self._masthead(srf, "srf-sport", Language.DE)
+        nzz = _outlet("nzz", newsroom="nzz", language=Language.DE)
+        story = self._story(
+            [
+                self._at(a, self.SYNTHESISED - timedelta(hours=2)),
+                self._at(nzz, self.SYNTHESISED - timedelta(hours=2)),
+                self._at(b, self.SYNTHESISED + timedelta(hours=1)),
+            ]
+        )
+        assert outgrown(story, self.SYNTHESISED) is None
+
+    def test_new_language_coverage_triggers_a_refresh(self) -> None:
+        """This is the one that matters most: a blind spot asserting "no
+        coverage from the Romandie" becomes false the moment RTS publishes, and
+        it was validated against the coverage that existed at generation time."""
+        # Same newsroom on purpose, so only the language can be what changed.
+        srg = self._desk("srg")
+        srf = self._masthead(srg, "srf", Language.DE)
+        rts = self._masthead(srg, "rts", Language.FR)
+        story = self._story(
+            [
+                self._at(srf, self.SYNTHESISED - timedelta(hours=2)),
+                self._at(rts, self.SYNTHESISED + timedelta(hours=1)),
+            ]
+        )
+        reason = outgrown(story, self.SYNTHESISED)
+        assert reason is not None and "language" in reason
+
+    def test_a_member_with_no_timestamp_counts_as_new(self) -> None:
+        """Failing towards a refresh is the safe direction: the cost is one
+        re-synthesis, and the alternative is serving a claim we cannot date."""
+        srf = _outlet("srf", newsroom="srf", language=Language.DE)
+        nzz = _outlet("nzz", newsroom="nzz", language=Language.DE)
+        stale = _member(nzz)
+        stale.added_at = None
+        story = self._story([self._at(srf, self.SYNTHESISED - timedelta(hours=2)), stale])
+        assert outgrown(story, self.SYNTHESISED) is not None

@@ -9,13 +9,15 @@ Syntheses are append-only. A prompt change ships as a backfill that writes
 version n+1; version n keeps its reviews so the two can be compared on numbers.
 """
 
+import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import structlog
-from sqlalchemy import func, select, union
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from unbubble_core.config import Settings
+from unbubble_core.config import Settings, get_settings
 from unbubble_core.enums import ALL_LANGUAGES, Language, RatingDimension, SynthesisStatus
 from unbubble_core.llm.client import LlmClient, LlmError
 from unbubble_core.llm.prompts import load_prompt, render
@@ -23,7 +25,7 @@ from unbubble_core.llm.schemas import StorySynthesis
 from unbubble_core.llm.validation import ValidationReport, validate_synthesis
 from unbubble_core.models import Article, Story, StoryArticle, Synthesis
 from unbubble_core.ratings import bucket_of
-from unbubble_core.sources import group_sources
+from unbubble_core.sources import distinct_newsrooms, group_sources
 from unbubble_pipeline.synthesis.ledger import dead_letter, record
 
 log = structlog.get_logger(__name__)
@@ -84,7 +86,8 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
         .group_by(per_language.c.story_id)
         .having(func.max(per_language.c.attempts) >= MAX_REJECTED_ATTEMPTS)
     )
-    already = union(delivered, exhausted)
+    exhausted_ids = set(session.scalars(exhausted))
+    delivered_ids = set(session.scalars(delivered))
     # Only stories with at least two *extracted* outlets: without that the
     # batch is spent on stories that can only be skipped, which is how the
     # first run managed to synthesise nothing at all.
@@ -95,19 +98,90 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
         .group_by(StoryArticle.story_id)
         .having(func.count(func.distinct(Article.outlet_id)) >= 2)
     )
-    return list(
-        session.scalars(
-            select(Story)
-            .options(
-                selectinload(Story.story_articles)
-                .selectinload(StoryArticle.article)
-                .selectinload(Article.outlet)
-            )
-            .where(Story.id.notin_(already), Story.id.in_(ready))
-            .order_by(Story.newsroom_count.desc(), Story.first_published_at.desc())
-            .limit(limit)
+    # When each story was last attempted at this prompt, so a story that has
+    # since grown can be offered again.
+    # A dict comprehension here trips ruff's "rewrite using dict()", and dict()
+    # over a Sequence[Row] trips mypy. A loop satisfies both.
+    last_attempt: dict[uuid.UUID, datetime] = {}
+    for story_id, attempted in session.execute(
+        select(Synthesis.story_id, func.max(Synthesis.created_at))
+        .where(Synthesis.prompt_version == prompt_version)
+        .group_by(Synthesis.story_id)
+    ).all():
+        last_attempt[story_id] = attempted
+
+    candidates = session.scalars(
+        select(Story)
+        .options(
+            selectinload(Story.story_articles)
+            .selectinload(StoryArticle.article)
+            .selectinload(Article.outlet)
         )
-    )
+        .where(Story.id.in_(ready))
+        .order_by(Story.newsroom_count.desc(), Story.first_published_at.desc())
+    ).unique()
+
+    settings = get_settings()
+    cooldown = timedelta(hours=settings.resynthesis_cooldown_hours)
+    chosen: list[Story] = []
+    for story in candidates:
+        if story.id in exhausted_ids:
+            continue
+        if story.id not in delivered_ids:
+            chosen.append(story)  # never synthesised at this prompt
+        else:
+            attempted = last_attempt.get(story.id)
+            if attempted is None or datetime.now(UTC) - attempted < cooldown:
+                continue
+            if outgrown(story, attempted) is not None:
+                chosen.append(story)
+        if len(chosen) >= limit:
+            break
+    return chosen
+
+
+def outgrown(story: Story, since: datetime) -> str | None:
+    """Why this story's synthesis is out of date, or None if it still holds.
+
+    A story keeps absorbing articles for as long as its cluster stays inside the
+    rolling window (CLAUDE.md 4.4), so the synthesis written on its third
+    newsroom can end up describing a story that now has eight. Measured on the
+    first fourteen published stories, six had grown since their synthesis, one
+    by three newsrooms and one by five -- each of those insights names a
+    minority of its own coverage.
+
+    Worse than stale: the blind-spot section asserts that a language region has
+    *no* coverage, and `validate_synthesis` checks that claim against the
+    coverage that existed when the text was generated. If RTS publishes two
+    hours later, the page carries a false claim that passed validation -- the
+    exact failure the region check exists to prevent, arriving through time
+    rather than through the model.
+
+    The trigger is the *newsroom* set, not article arrival. A second Tamedia
+    masthead carrying the same text is collapsed by `distinct_newsrooms` and
+    changes nothing about the comparison, so it must not cost a re-run; on the
+    observed corpus, triggering per article would have cost several times as
+    much for no analytical gain. A new language region counts too, because that
+    is what can falsify a blind spot.
+    """
+    before: list[Article] = []
+    current: list[Article] = []
+    for member in story.story_articles:
+        current.append(member.article)
+        added = member.added_at
+        if added is not None and added <= since:
+            before.append(member.article)
+
+    new_newsrooms = distinct_newsrooms(current) - distinct_newsrooms(before)
+    if new_newsrooms:
+        return f"{len(new_newsrooms)} new newsroom(s) since the last synthesis"
+
+    new_languages = {a.language for a in current} - {a.language for a in before}
+    if new_languages:
+        # Reachable on its own: an outlet already counted can publish in a
+        # second language, and a blind-spot claim about that region is now false.
+        return f"new language coverage: {', '.join(sorted(x.value for x in new_languages))}"
+    return None
 
 
 def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[str, str]] | None:
