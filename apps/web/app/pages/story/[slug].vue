@@ -38,6 +38,11 @@ useSeoMeta({
   twitterImage: () => story.value?.preview_image_url ?? undefined
 })
 
+// Structured data: a CollectionPage whose members are the publishers' articles,
+// never a NewsArticle of ours. See the composable for why the type matters.
+const requestUrl = useRequestURL()
+useStoryJsonLd(story, computed(() => requestUrl.origin))
+
 const outlets = computed(() => story.value?.outlets ?? [])
 const age = computed(() => relativeAge(story.value?.first_published_at, locale.value))
 
