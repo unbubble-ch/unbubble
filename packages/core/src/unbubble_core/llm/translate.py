@@ -17,7 +17,7 @@ import structlog
 from pydantic import BaseModel, ConfigDict
 
 from unbubble_core.enums import Language
-from unbubble_core.llm.client import LlmClient
+from unbubble_core.llm.client import CallResult, LlmClient
 from unbubble_core.llm.langid import detect
 from unbubble_core.llm.prompts import load_prompt, render
 
@@ -44,12 +44,18 @@ def translate_headline(
     title: str,
     source: Language,
     target: Language,
-) -> str | None:
-    """The headline in ``target``, or None if the attempt is not usable.
+) -> tuple[str | None, CallResult | None]:
+    """The headline in ``target`` and what the call cost.
 
-    Returns None rather than raising: a missing translation degrades to showing
-    the original, which is what the page did before this existed. A failed
-    translation must never be able to take a story page down with it.
+    The headline is None if the attempt is not usable -- returned rather than
+    raised, because a missing translation degrades to showing the original,
+    which is what the page did before this existed. A failed translation must
+    never be able to take a story page down with it.
+
+    The `CallResult` comes back so the caller can write it to `llm_call`. This
+    function cannot: it lives in core and has no database session. Without it a
+    few hundred calls a day were absent from cost and latency reporting
+    entirely, which is the same gap CLAUDE.md 7.4 exists to close.
     """
     template, _version = load_prompt(PROMPT)
     user = render(
@@ -59,7 +65,7 @@ def translate_headline(
         title=title,
     )
     try:
-        result, _usage = client.structured(
+        result, call = client.structured(
             model=model,
             system=SYSTEM,
             user=user,
@@ -78,12 +84,12 @@ def translate_headline(
             error=str(exc),
             error_type=type(exc).__name__,
         )
-        return None
+        return None, None
 
     candidate = result.headline.strip()
     if not candidate or candidate == title.strip():
         log.info("translate_headline.unchanged", target=target.value, source=source.value)
-        return None
+        return None, call
     detected = detect(candidate)
     if detected is not None and detected != target:
         log.info(
@@ -91,5 +97,5 @@ def translate_headline(
             target=target.value,
             detected=detected.value,
         )
-        return None
-    return candidate
+        return None, call
+    return candidate, call

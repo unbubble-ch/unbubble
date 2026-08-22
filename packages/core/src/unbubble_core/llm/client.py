@@ -18,6 +18,7 @@ from litellm.exceptions import RateLimitError
 from pydantic import BaseModel, ValidationError
 
 from unbubble_core.config import Settings, get_settings
+from unbubble_core.llm.pricing import cost_chf
 
 log = structlog.get_logger(__name__)
 
@@ -193,11 +194,18 @@ class LlmClient:
                 continue
 
             usage = getattr(response, "usage", None)
+            prompt_tokens = getattr(usage, "prompt_tokens", None)
+            completion_tokens = getattr(usage, "completion_tokens", None)
             return parsed, CallResult(
                 model=model,
-                prompt_tokens=getattr(usage, "prompt_tokens", None),
-                completion_tokens=getattr(usage, "completion_tokens", None),
-                cost_chf=_response_cost(response),
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                cost_chf=_response_cost(
+                    response,
+                    model=model,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                ),
                 latency_ms=int((time.monotonic() - started) * 1000),
                 attempts=attempt + 1,
             )
@@ -254,8 +262,11 @@ def _json_schema_format(schema: type[BaseModel]) -> dict[str, Any]:
     }
 
 
-def _response_cost(response: object) -> float | None:
+def _response_cost(
+    response: object, *, model: str, prompt_tokens: int | None, completion_tokens: int | None
+) -> float | None:
+    """The provider's own figure when it has one, else our published rates."""
     try:
         return float(litellm.completion_cost(completion_response=response))
     except Exception:
-        return None
+        return cost_chf(model, prompt_tokens, completion_tokens)

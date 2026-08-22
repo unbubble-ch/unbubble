@@ -78,7 +78,14 @@ class Settings(BaseSettings):
     fetch_batch_size: int = 400
     #: Articles extracted per run (Stage 1) and stories synthesised per run
     #: (Stage 2). Both are model-bound, so these are the cost dials.
-    extract_batch_size: int = 40
+    #:
+    #: Raised from 40 and 6. The old values were chosen against a limit we were
+    #: reading as a token quota; it is 30 requests per minute, and the client now
+    #: paces itself to it. Steady state is only ~7 new story members an hour, so
+    #: these numbers exist to clear a backlog: at 40/run the 761-article queue
+    #: needed 19 hours, at 120 it needs six. A full run is ~120 calls, four
+    #: minutes of paced traffic, and about CHF 0.28 of inference.
+    extract_batch_size: int = 120
     #: Headline gaps repaired per run. One small call each, so this is bounded
     #: by politeness to the provider rather than by cost: the backlog from
     #: earlier prompt versions is a few hundred, and draining it over a few
@@ -92,7 +99,7 @@ class Settings(BaseSettings):
     #: shared limit is per account, not per process.
     llm_min_interval_seconds: float = 2.0
     llm_rate_limit_retries: int = 3
-    synthesis_batch_size: int = 6
+    synthesis_batch_size: int = 10
     teaser_max_chars: int = 200
     #: Whether preview image URLs are served to browsers at all. Capture is
     #: always on -- a stored URL is not a reproduction -- but display is a

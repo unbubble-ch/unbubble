@@ -6,7 +6,7 @@ feeding it the extracts in their original wording is what preserves the nuance
 the whole product is about (CLAUDE.md 7.1).
 """
 
-from dagster import AssetExecutionContext, MetadataValue, Output, RetryPolicy, asset
+from dagster import AssetExecutionContext, Failure, MetadataValue, Output, RetryPolicy, asset
 from sqlalchemy import func, select
 
 from unbubble_core.config import get_settings
@@ -19,6 +19,30 @@ from unbubble_pipeline.synthesis import stage1, stage2
 
 GROUP = "synthesis"
 RETRY = RetryPolicy(max_retries=1, delay=60)
+
+
+def _fail_if_nothing_worked(*, asset: str, done: int, failed: int) -> None:
+    """Raise when a batch was attempted and every single call failed.
+
+    This is the lesson of 2026-08-21/22, when an absent credential made every
+    call fail for over a day while the asset reported success: it had genuinely
+    processed its batch, and `done == 0` was just a number in the metadata that
+    nobody was reading. A run that achieves nothing must be red, because the
+    Dagster UI is the only thing watching until error tracking is wired up.
+
+    Deliberately not a failure rate. Some failures are normal -- a model that
+    will not produce valid JSON for one article is a dead letter, not an
+    outage -- so only "attempted work, achieved none" is treated as broken.
+    """
+    if done == 0 and failed > 0:
+        raise Failure(
+            description=(
+                f"{asset}: all {failed} calls failed and nothing was produced. "
+                "This is an outage, not a bad batch -- check the credential, the "
+                "provider and the rate limit before re-running."
+            ),
+            metadata={"attempted": failed, "succeeded": 0},
+        )
 
 
 @asset(group_name=GROUP, compute_kind="apertus", deps=[story_gate], retry_policy=RETRY)
@@ -52,6 +76,8 @@ def extract_article(
                 done += 1
             else:
                 failed += 1
+
+    _fail_if_nothing_worked(asset="extract_article", done=done, failed=failed)
 
     with db.session() as session:
         total = session.scalar(
@@ -103,7 +129,7 @@ def translate_headlines(
             article = session.get(Article, article_id)
             if article is None:
                 continue
-            for language in stage1.fill_missing_headlines(article, client, model):
+            for language in stage1.fill_missing_headlines(article, client, model, session):
                 per_language[language.value] = per_language.get(language.value, 0) + 1
                 filled += 1
 
@@ -167,6 +193,12 @@ def synthesize(
                 continue
             for key, value in stage2.synthesise_story(session, story, client, settings).items():
                 totals[key] = totals.get(key, 0) + value
+
+    _fail_if_nothing_worked(
+        asset="synthesize",
+        done=totals["published"] + totals["rejected"],
+        failed=totals["failed"],
+    )
 
     with db.session() as session:
         drafts = session.scalar(

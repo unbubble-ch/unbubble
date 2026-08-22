@@ -155,11 +155,13 @@ def extract_one(
 
     record(session, purpose="extract", model=model, subject_id=article.id, result=result)
     _apply(article, extraction, prompt_version, had_fulltext=_has_fulltext(article))
-    fill_missing_headlines(article, client, model)
+    fill_missing_headlines(article, client, model, session)
     return extraction
 
 
-def fill_missing_headlines(article: Article, client: LlmClient, model: str) -> list[Language]:
+def fill_missing_headlines(
+    article: Article, client: LlmClient, model: str, session: Session | None = None
+) -> list[Language]:
     """Translate the headline slots the main call could not fill.
 
     A reader whose language is missing sees the original with a language tag,
@@ -178,13 +180,22 @@ def fill_missing_headlines(article: Article, client: LlmClient, model: str) -> l
     have = dict(article.title_translations or {})
     filled: list[Language] = []
     for language in missing_headlines(have, original=article.title, language=article.language):
-        translated = translate_headline(
+        translated, call = translate_headline(
             client,
             model=model,
             title=article.title,
             source=article.language,
             target=language,
         )
+        if session is not None:
+            record(
+                session,
+                purpose="translate_headline",
+                model=model,
+                subject_id=article.id,
+                result=call,
+                error=None if call else "provider call failed",
+            )
         if translated:
             have[language.value] = translated
             filled.append(language)

@@ -241,3 +241,34 @@ def test_an_unmeasured_outlet_is_marked_as_such() -> None:
     payload["outlets"]["nzz"][0]["ratings"] = []
     rendered = render_extracts(payload)
     assert "Einstufung: nicht eingestuft" in rendered
+
+
+class TestOutageDetection:
+    """A run that achieves nothing must be red.
+
+    On 2026-08-21/22 an absent credential made every model call fail for over a
+    day while `extract_article` reported success: it had processed its whole
+    batch, and `done == 0` was a number in the metadata that nobody read.
+    """
+
+    def test_a_batch_where_everything_failed_raises(self) -> None:
+        from dagster import Failure
+
+        from unbubble_pipeline.assets.synthesis import _fail_if_nothing_worked
+
+        with pytest.raises(Failure, match="all 40 calls failed"):
+            _fail_if_nothing_worked(asset="extract_article", done=0, failed=40)
+
+    def test_a_partly_failing_batch_is_allowed_through(self) -> None:
+        """Some failures are normal: an article the model will not return valid
+        JSON for is a dead letter, not an outage. Only 'attempted work, achieved
+        none' is treated as broken, so this must not raise."""
+        from unbubble_pipeline.assets.synthesis import _fail_if_nothing_worked
+
+        _fail_if_nothing_worked(asset="extract_article", done=1, failed=39)
+
+    def test_an_empty_batch_is_not_a_failure(self) -> None:
+        """Nothing to do is the normal state on a quiet hour."""
+        from unbubble_pipeline.assets.synthesis import _fail_if_nothing_worked
+
+        _fail_if_nothing_worked(asset="extract_article", done=0, failed=0)

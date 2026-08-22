@@ -41,6 +41,10 @@ stack-logs: ## Follow the pipeline logs of the local stack
 ingest-status: ## Feed health and article counts
 	uv run python -m unbubble_pipeline.status
 
+.PHONY: health
+health: ## Is inference healthy? Model call success, spend, backlog, feeds
+	uv run python -m unbubble_pipeline.health
+
 .PHONY: benchmark-pool
 benchmark-pool: ## Regenerate the embedding benchmark's retrieval corpus
 	uv run python -m unbubble_pipeline.export_pool
