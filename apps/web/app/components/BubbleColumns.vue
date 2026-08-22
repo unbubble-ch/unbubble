@@ -52,14 +52,48 @@ function entriesOf(source: StorySource): Entry[] {
     .map(article => ({ source, article, key: String(article.id) }))
 }
 
+/**
+ * How the cards inside a column are ordered.
+ *
+ * Quality first by default, which is a product decision rather than a
+ * convenience: unbubble exists partly to reward deeply reported journalism
+ * (CLAUDE.md 1.3), and ordering by recency alone puts whoever republished an
+ * agency take most recently at the top of every column. Recency stays one
+ * click away, because on a breaking story it is the more useful order.
+ *
+ * Outlets the Jahrbuch does not rate -- SRF, RTS, RSI -- sort after the rated
+ * ones under "quality" rather than being treated as zero. A missing score is
+ * an absence in our data, not a low mark, and ranking the public broadcaster
+ * last on a number nobody published about it would be exactly the unsourced
+ * judgement this product refuses to make. Within the unrated group, and on
+ * every tie, the newer article comes first.
+ */
+const SORTS = ['quality', 'recency'] as const
+type Sort = (typeof SORTS)[number]
+const sort = ref<Sort>('quality')
+
+function qualityOf(entry: Entry): number | null {
+  const rating = entry.source.outlet.ratings?.find(r => r.dimension === 'quality')
+  return rating?.value ?? null
+}
+
+function publishedAt(entry: Entry): number {
+  return entry.article.published_at ? Date.parse(entry.article.published_at) : 0
+}
+
 function entriesFor(matching: StorySource[]): Entry[] {
-  return matching
-    .flatMap(entriesOf)
-    .sort((a, b) => {
-      const left = a.article.published_at ? Date.parse(a.article.published_at) : Infinity
-      const right = b.article.published_at ? Date.parse(b.article.published_at) : Infinity
-      return left - right
-    })
+  const entries = matching.flatMap(entriesOf)
+  if (sort.value === 'recency') {
+    return entries.sort((a, b) => publishedAt(b) - publishedAt(a))
+  }
+  return entries.sort((a, b) => {
+    const left = qualityOf(a)
+    const right = qualityOf(b)
+    if (left === null && right !== null) return 1
+    if (right === null && left !== null) return -1
+    if (left !== null && right !== null && left !== right) return right - left
+    return publishedAt(b) - publishedAt(a)
+  })
 }
 
 const perspectiveBySlug = computed(() =>
@@ -86,9 +120,14 @@ function claimsFor(slug: string) {
 }
 
 /** Who published first, across every source regardless of column. */
-const firstId = computed(
-  () => entriesFor(sources.value).find(e => e.article.published_at)?.article.id ?? null
-)
+/** Who published first -- independent of how the columns happen to be sorted. */
+const firstId = computed(() => {
+  const dated = sources.value
+    .flatMap(entriesOf)
+    .filter(entry => entry.article.published_at)
+    .sort((a, b) => publishedAt(a) - publishedAt(b))
+  return dated.length ? dated[0]!.article.id : null
+})
 
 const POSITION_ORDER = ['left', 'centre', 'right'] as const
 const positionColumns = computed(() =>
@@ -116,6 +155,23 @@ const POSITION_TONE: Record<string, string> = {
 
 <template>
   <div class="space-y-4">
+    <div class="flex items-center justify-end gap-1 text-xs">
+      <span class="text-muted">{{ $t('story.sortBy') }}</span>
+      <button
+        v-for="option in SORTS"
+        :key="option"
+        type="button"
+        class="rounded-full px-2.5 py-1 font-medium transition-colors"
+        :class="sort === option
+          ? 'bg-[var(--color-pine-900)] text-white'
+          : 'text-muted hover:text-default'"
+        :aria-pressed="sort === option"
+        @click="sort = option"
+      >
+        {{ $t(`story.sort_${option}`) }}
+      </button>
+    </div>
+
     <div
       v-if="lens === 'position'"
       class="grid gap-3 md:grid-cols-3"

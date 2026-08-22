@@ -47,7 +47,10 @@
     "languageBubble": "Sprach-Bubble",
     "ourAssessment": "Unsere Einordnung",
     "insight": "Was auffällt",
-    "originalHeadline": "Original"
+    "originalHeadline": "Original",
+    "sortBy": "Sortiert nach",
+    "sort_quality": "Qualität",
+    "sort_recency": "Aktualität"
   },
   "outlet": {
     "owner": "Eigentümer",
@@ -59,7 +62,9 @@
     "leanScale": "Links–rechts-Skala −100 bis +100",
     "accordingTo": "gemäss {study}, {year}",
     "measuredTitle": "gemessener Titel: {title}",
-    "recentArticles": "Neueste Artikel"
+    "recentArticles": "Neueste Artikel",
+    "qualityScore": "Qualitätsscore {score} von 10",
+    "qualityAria": "Qualitätsscore {score} von 10"
   },
   "methodology": {
     "title": "Methodik",

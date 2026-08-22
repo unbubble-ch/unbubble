@@ -42,6 +42,11 @@ const article = computed(() => props.article)
 const age = computed(() => relativeAge(article.value.published_at, locale.value))
 // Syndicated copies belong to the group, not to each of its articles, so they
 // are named once -- on the card for the article they are actually copies of.
+/** The fög Jahrbuch quality score, absent for the three broadcasters. */
+const qualityRating = computed(
+  () => props.source.outlet.ratings?.find(r => r.dimension === 'quality') ?? null
+)
+
 const copies = computed(() =>
   props.article.id === props.source.article?.id ? props.source.syndicated_copies ?? [] : []
 )
@@ -59,40 +64,37 @@ const nameOf = (slug: string) => bySlug.value[slug]?.name ?? slug
   <article
     class="space-y-2 rounded-xl border border-default bg-[var(--color-surface)] p-4 shadow-sm"
   >
-    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-      <OutletFavicon
-        :src="source.outlet.favicon_url"
-        :name="source.outlet.name"
-      />
-      <ULink
-        :to="localePath(`/outlet/${source.outlet.slug}`)"
-        class="font-semibold"
-      >
-        {{ source.outlet.name }}
-      </ULink>
-      <!-- No fög number here. "-9" or "+59" means nothing to a reader who has
-           not read the methodology, and the card already sits in a column
-           headed Links, Mitte or Rechts, which is the same information in a
-           form that needs no explaining. The number, its scale and its
-           citation live on the outlet profile, where there is room to say what
-           they mean (CLAUDE.md 8.3). -->
-      <span class="text-muted">{{ source.newsroom.owner.name }}</span>
-
-      <span class="ms-auto flex items-center gap-2">
-        <UBadge
-          v-if="first"
-          color="primary"
-          variant="soft"
-          size="sm"
-          class="rounded-full"
+    <!-- One line, never wrapping: the outlet and owner truncate and the age
+         holds the right edge. Allowed to wrap, "Corriere del Ticino" plus
+         "Fondazione Corriere del Ticino" pushed the age onto a second row
+         while "Blick / Ringier AG" did not, so every card in a column started
+         its headline at a different height and the grid looked broken. Fixed
+         geometry per card is worth more here than showing a long owner name in
+         full -- the outlet profile has room for that.
+         No fög number either: "-9" or "+59" means nothing without the
+         methodology, and the column heading already says Links, Mitte or
+         Rechts (CLAUDE.md 8.3). -->
+    <div class="space-y-0.5 text-xs">
+      <div class="flex items-center gap-2">
+        <OutletFavicon
+          :src="source.outlet.favicon_url"
+          :name="source.outlet.name"
+        />
+        <ULink
+          :to="localePath(`/outlet/${source.outlet.slug}`)"
+          class="min-w-0 flex-1 truncate font-semibold"
         >
-          {{ $t('story.firstToReport') }}
-        </UBadge>
+          {{ source.outlet.name }}
+        </ULink>
         <span
           v-if="age"
-          class="whitespace-nowrap tabular-nums text-muted"
+          class="shrink-0 whitespace-nowrap tabular-nums text-muted"
         >{{ age }}</span>
-      </span>
+      </div>
+      <div class="flex items-center gap-1.5 text-muted">
+        <QualityStars :rating="qualityRating" />
+        <span class="min-w-0 truncate">{{ source.newsroom.owner.name }}</span>
+      </div>
     </div>
 
     <!-- The headline in the reader's language leads, with the newsroom's own
@@ -139,6 +141,15 @@ const nameOf = (slug: string) => bySlug.value[slug]?.name ?? slug
     </p>
 
     <div class="flex flex-wrap items-center gap-1">
+      <UBadge
+        v-if="first"
+        color="primary"
+        variant="soft"
+        size="sm"
+        class="rounded-full"
+      >
+        {{ $t('story.firstToReport') }}
+      </UBadge>
       <UBadge
         v-if="article.is_opinion"
         color="neutral"
