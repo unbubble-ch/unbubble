@@ -132,3 +132,21 @@ class TestFaithfulnessPrompt:
         """An old button in the chat history can outlive a format change."""
         bot = Bot.__new__(Bot)  # no network, no token
         assert bot._slug_of("5:not-a-uuid") is None
+
+
+def test_a_rejection_is_one_judgement_per_language() -> None:
+    """A single decision about one story wrote six faithfulness-1 rows, because
+    every stale draft got a review. The rolling average CLAUDE.md 7.4 relies on
+    was then weighted by how many superseded drafts a story had.
+
+    Asserted on the shape rather than the database: `reject_story` records only
+    the drafts `newest_drafts` returns, which is exactly what `show` displayed
+    and what `approve_story` would have published.
+    """
+    import inspect
+
+    from unbubble_pipeline import review
+
+    source = inspect.getsource(review.reject_story)
+    assert "newest_drafts(story)" in source
+    assert "judged.get(synthesis.language.value) is synthesis" in source

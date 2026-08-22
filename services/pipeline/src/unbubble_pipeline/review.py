@@ -202,20 +202,35 @@ def reject_story(slug: str, reviewer: str, note: str) -> str:
         )
         if story is None:
             return f"no story {slug!r}"
-        count = 0
+        # Symmetric with `approve_story`: the reviewer judged the newest draft
+        # per language, which is what `show` displayed. Superseded drafts are
+        # closed out too -- leaving them open would offer text nobody will ever
+        # publish -- but they get no review row, because nobody read them.
+        #
+        # This matters for more than tidiness. Rejecting wrote one
+        # faithfulness-1 row per draft, so a single decision about the Thusis
+        # story produced six of them, and the rolling average that CLAUDE.md 7.4
+        # uses to decide when auto-publish is safe was being weighted by how many
+        # stale drafts a story happened to have rather than by anyone's opinion.
+        judged = newest_drafts(story)
+        reviewed = superseded = 0
         for synthesis in story.syntheses:
             if synthesis.status != SynthesisStatus.DRAFT:
                 continue
             synthesis.status = SynthesisStatus.REJECTED
-            session.add(
-                SynthesisReview(
-                    synthesis_id=synthesis.id, reviewer=reviewer, faithfulness=1, notes=note
+            if judged.get(synthesis.language.value) is synthesis:
+                session.add(
+                    SynthesisReview(
+                        synthesis_id=synthesis.id, reviewer=reviewer, faithfulness=1, notes=note
+                    )
                 )
-            )
-            count += 1
+                reviewed += 1
+            else:
+                superseded += 1
         # The story is held, not retracted: the next prompt version gets a go.
         story.status = StoryStatus.HELD
-        return f"/{slug}: rejected {count} syntheses, story held"
+        tail = f", {superseded} superseded" if superseded else ""
+        return f"/{slug}: rejected {reviewed} syntheses{tail}, story held"
 
 
 def main() -> int:
