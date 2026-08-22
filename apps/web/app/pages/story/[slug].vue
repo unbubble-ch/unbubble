@@ -43,6 +43,29 @@ useSeoMeta({
 const requestUrl = useRequestURL()
 useStoryJsonLd(story, computed(() => requestUrl.origin))
 
+/**
+ * Open the connection to the publisher's image CDN before the parser reaches
+ * the <img>.
+ *
+ * Only the hero's own origin. The page also pulls favicons from nine different
+ * hosts, and preconnecting to all of them would spend the browser's connection
+ * budget on 16-pixel icons at the expense of the largest element on the page.
+ */
+const heroOrigin = computed(() => {
+  const url = story.value?.preview_image_url
+  if (!url) return null
+  try {
+    return new URL(url).origin
+  } catch {
+    return null
+  }
+})
+useHead(() => ({
+  link: heroOrigin.value
+    ? [{ rel: 'preconnect', href: heroOrigin.value, crossorigin: '' as const }]
+    : []
+}))
+
 const outlets = computed(() => story.value?.outlets ?? [])
 const age = computed(() => relativeAge(story.value?.first_published_at, locale.value))
 
@@ -107,6 +130,7 @@ const tabs = computed(() => [
           :src="story.preview_image_url"
           :alt="story.title"
           ratio="banner"
+          priority
           rounded="rounded-2xl"
           fit="contain"
         />

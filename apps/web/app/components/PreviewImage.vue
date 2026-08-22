@@ -32,6 +32,19 @@ const props = defineProps<{
    * not two: still a hotlink, still no copy of ours (CLAUDE.md 8.2).
    */
   fit?: 'cover' | 'contain'
+  /**
+   * Set on the one image that is the page's LCP element, and nowhere else.
+   *
+   * The default of `loading="lazy"` is right for the tiles in a feed and wrong
+   * for a hero: the browser defers a lazy image until layout has settled, so
+   * lazily loading the largest visible element delays the exact paint Lighthouse
+   * measures. `fetchpriority="high"` additionally lets it jump the queue ahead
+   * of the favicons and the JS bundle.
+   *
+   * Marking more than one image priority would put them back in a queue with
+   * each other, which is the situation this exists to avoid.
+   */
+  priority?: boolean
 }>()
 
 const failed = ref(false)
@@ -71,8 +84,9 @@ const contain = computed(() => props.fit === 'contain')
       v-if="src && !failed"
       :src="src"
       :alt="alt ?? ''"
-      loading="lazy"
-      decoding="async"
+      :loading="priority ? 'eager' : 'lazy'"
+      :fetchpriority="priority ? 'high' : undefined"
+      :decoding="priority ? 'sync' : 'async'"
       class="relative h-full w-full"
       :class="contain ? 'object-contain' : 'object-cover'"
       @error="failed = true"
