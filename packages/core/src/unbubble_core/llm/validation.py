@@ -107,12 +107,22 @@ class ValidationReport:
 
     @property
     def wants_retry(self) -> bool:
+        """Whether a second attempt is worth its price.
+
+        Deliberately excludes `quote_errors`. Routing quote failures out of the
+        hard-veto bucket also put them here, and the retry rate went from 30% to
+        100% of quote-affected syntheses overnight -- roughly doubling Stage 2
+        spend to buy another attempt at a decoration. A quote is a garnish
+        (CLAUDE.md 7.2 allows one, it does not require one) and the fallback is
+        simply to publish without it, so paying a full second call for it is the
+        wrong trade. Every other bucket touches a section a reader actually
+        reads, which is worth one retry.
+        """
         return (
             not self.ok
             or bool(self.insight_errors)
             or bool(self.insight_warnings)
             or bool(self.blind_spot_errors)
-            or bool(self.quote_errors)
         )
 
     def total_failures(self) -> int:

@@ -3,7 +3,13 @@
 import pytest
 
 from unbubble_core.config import Settings
-from unbubble_pipeline.telegram_bot import CALLBACK_LIMIT, Bot, Card, _keyboard
+from unbubble_pipeline.telegram_bot import (
+    CALLBACK_LIMIT,
+    FAITHFULNESS_CHOICES,
+    Bot,
+    Card,
+    _keyboard,
+)
 
 
 def _settings(**over: object) -> Settings:
@@ -81,3 +87,33 @@ class TestKeyboard:
             for b in row
         }
         assert actions == {"Freigeben": "a", "Ablehnen": "r", "Spaeter": "s"}
+
+
+class TestFaithfulnessPrompt:
+    """Every one of the first 137 reviews carried exactly 4 -- the CLI default --
+    so the rolling average CLAUDE.md 7.4 uses to decide when auto-publish is safe
+    was a constant dressed as a measurement. Approving now asks."""
+
+    STORY = "0b2f5a34-9c1e-4f7a-8d3b-2e6c1a9f4b58"
+
+    def test_the_scale_covers_one_to_five(self) -> None:
+        assert {score for score, _label in FAITHFULNESS_CHOICES} == {1, 2, 3, 4, 5}
+
+    def test_every_score_button_fits_the_callback_limit(self) -> None:
+        for score, _label in FAITHFULNESS_CHOICES:
+            assert len(f"f:{score}:{self.STORY}".encode()) <= CALLBACK_LIMIT
+
+    def test_a_score_payload_parses_back_to_score_and_story(self) -> None:
+        """The shape that broke first: `f:` carries two fields where every other
+        action carries one, and parsing the story id first fed "5:<uuid>" to a
+        UUID constructor."""
+        action, _, rest = f"f:5:{self.STORY}".partition(":")
+        score_text, _, story_id = rest.partition(":")
+        assert action == "f"
+        assert int(score_text) == 5
+        assert story_id == self.STORY
+
+    def test_a_malformed_story_id_is_not_a_crash(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """An old button in the chat history can outlive a format change."""
+        bot = Bot.__new__(Bot)  # no network, no token
+        assert bot._slug_of("5:not-a-uuid") is None

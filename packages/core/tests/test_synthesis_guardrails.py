@@ -4,7 +4,7 @@ import pytest
 
 from unbubble_core.enums import Language
 from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis, SynthesisClaim
-from unbubble_core.llm.validation import validate_synthesis
+from unbubble_core.llm.validation import ValidationReport, validate_synthesis
 
 #: Keyed by outlet slug: a quote must be found in the extract of the outlet it
 #: is attributed to, not merely somewhere in the pooled sources.
@@ -567,3 +567,32 @@ def test_dropping_quotes_removes_every_one_of_them() -> None:
     assert all(c.quote is None and c.quote_outlet_slug is None for c in stripped.claims)
     # The prose is what the section is for, and it survives untouched.
     assert [p.text for p in stripped.perspectives] == [p.text for p in synthesis.perspectives]
+
+
+def test_a_quote_failure_alone_does_not_buy_a_retry() -> None:
+    """Cost regression caught by the quality report an hour after shipping.
+
+    Routing quote failures out of the veto bucket also put them into
+    `wants_retry`, and the retry rate jumped from 30% to 100% of quote-affected
+    syntheses -- roughly doubling Stage 2 spend for another attempt at a garnish
+    whose fallback is simply to omit it.
+    """
+    report = validate(
+        make(
+            perspectives=[
+                PerspectiveParagraph(
+                    outlet_slug="nzz", text="…", quote="Ein Satz, der nirgends steht."
+                )
+            ]
+        )
+    )
+    assert report.drop_quotes
+    assert not report.wants_retry
+
+
+def test_an_insight_failure_still_buys_a_retry() -> None:
+    """The distinction: the insight is a section a reader reads, so one more
+    attempt is worth its price."""
+    report = ValidationReport()
+    report.fail_insight("insight named nobody")
+    assert report.wants_retry

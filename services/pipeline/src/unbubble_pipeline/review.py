@@ -6,7 +6,7 @@ state change on the data and not a property of the interface.
 
     review                     list stories awaiting approval
     review show <slug> [--all] the newest draft per language (--all: every version)
-    review approve <slug> [--reviewer NAME] [--faithfulness 1-5]
+    review approve <slug> --faithfulness 1-5 [--reviewer NAME]
     review reject <slug> --note "..."
 
 Approving records a ``synthesis_review`` row, so the rolling faithfulness
@@ -238,7 +238,19 @@ def main() -> int:
     elif command == "show" and len(positional) > 1:
         _show(positional[1], show_all="all" in options)
     elif command == "approve" and len(positional) > 1:
-        print(approve_story(positional[1], reviewer, int(options.get("faithfulness", 4))))
+        # No default. Every one of the first 137 reviews carried exactly 4,
+        # which was this default rather than anyone's judgement -- and CLAUDE.md
+        # 7.4 decides when auto-publish is safe from the rolling average of
+        # these numbers. A score nobody chose is worse than no score, because it
+        # looks like evidence.
+        if "faithfulness" not in options:
+            print("--faithfulness 1-5 is required: how faithful is the synthesis?")
+            return 2
+        score = int(options["faithfulness"])
+        if not 1 <= score <= 5:
+            print(f"--faithfulness must be 1-5, got {score}")
+            return 2
+        print(approve_story(positional[1], reviewer, score))
     elif command == "reject" and len(positional) > 1:
         print(reject_story(positional[1], reviewer, str(options.get("note", "rejected via CLI"))))
     else:
