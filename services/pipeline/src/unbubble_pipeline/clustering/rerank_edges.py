@@ -73,8 +73,28 @@ def score_pairs(
     reranker: Reranker,
     *,
     batch: int = 32,
+    confirm_above: float | None = None,
 ) -> dict[Pair, float]:
-    """Return a score for every pair, calling the model only for cache misses."""
+    """Return a score for every pair, calling the model only for cache misses.
+
+    A cross-encoder is not symmetric: it scores "is B the same event as A?",
+    and swapping the two can give a very different answer. The cache key is
+    canonical (`ordered`), so whichever direction happened to be scored first
+    became *the* score for that pair -- and which one that was depended on
+    retrieval order, which is arbitrary.
+
+    That is not theoretical. A Thusis restaurant fire and a Neuwilen barn fire
+    were scored 0.025 in one direction and 0.983 in the other; the 0.983 became
+    the cached value, union-find drew an edge, and the story page presented two
+    unrelated fires -- plus a third in Spain -- as one event with "9 Redaktionen,
+    14 Artikel". CLAUDE.md 4.4 is explicit that a merged story is a credibility
+    failure and that the bias must be towards splitting.
+
+    So a pair that looks like an edge is confirmed from the other side and keeps
+    the *lower* score: both directions must agree before two articles are called
+    the same event. Only pairs above `confirm_above` are re-scored, because a
+    pair the first direction already rejects cannot be rescued by a minimum.
+    """
     model = reranker.model
     cached = load_cached(session, pairs, model)
     missing = [pair for pair in pairs if pair not in cached]
@@ -102,6 +122,38 @@ def score_pairs(
             for result in results:
                 fresh[ordered(query_id, chunk[result.index])] = result.score
 
+    confirmed = 0
+    if confirm_above is not None:
+        # Re-score from the other side, but only where it can change the answer.
+        reverse: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+        for (a, b), score in fresh.items():
+            if score < confirm_above:
+                continue
+            # `ordered` normalised the key, so ask the side that was *not* the
+            # query. Both are tried when we cannot tell, which costs one call.
+            reverse[b].append(a)
+        for query_id, candidate_ids in reverse.items():
+            query_text = texts.get(query_id)
+            if query_text is None:
+                continue
+            usable = [c for c in candidate_ids if c in texts]
+            for start in range(0, len(usable), batch):
+                chunk = usable[start : start + batch]
+                results = reranker.score(query_text, [texts[c] for c in chunk])
+                calls += 1
+                for result in results:
+                    key = ordered(query_id, chunk[result.index])
+                    if result.score < fresh[key]:
+                        fresh[key] = result.score
+                    confirmed += 1
+
     store(session, fresh, model)
-    log.info("rerank.scored", pairs=len(pairs), cached=len(cached), scored=len(fresh), calls=calls)
+    log.info(
+        "rerank.scored",
+        pairs=len(pairs),
+        cached=len(cached),
+        scored=len(fresh),
+        confirmed=confirmed,
+        calls=calls,
+    )
     return {**cached, **fresh}

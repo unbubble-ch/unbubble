@@ -408,3 +408,39 @@ class TestOutgrown:
         stale.added_at = None
         story = self._story([self._at(srf, self.SYNTHESISED - timedelta(hours=2)), stale])
         assert outgrown(story, self.SYNTHESISED) is not None
+
+
+def test_an_empty_blind_spot_section_prints_no_heading() -> None:
+    """A cleared section left a bare "## Was fehlt" at the end of the document,
+    so a reviewer reading it on a phone saw an unfinished text."""
+    from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
+    from unbubble_pipeline.synthesis.stage2 import _as_markdown
+
+    output = StorySynthesis(
+        language=Language.DE,
+        headline="Grossbrand in Thusis",
+        insight="",
+        shared_facts="Am Freitag brach ein Brand aus.",
+        perspectives=[PerspectiveParagraph(outlet_slug="srf-news", text="SRF nennt die Zahlen.")],
+        blind_spots="   ",
+        claims=[],
+    )
+    rendered = _as_markdown(output)
+    assert "Was fehlt" not in rendered
+    assert rendered.rstrip().endswith("SRF nennt die Zahlen.")
+
+
+def test_a_real_blind_spot_section_still_prints() -> None:
+    from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
+    from unbubble_pipeline.synthesis.stage2 import _as_markdown
+
+    output = StorySynthesis(
+        language=Language.DE,
+        headline="Grossbrand in Thusis",
+        insight="",
+        shared_facts="Am Freitag brach ein Brand aus.",
+        perspectives=[PerspectiveParagraph(outlet_slug="srf-news", text="SRF nennt die Zahlen.")],
+        blind_spots="Keine Berichterstattung aus der italienischsprachigen Schweiz.",
+        claims=[],
+    )
+    assert "Was fehlt" in _as_markdown(output)

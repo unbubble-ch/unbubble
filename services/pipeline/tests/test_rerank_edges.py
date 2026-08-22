@@ -96,3 +96,64 @@ def test_articles_without_text_are_skipped(reranker: FakeReranker) -> None:
 def test_no_pairs_means_no_calls(reranker: FakeReranker) -> None:
     assert score_pairs(FakeSession(), set(), {}, reranker) == {}  # type: ignore[arg-type]
     assert reranker.calls == []
+
+
+class TestSymmetry:
+    """A cross-encoder is not symmetric, and the cache key pretends it is.
+
+    Live failure: a Thusis restaurant fire and a Neuwilen barn fire scored 0.025
+    one way and 0.983 the other. The 0.983 was cached, union-find drew an edge,
+    and the story page presented two unrelated fires -- plus a third in Spain --
+    as one event with "9 Redaktionen, 14 Artikel".
+    """
+
+    class FakeReranker:
+        """Scores depend on which article is the query, like the real thing."""
+
+        model = "fake"
+
+        def __init__(self, table: dict[tuple[str, str], float]) -> None:
+            self.table = table
+            self.calls = 0
+
+        def score(self, query: str, candidates: list[str]) -> list[RerankResult]:
+            self.calls += 1
+            return [
+                RerankResult(index=i, score=self.table[(query, c)])
+                for i, c in enumerate(candidates)
+            ]
+
+    def _run(self, table, ids, texts, confirm_above):  # type: ignore[no-untyped-def]
+        from unbubble_pipeline.clustering.rerank_edges import score_pairs
+
+        reranker = self.FakeReranker(table)
+        pairs = {ordered(ids[0], ids[1])}
+        return (
+            score_pairs(FakeSession(), pairs, texts, reranker, confirm_above=confirm_above),
+            reranker,
+        )
+
+    def test_the_lower_direction_wins(self) -> None:
+        a, b = uuid.UUID(int=1), uuid.UUID(int=2)
+        texts = {a: "thusis", b: "neuwilen"}
+        # ordered() puts the smaller uuid first, so `a` is the query initially.
+        table = {("thusis", "neuwilen"): 0.98, ("neuwilen", "thusis"): 0.02}
+        scores, _r = self._run(table, (a, b), texts, confirm_above=0.15)
+        assert scores[ordered(a, b)] == 0.02, "both directions must agree to merge"
+
+    def test_a_pair_both_directions_agree_on_survives(self) -> None:
+        a, b = uuid.UUID(int=1), uuid.UUID(int=2)
+        texts = {a: "thusis one", b: "thusis two"}
+        table = {("thusis one", "thusis two"): 0.99, ("thusis two", "thusis one"): 0.97}
+        scores, _r = self._run(table, (a, b), texts, confirm_above=0.15)
+        assert scores[ordered(a, b)] == 0.97
+
+    def test_a_rejected_pair_is_not_re_scored(self) -> None:
+        """A minimum cannot rescue a pair the first direction already rejects,
+        so the second call is not worth making."""
+        a, b = uuid.UUID(int=1), uuid.UUID(int=2)
+        texts = {a: "thusis", b: "spain"}
+        table = {("thusis", "spain"): 0.03, ("spain", "thusis"): 0.9}
+        scores, reranker = self._run(table, (a, b), texts, confirm_above=0.15)
+        assert scores[ordered(a, b)] == 0.03
+        assert reranker.calls == 1, "no confirmation call for an already-rejected pair"

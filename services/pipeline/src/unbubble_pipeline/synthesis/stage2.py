@@ -21,7 +21,11 @@ from unbubble_core.config import Settings, get_settings
 from unbubble_core.enums import ALL_LANGUAGES, Language, RatingDimension, SynthesisStatus
 from unbubble_core.llm.client import LlmClient, LlmError
 from unbubble_core.llm.prompts import load_prompt, render
-from unbubble_core.llm.schemas import StorySynthesis
+from unbubble_core.llm.schemas import (
+    ArticlePerspective,
+    PerspectiveParagraph,
+    StorySynthesis,
+)
 from unbubble_core.llm.validation import ValidationReport, validate_synthesis
 from unbubble_core.models import Article, Story, StoryArticle, Synthesis
 from unbubble_core.ratings import bucket_of
@@ -30,7 +34,9 @@ from unbubble_pipeline.synthesis.ledger import dead_letter, record
 
 log = structlog.get_logger(__name__)
 
-PROMPT = "synthesis_v2"
+PROMPT = "synthesis_v3"
+#: The per-article paragraph, generated one call per newsroom.
+PERSPECTIVE_PROMPT = "perspective_v1"
 SYSTEM = (
     "Du vergleichst, wie verschiedene Redaktionen dasselbe Ereignis rahmen. "
     "Du urteilst nie darueber, wer recht hat. Du antwortest ausschliesslich "
@@ -264,56 +270,64 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
 
 
 def render_extracts(snapshot: dict[str, Any]) -> str:
-    blocks: list[str] = []
-    for slug, entries in snapshot["outlets"].items():
-        for entry in entries:
-            extraction = entry["extraction"]
-            rating = ""
-            if entry["ratings"]:
-                first = entry["ratings"][0]
-                citation = first.get("citation") or {}
-                bucket = BUCKET_LABELS.get(entry.get("lean_bucket") or "", "nicht eingestuft")
-                rating = (
-                    f"\nEinstufung: {bucket} "
-                    f"(Links-rechts {first['value']} auf {first['scale']}, "
-                    f"{citation.get('study', 'n/a')}, {citation.get('year', 'n/a')})"
-                )
-            else:
-                rating = "\nEinstufung: nicht eingestuft (kein Links-rechts-Wert gemessen)"
-            region = REGION_LABELS.get(entry["language"], entry["language"])
-            quote = extraction.get("notable_quote")
-            quotable_line = (
-                f"\nZitierfaehig (woertlich, nur dieser Satz): {quote}"
-                if quote
-                else "\nZitierfaehig: nichts - diese Redaktion darf nicht zitiert werden"
-            )
-            # Register and omissions are the evidence for two of the three
-            # axes the insight has to cover -- how a newsroom argues, and what
-            # it leaves out. Omitted from the block entirely when Stage 1 has
-            # nothing, rather than printed empty: a blank "Auslassungen:" line
-            # reads to the model as a finding of "nothing omitted", which is a
-            # different claim from "not analysed".
-            diction = extraction.get("diction")
-            diction_line = f"\nSprachlicher Duktus: {diction}" if diction else ""
-            omissions = extraction.get("omissions") or []
-            omissions_line = (
-                "\nAuslassungen:\n" + "\n".join(f"- {item}" for item in omissions)
-                if omissions
-                else ""
-            )
-            blocks.append(
-                f"### {slug} — {entry['outlet_name']} "
-                f"(Redaktion: {entry['newsroom']}, Sprachregion: {region}){rating}\n"
-                f"Schlagzeile: {entry['title']}\n"
-                f"Frame: {extraction.get('frame')}\n"
-                f"Ton: {extraction.get('tone')}"
-                f"{diction_line}\n"
-                f"Kernaussagen:\n"
-                + "\n".join(f"- {claim}" for claim in extraction.get("key_claims") or [])
-                + omissions_line
-                + quotable_line
-            )
-    return "\n\n".join(blocks)
+    return "\n\n".join(
+        extract_block(slug, entry)
+        for slug, entries in snapshot["outlets"].items()
+        for entry in entries
+    )
+
+
+def extract_block(slug: str, entry: dict[str, Any]) -> str:
+    """One article's block, as the model sees it.
+
+    Split out of `render_extracts` so a single article can be rendered on its
+    own: the per-newsroom paragraphs are now generated one call per article,
+    and that call must see exactly one of these and nothing else.
+    """
+    extraction = entry["extraction"]
+    rating = ""
+    if entry["ratings"]:
+        first = entry["ratings"][0]
+        citation = first.get("citation") or {}
+        bucket = BUCKET_LABELS.get(entry.get("lean_bucket") or "", "nicht eingestuft")
+        rating = (
+            f"\nEinstufung: {bucket} "
+            f"(Links-rechts {first['value']} auf {first['scale']}, "
+            f"{citation.get('study', 'n/a')}, {citation.get('year', 'n/a')})"
+        )
+    else:
+        rating = "\nEinstufung: nicht eingestuft (kein Links-rechts-Wert gemessen)"
+    region = REGION_LABELS.get(entry["language"], entry["language"])
+    quote = extraction.get("notable_quote")
+    quotable_line = (
+        f"\nZitierfaehig (woertlich, nur dieser Satz): {quote}"
+        if quote
+        else "\nZitierfaehig: nichts - diese Redaktion darf nicht zitiert werden"
+    )
+    # Register and omissions are the evidence for two of the three
+    # axes the insight has to cover -- how a newsroom argues, and what
+    # it leaves out. Omitted from the block entirely when Stage 1 has
+    # nothing, rather than printed empty: a blank "Auslassungen:" line
+    # reads to the model as a finding of "nothing omitted", which is a
+    # different claim from "not analysed".
+    diction = extraction.get("diction")
+    diction_line = f"\nSprachlicher Duktus: {diction}" if diction else ""
+    omissions = extraction.get("omissions") or []
+    omissions_line = (
+        "\nAuslassungen:\n" + "\n".join(f"- {item}" for item in omissions) if omissions else ""
+    )
+    return (
+        f"### {slug} — {entry['outlet_name']} "
+        f"(Redaktion: {entry['newsroom']}, Sprachregion: {region}){rating}\n"
+        f"Schlagzeile: {entry['title']}\n"
+        f"Frame: {extraction.get('frame')}\n"
+        f"Ton: {extraction.get('tone')}"
+        f"{diction_line}\n"
+        f"Kernaussagen:\n"
+        + "\n".join(f"- {claim}" for claim in extraction.get("key_claims") or [])
+        + omissions_line
+        + quotable_line
+    )
 
 
 REGION_NAMES = {"de": "Deutschschweiz", "fr": "Romandie", "it": "italienischsprachige Schweiz"}
@@ -379,6 +393,72 @@ def foreign_outlet_names(session: Session, present: set[str]) -> list[str]:
     ]
 
 
+def perspectives_for(
+    session: Session,
+    story: Story,
+    snapshot: dict[str, Any],
+    language: Language,
+    client: LlmClient,
+    settings: Settings,
+) -> list[PerspectiveParagraph]:
+    """One paragraph per newsroom, each from a call that saw only that article.
+
+    This used to be part of the single Stage 2 call, and writing eight
+    paragraphs in sequence produced exactly what writing prose in sequence
+    produces: cohesion. A live synthesis said "nennt die gleichen Zahlen" --
+    the same as whom? On the story page each paragraph is an independent card in
+    an unpredictable order, so the antecedent does not exist and the sentence
+    says nothing.
+
+    Isolation fixes it by construction rather than by instruction: a model shown
+    one article cannot compare it to another. It also makes misattribution
+    impossible, because the caller knows which newsroom it asked about instead
+    of trusting a slug in the answer.
+
+    One newsroom's failure costs that paragraph, not the story: the card falls
+    back to no "Unsere Einordnung", which is what it showed before this section
+    existed.
+    """
+    template, _version = load_prompt(PERSPECTIVE_PROMPT)
+    model = f"openai/{settings.model_synthesis}"
+    written: list[PerspectiveParagraph] = []
+
+    for slug, entries in snapshot["outlets"].items():
+        if not entries:
+            continue
+        # The representative article: one paragraph per newsroom is what the
+        # page keys by, and a second block from the same masthead would only
+        # give the model something to compare against.
+        user = render(
+            template,
+            target_language=language.value,
+            target_language_name=LANGUAGE_NAMES[language],
+            extract=extract_block(slug, entries[0]),
+        )
+        try:
+            output, result = client.structured(
+                model=model,
+                system=SYSTEM,
+                user=user,
+                schema=ArticlePerspective,
+                temperature=0.2,
+            )
+        except Exception as exc:
+            record(
+                session,
+                purpose="perspective",
+                model=model,
+                subject_id=story.id,
+                error=str(exc),
+            )
+            log.warning("perspective.failed", story=story.slug, outlet=slug, error=str(exc)[:160])
+            continue
+        record(session, purpose="perspective", model=model, subject_id=story.id, result=result)
+        written.append(PerspectiveParagraph(outlet_slug=slug, text=output.text, quote=output.quote))
+
+    return written
+
+
 def synthesise_story(
     session: Session,
     story: Story,
@@ -439,6 +519,18 @@ def synthesise_story(
             continue
 
         record(session, purpose="synthesize", model=model, subject_id=story.id, result=result)
+
+        # The per-newsroom paragraphs come from their own calls, one article
+        # each, and are attached before validation so every downstream check --
+        # outlet exists, quote verified, language correct -- still runs over one
+        # complete synthesis.
+        output = output.model_copy(
+            update={
+                "perspectives": perspectives_for(
+                    session, story, snapshot, language, client, settings
+                )
+            }
+        )
 
         def check(candidate: StorySynthesis, target: Language = language) -> ValidationReport:
             return validate_synthesis(
@@ -681,7 +773,13 @@ def _as_markdown(output: StorySynthesis) -> str:
         if paragraph.quote:
             lines.append(f"> {paragraph.quote}")
         lines.append("")
-    lines += [f"## {blind}", "", output.blind_spots]
+    # Only if there is something under it. A guardrail can clear this section --
+    # a false "no coverage from the Romandie" is dropped rather than allowed to
+    # sink the whole synthesis -- and the heading was still printed, so a
+    # reviewer reading it in Telegram saw a document that ended on an empty
+    # "Was fehlt" and reasonably read the whole thing as unfinished.
+    if output.blind_spots.strip():
+        lines += [f"## {blind}", "", output.blind_spots]
     return "\n".join(lines).strip()
 
 

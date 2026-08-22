@@ -75,6 +75,22 @@ class PerspectiveParagraph(BaseModel):
     quote: str | None = None
 
 
+class ArticlePerspective(BaseModel):
+    """One newsroom's angle, from a call that saw only that newsroom's article.
+
+    No `outlet_slug`: the caller asked about one specific article, so which
+    newsroom this describes is known rather than claimed. That removes
+    misattribution by construction -- the model cannot put NZZ's framing under
+    Blick's name when it was never told Blick exists.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str
+    #: In its original language; the paragraph carries the translation.
+    quote: str | None = None
+
+
 class SynthesisClaim(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -111,8 +127,13 @@ class StorySynthesis(BaseModel):
     insight: str = Field(default="", max_length=1800)
     #: "Worum es geht" -- 2-3 sentences of facts all outlets agree on.
     shared_facts: str
-    #: One short paragraph per *newsroom*, keyed by outlet slug.
-    perspectives: list[PerspectiveParagraph] = Field(min_length=1)
+    #: One short paragraph per *article*, keyed by outlet slug. Not produced by
+    #: this call any more: each is generated separately from a single article,
+    #: because paragraphs written side by side refer to each other ("nennt die
+    #: gleichen Zahlen") and the page renders them as independent cards. The
+    #: pipeline fills this in before validation and storage, so everything
+    #: downstream still sees one complete synthesis.
+    perspectives: list[PerspectiveParagraph] = Field(default_factory=list)
     #: "Was fehlt" -- which region or side has not covered this, or thinly.
     blind_spots: str
     claims: list[SynthesisClaim] = Field(default_factory=list)

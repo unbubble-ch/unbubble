@@ -426,7 +426,17 @@ def _decide_edges(
 
     reranker = Reranker(settings)
     texts = {article_id: embeddable_text(article) for article_id, article in by_id.items()}
-    scores = score_pairs(session, set(candidates), texts, reranker, batch=settings.rerank_batch)
+    scores = score_pairs(
+        session,
+        set(candidates),
+        texts,
+        reranker,
+        batch=settings.rerank_batch,
+        # Anything that would become an edge is confirmed from the other side
+        # first; a cross-encoder is not symmetric and the disagreement can be
+        # total (0.025 one way, 0.983 the other on two unrelated fires).
+        confirm_above=settings.rerank_threshold,
+    )
     edges = [
         Edge(a=a, b=b, score=score)
         for (a, b), score in scores.items()
