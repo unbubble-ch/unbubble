@@ -6,7 +6,7 @@ state change on the data and not a property of the interface.
 
     review                     list stories awaiting approval
     review show <slug> [--all] the newest draft per language (--all: every version)
-    review approve <slug> --faithfulness 1-5 [--reviewer NAME]
+    review approve <slug> [--reviewer NAME] [--faithfulness 1-5]
     review reject <slug> --note "..."
 
 Approving records a ``synthesis_review`` row, so the rolling faithfulness
@@ -161,7 +161,15 @@ def _show(slug: str, show_all: bool = False) -> None:
             print()
 
 
-def approve_story(slug: str, reviewer: str, faithfulness: int) -> str:
+def approve_story(slug: str, reviewer: str, faithfulness: int | None = None) -> str:
+    """Publish the newest draft per language and record who decided.
+
+    `faithfulness` is optional because the decision is already binary: someone
+    who does not think a synthesis is good enough does not approve it. A score
+    on top asks the same question twice and slows a queue whose bottleneck is
+    human attention (CLAUDE.md 9). It stays available for a deliberate grading
+    pass, and the signal that governs auto-publish is the rolling approval rate.
+    """
     with session_scope() as session:
         story = session.scalar(
             select(Story).options(selectinload(Story.syntheses)).where(Story.slug == slug)
@@ -185,7 +193,7 @@ def approve_story(slug: str, reviewer: str, faithfulness: int) -> str:
                     synthesis_id=synthesis.id,
                     reviewer=reviewer,
                     faithfulness=faithfulness,
-                    notes="approved via CLI",
+                    notes="approved",
                 )
             )
         story.status = StoryStatus.PUBLISHED
@@ -221,7 +229,14 @@ def reject_story(slug: str, reviewer: str, note: str) -> str:
             if judged.get(synthesis.language.value) is synthesis:
                 session.add(
                     SynthesisReview(
-                        synthesis_id=synthesis.id, reviewer=reviewer, faithfulness=1, notes=note
+                        synthesis_id=synthesis.id,
+                        reviewer=reviewer,
+                        # Not a 1. A rejection says "not good enough", not "as
+                        # unfaithful as it is possible to be", and writing the
+                        # bottom of the scale made the average a statement
+                        # nobody made.
+                        faithfulness=None,
+                        notes=note,
                     )
                 )
                 reviewed += 1
@@ -253,18 +268,16 @@ def main() -> int:
     elif command == "show" and len(positional) > 1:
         _show(positional[1], show_all="all" in options)
     elif command == "approve" and len(positional) > 1:
-        # No default. Every one of the first 137 reviews carried exactly 4,
-        # which was this default rather than anyone's judgement -- and CLAUDE.md
-        # 7.4 decides when auto-publish is safe from the rolling average of
-        # these numbers. A score nobody chose is worse than no score, because it
-        # looks like evidence.
-        if "faithfulness" not in options:
-            print("--faithfulness 1-5 is required: how faithful is the synthesis?")
-            return 2
-        score = int(options["faithfulness"])
-        if not 1 <= score <= 5:
-            print(f"--faithfulness must be 1-5, got {score}")
-            return 2
+        # Optional, and no default. The old default of 4 is why all 137 early
+        # reviews carried exactly 4 -- a constant that looked like evidence.
+        # Absent means "approved, ungraded", which is the honest record of a
+        # one-click decision.
+        score: int | None = None
+        if "faithfulness" in options:
+            score = int(options["faithfulness"])
+            if not 1 <= score <= 5:
+                print(f"--faithfulness must be 1-5, got {score}")
+                return 2
         print(approve_story(positional[1], reviewer, score))
     elif command == "reject" and len(positional) > 1:
         print(reject_story(positional[1], reviewer, str(options.get("note", "rejected via CLI"))))

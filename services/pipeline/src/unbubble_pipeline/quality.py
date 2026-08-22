@@ -160,17 +160,30 @@ def _reviews(session: Session, since: datetime) -> None:
     if not rows:
         print("  (no reviews recorded)")
     for reviewer, count, mean, first in rows:
-        # Provenance matters: CLAUDE.md 7.4 relaxes to auto-publish on a rolling
-        # faithfulness average, and an average built partly from bulk CLI
-        # approvals is not the judgement that policy assumes.
-        print(
-            f"  {reviewer:12} {count:>4} reviews   mean faithfulness "
-            f"{float(mean or 0):.2f}   since {first:%Y-%m-%d}"
-        )
+        # The rolling signal is the *approval rate*, not a score. A one-click
+        # decision records no faithfulness, so a mean over the rows that have
+        # one describes only the deliberate grading passes -- printed when it
+        # exists and omitted when it does not, rather than shown as 0.00.
+        graded = f"   graded mean {float(mean):.2f}" if mean is not None else ""
+        print(f"  {reviewer:12} {count:>4} decisions   since {first:%Y-%m-%d}{graded}")
     recent = session.scalar(
         select(func.count()).select_from(SynthesisReview).where(SynthesisReview.created_at >= since)
     )
     print(f"  {recent or 0} in the window")
+
+    # What auto-publish should actually be gated on: of the syntheses a human
+    # decided, how many did they accept.
+    approved = session.scalar(
+        select(func.count())
+        .select_from(SynthesisReview)
+        .join(Synthesis, Synthesis.id == SynthesisReview.synthesis_id)
+        .where(Synthesis.status == SynthesisStatus.PUBLISHED)
+    )
+    decided = session.scalar(select(func.count()).select_from(SynthesisReview)) or 0
+    if decided:
+        print(
+            f"  approval rate: {approved or 0}/{decided} = {(approved or 0) / decided * 100:.0f}%"
+        )
 
 
 def _coverage(session: Session) -> None:

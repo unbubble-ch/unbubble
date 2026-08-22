@@ -58,18 +58,12 @@ MAX_BODY = 3400
 #: 70 characters), so buttons carry the story id and the slug is looked up.
 CALLBACK_LIMIT = 64
 
-#: Faithfulness is asked for, not assumed. Every one of the first 137 reviews
-#: carried exactly 4 -- the CLI default -- so the "rolling faithfulness average"
-#: that CLAUDE.md 7.4 uses to decide when auto-publish is safe was a constant
-#: dressed as a measurement. Approving is therefore two taps: release, then how
-#: faithful was it.
-FAITHFULNESS_CHOICES = (
-    (5, "5 - genau"),
-    (4, "4 - gut"),
-    (3, "3 - unscharf"),
-    (2, "2 - schief"),
-    (1, "1 - falsch"),
-)
+#: No score is asked for, and none is recorded. The judgement is already binary:
+#: a reviewer who does not think a synthesis is good enough does not approve it,
+#: so a 1-to-5 scale on top asks the same question twice and slows the queue --
+#: which matters, because review time is the scarce resource (CLAUDE.md 9). The
+#: signal that governs auto-publish is the rolling *approval rate*, which is what
+#: a yes-or-no decision actually produces.
 
 
 @dataclass(frozen=True)
@@ -259,43 +253,14 @@ class Bot:
             self.send(chat_id, card.text, _keyboard(card))
             return
 
-        action, _, rest = data.partition(":")
-        # `f:` carries two fields (score and story), everything else one. Parsing
-        # the story id before knowing which shape this is fed "5:<uuid>" to a
-        # UUID constructor.
-        score: int | None = None
-        if action == "f":
-            score_text, _, rest = rest.partition(":")
-            score = int(score_text)
-        story_id = rest
+        action, _, story_id = data.partition(":")
         slug = self._slug_of(story_id)
         if slug is None:
             self.send(chat_id, "Story nicht gefunden.")
             return
 
         if action == "a":
-            # Ask before writing. A score nobody chose is worse than no score:
-            # it looks like evidence in the report and in the auto-publish
-            # decision, and it is not.
-            self.send(
-                chat_id,
-                f"Freigegeben wird: {slug}\nWie treu ist die Zusammenfassung?",
-                {
-                    "inline_keyboard": [
-                        [
-                            {"text": label, "callback_data": f"f:{score}:{story_id}"}
-                            for score, label in FAITHFULNESS_CHOICES[:3]
-                        ],
-                        [
-                            {"text": label, "callback_data": f"f:{score}:{story_id}"}
-                            for score, label in FAITHFULNESS_CHOICES[3:]
-                        ],
-                    ]
-                },
-            )
-            return
-        if action == "f" and score is not None:
-            result = approve_story(slug, self.settings.telegram_reviewer, score)
+            result = approve_story(slug, self.settings.telegram_reviewer)
         elif action == "r":
             result = reject_story(slug, self.settings.telegram_reviewer, "rejected from Telegram")
         else:

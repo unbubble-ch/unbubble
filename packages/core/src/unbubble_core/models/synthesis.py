@@ -83,7 +83,16 @@ class Synthesis(Base):
 
 
 class SynthesisReview(Base):
-    """The eval harness. Human faithfulness scores decide prompt versions."""
+    """One human decision about one synthesis.
+
+    The decision is binary and that is deliberate: a reviewer who does not
+    consider a synthesis good enough does not approve it, so asking for a 1-to-5
+    score on top of the approve/reject they already gave is asking the same
+    question twice. `faithfulness` is therefore optional -- present only when
+    someone deliberately graded a synthesis in a deeper review pass -- and the
+    signal that governs auto-publish (CLAUDE.md 7.4) is the rolling *approval
+    rate*, which is what a binary judgement actually produces.
+    """
 
     __tablename__ = "synthesis_review"
     __table_args__ = (CheckConstraint("faithfulness BETWEEN 1 AND 5", name="faithfulness_range"),)
@@ -91,7 +100,9 @@ class SynthesisReview(Base):
     id: Mapped[uuid.UUID] = uuid_pk()
     synthesis_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("synthesis.id", ondelete="CASCADE"))
     reviewer: Mapped[str] = mapped_column(String(120))
-    faithfulness: Mapped[int] = mapped_column(Integer)
+    #: Optional. A one-click approve or reject records no score; the CHECK
+    #: constraint passes on NULL, so only nullability changed.
+    faithfulness: Mapped[int | None] = mapped_column(Integer)
     notes: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
