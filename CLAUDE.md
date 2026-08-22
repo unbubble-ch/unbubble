@@ -390,7 +390,9 @@ Post-generation validation on every synthesis:
 
 ## 9. Implementation plan
 
-Detailed acceptance criteria per phase are in the companion document `unbubble-implementation-plan.md`; summary here.
+Detailed acceptance criteria per phase are in the companion document
+`docs/unbubble-implementation-plan.md`, which now covers Phases 5 to 10 and the
+measured running costs; summary here.
 
 - **Phase 0 (week 1), walking skeleton — DONE:** monorepo (uv + pnpm workspaces, strict tooling, CI to GHCR), VPS provisioned and hardened, full Compose stack deployed with placeholder app, Caddy TLS on unbubble.ch, Dagster UI secured, nightly pg_dump from day one. Deployment is never a big-bang event.
 - **Phase 1 (weeks 2-3), ingestion — DONE, except Sentry:** schema v1 + Alembic, seed data as YAML, rss_poll / sitemap_poll / fetch_fulltext / retention assets, robots.txt and rate-limit compliance, paywall detection. First real run collected 1666 articles across DE/FR/IT from all eleven outlets. Sitemap ingestion turned out to be a primary path rather than a WOZ/Weltwoche fallback. Error tracking is deferred until Sentry vs GlitchTip is decided (open item 6); the hooks exist and no-op without a DSN, so pipeline health currently comes from the Dagster UI and `make ingest-status`.
