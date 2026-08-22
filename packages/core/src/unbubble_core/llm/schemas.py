@@ -12,8 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from unbubble_core.enums import Language
 
 
-class Gists(BaseModel):
-    """One-line summary in each of the three languages.
+class Trilingual(BaseModel):
+    """One string per language, for text the reader must get in their own.
 
     Spelled out as three fields rather than ``dict[Language, str]``: the
     dict form makes Pydantic emit ``propertyNames``, which the Apertus
@@ -45,7 +45,25 @@ class ArticleExtraction(BaseModel):
     is_opinion: bool
     topic_tags: list[str] = Field(default_factory=list, max_length=6)
     #: One-line gist per language, including the article's own.
-    gists: Gists
+    gists: Trilingual
+    #: The newsroom's own headline in each language. A reader who cannot read
+    #: French learns nothing from an untranslated French headline -- they stay
+    #: in exactly the bubble this product exists to open. Translated, not
+    #: neutralised: the point is to see what *that* newsroom chose to
+    #: emphasise, so the angle survives the translation.
+    headlines: Trilingual
+    #: How the piece *argues*, as against ``tone``, which is how it sounds.
+    #: Word choice, sensational versus measured phrasing, named versus unnamed
+    #: sources. The evidence for the "by language" half of a story's insight.
+    #:
+    #: Named ``diction`` rather than the more obvious ``register`` because that
+    #: shadows an attribute on Pydantic's BaseModel, which Pydantic warns about
+    #: and which would be a silent trap later.
+    diction: str = Field(default="", max_length=200)
+    #: What a reader would expect this piece to address and it does not.
+    #: The evidence for the "what is not said" half of a story's insight, so
+    #: it has to be checkable against the text rather than speculative.
+    omissions: list[str] = Field(default_factory=list, max_length=4)
 
 
 class PerspectiveParagraph(BaseModel):
@@ -84,6 +102,13 @@ class StorySynthesis(BaseModel):
     #: story in a single newsroom's voice is the thing this product exists to
     #: avoid. Kept short enough to work as a page title.
     headline: str = Field(max_length=120)
+    #: The lead text at the top of the story page: what happened, then where
+    #: the coverage divides -- by content, by language, and by what is left
+    #: unsaid -- naming newsrooms as it goes. Longer and more concrete than
+    #: ``shared_facts``, which is only the agreed skeleton. Capped because a
+    #: retelling long enough to replace the article is a product failure, not
+    #: a thorough summary (CLAUDE.md 1.3).
+    insight: str = Field(default="", max_length=1800)
     #: "Worum es geht" -- 2-3 sentences of facts all outlets agree on.
     shared_facts: str
     #: One short paragraph per *newsroom*, keyed by outlet slug.

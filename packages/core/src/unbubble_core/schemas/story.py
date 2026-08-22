@@ -19,14 +19,21 @@ from unbubble_core.schemas.media import LeanSide, NewsroomRead, OutletRead
 class ArticleTeaser(DisplaySchema):
     """A member article as it appears on the story page.
 
-    ``title`` stays in the original language on purpose: seeing the actual
-    French headline is part of the bubble-breaking experience. ``gist`` is the
-    one-liner underneath it, in the reader's language.
+    ``title`` is always exactly what the publisher printed. ``title_translated``
+    is the same headline in the reader's language, and it is what the page
+    leads with: an untranslated French headline shown to a reader who does not
+    read French keeps them inside precisely the bubble this product exists to
+    open. The original stays on the page underneath it -- seeing that a French
+    newsroom said this, in French, is the other half of the point -- but it is
+    no longer the only thing offered.
     """
 
     id: uuid.UUID
     url: str
     title: str
+    #: None when the article is already in the reader's language, or when
+    #: Stage 1 has not extracted it yet. The UI falls back to ``title``.
+    title_translated: str | None = None
     teaser: str | None = Field(default=None, max_length=400)
     language: Language
     published_at: datetime | None = None
@@ -82,6 +89,10 @@ class SynthesisRead(DisplaySchema):
     version: int
     #: Neutral, in the reader's language. Not any one outlet's headline.
     headline: str
+    #: The lead text on the story page: what happened, then where the coverage
+    #: divides. Empty for syntheses produced before this field existed, so the
+    #: page falls back to ``shared_facts`` rather than rendering a blank slot.
+    insight: str = ""
     shared_facts: str
     perspectives: list[Perspective] = []
     blind_spots: str

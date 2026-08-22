@@ -225,3 +225,212 @@ def test_zero_coverage_claim_about_an_uncovered_region_is_fine() -> None:
     )
     report = validate(synthesis, covered_languages={"de", "fr"})
     assert report.ok, report.errors
+
+
+def test_a_quotation_mark_in_the_insight_drops_the_insight() -> None:
+    """The quote checks can only verify a quote that carries a slug beside it.
+
+    A quoted sentence inside the insight prose has no attribution attached, so
+    nothing can confirm who said it -- and the insight is the most prominent
+    text on the page, which is the worst place for an unverifiable quote.
+    Clearing the field removes the risk, so there is no reason to throw away
+    the perspectives and blind spots along with it.
+    """
+    report = validate(make(insight="Die NZZ nennt es «ein Kostenproblem»."))
+    assert report.ok, "a bad insight must not veto the whole synthesis"
+    assert report.drop_insight
+    assert any("quotation mark" in error for error in report.insight_errors)
+
+
+def test_an_insight_without_quotes_passes() -> None:
+    report = validate(
+        make(
+            insight=(
+                "Das Parlament hat die Vorlage verabschiedet. Die NZZ stellt die Kosten "
+                "in den Vordergrund, waehrend Le Temps die Europapolitik betont."
+            )
+        )
+    )
+    assert report.ok, report.errors
+
+
+def test_an_outlet_named_only_in_the_insight_is_still_caught() -> None:
+    """The insight names newsrooms by design, which makes it the section where
+    naming an uninvolved one does the most damage."""
+    report = validate(
+        make(insight="Die Weltwoche beschreibt die Vorlage als Kostenfrage."),
+        foreign_outlet_names=["Die Weltwoche"],
+    )
+    assert not report.ok
+    assert any("did not cover this story" in error for error in report.errors)
+
+
+#: Real blind-spots text from live runs. The first three were rejected by the
+#: first version of the region check even though each says, correctly, that
+#: every region was covered -- the negation belongs to "no region", not to a
+#: missing one.
+CORRECTLY_SAYS_EVERY_REGION_COVERED = [
+    (
+        Language.DE,
+        "Romandie hat nur eine Redaktion (RTS), Deutschschweiz ist gut abgedeckt, "
+        "italienischsprachige Schweiz hat zwei Redaktionen. Keine Sprachregion ist "
+        "ohne Berichterstattung.",
+    ),
+    (
+        Language.FR,
+        "La Suisse italienne est couverte uniquement par RTS Info, tandis que la Suisse "
+        "romande et la Suisse alémanique disposent de plusieurs sources ; aucune région "
+        "ne manque de couverture.",
+    ),
+    (
+        Language.IT,
+        "Romandie e italianità hanno solo una redazione ciascuna, quindi la copertura è "
+        "limitata; nessuna testata fornisce analisi dettagliate sui costi.",
+    ),
+]
+
+
+@pytest.mark.parametrize(("language", "blind_spots"), CORRECTLY_SAYS_EVERY_REGION_COVERED)
+def test_saying_every_region_is_covered_is_not_a_blind_spot_claim(
+    language: Language, blind_spots: str
+) -> None:
+    """A guardrail that rejects the most accurate phrasing available is worse
+    than no guardrail: it teaches you to ignore it."""
+    headline, body = IN_LANGUAGE[language]
+    report = validate(
+        make(
+            language=language,
+            headline=headline,
+            shared_facts=body,
+            blind_spots=blind_spots,
+            perspectives=[PerspectiveParagraph(outlet_slug="nzz", text=body, quote=None)],
+        ),
+        requested_language=language,
+        covered_languages={"de", "fr", "it"},
+    )
+    assert report.ok, report.errors
+
+
+def test_a_negation_about_content_is_not_a_coverage_claim() -> None:
+    """ "No newsroom gives cost estimates" is a statement about what was
+    written, not about whether a region reported at all."""
+    report = validate(
+        make(
+            blind_spots=(
+                "Aus der Romandie liegen mehrere Berichte vor, aber keine Redaktion "
+                "nennt die Kosten."
+            )
+        ),
+        covered_languages={"de", "fr"},
+    )
+    assert report.ok, report.errors
+
+
+def test_the_known_miss_is_documented_not_accidental() -> None:
+    """ "Keine Redaktion aus der Romandie hat berichtet" is a real zero-coverage
+    claim that this check does not catch.
+
+    The word "Redaktion" was removed from the coverage nouns on purpose: with
+    it in, "keine Redaktion nennt die Kosten" -- a claim about content -- was
+    indistinguishable from a claim about silence, and rejected correct output.
+    This test exists so the trade-off is a decision on the record rather than a
+    surprise to whoever reads the errors next.
+    """
+    report = validate(
+        make(blind_spots="Keine Redaktion aus der Romandie hat darüber berichtet."),
+        covered_languages={"de", "fr"},
+    )
+    assert report.ok, "unexpected: the check got stricter without the tests being revisited"
+
+
+COVERING = {"nzz": "Neue Zürcher Zeitung", "le-temps": "Le Temps"}
+
+
+def test_an_insight_that_names_no_newsroom_is_rejected() -> None:
+    """Its whole job is to show who framed the story which way. "Die
+    deutschsprachigen Redaktionen betonen die politische Dimension" is
+    unfalsifiable by the reader and unverifiable by us."""
+    report = validate(
+        make(
+            insight=(
+                "Das Parlament hat die Vorlage verabschiedet. Die deutschsprachigen "
+                "Redaktionen betonen die Kosten, die uebrigen die Europapolitik."
+            )
+        ),
+        covering_outlets=COVERING,
+    )
+    assert report.ok, "a bad insight must not veto the whole synthesis"
+    assert report.drop_insight
+    assert any("covering newsrooms" in error for error in report.insight_errors)
+
+
+def test_an_insight_naming_two_newsrooms_passes() -> None:
+    report = validate(
+        make(
+            insight=(
+                "Das Parlament hat die Vorlage verabschiedet. Die Neue Zürcher Zeitung "
+                "stellt die Kosten in den Vordergrund, Le Temps die Europapolitik."
+            )
+        ),
+        covering_outlets=COVERING,
+    )
+    assert report.ok, report.errors
+
+
+def test_naming_is_not_required_of_a_single_newsroom_story() -> None:
+    """With one newsroom there is no divide to attribute, so demanding two
+    names would be demanding a second newsroom that does not exist."""
+    report = validate(
+        make(insight="Das Parlament hat die Vorlage verabschiedet."),
+        covering_outlets={"nzz": "Neue Zürcher Zeitung"},
+    )
+    assert report.ok, report.errors
+
+
+#: The short forms a model writing decent prose actually uses. Requiring the
+#: exact display name rejected a live Italian synthesis that named four
+#: newsrooms perfectly clearly.
+NATURAL_SHORT_FORMS = {
+    "rsi-news": "RSI News",
+    "rts-info": "RTS Info",
+    "tages-anzeiger": "Tages-Anzeiger",
+    "weltwoche": "Die Weltwoche",
+}
+
+
+def test_natural_short_forms_count_as_naming() -> None:
+    report = validate(
+        make(
+            insight=(
+                "Ein Ex-Minister fordert Wahlen. RSI und RTS konzentrieren sich auf die "
+                "Rechtslage, waehrend Tages-Anzeiger und Weltwoche die politische "
+                "Konfrontation betonen."
+            )
+        ),
+        covering_outlets=NATURAL_SHORT_FORMS,
+    )
+    assert report.ok, report.errors
+
+
+def test_a_generic_word_alone_does_not_count_as_naming() -> None:
+    """Otherwise any sentence containing "News" would count as naming SRF News,
+    RTS Info and RSI News simultaneously."""
+    report = validate(
+        make(insight="Die News aus der Region berichten ueber die Vorlage."),
+        covering_outlets={"srf-news": "SRF News", "rsi-news": "RSI News"},
+    )
+    assert report.drop_insight
+    assert any("covering newsrooms" in error for error in report.insight_errors)
+
+
+def test_an_outlet_hallucinated_in_the_insight_still_vetoes_everything() -> None:
+    """The split is between "not good enough" and "false". Naming a newsroom
+    that never covered the story is false, so it is not survivable by dropping
+    one field -- the same name may appear elsewhere in the document."""
+    report = validate(
+        make(insight="Die Weltwoche beschreibt die Vorlage als Kostenfrage."),
+        foreign_outlet_names=["Die Weltwoche"],
+        covering_outlets=COVERING,
+    )
+    assert not report.ok
+    assert any("did not cover this story" in error for error in report.errors)

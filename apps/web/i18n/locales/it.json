@@ -45,7 +45,9 @@
     "noCoverageHere": "Nessuna copertura in questa regione linguistica.",
     "politicalBubble": "Bolla politica",
     "languageBubble": "Bolla linguistica",
-    "ourAssessment": "La nostra analisi"
+    "ourAssessment": "La nostra analisi",
+    "insight": "Cosa salta all'occhio",
+    "originalHeadline": "Originale"
   },
   "outlet": {
     "owner": "Proprietario",

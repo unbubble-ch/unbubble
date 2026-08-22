@@ -9,9 +9,13 @@ export type ClientOptions = {
  *
  * A member article as it appears on the story page.
  *
- * ``title`` stays in the original language on purpose: seeing the actual
- * French headline is part of the bubble-breaking experience. ``gist`` is the
- * one-liner underneath it, in the reader's language.
+ * ``title`` is always exactly what the publisher printed. ``title_translated``
+ * is the same headline in the reader's language, and it is what the page
+ * leads with: an untranslated French headline shown to a reader who does not
+ * read French keeps them inside precisely the bubble this product exists to
+ * open. The original stays on the page underneath it -- seeing that a French
+ * newsroom said this, in French, is the other half of the point -- but it is
+ * no longer the only thing offered.
  */
 export type ArticleTeaser = {
     /**
@@ -56,6 +60,10 @@ export type ArticleTeaser = {
      * Title
      */
     title: string;
+    /**
+     * Title Translated
+     */
+    title_translated?: string | null;
     /**
      * Url
      */
@@ -687,6 +695,10 @@ export type SynthesisRead = {
      * Headline
      */
     headline: string;
+    /**
+     * Insight
+     */
+    insight?: string;
     language: Language;
     /**
      * Model

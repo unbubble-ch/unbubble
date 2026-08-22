@@ -248,6 +248,7 @@ def _synthesis(synthesis: Synthesis) -> SynthesisRead:
         language=synthesis.language,
         version=synthesis.version,
         headline=synthesis.headline,
+        insight=str(sections.get("insight", "")),
         shared_facts=str(sections.get("shared_facts", "")),
         perspectives=[
             Perspective.model_validate(item) for item in sections.get("perspectives", [])
@@ -271,8 +272,22 @@ def _source(group: SourceGroup, language: Language, settings: Settings) -> Story
     )
 
 
+def _translated_title(article: Article, language: Language) -> str | None:
+    """The headline in the reader's language, or None to fall back.
+
+    None for an article already in that language: sending the same string
+    twice would have the page render the headline over itself. None also while
+    Stage 1 has not run yet, which is why the field is optional rather than
+    the page waiting on an extraction to show a headline at all.
+    """
+    translated = (article.title_translations or {}).get(language.value)
+    if not translated or article.language == language:
+        return None
+    return None if translated.strip() == article.title.strip() else translated
+
+
 def _teaser(article: Article, language: Language, settings: Settings) -> ArticleTeaser:
-    """Original headline, untranslated, with a gist in the reader's language."""
+    """The article as shown: original headline, plus the reader's language."""
     gists = article.gists or {}
     return ArticleTeaser(
         id=article.id,
@@ -280,6 +295,7 @@ def _teaser(article: Article, language: Language, settings: Settings) -> Article
         # address a reader should be sent to.
         url=article.canonical_url or article.url,
         title=article.title,
+        title_translated=_translated_title(article, language),
         teaser=article.teaser,
         language=article.language,
         published_at=article.published_at,

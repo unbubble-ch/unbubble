@@ -20,14 +20,14 @@ from unbubble_core.enums import ALL_LANGUAGES, Language, RatingDimension, Synthe
 from unbubble_core.llm.client import LlmClient, LlmError
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.llm.schemas import StorySynthesis
-from unbubble_core.llm.validation import validate_synthesis
+from unbubble_core.llm.validation import ValidationReport, validate_synthesis
 from unbubble_core.models import Article, Story, StoryArticle, Synthesis
 from unbubble_core.sources import group_sources
 from unbubble_pipeline.synthesis.ledger import dead_letter, record
 
 log = structlog.get_logger(__name__)
 
-PROMPT = "synthesis_v1"
+PROMPT = "synthesis_v2"
 SYSTEM = (
     "Du vergleichst, wie verschiedene Redaktionen dasselbe Ereignis rahmen. "
     "Du urteilst nie darueber, wer recht hat. Du antwortest ausschliesslich "
@@ -148,14 +148,30 @@ def render_extracts(snapshot: dict[str, Any]) -> str:
                 if quote
                 else "\nZitierfaehig: nichts - diese Redaktion darf nicht zitiert werden"
             )
+            # Register and omissions are the evidence for two of the three
+            # axes the insight has to cover -- how a newsroom argues, and what
+            # it leaves out. Omitted from the block entirely when Stage 1 has
+            # nothing, rather than printed empty: a blank "Auslassungen:" line
+            # reads to the model as a finding of "nothing omitted", which is a
+            # different claim from "not analysed".
+            diction = extraction.get("diction")
+            diction_line = f"\nSprachlicher Duktus: {diction}" if diction else ""
+            omissions = extraction.get("omissions") or []
+            omissions_line = (
+                "\nAuslassungen:\n" + "\n".join(f"- {item}" for item in omissions)
+                if omissions
+                else ""
+            )
             blocks.append(
                 f"### {slug} — {entry['outlet_name']} "
                 f"(Redaktion: {entry['newsroom']}, Sprache: {entry['language']}){rating}\n"
                 f"Schlagzeile: {entry['title']}\n"
                 f"Frame: {extraction.get('frame')}\n"
-                f"Ton: {extraction.get('tone')}\n"
+                f"Ton: {extraction.get('tone')}"
+                f"{diction_line}\n"
                 f"Kernaussagen:\n"
                 + "\n".join(f"- {claim}" for claim in extraction.get("key_claims") or [])
+                + omissions_line
                 + quotable_line
             )
     return "\n\n".join(blocks)
@@ -188,6 +204,20 @@ def coverage_breakdown(story: Story) -> tuple[str, set[str]]:
             lines.append(f"- {name}: keine Redaktion")
     covered = {code for code, newsrooms in by_region.items() if newsrooms}
     return "\n".join(lines), covered
+
+
+def covering_outlets(snapshot: dict[str, Any]) -> dict[str, str]:
+    """Slug -> display name for the outlets that did cover this story.
+
+    What the insight must name. Keyed by slug so the check counts distinct
+    newsrooms rather than distinct spellings, and carries the same display
+    strings the model sees in the extract block headers.
+    """
+    return {
+        str(slug): str(entries[0]["outlet_name"])
+        for slug, entries in snapshot["outlets"].items()
+        if entries
+    }
 
 
 def foreign_outlet_names(session: Session, present: set[str]) -> list[str]:
@@ -232,6 +262,7 @@ def synthesise_story(
     )
     model = f"openai/{settings.model_synthesis}"
     foreign = foreign_outlet_names(session, set(sources))
+    covering = covering_outlets(snapshot)
     counts = {"published": 0, "rejected": 0, "failed": 0}
 
     for language in ALL_LANGUAGES:
@@ -264,14 +295,55 @@ def synthesise_story(
             continue
 
         record(session, purpose="synthesize", model=model, subject_id=story.id, result=result)
-        report = validate_synthesis(
-            output,
-            requested_language=language,
-            sources=sources,
-            foreign_outlet_names=foreign,
-            covered_languages=covered_languages,
-            quote_max_words=settings.quote_max_words,
-        )
+
+        def check(candidate: StorySynthesis, target: Language = language) -> ValidationReport:
+            return validate_synthesis(
+                candidate,
+                requested_language=target,
+                sources=sources,
+                foreign_outlet_names=foreign,
+                covering_outlets=covering,
+                covered_languages=covered_languages,
+                quote_max_words=settings.quote_max_words,
+            )
+
+        report = check(output)
+
+        # One retry with the failures fed back, which is what CLAUDE.md 5
+        # specifies for LLM output and what `client.structured` already does
+        # for schema violations -- these checks are the other half of the same
+        # contract, and without the retry a guardrail was a one-strike rejection.
+        # It earns its keep: the naming rule in particular is usually satisfied
+        # on the second attempt, because the model can see exactly what it
+        # missed.
+        if not report.ok:
+            retried = _retry_with_errors(
+                client=client,
+                model=model,
+                user=user,
+                errors=report.errors,
+                session=session,
+                story=story,
+            )
+            if retried is not None:
+                second = check(retried)
+                if second.ok or len(second.errors) < len(report.errors):
+                    output, report = retried, second
+
+        # An insight that fails its own quality bar is cleared, and the rest of
+        # the synthesis publishes without it. Discarding good perspectives
+        # because the lead paragraph named no newsrooms was the wrong trade --
+        # the page falls back to the shared-facts section, which is what it
+        # showed before the insight existed.
+        if report.drop_insight:
+            log.info(
+                "synthesis.insight_dropped",
+                story=story.slug,
+                language=language.value,
+                reasons=report.insight_errors,
+            )
+            output = output.model_copy(update={"insight": ""})
+
         # A synthesis that fails the mechanical checks is stored as rejected,
         # never silently dropped: the review UI needs to see what was wrong,
         # and the story still publishes from extracts (CLAUDE.md 7.3).
@@ -295,6 +367,40 @@ def synthesise_story(
                 errors=report.errors,
             )
     return counts
+
+
+def _retry_with_errors(
+    *,
+    client: LlmClient,
+    model: str,
+    user: str,
+    errors: list[str],
+    session: Session,
+    story: Story,
+) -> StorySynthesis | None:
+    """Ask again, with the mechanical failures spelled out.
+
+    Returns None on any provider trouble: a failed retry must leave the first
+    attempt's verdict standing, never take the story down with it.
+    """
+    complaint = "\n".join(f"- {error}" for error in errors)
+    retry_user = (
+        f"{user}\n\n## Korrektur\n\n"
+        "Dein vorheriger Versuch wurde von der maschinellen Pruefung "
+        "abgelehnt:\n"
+        f"{complaint}\n\n"
+        "Behebe genau diese Punkte. Alles andere bleibt wie beschrieben. "
+        "Erfinde nichts hinzu, um einen Punkt zu erfuellen."
+    )
+    try:
+        retried, result = client.structured(
+            model=model, system=SYSTEM, user=retry_user, schema=StorySynthesis, temperature=0.2
+        )
+    except Exception as exc:
+        log.warning("synthesis.retry_failed", story=story.slug, error=str(exc)[:200])
+        return None
+    record(session, purpose="synthesize_retry", model=model, subject_id=story.id, result=result)
+    return retried
 
 
 def _persist(
@@ -327,6 +433,7 @@ def _persist(
             input_snapshot=snapshot,
             headline=output.headline,
             sections={
+                "insight": output.insight,
                 "shared_facts": output.shared_facts,
                 "perspectives": [p.model_dump(mode="json") for p in output.perspectives],
                 "blind_spots": output.blind_spots,

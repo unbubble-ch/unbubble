@@ -86,25 +86,38 @@ const leanRating = computed(
       </span>
     </div>
 
-    <!-- The original headline, deliberately untranslated: seeing the actual
-         French or Italian headline is part of the bubble-breaking experience
-         (CLAUDE.md 8.2). This and the gist below are the newsroom's own
-         words -- the outbound link is what makes that literally true. -->
+    <!-- The headline in the reader's language leads, with the newsroom's own
+         wording underneath it.
+         This used to show only the original, on the reasoning that seeing the
+         actual French headline is part of breaking the bubble (CLAUDE.md 8.2).
+         Half true: a reader who cannot read French learns nothing from it and
+         stays in the bubble. Both, in this order, is what actually works --
+         you understand what the newsroom said, and you can see that it said it
+         in French. The original keeps its `lang` attribute so screen readers
+         and hyphenation still treat it as the language it is. -->
     <a
       :href="article.url"
       target="_blank"
       rel="noopener"
-      class="group block"
+      class="group block space-y-0.5"
     >
       <p
         class="font-medium leading-snug transition-colors group-hover:text-primary-700"
-        :lang="article.language"
+        :lang="article.title_translated ? locale : article.language"
       >
-        {{ article.title }}
+        {{ article.title_translated || article.title }}
         <UIcon
           name="i-lucide-external-link"
           class="ms-0.5 inline size-3.5 align-baseline text-muted"
         />
+      </p>
+      <p
+        v-if="article.title_translated"
+        class="text-xs leading-snug text-muted"
+        :lang="article.language"
+      >
+        <span class="uppercase tracking-wide">{{ article.language }}</span>
+        {{ article.title }}
       </p>
     </a>
 

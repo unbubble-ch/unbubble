@@ -2,7 +2,7 @@
   "site": {
     "name": "unbubble",
     "tagline": "Wie Schweizer Redaktionen dasselbe Thema rahmen",
-    "description": "unbubble vergleicht, wie Deutschschweizer, Westschweizer und Tessiner Medien über dieselbe Geschichte berichten – mit Quellenangabe, ohne Urteil."
+    "description": "unbubble vergleicht, wie Deutschschweizer, Westschweizer und Tessiner Medien über dieselbe Story berichten – mit Quellenangabe, ohne Urteil."
   },
   "nav": {
     "feed": "Aktuell",
@@ -12,9 +12,9 @@
     "language": "Sprache"
   },
   "feed": {
-    "title": "Aktuelle Geschichten",
+    "title": "Aktuelle Storys",
     "subtitle": "Der Feed zeigt standardmässig das ganze Land, nicht nur Ihre Sprachregion.",
-    "empty": "Noch keine veröffentlichten Geschichten.",
+    "empty": "Noch keine veröffentlichten Storys.",
     "filterByLanguage": "Nur meine Sprachregion"
   },
   "story": {
@@ -24,7 +24,7 @@
     "counts": "{articles} Artikel, {newsrooms} Redaktionen",
     "syndicationHint": "Mehrere Titel können denselben Text übernehmen. Wir zählen Redaktionen, nicht Zeitungsköpfe.",
     "synthesisPending": "Zusammenfassung folgt",
-    "synthesisPendingHint": "Diese Geschichte ist veröffentlicht, die vergleichende Einordnung wird noch geprüft.",
+    "synthesisPendingHint": "Diese Story ist veröffentlicht, die vergleichende Einordnung wird noch geprüft.",
     "noVerdict": "unbubble beurteilt nicht, wer recht hat. Wir beschreiben, wie unterschiedlich berichtet wird.",
     "opinion": "Meinung",
     "paywalled": "Bezahlartikel",
@@ -45,7 +45,9 @@
     "noCoverageHere": "Keine Berichterstattung in dieser Sprachregion.",
     "politicalBubble": "Politik-Bubble",
     "languageBubble": "Sprach-Bubble",
-    "ourAssessment": "Unsere Einordnung"
+    "ourAssessment": "Unsere Einordnung",
+    "insight": "Was auffällt",
+    "originalHeadline": "Original"
   },
   "outlet": {
     "owner": "Eigentümer",
@@ -79,23 +81,23 @@
         ]
       },
       {
-        "h": "Wann aus Artikeln eine Geschichte wird",
+        "h": "Wann aus Artikeln eine Story wird",
         "p": [
-          "Eine Gruppe von Artikeln wird erst zur öffentlichen Geschichte, wenn mindestens drei unterschiedliche Redaktionen darüber berichtet haben.",
-          "Gezählt werden Redaktionen, nicht Zeitungsköpfe. Mehrere Titel übernehmen oft denselben Text – in der Schweiz ist die Medienkonzentration hoch. Solche Kopien zählen einmal. Darum steht auf jeder Geschichte «X Artikel, Y Redaktionen»: die Differenz ist selbst eine Information."
+          "Eine Gruppe von Artikeln wird erst zur öffentlichen Story, wenn mindestens drei unterschiedliche Redaktionen darüber berichtet haben.",
+          "Gezählt werden Redaktionen, nicht Zeitungsköpfe. Mehrere Titel übernehmen oft denselben Text – in der Schweiz ist die Medienkonzentration hoch. Solche Kopien zählen einmal. Darum steht auf jeder Story «X Artikel, Y Redaktionen»: die Differenz ist selbst eine Information."
         ]
       },
       {
         "h": "Wie die Karte die Sprachregionen zuordnet",
         "p": [
-          "Die Karte zeigt, in welchen Sprachregionen über eine Geschichte berichtet wurde: hell, wenn keine Redaktion der Region sie aufgegriffen hat, mittel bei einer, dunkel bei mehreren.",
+          "Die Karte zeigt, in welchen Sprachregionen über eine Story berichtet wurde: hell, wenn keine Redaktion der Region sie aufgegriffen hat, mittel bei einer, dunkel bei mehreren.",
           "Jeder Kanton ist der Sprache seiner Mehrheit zugeordnet. Freiburg, Wallis, Bern und Graubünden sind mehrsprachig und erscheinen trotzdem einfarbig. Das ist eine Vereinfachung zugunsten der Lesbarkeit, die den Medienmärkten ungefähr folgt – RTS bedient die Romandie inklusive des französischsprachigen Berner Juras. Die Karte ist ein Hinweis auf Berichterstattung, keine Sprachstatistik."
         ]
       },
       {
         "h": "Was die KI tut – und was nicht",
         "p": [
-          "Zwei Schritte: pro Artikel eine strukturierte Analyse (Kernaussagen, Rahmung, Ton), dann pro Geschichte ein Vergleichstext, dreimal erzeugt – je einmal auf Deutsch, Französisch und Italienisch. Es wird nicht eine Sprache erzeugt und übersetzt.",
+          "Zwei Schritte: pro Artikel eine strukturierte Analyse (Kernaussagen, Rahmung, Ton), dann pro Story ein Vergleichstext, dreimal erzeugt – je einmal auf Deutsch, Französisch und Italienisch. Es wird nicht eine Sprache erzeugt und übersetzt.",
           "Verwendet wird Apertus, ein offenes Schweizer Sprachmodell. Es wird nichts trainiert; die Modelle lesen die Artikel nur zum Vergleich.",
           "Die KI urteilt nicht darüber, wer recht hat. Jeder erzeugte Text wird maschinell geprüft: kein Medium darf genannt werden, das nicht berichtet hat; jedes Zitat muss wörtlich aus dem zitierten Medium stammen und höchstens 25 Wörter lang sein; der Text muss in der richtigen Sprache sein. Wer diese Prüfungen nicht besteht, wird nicht veröffentlicht.",
           "Vor der Veröffentlichung liest ein Mensch jede Zusammenfassung."
@@ -140,17 +142,17 @@
     "regionCount": "{covering} von {tracked} Redaktionen"
   },
   "home": {
-    "lead": "Meistberichtete Geschichte",
-    "breaking": "Grosse Geschichten",
+    "lead": "Meistberichtete Story",
+    "breaking": "Grosse Storys",
     "forTheLeft": "Für Linksleser",
     "forTheLeftHint": "Von der Mitte und von rechts berichtet, von links nicht.",
     "forTheRight": "Für Rechtsleser",
     "forTheRightHint": "Von der Mitte und von links berichtet, von rechts nicht.",
     "mostContested": "Grösste Spannweite",
     "mostContestedHint": "Hier liegen die Positionen der berichtenden Medien am weitesten auseinander.",
-    "latest": "Neuste Geschichten",
+    "latest": "Neuste Storys",
     "allThree": "In allen drei Sprachregionen",
-    "allThreeHint": "Geschichten, über die auf Deutsch, Französisch und Italienisch berichtet wird.",
+    "allThreeHint": "Storys, über die auf Deutsch, Französisch und Italienisch berichtet wird.",
     "publicOnly": "Nur beim öffentlichen Rundfunk",
     "publicOnlyHint": "Von SRG-Redaktionen berichtet, von privaten Verlagen nicht.",
     "regionDe": "Beliebt in der Deutschschweiz",
@@ -158,8 +160,8 @@
     "regionIt": "Beliebt in der Svizzera italiana",
     "seeAll": "Alle ansehen",
     "empty": "Noch nichts in dieser Rubrik.",
-    "leadHint": "Die Geschichte, über die heute die meisten Redaktionen berichten.",
-    "breakingHint": "Die weiteren Geschichten mit der breitesten Berichterstattung.",
+    "leadHint": "Die Story, über die heute die meisten Redaktionen berichten.",
+    "breakingHint": "Die weiteren Storys mit der breitesten Berichterstattung.",
     "latestHint": "Zuletzt erschienen, unabhängig von der Breite der Berichterstattung.",
     "regionDeHint": "Was in der Deutschschweiz am stärksten berichtet wird.",
     "regionFrHint": "Was in der Romandie am stärksten berichtet wird.",

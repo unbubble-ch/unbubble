@@ -80,6 +80,12 @@ class Article(TimestampMixin, Base):
     #: ``{"de": "...", "fr": "...", "it": "..."}``.
     gists: Mapped[dict[str, str] | None]
 
+    #: The newsroom's own headline in each language, from Stage 1 extraction.
+    #: ``title`` stays exactly as published -- this is a parallel field, never
+    #: a replacement, so the original is always one lookup away and nothing
+    #: overwrites what a publisher actually printed.
+    title_translations: Mapped[dict[str, str] | None]
+
     #: Stage 1 structured extraction (claims, frame, tone, quote). Display-safe
     #: by construction: it is unbubble's own analysis, not the article text.
     extraction: Mapped[dict[str, Any] | None]

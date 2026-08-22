@@ -144,10 +144,16 @@ const tabs = computed(() => [
             :title="$t('story.synthesisPending')"
             :description="$t('story.synthesisPendingHint')"
           />
-          <StoryOverview
-            v-else
-            :synthesis="story.synthesis"
-          />
+          <template v-else>
+            <!-- The lead text, above the overview: it is the thing a reader
+                 who has read nothing needs first, and the only section that
+                 says who framed the story which way. -->
+            <StoryInsight
+              :insight="story.synthesis.insight ?? ''"
+              :outlets="outlets"
+            />
+            <StoryOverview :synthesis="story.synthesis" />
+          </template>
 
           <UTabs
             :items="tabs"

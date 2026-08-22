@@ -21,15 +21,43 @@ from unbubble_core.llm.schemas import StorySynthesis
 
 @dataclass(slots=True)
 class ValidationReport:
+    """The verdict, split by what a failure actually costs.
+
+    ``errors`` are claims that would be false if published -- a hallucinated
+    outlet, a moved quote, a language region wrongly called silent. Those veto
+    the whole synthesis, because a document containing a lie cannot be part-way
+    published.
+
+    ``insight_errors`` are failures of the insight's own quality bar, where the
+    text is not false, only not good enough to lead the page: no newsrooms
+    named, or a quotation nothing can verify. Vetoing the whole synthesis for
+    one of those threw away perfectly good perspectives, shared facts and blind
+    spots along with it. The insight is cleared instead and the rest publishes;
+    the page already falls back to the shared-facts section when there is no
+    insight, which is exactly what it did before the field existed.
+    """
+
     ok: bool = True
     errors: list[str] = field(default_factory=list)
+    insight_errors: list[str] = field(default_factory=list)
 
     def fail(self, message: str) -> None:
         self.ok = False
         self.errors.append(message)
 
+    def fail_insight(self, message: str) -> None:
+        self.insight_errors.append(message)
+
+    @property
+    def drop_insight(self) -> bool:
+        return bool(self.insight_errors)
+
     def as_dict(self) -> dict[str, object]:
-        return {"ok": self.ok, "errors": list(self.errors)}
+        return {
+            "ok": self.ok,
+            "errors": list(self.errors),
+            "insight_errors": list(self.insight_errors),
+        }
 
 
 def _normalise(text: str) -> str:
@@ -94,23 +122,111 @@ _NEGATION_MARKERS: dict[Language, tuple[str, ...]] = {
     Language.IT: ("nessuna", "nessun", "nessuno", "priva di", "priva"),
 }
 
-#: How far a negation may sit from the region mention and still count as
-#: describing it. Wide enough to span "liegt keine Berichterstattung aus der
-#: Romandie vor", tight enough that an unrelated negation two sentences away
-#: does not trigger it.
-_NEGATION_WINDOW = 80
+#: The noun a negation has to be governing for this to be a coverage claim at
+#: all. Without this, any negation anywhere near a region name counted --
+#: including "no newsroom gives cost estimates", which is a statement about
+#: content, not about whether a region reported.
+#:
+#: Nouns of *existence* only. "Redaktion" and its siblings are deliberately
+#: absent: "keine Redaktion nennt die Kosten" is a claim about what was
+#: written, and including the word made that sentence indistinguishable from
+#: "keine Berichterstattung aus der Romandie". The cost is a known miss --
+#: "keine Redaktion aus der Romandie hat berichtet" slips through -- taken
+#: knowingly, because every synthesis is human-approved before publication and
+#: a missed case costs a reviewer a moment while a false positive throws away
+#: a correct synthesis.
+_COVERAGE_NOUNS: dict[Language, tuple[str, ...]] = {
+    Language.DE: ("berichterstattung", "artikel", "beitrag", "beiträge", "quellen"),
+    Language.FR: ("couverture", "article", "articles", "sources"),
+    Language.IT: ("copertura", "articolo", "articoli", "fonti"),
+}
+
+#: Words for "region" itself. A negation governing one of these is the
+#: *universal* construction -- "keine Sprachregion ist ohne Berichterstattung",
+#: "aucune région ne manque de couverture" -- which asserts the exact opposite
+#: of a blind spot. The first version of this check fired on both of those and
+#: rejected two of three otherwise-perfect syntheses, which is worse than not
+#: checking: a guardrail that punishes the most accurate phrasing available
+#: teaches you to ignore it.
+_REGION_NOUNS: dict[Language, tuple[str, ...]] = {
+    Language.DE: ("sprachregion", "sprachregionen", "region", "regionen"),
+    Language.FR: ("region", "région", "regions", "régions"),
+    Language.IT: ("regione", "regioni"),
+}
+
+#: How far the region name may sit from the negated coverage noun. Tight: the
+#: claim has to be about *this* region, and a whole clause in between usually
+#: means it is not.
+_NEGATION_WINDOW = 60
+
+#: How far after a negation its governed noun may sit ("keine Berichterstattung",
+#: "aucune couverture", but also "keine einzige Redaktion").
+_GOVERNS_WINDOW = 24
+
+
+#: Words that carry no identity on their own, so a bare match on one proves
+#: nothing about which outlet was meant. "News" would otherwise let any
+#: sentence containing the word count as naming SRF News, RTS Info and RSI News
+#: all at once.
+_GENERIC_NAME_WORDS = frozenset(
+    {"news", "info", "zeitung", "neue", "der", "die", "das", "le", "la", "il", "lo", "the"}
+)
+
+
+def _mentions_outlet(normalised_text: str, slug: str, name: str) -> bool:
+    """Whether the text names this outlet, allowing the natural short forms.
+
+    Requiring the exact display name looked right and was wrong: a model
+    writing good German says "Weltwoche", not "Die Weltwoche", and good Italian
+    says "RSI", not "RSI News". Both are unambiguous to a reader, so rejecting
+    them would have bought nothing except stilted prose. Accepting the slug too
+    covers the case where the model reaches for the form readers actually use,
+    like NZZ.
+
+    Deliberately lenient: every alias only ever *grants* credit, so a false
+    match costs one insight that named fewer newsrooms than we wanted, while a
+    false miss costs a correct synthesis.
+    """
+    aliases = {_normalise(name), _normalise(slug), _normalise(slug.replace("-", " "))}
+    aliases.update(
+        word
+        for word in _normalise(name).split()
+        if len(word) >= 4 and word not in _GENERIC_NAME_WORDS
+    )
+    return any(
+        alias and re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", normalised_text)
+        for alias in aliases
+    )
 
 
 def _claims_zero_coverage(prose: str, language: Language, region: str) -> bool:
-    """Whether the prose asserts *no* coverage from a region, in this language."""
+    """Whether the prose asserts *no* coverage from a region, in this language.
+
+    Deliberately conservative. It fires only on a negation that governs a
+    coverage noun and sits beside the region's name -- not on any negation in
+    the neighbourhood. The prompt carries the same rule, and every synthesis is
+    human-approved before publication (CLAUDE.md 7.4), so a missed case costs a
+    reviewer's attention while a false positive costs a correct synthesis.
+    """
+    negations = _NEGATION_MARKERS[language]
+    coverage = _COVERAGE_NOUNS[language]
+    regions = _REGION_NOUNS[language]
+
     for mention in _REGION_MENTIONS[region].get(language, ()):
-        for match in re.finditer(rf"(?<!\w){re.escape(mention)}(?!\w)", prose):
-            start = max(0, match.start() - _NEGATION_WINDOW)
-            end = min(len(prose), match.end() + _NEGATION_WINDOW)
+        for hit in re.finditer(rf"(?<!\w){re.escape(mention)}(?!\w)", prose):
+            start = max(0, hit.start() - _NEGATION_WINDOW)
+            end = min(len(prose), hit.end() + _NEGATION_WINDOW)
             window = prose[start:end]
-            markers = _NEGATION_MARKERS[language]
-            if any(re.search(rf"(?<!\w){re.escape(marker)}(?!\w)", window) for marker in markers):
-                return True
+
+            for marker in negations:
+                for negation in re.finditer(rf"(?<!\w){re.escape(marker)}(?!\w)", window):
+                    governed = window[negation.end() : negation.end() + _GOVERNS_WINDOW]
+                    # "keine Sprachregion ..." quantifies over regions; it is
+                    # not a claim that this region went silent.
+                    if any(re.search(rf"(?<!\w){noun}(?!\w)", governed) for noun in regions):
+                        continue
+                    if any(re.search(rf"(?<!\w){noun}(?!\w)", governed) for noun in coverage):
+                        return True
     return False
 
 
@@ -120,6 +236,7 @@ def validate_synthesis(
     requested_language: Language,
     sources: Mapping[str, str],
     foreign_outlet_names: Iterable[str] = (),
+    covering_outlets: Mapping[str, str] | None = None,
     covered_languages: Iterable[str] = (),
     quote_max_words: int = 25,
 ) -> ValidationReport:
@@ -161,7 +278,7 @@ def validate_synthesis(
     # field-level check passed. This is the "French article got German summary"
     # failure CLAUDE.md 5 wants caught by construction.
     body = " \n ".join(
-        [synthesis.headline, synthesis.shared_facts, synthesis.blind_spots]
+        [synthesis.headline, synthesis.insight, synthesis.shared_facts, synthesis.blind_spots]
         + [paragraph.text for paragraph in synthesis.perspectives]
     )
     detected = detect(body)
@@ -211,9 +328,12 @@ def validate_synthesis(
             report.fail(f"more than one quote attributed to {slug!r}")
         seen.add(slug)
 
-    # 4. Outlets named in the prose, not just in the slug fields.
+    # 4. Outlets named in the prose, not just in the slug fields. `insight`
+    #    names newsrooms by design -- it is the one section whose whole job is
+    #    to say who framed what -- so it is the section where naming an
+    #    uninvolved outlet does the most damage, and it is checked here too.
     prose = " \n ".join(
-        [synthesis.shared_facts, synthesis.blind_spots]
+        [synthesis.insight, synthesis.shared_facts, synthesis.blind_spots]
         + [p.text for p in synthesis.perspectives]
         + [c.claim for c in synthesis.claims]
     )
@@ -228,6 +348,44 @@ def validate_synthesis(
     # 5. The blind-spots section is what makes this unbubble and not a summary.
     if not synthesis.blind_spots.strip():
         report.fail("blind_spots section is empty")
+
+    # 5b. No quotation marks in `insight`.
+    #
+    #     Check 2 verifies every quote against the extract of the newsroom it
+    #     is attributed to, but it can only do that for quotes carried in a
+    #     structured field with a slug beside them -- `perspectives[].quote`
+    #     and `claims[].quote`. A quoted sentence inside the insight prose has
+    #     no slug attached, so nothing can confirm who said it or whether they
+    #     said it at all. The prompt therefore forbids quoting there and this
+    #     makes that mechanical: an unverifiable quotation in the most
+    #     prominent text on the page is exactly the failure the quote checks
+    #     exist to prevent.
+    if re.search(r'["“”„«»]', synthesis.insight):
+        report.fail_insight("insight contains a quotation mark; quotes there cannot be verified")
+
+    # 5c. The insight has to name newsrooms.
+    #
+    #     Its whole job is to show a reader *who* framed the story which way.
+    #     Left to itself the model wrote round it -- "die deutschsprachigen
+    #     Redaktionen betonen die politische Dimension" -- which is unfalsifiable
+    #     by the reader and unverifiable by us. Naming is also always safe:
+    #     saying which newsrooms agree is as nameable as saying which disagree,
+    #     so this cannot push the model into inventing a divide. Enforced
+    #     mechanically because the client retries once with the failure in the
+    #     prompt, which is a far stronger lever than asking politely.
+    covering = {slug: name for slug, name in (covering_outlets or {}).items() if name.strip()}
+    if synthesis.insight.strip() and len(covering) >= 2:
+        normalised_insight = _normalise(synthesis.insight)
+        named = {
+            slug
+            for slug, name in covering.items()
+            if _mentions_outlet(normalised_insight, slug, name)
+        }
+        if len(named) < 2:
+            report.fail_insight(
+                f"insight names {len(named)} of {len(covering)} covering newsrooms; "
+                f"it must name at least two so a reader can see who framed what"
+            )
 
     # 6. A blind spot must be true. The blind-spots text is already known to be
     #    in ``requested_language`` by this point, or the language check above

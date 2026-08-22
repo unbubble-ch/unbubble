@@ -15,23 +15,32 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings
+from unbubble_core.enums import ALL_LANGUAGES
 from unbubble_core.llm.client import LlmClient, LlmError
+from unbubble_core.llm.langid import detect
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.llm.schemas import ArticleExtraction
+from unbubble_core.llm.translate import translate_headline
 from unbubble_core.models import Article, ArticleContent, StoryArticle
 from unbubble_pipeline.synthesis.ledger import dead_letter, record
 
 log = structlog.get_logger(__name__)
 
-PROMPT = "extract_v1"
+PROMPT = "extract_v2"
 SYSTEM = (
     "Du bist ein praeziser Analyst fuer Schweizer Medien. Du antwortest "
     "ausschliesslich mit JSON nach dem vorgegebenen Schema."
 )
 
-#: How much article text Stage 1 sees. Enough for framing and claims without
-#: paying for the whole body on long features.
-MAX_BODY_CHARS = 6000
+#: How much article text Stage 1 sees.
+#:
+#: Was 6000, which truncated 22 of 773 story members -- but those 22 are
+#: exactly the long features where framing lives, and a bias analysis that
+#: never reads the second half of an argument is guessing. Measured against
+#: the corpus: mean body 2542 chars, max 56101, so 20000 covers essentially
+#: everything while leaving the average call unchanged. The cap exists at all
+#: only to stop one pathological page from dominating a batch's token spend.
+MAX_BODY_CHARS = 20000
 
 
 def pending_articles(session: Session, limit: int) -> list[Article]:
@@ -106,17 +115,95 @@ def extract_one(
         return None
 
     record(session, purpose="extract", model=model, subject_id=article.id, result=result)
-    _apply(article, extraction, prompt_version)
+    _apply(article, extraction, prompt_version, had_fulltext=_has_fulltext(article))
+    _fill_missing_headlines(article, client, model)
     return extraction
 
 
-def _apply(article: Article, extraction: ArticleExtraction, prompt_version: str) -> None:
-    article.extraction = {
-        **extraction.model_dump(mode="json"),
-        "prompt_version": prompt_version,
-    }
+def _fill_missing_headlines(article: Article, client: LlmClient, model: str) -> None:
+    """Translate the headline slots the main call could not fill.
+
+    A reader whose language is missing sees the original with a language tag,
+    which is honest but is the bubble this product exists to open. One extra
+    call per missing language is cheap next to that, and most articles need
+    none.
+    """
+    have = dict(article.title_translations or {})
+    for language in ALL_LANGUAGES:
+        if language.value in have or language == article.language:
+            continue
+        translated = translate_headline(
+            client,
+            model=model,
+            title=article.title,
+            source=article.language,
+            target=language,
+        )
+        if translated:
+            have[language.value] = translated
+    article.title_translations = have
+
+
+def _has_fulltext(article: Article) -> bool:
+    return bool(article.content is not None and article.content.fulltext)
+
+
+def _apply(
+    article: Article,
+    extraction: ArticleExtraction,
+    prompt_version: str,
+    *,
+    had_fulltext: bool,
+) -> None:
+    stored = extraction.model_dump(mode="json")
+    headlines = _checked_headlines(extraction.headlines.as_dict(), article)
+    stored["headlines"] = headlines
+
+    # An omission found in a paywalled teaser is a fact about our access, not
+    # about the newsroom. The prompt says not to infer one from where the text
+    # stops, and mostly it obeys -- but a 147-character Tages-Anzeiger teaser
+    # still came back with "no statement from the initiative's supporters",
+    # which is true of the teaser and says nothing about the article. Dropped
+    # here rather than trusted upstream, because this one would be published
+    # as a claim about a newsroom.
+    if not had_fulltext:
+        stored["omissions"] = []
+
+    article.extraction = {**stored, "prompt_version": prompt_version}
     article.gists = extraction.gists.as_dict()
+    article.title_translations = headlines
     article.is_opinion = extraction.is_opinion
+
+
+def _checked_headlines(headlines: dict[str, str], article: Article) -> dict[str, str]:
+    """Drop headline slots that were not actually translated.
+
+    The model sometimes returns the original headline unchanged in all three
+    slots -- reliably so for live-ticker titles like "En direct, guerre en
+    Ukraine - ...", which it seems to read as a name rather than a sentence.
+    A French string sitting in the German slot is worse than an absent one: the
+    page would present it as the German headline and the reader would be back
+    in the bubble, only now misinformed about whose words they are reading.
+
+    Two ways a slot fails. It is byte-identical to the original, or `langid`
+    positively identifies it as some other language than the slot's. Detection
+    returning None is not a failure -- headlines are short and often carry no
+    function words at all, so silence there means "cannot tell", and a
+    plausible translation is kept.
+    """
+    checked: dict[str, str] = {}
+    original = article.title.strip()
+    for code, text in headlines.items():
+        candidate = (text or "").strip()
+        if not candidate:
+            continue
+        if code != article.language.value and candidate == original:
+            continue
+        detected = detect(candidate)
+        if detected is not None and detected.value != code:
+            continue
+        checked[code] = candidate
+    return checked
 
 
 def extractions_for(
