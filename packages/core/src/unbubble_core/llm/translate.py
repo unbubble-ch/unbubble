@@ -13,6 +13,7 @@ Only called for the gaps, so an article whose headlines came back correct
 costs nothing extra.
 """
 
+import structlog
 from pydantic import BaseModel, ConfigDict
 
 from unbubble_core.enums import Language
@@ -26,6 +27,8 @@ SYSTEM = (
     "Du antwortest ausschliesslich mit JSON nach dem vorgegebenen Schema."
 )
 LANGUAGE_NAMES = {Language.DE: "Deutsch", Language.FR: "français", Language.IT: "italiano"}
+
+log = structlog.get_logger(__name__)
 
 
 class TranslatedHeadline(BaseModel):
@@ -63,11 +66,30 @@ def translate_headline(
             schema=TranslatedHeadline,
             temperature=0.1,
         )
-    except Exception:
+    except Exception as exc:
+        # Logged, not just swallowed. A silent None is indistinguishable from
+        # "the model declined", so a provider outage or a rate limit looked
+        # exactly like a hard headline and nothing showed how many gaps were
+        # left unfilled for a reason worth fixing.
+        log.warning(
+            "translate_headline.failed",
+            target=target.value,
+            source=source.value,
+            error=str(exc),
+            error_type=type(exc).__name__,
+        )
         return None
 
     candidate = result.headline.strip()
     if not candidate or candidate == title.strip():
+        log.info("translate_headline.unchanged", target=target.value, source=source.value)
         return None
     detected = detect(candidate)
-    return None if detected is not None and detected != target else candidate
+    if detected is not None and detected != target:
+        log.info(
+            "translate_headline.wrong_language",
+            target=target.value,
+            detected=detected.value,
+        )
+        return None
+    return candidate

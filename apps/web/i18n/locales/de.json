@@ -64,7 +64,7 @@
     "measuredTitle": "gemessener Titel: {title}",
     "recentArticles": "Neueste Artikel",
     "qualityScore": "Qualitätsscore {score}",
-    "qualityAria": "Qualitätsscore {score} von 10"
+    "qualityAria": "Qualitätsscore {value} von {max}"
   },
   "methodology": {
     "title": "Methodik",

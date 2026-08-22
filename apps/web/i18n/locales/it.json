@@ -64,7 +64,7 @@
     "measuredTitle": "testata misurata: {title}",
     "recentArticles": "Articoli recenti",
     "qualityScore": "Punteggio di qualità {score}",
-    "qualityAria": "Punteggio di qualità {score} su 10"
+    "qualityAria": "Punteggio di qualità {value} su {max}"
   },
   "methodology": {
     "title": "Metodologia",

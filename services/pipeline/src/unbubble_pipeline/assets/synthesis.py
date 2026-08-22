@@ -69,6 +69,59 @@ def extract_article(
     )
 
 
+@asset(group_name=GROUP, compute_kind="apertus", deps=[extract_article], retry_policy=RETRY)
+def translate_headlines(
+    context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
+) -> Output[int]:
+    """Fill the headline slots Stage 1 left empty, one focused call per gap.
+
+    Its own asset rather than part of Stage 1, because it has to reach articles
+    Stage 1 will never look at again: extraction is selected on
+    ``extraction IS NULL``, so an article extracted under an older prompt keeps
+    whatever that prompt produced forever. That is how RTS's French headline
+    was still being served as the German one long after the check that rejects
+    it shipped.
+
+    Independent of `synthesize`: Stage 2 reads the extracts, not these, so a
+    missing headline must not hold up a story's synthesis.
+    """
+    settings = get_settings()
+    client = llm.client()
+    model = f"openai/{settings.model_extraction}"
+    filled = 0
+    per_language: dict[str, int] = {}
+
+    with db.session() as session:
+        pending = stage1.articles_missing_headlines(session, settings.headline_batch_size)
+        article_ids = [article.id for article in pending]
+    context.log.info("filling headline gaps for %d articles", len(article_ids))
+
+    for article_id in article_ids:
+        # One transaction per article: a provider failure late in the batch
+        # keeps every headline already translated.
+        with db.session() as session:
+            article = session.get(Article, article_id)
+            if article is None:
+                continue
+            for language in stage1.fill_missing_headlines(article, client, model):
+                per_language[language.value] = per_language.get(language.value, 0) + 1
+                filled += 1
+
+    with db.session() as session:
+        remaining = len(stage1.articles_missing_headlines(session, 10_000))
+
+    return Output(
+        filled,
+        metadata={
+            "filled": filled,
+            **{f"filled_{code}": count for code, count in sorted(per_language.items())},
+            "articles_seen": len(article_ids),
+            "articles_still_incomplete": remaining,
+            "model": settings.model_extraction,
+        },
+    )
+
+
 @asset(
     group_name=GROUP,
     compute_kind="apertus",

@@ -12,7 +12,11 @@ from unbubble_pipeline.assets.ingestion import (
     rss_poll,
     sitemap_poll,
 )
-from unbubble_pipeline.assets.synthesis import extract_article, synthesize
+from unbubble_pipeline.assets.synthesis import (
+    extract_article,
+    synthesize,
+    translate_headlines,
+)
 
 ALL_ASSETS = [
     rss_poll,
@@ -23,6 +27,7 @@ ALL_ASSETS = [
     cluster_stories,
     story_gate,
     extract_article,
+    translate_headlines,
     synthesize,
     retention_purge,
 ]
@@ -39,4 +44,5 @@ __all__ = [
     "story_gate",
     "syndication_detect",
     "synthesize",
+    "translate_headlines",
 ]

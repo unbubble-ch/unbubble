@@ -8,11 +8,13 @@ change, not a code change.
 
 from __future__ import annotations
 
+import threading
 import time
 from typing import Any, TypeVar
 
 import litellm
 import structlog
+from litellm.exceptions import RateLimitError
 from pydantic import BaseModel, ValidationError
 
 from unbubble_core.config import Settings, get_settings
@@ -20,6 +22,25 @@ from unbubble_core.config import Settings, get_settings
 log = structlog.get_logger(__name__)
 
 TModel = TypeVar("TModel", bound=BaseModel)
+
+#: When the last model call went out, so calls can be paced across every
+#: LlmClient in the process. Module level on purpose: the provider's limit is
+#: per account, so a per-instance clock would let two clients double the rate
+#: and both get throttled.
+_last_call_at = 0.0
+_pace_lock = threading.Lock()
+
+
+def _pace(min_interval: float) -> None:
+    """Block until at least ``min_interval`` has passed since the last call."""
+    global _last_call_at
+    if min_interval <= 0:
+        return
+    with _pace_lock:
+        wait = _last_call_at + min_interval - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        _last_call_at = time.monotonic()
 
 
 class LlmError(RuntimeError):
@@ -69,6 +90,39 @@ class LlmClient:
             ]
         return kwargs
 
+    def _completion(self, **kwargs: Any) -> Any:
+        """One paced model call, waiting out a rate limit rather than failing.
+
+        The provider's limit is 30 requests per minute and it is shared across
+        the account, so a burst is not a bug to surface -- it is a queue to
+        join. Before this, a `RateLimitError` propagated out of every call site:
+        Stage 1 dead-lettered the article, Stage 2 lost the story, and headline
+        translation silently returned no translation. All three were reported as
+        model failures when the model had never been asked.
+
+        Only rate limits are retried here. A timeout or a 500 is a real failure
+        and belongs to the caller, which already knows how to dead-letter it.
+        """
+        settings = self.settings
+        for attempt in range(settings.llm_rate_limit_retries + 1):
+            _pace(settings.llm_min_interval_seconds)
+            try:
+                return litellm.completion(**kwargs, **self._completion_kwargs())
+            except RateLimitError:
+                if attempt == settings.llm_rate_limit_retries:
+                    raise
+                # The window is a minute; wait out a growing slice of one
+                # rather than hammering the edge of it.
+                delay = settings.llm_min_interval_seconds * 10 * (attempt + 1)
+                log.warning(
+                    "llm.rate_limited",
+                    model=kwargs.get("model"),
+                    attempt=attempt,
+                    sleeping_seconds=delay,
+                )
+                time.sleep(delay)
+        raise AssertionError("unreachable")
+
     # -- public API --------------------------------------------------------
 
     def structured(
@@ -95,7 +149,7 @@ class LlmClient:
         last_error: Exception | None = None
 
         for attempt in range(max_retries + 1):
-            response = litellm.completion(
+            response = self._completion(
                 model=model,
                 messages=messages,
                 temperature=temperature,
@@ -105,7 +159,6 @@ class LlmClient:
                 # the prompt. Validation below still runs -- a schema-conformant
                 # answer can still name an outlet that does not exist.
                 response_format=_json_schema_format(schema),
-                **self._completion_kwargs(),
             )
             raw = response.choices[0].message.content or ""
             try:

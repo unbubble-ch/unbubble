@@ -69,6 +69,19 @@ class Settings(BaseSettings):
     #: Articles extracted per run (Stage 1) and stories synthesised per run
     #: (Stage 2). Both are model-bound, so these are the cost dials.
     extract_batch_size: int = 40
+    #: Headline gaps repaired per run. One small call each, so this is bounded
+    #: by politeness to the provider rather than by cost: the backlog from
+    #: earlier prompt versions is a few hundred, and draining it over a few
+    #: hourly runs keeps a single run's token spend predictable.
+    headline_batch_size: int = 80
+    #: Minimum seconds between model calls, and how many times to wait out a
+    #: rate limit. The provider allows 30 requests per minute, so one call every
+    #: two seconds is the sustainable rate; pacing to it turns a wall of
+    #: RateLimitErrors into a slightly longer run, which for a batch pipeline
+    #: costs nothing. The retries cover the burst that pacing alone cannot: a
+    #: shared limit is per account, not per process.
+    llm_min_interval_seconds: float = 2.0
+    llm_rate_limit_retries: int = 3
     synthesis_batch_size: int = 6
     teaser_max_chars: int = 200
     #: Whether preview image URLs are served to browsers at all. Capture is

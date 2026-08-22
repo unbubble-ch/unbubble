@@ -12,6 +12,7 @@ from unbubble_api.coverage import describe, outlet_read, tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language, StoryStatus, SynthesisStatus
+from unbubble_core.headlines import is_usable as is_usable_headline
 from unbubble_core.models import Article, Newsroom, Outlet, Story, StoryArticle, Synthesis
 from unbubble_core.ratings import bucket_of
 from unbubble_core.schemas import (
@@ -276,15 +277,22 @@ def _source(group: SourceGroup, language: Language, settings: Settings) -> Story
 def _translated_title(article: Article, language: Language) -> str | None:
     """The headline in the reader's language, or None to fall back.
 
-    None for an article already in that language: sending the same string
-    twice would have the page render the headline over itself. None also while
-    Stage 1 has not run yet, which is why the field is optional rather than
-    the page waiting on an extraction to show a headline at all.
+    None for an article already in that language: sending the same string twice
+    would have the page render the headline over itself. None also while Stage 1
+    has not run yet, which is why the field is optional rather than the page
+    waiting on an extraction to show a headline at all.
+
+    The usability test is shared with the pipeline (`unbubble_core.headlines`).
+    Filtering on read as well as on write is deliberate: rows written before a
+    rule existed keep whatever the model said, and serving a French string as
+    the German headline is worse than serving none.
     """
-    translated = (article.title_translations or {}).get(language.value)
-    if not translated or article.language == language:
+    if article.language == language:
         return None
-    return None if translated.strip() == article.title.strip() else translated
+    stored = (article.title_translations or {}).get(language.value)
+    if stored is None or not is_usable_headline(stored, original=article.title, target=language):
+        return None
+    return stored.strip()
 
 
 def _teaser(article: Article, language: Language, settings: Settings) -> ArticleTeaser:

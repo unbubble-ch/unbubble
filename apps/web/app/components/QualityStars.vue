@@ -66,13 +66,18 @@ const fractions = computed(() =>
   )
 )
 
-/** "71 von 100", "5,5 von 10" -- the study's own number, never a converted one. */
-const score = computed(() => {
-  if (!props.rating) return null
-  const value = props.rating.value
-  const shown = max.value === 100 ? String(Math.round(value)) : value.toFixed(1).replace('.', ',')
-  return `${shown}/${max.value}`
+/** The study's own number, never a converted one: "71", "5,5". */
+const shownValue = computed(() => {
+  const value = props.rating?.value
+  if (value == null) return null
+  return max.value === 100 ? String(Math.round(value)) : value.toFixed(1).replace('.', ',')
 })
+
+/** "71/100", "5,5/10" -- the number is meaningless without the scale beside it,
+ * because two studies back this dimension and 70 and 7,0 are the same score. */
+const score = computed(() =>
+  shownValue.value === null ? null : `${shownValue.value}/${max.value}`
+)
 </script>
 
 <template>
@@ -82,7 +87,7 @@ const score = computed(() => {
   >
     <span
       class="inline-flex items-center gap-px align-middle"
-      :aria-label="$t('outlet.qualityAria', { score })"
+      :aria-label="$t('outlet.qualityAria', { value: shownValue, max })"
     >
       <span
         v-for="(fraction, index) in fractions"

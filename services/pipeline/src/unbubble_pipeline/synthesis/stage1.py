@@ -15,9 +15,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings
-from unbubble_core.enums import ALL_LANGUAGES
+from unbubble_core.enums import Language
+from unbubble_core.headlines import missing as missing_headlines
+from unbubble_core.headlines import usable as usable_headlines
 from unbubble_core.llm.client import LlmClient, LlmError
-from unbubble_core.llm.langid import detect
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.llm.schemas import ArticleExtraction
 from unbubble_core.llm.translate import translate_headline
@@ -70,6 +71,44 @@ def pending_articles(session: Session, limit: int) -> list[Article]:
     )
 
 
+def articles_missing_headlines(session: Session, limit: int) -> list[Article]:
+    """Story members whose headline is not available in all three languages.
+
+    Separate from `pending_articles` because it is a different question. That
+    one asks who has no extraction at all; this one asks who is missing a
+    display field, which includes every article extracted under an older prompt
+    -- and nothing else revisits those, since Stage 1 selects on
+    ``extraction IS NULL``. A prompt fix therefore never reached the articles
+    already extracted, which is why two of them still served their own French
+    and Italian headlines as German.
+
+    The gap test is Python-side: it needs `langid`, so it cannot be pushed into
+    SQL. Only the candidate set is narrowed here -- story members, extracted,
+    and not already holding three usable slots -- and the count is small enough
+    that reading them to decide is cheaper than the calls it saves.
+    """
+    from unbubble_core.models import Story
+
+    rows = session.scalars(
+        select(Article)
+        .join(StoryArticle, StoryArticle.article_id == Article.id)
+        .join(Story, Story.id == StoryArticle.story_id)
+        .options(selectinload(Article.outlet))
+        .where(Article.extraction.isnot(None), Article.title != "")
+        .order_by(Story.newsroom_count.desc(), Article.published_at.desc().nullslast())
+    ).unique()
+
+    out: list[Article] = []
+    for article in rows:
+        if missing_headlines(
+            article.title_translations, original=article.title, language=article.language
+        ):
+            out.append(article)
+        if len(out) >= limit:
+            break
+    return out
+
+
 def body_for(article: Article, content: ArticleContent | None) -> str:
     """The best text available: full text if we have it, else the teaser.
 
@@ -116,22 +155,29 @@ def extract_one(
 
     record(session, purpose="extract", model=model, subject_id=article.id, result=result)
     _apply(article, extraction, prompt_version, had_fulltext=_has_fulltext(article))
-    _fill_missing_headlines(article, client, model)
+    fill_missing_headlines(article, client, model)
     return extraction
 
 
-def _fill_missing_headlines(article: Article, client: LlmClient, model: str) -> None:
+def fill_missing_headlines(article: Article, client: LlmClient, model: str) -> list[Language]:
     """Translate the headline slots the main call could not fill.
 
     A reader whose language is missing sees the original with a language tag,
     which is honest but is the bubble this product exists to open. One extra
     call per missing language is cheap next to that, and most articles need
     none.
+
+    Gaps are found with the shared predicate rather than by absent dict keys.
+    A slot holding the untranslated original is *present* but unusable, and
+    keying on presence alone left it in place forever: it is what put RTS's
+    French headline on the German story page.
+
+    Returns the languages actually filled, so a caller can report real work
+    rather than attempts.
     """
     have = dict(article.title_translations or {})
-    for language in ALL_LANGUAGES:
-        if language.value in have or language == article.language:
-            continue
+    filled: list[Language] = []
+    for language in missing_headlines(have, original=article.title, language=article.language):
         translated = translate_headline(
             client,
             model=model,
@@ -141,7 +187,13 @@ def _fill_missing_headlines(article: Article, client: LlmClient, model: str) -> 
         )
         if translated:
             have[language.value] = translated
-    article.title_translations = have
+            filled.append(language)
+    # Re-checked on the way out: a repaired row must not keep the bad slot the
+    # translator declined to replace.
+    article.title_translations = usable_headlines(
+        have, original=article.title, language=article.language
+    )
+    return filled
 
 
 def _has_fulltext(article: Article) -> bool:
@@ -176,34 +228,12 @@ def _apply(
 
 
 def _checked_headlines(headlines: dict[str, str], article: Article) -> dict[str, str]:
-    """Drop headline slots that were not actually translated.
+    """The slots that were actually translated, per `unbubble_core.headlines`.
 
-    The model sometimes returns the original headline unchanged in all three
-    slots -- reliably so for live-ticker titles like "En direct, guerre en
-    Ukraine - ...", which it seems to read as a name rather than a sentence.
-    A French string sitting in the German slot is worse than an absent one: the
-    page would present it as the German headline and the reader would be back
-    in the bubble, only now misinformed about whose words they are reading.
-
-    Two ways a slot fails. It is byte-identical to the original, or `langid`
-    positively identifies it as some other language than the slot's. Detection
-    returning None is not a failure -- headlines are short and often carry no
-    function words at all, so silence there means "cannot tell", and a
-    plausible translation is kept.
+    The model returns the original headline unchanged often enough that this
+    cannot be trusted on write, and the same predicate guards the read side.
     """
-    checked: dict[str, str] = {}
-    original = article.title.strip()
-    for code, text in headlines.items():
-        candidate = (text or "").strip()
-        if not candidate:
-            continue
-        if code != article.language.value and candidate == original:
-            continue
-        detected = detect(candidate)
-        if detected is not None and detected.value != code:
-            continue
-        checked[code] = candidate
-    return checked
+    return usable_headlines(headlines, original=article.title, language=article.language)
 
 
 def extractions_for(
