@@ -356,10 +356,20 @@ proprietary-licensed dependency at the cache layer.
    a publisher's asset. Optimising these images means proxying, transforming and
    caching them, which is a **different legal posture** and belongs in the
    Phase 9 lawyer session rather than being decided by whoever wants a better
-   score. Two things are free either way and should happen regardless: intrinsic
-   `width`/`height` (or `aspect-ratio`) on every image to kill CLS, and
-   `<link rel="preconnect">` for the handful of image hosts that actually appear.
-   Fonts are already self-hosted via `@nuxt/fonts`, for a stated privacy reason.
+   score.
+
+   **Layout shift is already solved and needs nothing.** An earlier draft of this
+   plan called for intrinsic `width`/`height` on every image, written from a grep
+   for `width=` attributes. Measured with a `layout-shift` PerformanceObserver on
+   a real story page, **CLS is 0**: `PreviewImage` reserves its box with an
+   `aspect-*` class and `OutletFavicon` sets pixel dimensions on its wrapper,
+   which does the same job. Kept here as a warning against grepping for one
+   implementation of a property instead of measuring the property.
+
+   That leaves one free win: `<link rel="preconnect">` for the image hosts that
+   actually appear, since the favicons alone come from nine origins, each paying
+   its own DNS and TLS handshake. Fonts are already self-hosted via
+   `@nuxt/fonts`, for a stated privacy reason.
 
 **Acceptance**
 
@@ -372,7 +382,7 @@ proprietary-licensed dependency at the cache layer.
   claim we authored anyone's article.
 - Feed and story detail served from cache under a load test, with a documented
   invalidation path and a stale-content window no longer than one pipeline run.
-- No image without intrinsic dimensions.
+- CLS stays at 0 (it already is) and is asserted rather than assumed.
 
 **Estimate** 4–5 days, of which the sitemap and metadata are the first day and
 carry most of the value.
