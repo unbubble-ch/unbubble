@@ -41,6 +41,10 @@ stack-logs: ## Follow the pipeline logs of the local stack
 ingest-status: ## Feed health and article counts
 	uv run python -m unbubble_pipeline.status
 
+.PHONY: quality
+quality: ## Weekly quality report (ARGS="--days 30")
+	uv run python -m unbubble_pipeline.quality $(ARGS)
+
 .PHONY: bot
 bot: ## Run the Telegram review bot (approve stories from a phone)
 	uv run python -m unbubble_pipeline.telegram_bot
