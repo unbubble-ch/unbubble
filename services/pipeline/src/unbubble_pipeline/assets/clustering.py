@@ -6,6 +6,7 @@ retrieves perfectly at the k we actually query, so the choice came down to how
 much room a similarity threshold has to live in.
 """
 
+import hashlib
 import re
 import uuid
 from collections import defaultdict
@@ -19,6 +20,7 @@ from unbubble_core.config import Settings, get_settings
 from unbubble_core.enums import StoryStatus
 from unbubble_core.models import (
     Article,
+    ArticleContent,
     Cluster,
     ClusterMember,
     Story,
@@ -180,6 +182,16 @@ def syndication_detect(context: AssetExecutionContext, db: PostgresResource) -> 
                 seen.add(key)
                 edges.append(Edge(a=key[0], b=key[1], score=hit.score))
 
+        # An identical body is a certainty, not a similarity, so it is asserted
+        # as an edge rather than left to the threshold. This is the case the
+        # embedding pass cannot see: it compares title and teaser, and a
+        # publisher re-headlining its own article changes exactly those and
+        # nothing else. SRF ran one piece under "Warum der Ruf nach Wahlen ...
+        # kaum verfaengt" and again as "Wie die Ukraine und ihr Praesident zu
+        # Wahlen stehen" -- byte-identical text, new slug, new row, two cards on
+        # the story page.
+        edges.extend(_identical_text_edges(session, list(by_id)))
+
         groups = syndication_groups(edges, settings.syndication_similarity_threshold)
 
         members: dict[uuid.UUID, list[Article]] = defaultdict(list)
@@ -217,6 +229,40 @@ def syndication_detect(context: AssetExecutionContext, db: PostgresResource) -> 
             "threshold": settings.syndication_similarity_threshold,
         },
     )
+
+
+def _identical_text_edges(session: Session, article_ids: list[uuid.UUID]) -> list[Edge]:
+    """Edges between articles whose stored full text is identical.
+
+    Scored 1.0 so they clear any threshold: there is nothing probabilistic about
+    two rows holding the same characters.
+
+    Whitespace is collapsed before hashing, because a re-render can change line
+    wrapping without changing a word. Nothing else is normalised -- if the text
+    differs at all it is a different piece, and merging on a fuzzy hash is what
+    the embedding pass is already for.
+    """
+    digests: dict[str, list[uuid.UUID]] = defaultdict(list)
+    rows = session.execute(
+        select(ArticleContent.article_id, ArticleContent.fulltext).where(
+            ArticleContent.article_id.in_(article_ids),
+            ArticleContent.fulltext.isnot(None),
+        )
+    ).all()
+    for article_id, fulltext in rows:
+        if not fulltext:
+            continue
+        digest = hashlib.sha256(" ".join(fulltext.split()).encode()).hexdigest()
+        digests[digest].append(article_id)
+
+    edges: list[Edge] = []
+    for members in digests.values():
+        if len(members) < 2:
+            continue
+        # A star from the first member is enough: union-find closes the group.
+        first, *rest = sorted(members)
+        edges.extend(Edge(a=first, b=other, score=1.0) for other in rest)
+    return edges
 
 
 @asset(group_name=GROUP, compute_kind="python", deps=[syndication_detect], retry_policy=RETRY)

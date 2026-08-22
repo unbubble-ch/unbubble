@@ -49,6 +49,10 @@ export type ArticleTeaser = {
      */
     published_at?: string | null;
     /**
+     * Republished As
+     */
+    republished_as?: Array<ArticleTeaser>;
+    /**
      * Syndication Group
      */
     syndication_group?: string | null;
@@ -581,6 +585,10 @@ export type StorySource = {
     more_from_newsroom?: Array<ArticleTeaser>;
     newsroom: NewsroomRead;
     outlet: OutletRead;
+    /**
+     * Republished As
+     */
+    republished_as?: Array<ArticleTeaser>;
     /**
      * Syndicated Copies
      */

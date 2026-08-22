@@ -50,7 +50,8 @@
     "originalHeadline": "Original",
     "sortBy": "Trié par",
     "sort_quality": "Qualité",
-    "sort_recency": "Actualité"
+    "sort_recency": "Actualité",
+    "alsoPublishedAs": "Le même texte également publié sous le titre"
   },
   "outlet": {
     "owner": "Propriétaire",

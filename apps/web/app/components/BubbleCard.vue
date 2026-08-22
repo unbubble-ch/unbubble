@@ -51,6 +51,11 @@ const copies = computed(() =>
   props.article.id === props.source.article?.id ? props.source.syndicated_copies ?? [] : []
 )
 
+/** Same newsroom, same text, new headline. Carried by the article it duplicates,
+ *  so a newsroom that re-ran two of its pieces does not put both alternate
+ *  headlines under whichever card came first. */
+const reruns = computed(() => props.article.republished_as ?? [])
+
 const bySlug = computed(() =>
   Object.fromEntries((props.outlets ?? []).map(o => [o.slug, o]))
 )
@@ -244,6 +249,29 @@ const nameOf = (slug: string) => bySlug.value[slug]?.name ?? slug
           rel="noopener"
           class="underline"
         >{{ copy.outlet.name }}</a>
+      </span>
+    </p>
+
+    <!-- The publisher re-ran this same text under another headline. Not a
+         second article, so it gets no card -- but saying so is the honest move
+         for a product whose whole point is that republication is not coverage
+         (CLAUDE.md 1.2). -->
+    <p
+      v-if="reruns.length"
+      class="border-t border-default pt-2 text-xs text-muted"
+    >
+      {{ $t('story.alsoPublishedAs') }}
+      <span
+        v-for="rerun in reruns"
+        :key="rerun.id"
+        class="repost"
+      >
+        <a
+          :href="rerun.url"
+          target="_blank"
+          rel="noopener"
+          class="underline"
+        >{{ rerun.title }}</a>
       </span>
     </p>
   </article>

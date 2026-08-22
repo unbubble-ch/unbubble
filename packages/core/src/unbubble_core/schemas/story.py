@@ -52,6 +52,13 @@ class ArticleTeaser(DisplaySchema):
     #: plural coverage (CLAUDE.md 1.2, 3.3).
     syndication_group: str | None = None
     is_syndication_primary: bool = True
+    #: The same text from the same newsroom under a different headline and URL:
+    #: the publisher re-ran this very piece. Not a second article, so it earns
+    #: no card -- but it belongs to *this* article rather than to the newsroom.
+    #: A newsroom can re-run two of its pieces in one story (SRF did), and a
+    #: flat list on the newsroom put both alternate headlines under whichever
+    #: card came first, so one card claimed the other's title.
+    republished_as: list[ArticleTeaser] = []
 
 
 class SynthesisClaim(DisplaySchema):
@@ -215,6 +222,10 @@ class StorySource(DisplaySchema):
     #: The same text under other mastheads. Not coverage at all, and naming
     #: them is the syndication-transparency feature (CLAUDE.md 1.2, 3.3).
     syndicated_copies: list[ArticleTeaser] = []
+    #: The same text from this newsroom under a different headline and URL --
+    #: the publisher re-ran its own piece. Not a second article, so it gets no
+    #: card of its own, but it is stated rather than quietly dropped.
+    republished_as: list[ArticleTeaser] = []
 
 
 class StoryDetail(StorySummary):

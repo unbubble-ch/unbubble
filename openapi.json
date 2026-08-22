@@ -70,6 +70,14 @@
             ],
             "title": "Published At"
           },
+          "republished_as": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ArticleTeaser"
+            },
+            "title": "Republished As",
+            "type": "array"
+          },
           "syndication_group": {
             "anyOf": [
               {
@@ -1012,6 +1020,14 @@
           },
           "outlet": {
             "$ref": "#/components/schemas/OutletRead"
+          },
+          "republished_as": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ArticleTeaser"
+            },
+            "title": "Republished As",
+            "type": "array"
           },
           "syndicated_copies": {
             "default": [],

@@ -110,9 +110,15 @@ def test_grouping_does_not_depend_on_input_order() -> None:
         assert len(distinct_newsrooms(rotated)) == len(expected)
 
 
-def test_a_newsroom_republishing_its_own_text_is_a_follow_up() -> None:
-    """SRF ran the same text at two URLs, and the story page said "same text
-    also at SRF News" inside the SRF News row."""
+def test_a_newsroom_republishing_its_own_text_is_not_a_second_article() -> None:
+    """SRF ran one piece under two headlines at two URLs.
+
+    This used to land in `more`, which the story page renders as its own card,
+    so SRF appeared twice over a single article -- the inflated coverage this
+    product exists to expose, committed by us. Being in a syndication group
+    means "the same text", so a member from the same newsroom is a
+    republication, not a follow-up.
+    """
     same = uuid.uuid4()
     srf = make_outlet("srf-news", newsroom="srf")
     groups = group_sources(
@@ -120,7 +126,23 @@ def test_a_newsroom_republishing_its_own_text_is_a_follow_up() -> None:
     )
 
     assert len(groups) == 1
+    assert groups[0].more == [], "a republication must not earn a second card"
+    # Keyed by the article it duplicates, not a flat list on the newsroom.
+    original = groups[0].article
+    assert list(groups[0].republished) == [original.id]
+    assert len(groups[0].republished[original.id]) == 1
+
+
+def test_a_newsroom_writing_twice_still_gets_two_cards() -> None:
+    """The distinction that matters is same *text*, not same newsroom. Two
+    genuinely different pieces from one newsroom are two pieces of reporting,
+    and the story page was deliberately changed to show them as such."""
+    srf = make_outlet("srf-news", newsroom="srf")
+    groups = group_sources([make_article(srf, 0), make_article(srf, 47)])
+
+    assert len(groups) == 1
     assert len(groups[0].more) == 1
+    assert groups[0].republished == {}
     assert groups[0].syndicated == []
 
 

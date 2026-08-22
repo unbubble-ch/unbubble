@@ -268,8 +268,10 @@ def _source(group: SourceGroup, language: Language, settings: Settings) -> Story
         newsroom=NewsroomRead.model_validate(group.outlet.newsroom),
         outlet=outlet_read(group.outlet, settings),
         lean=bucket_of(group.outlet, settings),
-        article=_teaser(group.article, language, settings),
-        more_from_newsroom=[_teaser(a, language, settings) for a in group.more],
+        article=_teaser(group.article, language, settings, reruns=group.republished),
+        more_from_newsroom=[
+            _teaser(a, language, settings, reruns=group.republished) for a in group.more
+        ],
         syndicated_copies=[_teaser(a, language, settings) for a in group.syndicated],
     )
 
@@ -295,7 +297,12 @@ def _translated_title(article: Article, language: Language) -> str | None:
     return stored.strip()
 
 
-def _teaser(article: Article, language: Language, settings: Settings) -> ArticleTeaser:
+def _teaser(
+    article: Article,
+    language: Language,
+    settings: Settings,
+    reruns: dict[uuid.UUID, list[Article]] | None = None,
+) -> ArticleTeaser:
     """The article as shown: original headline, plus the reader's language."""
     gists = article.gists or {}
     return ArticleTeaser(
@@ -311,6 +318,9 @@ def _teaser(article: Article, language: Language, settings: Settings) -> Article
         is_opinion=article.is_opinion,
         paywalled=article.paywalled,
         outlet=outlet_read(article.outlet, settings),
+        republished_as=[
+            _teaser(other, language, settings) for other in (reruns or {}).get(article.id, [])
+        ],
         gist=gists.get(language.value),
         preview_image_url=(article.preview_image_url if settings.display_preview_images else None),
         syndication_group=(

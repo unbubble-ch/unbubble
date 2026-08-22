@@ -36,6 +36,16 @@ class SourceGroup:
     #: republished by five titles is one newsroom's work, and presenting it as
     #: five is the illusion of plural coverage this product exists to expose.
     syndicated: list[Article] = field(default_factory=list)
+    #: The same text from the *same* newsroom under a new headline and URL,
+    #: keyed by the article it duplicates. Not a second article at all -- the
+    #: publisher re-ran its own piece -- so it must not become a second card.
+    #:
+    #: Keyed rather than a flat list because a newsroom can do this to more than
+    #: one of its pieces in a single story, and SRF did exactly that here: two
+    #: articles, each re-run under a new headline. A flat list put both alternate
+    #: headlines under whichever card happened to be first, so one card claimed
+    #: the other's title.
+    republished: dict[uuid.UUID, list[Article]] = field(default_factory=dict)
 
     @property
     def newsroom_id(self) -> uuid.UUID:
@@ -63,18 +73,29 @@ def group_sources(articles: list[Article]) -> list[SourceGroup]:
     groups: list[SourceGroup] = []
     by_syndication: dict[uuid.UUID, SourceGroup] = {}
     by_newsroom: dict[uuid.UUID, SourceGroup] = {}
+    #: The first article seen for each syndication group: what later copies of
+    #: that same text are copies *of*.
+    first_of_text: dict[uuid.UUID, Article] = {}
 
     for article in ordered:
         syndication = article.syndication_group_id
-        known = by_syndication.get(syndication) if syndication is not None else None
-        if known is not None:
-            # The same newsroom publishing its own text twice is a follow-up,
-            # not syndication; without this the story page said "same text also
-            # at SRF News" inside the SRF News row.
-            target = (
-                known.more if article.outlet.newsroom_id == known.newsroom_id else known.syndicated
-            )
-            target.append(article)
+        # Both conditions in one guard so the type checker can see that
+        # `syndication` is a real id wherever `known` exists.
+        if syndication is not None and (known := by_syndication.get(syndication)) is not None:
+            # Being in a syndication group means "the same text", so a member
+            # from the same newsroom is a *republication*, not a follow-up.
+            # This used to land in `more`, which the story page renders as its
+            # own card -- so SRF appeared twice with two headlines over one
+            # article, which is exactly the inflated coverage this product
+            # exists to expose, committed by us.
+            #
+            # `more` keeps its meaning: another piece from this newsroom, with
+            # text of its own. That still earns a card.
+            if article.outlet.newsroom_id == known.newsroom_id:
+                original = first_of_text[syndication]
+                known.republished.setdefault(original.id, []).append(article)
+            else:
+                known.syndicated.append(article)
             continue
 
         group = by_newsroom.get(article.outlet.newsroom_id)
@@ -82,6 +103,7 @@ def group_sources(articles: list[Article]) -> list[SourceGroup]:
             group.more.append(article)
             if syndication is not None:
                 by_syndication[syndication] = group
+                first_of_text[syndication] = article
             continue
 
         group = SourceGroup(outlet=article.outlet, article=article)
@@ -89,6 +111,7 @@ def group_sources(articles: list[Article]) -> list[SourceGroup]:
         by_newsroom[article.outlet.newsroom_id] = group
         if syndication is not None:
             by_syndication[syndication] = group
+            first_of_text[syndication] = article
 
     return groups
 

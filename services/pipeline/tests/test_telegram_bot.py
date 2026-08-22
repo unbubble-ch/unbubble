@@ -11,6 +11,21 @@ from unbubble_pipeline.telegram_bot import (
     _keyboard,
 )
 
+#: Every setting this module asserts about, cleared before each test.
+#:
+#: `_env_file=None` is not isolation. Importing litellm calls `load_dotenv()`,
+#: which copies the whole of `.env` into `os.environ` for the rest of the
+#: process -- so once any test has imported it, a developer's real bot token and
+#: chat id are live environment variables and outrank the dotenv setting. This
+#: test read the maintainer's actual chat id and failed on it.
+_TELEGRAM_ENV = ("UNBUBBLE_TELEGRAM_BOT_TOKEN", "UNBUBBLE_TELEGRAM_ALLOWED_CHAT_IDS")
+
+
+@pytest.fixture(autouse=True)
+def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in _TELEGRAM_ENV:
+        monkeypatch.delenv(name, raising=False)
+
 
 def _settings(**over: object) -> Settings:
     return Settings(_env_file=None, **over)  # type: ignore[arg-type]
