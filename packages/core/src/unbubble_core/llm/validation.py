@@ -36,6 +36,14 @@ class ValidationReport:
     back to the shared-facts section, exactly as it did before the field
     existed.
 
+    ``blind_spot_errors`` work the same way for the "Was fehlt" section. A claim
+    that a region went silent when it did not is false, but the falsehood is
+    confined to that one sentence, and this is by far the most common failure
+    the model produces. Rejecting the document for it meant the reader lost the
+    insight, the shared facts and every perspective as well, and was served a
+    stale synthesis from before the insight existed. Clearing the section
+    removes the false claim completely and keeps everything that was right.
+
     ``insight_warnings`` are weaknesses, not faults. An insight that names no
     newsrooms is unverifiable by a reader and worth one more attempt, so a
     warning triggers the retry -- but it is not false, and deleting it left the
@@ -51,6 +59,7 @@ class ValidationReport:
     errors: list[str] = field(default_factory=list)
     insight_errors: list[str] = field(default_factory=list)
     insight_warnings: list[str] = field(default_factory=list)
+    blind_spot_errors: list[str] = field(default_factory=list)
 
     def fail(self, message: str) -> None:
         self.ok = False
@@ -62,16 +71,33 @@ class ValidationReport:
     def warn_insight(self, message: str) -> None:
         self.insight_warnings.append(message)
 
+    def fail_blind_spots(self, message: str) -> None:
+        self.blind_spot_errors.append(message)
+
     @property
     def drop_insight(self) -> bool:
         return bool(self.insight_errors)
 
     @property
+    def drop_blind_spots(self) -> bool:
+        return bool(self.blind_spot_errors)
+
+    @property
     def wants_retry(self) -> bool:
-        return not self.ok or bool(self.insight_errors) or bool(self.insight_warnings)
+        return (
+            not self.ok
+            or bool(self.insight_errors)
+            or bool(self.insight_warnings)
+            or bool(self.blind_spot_errors)
+        )
 
     def total_failures(self) -> int:
-        return len(self.errors) + len(self.insight_errors) + len(self.insight_warnings)
+        return (
+            len(self.errors)
+            + len(self.insight_errors)
+            + len(self.insight_warnings)
+            + len(self.blind_spot_errors)
+        )
 
     def as_dict(self) -> dict[str, object]:
         return {
@@ -79,6 +105,7 @@ class ValidationReport:
             "errors": list(self.errors),
             "insight_errors": list(self.insight_errors),
             "insight_warnings": list(self.insight_warnings),
+            "blind_spot_errors": list(self.blind_spot_errors),
         }
 
 
@@ -444,7 +471,15 @@ def validate_synthesis(
     #    mentions are checked against.
     for region in sorted(set(covered_languages) & set(_REGION_MENTIONS)):
         if _claims_zero_coverage(normalised_prose, requested_language, region):
-            report.fail(
+            # Scoped to the section, not the document. This is by far the most
+            # common failure -- the model keeps announcing that a region went
+            # silent when it did not -- and rejecting the whole synthesis for it
+            # meant the reader lost the insight, the shared facts and every
+            # perspective too, and was served a stale pre-insight version
+            # instead. The false sentence lives in one section, so clearing that
+            # section removes the falsehood completely and keeps the rest. Same
+            # reasoning as the insight checks above.
+            report.fail_blind_spots(
                 f"blind_spots claims no coverage from {region!r}, "
                 f"which the story's own language coverage contradicts"
             )

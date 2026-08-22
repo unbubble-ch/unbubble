@@ -76,6 +76,28 @@ all of them:
   another block and is absent from this one. Write it as "does not mention",
   never as concealment or suppression.
 
+**`insight` is never empty, and "they broadly agree" is a real finding.** This
+is the first thing a reader sees, and on most days it is the only part of the
+comparison they will read. A story where the newsrooms converge is the common
+case, not a failure case: wire-service copy, a poll result, an agency report on
+a court ruling. Say so, plainly, and stay specific about *what* they share:
+
+- who agrees, by name, and on what — the figure, the framing, the source they
+  all lean on;
+- the shared register: all measured and procedural, all leading with numbers,
+  all quoting officials and none quoting the people affected;
+- what the whole set leaves out. When every block's `Auslassungen` points the
+  same way, that is the most useful sentence on the page — a gap none of them
+  filled is a stronger observation than a gap one of them filled.
+
+So: "A, B and C report the same figures in the same measured register, all
+citing the same institute, and none of them quotes anyone affected by the
+decision" is a complete and valuable insight. What is forbidden is the empty
+version of it — "the newsrooms emphasise different aspects" with nothing named
+and nothing specified. If the coverage really does not diverge, the honest
+insight describes the agreement; it never pads out a disagreement to have
+something to report, and it is never blank.
+
 **Naming newsrooms is mandatory, and it is checked mechanically.** The
 `insight` must contain the exact display names of **at least two** of the
 newsrooms below, spelled as they appear in the block header — the text after

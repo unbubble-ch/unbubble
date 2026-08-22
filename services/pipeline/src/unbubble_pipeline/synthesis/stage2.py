@@ -324,7 +324,10 @@ def synthesise_story(
                 client=client,
                 model=model,
                 user=user,
-                errors=report.errors + report.insight_errors + report.insight_warnings,
+                errors=report.errors
+                + report.insight_errors
+                + report.insight_warnings
+                + report.blind_spot_errors,
                 covering=covering,
                 session=session,
                 story=story,
@@ -349,6 +352,19 @@ def synthesise_story(
                 reasons=report.insight_errors,
             )
             output = output.model_copy(update={"insight": ""})
+
+        # A blind-spots section that names a covered region as silent is false,
+        # and the falsehood is confined to that section. Clearing it publishes a
+        # story without its "Was fehlt" line, which is a smaller loss than
+        # withholding the insight and every perspective as well.
+        if report.drop_blind_spots:
+            log.info(
+                "synthesis.blind_spots_dropped",
+                story=story.slug,
+                language=language.value,
+                reasons=report.blind_spot_errors,
+            )
+            output = output.model_copy(update={"blind_spots": ""})
 
         # A synthesis that fails the mechanical checks is stored as rejected,
         # never silently dropped: the review UI needs to see what was wrong,

@@ -99,37 +99,47 @@ const segments = computed<Segment[]>(() => {
 </script>
 
 <template>
+  <!-- The highlighted box on the page, because this is the point of the site:
+       what the coverage looks like, who framed it which way, and what none of
+       them said. It previously sat as plain text while a one-line blind-spot
+       note had the box, which put the emphasis exactly the wrong way round. -->
   <section
     v-if="insight"
-    class="space-y-2"
+    class="flex gap-3 rounded-xl border border-default bg-[var(--color-pine-50)] p-4 sm:p-5"
   >
-    <p class="eyebrow">
-      {{ $t('story.insight') }}
-    </p>
-    <!-- Each segment carries its own surrounding spaces from the source text,
+    <UIcon
+      name="i-lucide-scan-eye"
+      class="mt-1 size-5 shrink-0 text-[var(--color-pine-600)]"
+    />
+    <div class="min-w-0 space-y-1.5">
+      <p class="eyebrow">
+        {{ $t('story.insight') }}
+      </p>
+      <!-- Each segment carries its own surrounding spaces from the source text,
          so the newlines between these elements must not add any of their own.
          Vue's default whitespace handling drops a whitespace-only text node
          that contains a newline, which is exactly what keeps this readable in
          the template and correct on the page. -->
-    <p class="text-lg leading-relaxed text-default">
-      <span
-        v-for="(segment, index) in segments"
-        :key="index"
-      >
-        <ULink
-          v-if="segment.outlet"
-          :to="localePath(`/outlet/${segment.outlet.slug}`)"
-          class="inline-flex items-baseline gap-1 font-semibold hover:underline"
+      <p class="leading-relaxed text-default">
+        <span
+          v-for="(segment, index) in segments"
+          :key="index"
         >
-          <OutletFavicon
-            :src="segment.outlet.favicon_url"
-            :name="segment.outlet.name"
-            :size="17"
-            class="translate-y-0.5"
-          />{{ segment.value }}
-        </ULink>
-        <span v-else>{{ segment.value }}</span>
-      </span>
-    </p>
+          <ULink
+            v-if="segment.outlet"
+            :to="localePath(`/outlet/${segment.outlet.slug}`)"
+            class="inline-flex items-baseline gap-1 font-semibold hover:underline"
+          >
+            <OutletFavicon
+              :src="segment.outlet.favicon_url"
+              :name="segment.outlet.name"
+              :size="17"
+              class="translate-y-0.5"
+            />{{ segment.value }}
+          </ULink>
+          <span v-else>{{ segment.value }}</span>
+        </span>
+      </p>
+    </div>
   </section>
 </template>

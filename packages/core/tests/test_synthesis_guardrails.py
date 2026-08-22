@@ -197,8 +197,12 @@ def test_a_false_zero_coverage_claim_is_rejected() -> None:
     synthesis said the Romandie had no coverage at all."""
     synthesis = make(blind_spots=ROMANDIE_BLIND_SPOT_DE)
     report = validate(synthesis, covered_languages={"de", "fr"})
-    assert not report.ok
-    assert any("no coverage from 'fr'" in error for error in report.errors)
+    assert report.drop_blind_spots
+    assert any("no coverage from 'fr'" in error for error in report.blind_spot_errors)
+    # Scoped to the section: the insight and the perspectives are untouched by
+    # one false sentence in "Was fehlt", and withholding them too served the
+    # reader a stale synthesis instead.
+    assert report.ok
 
 
 def test_the_same_claim_passes_when_the_region_truly_has_no_coverage() -> None:

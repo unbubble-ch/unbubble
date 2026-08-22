@@ -2,43 +2,39 @@
 import type { SynthesisRead } from '~/client'
 
 /**
- * The short part of a story: what everyone agrees on, and who is missing.
+ * What all the sources agree on, and what none of them covered.
  *
- * Kept out of the tabs below and deliberately brief. It is what orients a
- * reader before they choose between reading the framings and reading the
- * originals, and the blind spot is the thing no aggregator shows, so neither
- * belongs behind a click.
+ * Both used to sit above the bubbles with the blind spot in a highlighted box.
+ * The box now belongs to the insight: "Was fehlt" is usually one line about a
+ * language region, and giving the page's most prominent frame to the least
+ * substantial section put the emphasis exactly the wrong way round. It is
+ * still here, still above the fold -- just no longer shouting over the
+ * comparison it is a footnote to.
  */
 defineProps<{ synthesis: SynthesisRead }>()
 </script>
 
 <template>
-  <div class="space-y-5">
+  <div class="space-y-4">
     <div class="space-y-1.5">
       <p class="eyebrow">
         {{ $t('story.sharedFacts') }}
       </p>
-      <p class="text-lg leading-relaxed text-default">
+      <p class="leading-relaxed text-default">
         {{ synthesis.shared_facts }}
       </p>
     </div>
 
-    <!-- The section that makes this unbubble rather than an aggregator, so it
-         gets a mark of its own rather than the eyebrow every other section
-         uses. -->
-    <div class="flex gap-3 rounded-xl border border-default bg-[var(--color-pine-50)] p-4">
-      <UIcon
-        name="i-lucide-search"
-        class="mt-0.5 size-4 shrink-0 text-[var(--color-pine-600)]"
-      />
-      <div class="space-y-1">
-        <p class="eyebrow">
-          {{ $t('story.blindSpots') }}
-        </p>
-        <p class="text-sm leading-relaxed text-default">
-          {{ synthesis.blind_spots }}
-        </p>
-      </div>
+    <div
+      v-if="synthesis.blind_spots"
+      class="space-y-1 border-l-2 border-default pl-3"
+    >
+      <p class="eyebrow">
+        {{ $t('story.blindSpots') }}
+      </p>
+      <p class="text-sm leading-relaxed text-muted">
+        {{ synthesis.blind_spots }}
+      </p>
     </div>
   </div>
 </template>
