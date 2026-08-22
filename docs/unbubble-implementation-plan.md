@@ -1,4 +1,4 @@
-# unbubble.ch — implementation plan, Phases 5 to 10
+# unbubble.ch — implementation plan, Phases 5 to 11
 
 Companion to `CLAUDE.md` §9, which carries the product reasoning. This document
 carries the work: what is left, in what order, and what "done" means for each
@@ -15,7 +15,8 @@ server and talking to lawyers — and a new phase has jumped the queue, so:
 | — | **Phase 7** — content correctness backlog |
 | Phase 6 (hardening) | **Phase 8** — production readiness |
 | Phase 6 (legal, publishers) | **Phase 9** |
-| Phase 6 (launch) | **Phase 10** |
+| Phase 6 (launch) | **Phase 11** |
+| — | **Phase 10** — performance and discoverability |
 
 ---
 
@@ -269,6 +270,12 @@ conversation or a permanent, disclosed limitation.
    analysis, given the 55-of-55 finding.
 4. **UnbubbleBot transparency page**: what it fetches, how often, how to contact
    us, how to opt out.
+5. **Ask about images specifically.** Today a publisher's preview image is
+   hotlinked and never rehosted, which is the conservative position. Phase 10
+   wants to proxy, resize and cache them for performance, and that is a
+   different act: a stored, transformed copy on our server rather than a link to
+   theirs. Do not let a Lighthouse score decide this. Bring the two options and
+   the reason each is wanted.
 
 **Acceptance**
 
@@ -283,7 +290,96 @@ during Phase 6** — the lead time is the constraint, not the effort.
 
 ---
 
-## Phase 10 — Launch
+## Phase 10 — Performance and discoverability
+
+**Why.** Story pages are the entire acquisition channel: no marketing budget, and
+the press hook is a one-off. Search has to find them, and a reader arriving from
+search on mobile data has to get a page that renders immediately.
+
+**Measure first, because the obvious assumption is wrong here.** Warm numbers on
+the current stack:
+
+| | measured |
+|---|---:|
+| API, story detail | **10 ms** |
+| API, feed (20 items) | 21–26 ms |
+| Nuxt SSR TTFB, story page | **1.5–4 ms** |
+
+So response time is not a problem today and a cache would not fix a measured
+one. **Valkey earns its place as load insurance, not as a latency fix**, and the
+distinction matters for how it is built: correctness under a traffic spike, not
+milliseconds. The expensive path is the feed, which `selectinload`s every story's
+articles → outlets → ratings → newsroom → owner and runs a `COUNT` beside it;
+at `limit=50` under concurrency the database is the bottleneck long before the
+app is. Invalidation is easy and that is the whole reason this is cheap to do:
+content only changes when a pipeline run publishes something, hourly, so a
+5–15 minute TTL is trivially safe and already matches the `staleTime` guidance in
+CLAUDE.md §5. Valkey rather than Redis because Redis is no longer BSD, and a
+project whose pitch is an inspectable sovereign stack should not ship its one
+proprietary-licensed dependency at the cache layer.
+
+**Work**
+
+1. **Sitemaps.** There are none: `/sitemap.xml` is a 404. Hundreds of trilingual
+   story pages exist and nothing tells a crawler they do. A sitemap index plus
+   per-language sitemaps with `<xhtml:link rel="alternate" hreflang>` between the
+   three versions of each story, and `lastmod` from `story.last_activity_at` so a
+   story that gained a newsroom gets recrawled. This is the single largest gap
+   in the whole plan relative to its cost.
+2. **`robots.txt`.** Also a 404. We hold publishers to theirs and require
+   `UnbubbleBot` to honour it as a licence condition (CLAUDE.md §2.1); serving
+   none ourselves is a poor look on a transparency page. Point it at the sitemap
+   index.
+3. **Structured data.** No JSON-LD anywhere today. A story page is unusual and
+   the markup should say so honestly: it is not a `NewsArticle` we wrote, it is a
+   page *about* coverage. `CollectionPage` carrying the synthesis, with each
+   member article as a `NewsArticle` under its own `publisher` `Organization`, is
+   the accurate description and the one that lets Google understand the
+   story-to-source relationship. Plus `Organization` for unbubble itself and
+   `BreadcrumbList`. Never mark up our synthesis as a publisher's article.
+4. **Finish the social metadata.** `og:url` and `og:locale` are present;
+   `og:title`, `og:description`, `og:image`, `og:type` and the whole Twitter card
+   are missing, so every share renders as a bare link.
+5. **Valkey in front of the read API.** Cache the feed, the home payload and
+   story detail per `(route, language)`; invalidate on publish rather than
+   guessing, with the TTL as a backstop. One more Compose service, ~64 MB.
+   Do **not** cache the review or approval paths.
+6. **The image problem, which is the real Lighthouse ceiling.** The LCP element
+   on a story page is a **2000-pixel PNG hotlinked from `img.blick.ch`**
+   (`imwidth=2000`), with no `width`/`height` attributes, so it costs both LCP
+   and CLS. We cannot resize it, cannot serve AVIF or WebP, cannot set cache
+   headers, and its TTFB is on the publisher's server. Below it, nine publisher
+   favicons come from nine different hosts, each paying its own DNS and TLS
+   handshake.
+
+   Hotlinking is a deliberate legal position, not an oversight: we never rehost
+   a publisher's asset. Optimising these images means proxying, transforming and
+   caching them, which is a **different legal posture** and belongs in the
+   Phase 9 lawyer session rather than being decided by whoever wants a better
+   score. Two things are free either way and should happen regardless: intrinsic
+   `width`/`height` (or `aspect-ratio`) on every image to kill CLS, and
+   `<link rel="preconnect">` for the handful of image hosts that actually appear.
+   Fonts are already self-hosted via `@nuxt/fonts`, for a stated privacy reason.
+
+**Acceptance**
+
+- Lighthouse ≥ 95 on mobile for the home page and a story page, run against the
+  deployed site rather than localhost, with the LCP element named and its
+  remaining cost explained.
+- `/robots.txt` and `/sitemap.xml` serve, and Search Console reports the
+  trilingual alternates without hreflang errors.
+- Structured data passes the Rich Results test on a story page, and does not
+  claim we authored anyone's article.
+- Feed and story detail served from cache under a load test, with a documented
+  invalidation path and a stale-content window no longer than one pipeline run.
+- No image without intrinsic dimensions.
+
+**Estimate** 4–5 days, of which the sitemap and metadata are the first day and
+carry most of the value.
+
+---
+
+## Phase 11 — Launch
 
 **Work**
 
@@ -396,6 +492,7 @@ Pruning the first two (Phase 8 item 6) takes steady growth from ~300 MB/month to
 | Backup object storage | 1–3 | 0.05 |
 | Domain and DNS | ~1 | 0.03 |
 | Error tracking (Sentry free, or GlitchTip = RAM) | 0 | 0 |
+| Valkey (one Compose service, ~64 MB) | 0 | 0 |
 
 ### Total
 
