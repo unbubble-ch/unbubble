@@ -140,6 +140,26 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
     return chosen
 
 
+def _without_quotes(output: StorySynthesis) -> StorySynthesis:
+    """The same synthesis with every quotation removed.
+
+    All of them, not just the offending one. The guardrail knows which quote
+    failed, but a document that misattributed one sentence has demonstrated it
+    is guessing, and the remaining quotes passed a substring check rather than
+    an authorship check -- the cheap, safe move is to publish the prose without
+    quotations at all and let the next run try again.
+    """
+    return output.model_copy(
+        update={
+            "perspectives": [p.model_copy(update={"quote": None}) for p in output.perspectives],
+            "claims": [
+                c.model_copy(update={"quote": None, "quote_outlet_slug": None})
+                for c in output.claims
+            ],
+        }
+    )
+
+
 def outgrown(story: Story, since: datetime) -> str | None:
     """Why this story's synthesis is out of date, or None if it still holds.
 
@@ -489,6 +509,21 @@ def synthesise_story(
                 reasons=report.blind_spot_errors,
             )
             output = output.model_copy(update={"blind_spots": ""})
+
+        # An unverifiable quote is removed rather than allowed to sink the
+        # document. Attributing words to a newsroom that never wrote them is the
+        # worst thing this product can do, so it must not be published -- but
+        # deleting the quote makes the document true, and the framing paragraph
+        # around it never depended on it. By the quality report this one class
+        # accounted for 265 of 688 guardrail failures.
+        if report.drop_quotes:
+            log.info(
+                "synthesis.quotes_dropped",
+                story=story.slug,
+                language=language.value,
+                reasons=report.quote_errors,
+            )
+            output = _without_quotes(output)
 
         # A synthesis that fails the mechanical checks is stored as rejected,
         # never silently dropped: the review UI needs to see what was wrong,

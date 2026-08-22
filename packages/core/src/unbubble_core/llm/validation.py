@@ -60,6 +60,7 @@ class ValidationReport:
     insight_errors: list[str] = field(default_factory=list)
     insight_warnings: list[str] = field(default_factory=list)
     blind_spot_errors: list[str] = field(default_factory=list)
+    quote_errors: list[str] = field(default_factory=list)
 
     def fail(self, message: str) -> None:
         self.ok = False
@@ -74,6 +75,24 @@ class ValidationReport:
     def fail_blind_spots(self, message: str) -> None:
         self.blind_spot_errors.append(message)
 
+    def fail_quote(self, message: str) -> None:
+        """A quote that cannot be verified is removed, not a reason to bin the
+        document.
+
+        Attributing words to a newsroom that never wrote them is the worst
+        failure this product can commit (CLAUDE.md 7.3), so an unverifiable
+        quote must never be published -- but *deleting* it makes the document
+        true again, and the framing paragraph around it is untouched. Vetoing
+        instead threw away a whole trilingual synthesis over one misattributed
+        sentence, and by the quality report that was 265 of 688 guardrail
+        failures: the single largest cause, in four shapes that read as
+        unrelated.
+
+        A quote is a garnish here, not the argument. CLAUDE.md 7.2 allows "max
+        one attributed quote" per newsroom -- allows, not requires.
+        """
+        self.quote_errors.append(message)
+
     @property
     def drop_insight(self) -> bool:
         return bool(self.insight_errors)
@@ -83,12 +102,17 @@ class ValidationReport:
         return bool(self.blind_spot_errors)
 
     @property
+    def drop_quotes(self) -> bool:
+        return bool(self.quote_errors)
+
+    @property
     def wants_retry(self) -> bool:
         return (
             not self.ok
             or bool(self.insight_errors)
             or bool(self.insight_warnings)
             or bool(self.blind_spot_errors)
+            or bool(self.quote_errors)
         )
 
     def total_failures(self) -> int:
@@ -97,6 +121,7 @@ class ValidationReport:
             + len(self.insight_errors)
             + len(self.insight_warnings)
             + len(self.blind_spot_errors)
+            + len(self.quote_errors)
         )
 
     def as_dict(self) -> dict[str, object]:
@@ -106,6 +131,7 @@ class ValidationReport:
             "insight_errors": list(self.insight_errors),
             "insight_warnings": list(self.insight_warnings),
             "blind_spot_errors": list(self.blind_spot_errors),
+            "quote_errors": list(self.quote_errors),
         }
 
 
@@ -403,7 +429,7 @@ def validate_synthesis(
     for slug, quote in quotes:
         assert quote is not None  # narrowed by the comprehensions above
         if word_count(quote) > quote_max_words:
-            report.fail(f"quote from {slug!r} exceeds {quote_max_words} words")
+            report.fail_quote(f"quote from {slug!r} exceeds {quote_max_words} words")
         needle = _normalise(quote).strip("\"' ")
         haystack = normalised_sources.get(slug)
         if haystack is None:
@@ -411,15 +437,17 @@ def validate_synthesis(
         if needle not in haystack:
             found_in = [other for other, text in normalised_sources.items() if needle in text]
             if found_in:
-                report.fail(f"quote attributed to {slug!r} actually belongs to {found_in[0]!r}")
+                report.fail_quote(
+                    f"quote attributed to {slug!r} actually belongs to {found_in[0]!r}"
+                )
             else:
-                report.fail(f"quote from {slug!r} not found in its own extract")
+                report.fail_quote(f"quote from {slug!r} not found in its own extract")
 
     # 3. One quote per newsroom at most.
     seen: set[str] = set()
     for slug, _ in quotes:
         if slug in seen:
-            report.fail(f"more than one quote attributed to {slug!r}")
+            report.fail_quote(f"more than one quote attributed to {slug!r}")
         seen.add(slug)
 
     # 4. Outlets named in the prose, not just in the slug fields. `insight`

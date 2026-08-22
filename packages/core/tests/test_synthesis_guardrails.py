@@ -79,8 +79,14 @@ def test_a_quote_moved_between_outlets_is_rejected() -> None:
         ]
     )
     report = validate(synthesis)
-    assert not report.ok
-    assert any("actually belongs to 'le-temps'" in error for error in report.errors)
+    # Caught, and the quote is dropped rather than the document. Publishing it
+    # would put another newsroom's words in NZZ's mouth, which is the worst
+    # thing this product can do -- but deleting it makes the document true, and
+    # the framing paragraph never depended on it. Vetoing instead was 265 of 688
+    # guardrail failures, the single largest cause.
+    assert report.ok, "the prose is sound; only the quotation is not"
+    assert report.drop_quotes
+    assert any("actually belongs to 'le-temps'" in error for error in report.quote_errors)
 
 
 def test_invented_quote_is_rejected() -> None:
@@ -90,8 +96,8 @@ def test_invented_quote_is_rejected() -> None:
         ]
     )
     report = validate(synthesis)
-    assert not report.ok
-    assert any("not found in its own extract" in error for error in report.errors)
+    assert report.drop_quotes
+    assert any("not found in its own extract" in error for error in report.quote_errors)
 
 
 def test_overlong_quote_is_rejected() -> None:
@@ -100,8 +106,8 @@ def test_overlong_quote_is_rejected() -> None:
         make(perspectives=[PerspectiveParagraph(outlet_slug="nzz", text="…", quote=long_quote)]),
         sources={**SOURCES, "nzz": SOURCES["nzz"] + " " + long_quote},
     )
-    assert not report.ok
-    assert any("exceeds 25 words" in error for error in report.errors)
+    assert report.drop_quotes
+    assert any("exceeds 25 words" in error for error in report.quote_errors)
 
 
 def test_wrong_output_language_is_rejected() -> None:
@@ -146,8 +152,8 @@ def test_two_quotes_from_one_newsroom_is_rejected() -> None:
             ]
         )
     )
-    assert not report.ok
-    assert any("more than one quote" in error for error in report.errors)
+    assert report.drop_quotes
+    assert any("more than one quote" in error for error in report.quote_errors)
 
 
 #: The guardrails now check that the text is written in the declared language,
@@ -525,3 +531,39 @@ def test_a_wrong_language_document_still_vetoes() -> None:
         requested_language=Language.IT,
     )
     assert not report.ok
+
+
+def test_dropping_quotes_removes_every_one_of_them() -> None:
+    """All of them, not just the offending one.
+
+    The guardrail knows which quote failed, but a document that misattributed
+    one sentence has shown it is guessing, and the survivors passed a substring
+    check rather than an authorship check.
+    """
+    from unbubble_pipeline.synthesis.stage2 import _without_quotes
+
+    synthesis = make(
+        perspectives=[
+            PerspectiveParagraph(
+                outlet_slug="nzz",
+                text="NZZ rahmt die Vorlage als Kostenfrage.",
+                quote="Die Vorlage kostet den Bund jährlich rund zwei Milliarden Franken.",
+            ),
+            PerspectiveParagraph(
+                outlet_slug="le-temps", text="Le Temps betont Europa.", quote=None
+            ),
+        ],
+        claims=[
+            SynthesisClaim(
+                claim="Kosten",
+                outlet_slugs=["nzz"],
+                quote="Die Vorlage kostet den Bund jährlich rund zwei Milliarden Franken.",
+                quote_outlet_slug="nzz",
+            )
+        ],
+    )
+    stripped = _without_quotes(synthesis)
+    assert all(p.quote is None for p in stripped.perspectives)
+    assert all(c.quote is None and c.quote_outlet_slug is None for c in stripped.claims)
+    # The prose is what the section is for, and it survives untouched.
+    assert [p.text for p in stripped.perspectives] == [p.text for p in synthesis.perspectives]
