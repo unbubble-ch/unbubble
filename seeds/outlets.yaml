@@ -40,24 +40,26 @@
 # primary action regardless (CLAUDE.md 1.3), and a feature that works for
 # barely half the launch set was not worth the header-checking upkeep.
 
-# `quality` ratings come from the fög Jahrbuch Qualität der Medien,
-# Gesamtausgabe 2025 -- a Qualitätsscore from 0 to 10 aggregated from Relevanz,
-# Vielfalt, Einordnungsleistung and Professionalität. The raw table is kept
-# beside this file at seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv, so
-# the derived number here can always be traced back to what was published.
-# (CLAUDE.md 3.1 names MQR as the intended source for quality; the data we
-# actually have is the Jahrbuch, and the citation says so.)
+# `quality` ratings: MQR is primary, the fög Jahrbuch fills the gap.
 #
-# Where the Jahrbuch rates a masthead's website and its print edition
-# separately, we take the **website**: that is what unbubble ingests, and it is
-# the same rule the left-right scores already follow. So nzz.ch (8.1), not
-# Neue Zürcher Zeitung (7.8); Blick.ch (4.9), not Blick (4.1). Each entry's
-# `measured_title` records which row was used, because those two numbers are
-# genuinely different claims about genuinely different products.
+# MQR (Medienqualitätsrating) 2024 publishes Gesamtqualität on a 0–100 scale
+# per Medienmarke, and it rates the broadcasters -- srf.ch/news and rts.ch/info
+# -- which the Jahrbuch table does not cover at all. It is also the study
+# CLAUDE.md 3.1 names for quality. So it backs nine of the eleven outlets.
 #
-# Eight of eleven outlets are rated. SRF, RTS and RSI are absent from this
-# table -- it covers the press and online press, not the broadcasters -- so
-# they carry no quality score and the UI says so rather than guessing.
+# The fög Jahrbuch Qualität der Medien 2025 (Qualitätsscore 0–10) is kept for
+# exactly one outlet: Corriere del Ticino, which MQR has no row for. The two
+# are NOT mixed into a single number -- different methodologies on different
+# scales -- so every rating states its own `scale`, and the interface
+# normalises for display only, never storing or showing a converted value.
+# Measured where they overlap: Pearson r = 0.93, Spearman rank r = 0.93, with
+# MQR running about 5 points higher on the 100-scale. Same ordering, different
+# level.
+#
+# Only RSI News is unrated by either, and it carries nothing rather than an
+# invented middling score.
+#
+# Raw tables: seeds/sources/. See the README there.
 
 - slug: srf-news
   name: SRF News
@@ -96,6 +98,18 @@
         note: >-
           Manual content analysis of 44 federal votes, 2018–2023, 23 German- and
           French-language titles. Scale -100 (left) to +100 (right).
+    - dimension: quality
+      value: 70
+      scale: mqr_0_100
+      valid_from: 2024-01-01
+      citation:
+        study: Medienqualitätsrating (MQR)
+        measured_title: srf.ch/news
+        year: 2024
+        url: https://www.foeg.uzh.ch/
+        note: >-
+          Gesamtqualität 0–100. Rohwerte in
+          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 
 - slug: rts-info
   name: RTS Info
@@ -145,6 +159,18 @@
         measured_title: RTS
         year: 2023
         url: https://www.foeg.uzh.ch/
+    - dimension: quality
+      value: 68
+      scale: mqr_0_100
+      valid_from: 2024-01-01
+      citation:
+        study: Medienqualitätsrating (MQR)
+        measured_title: rts.ch/info
+        year: 2024
+        url: https://www.foeg.uzh.ch/
+        note: >-
+          Gesamtqualität 0–100. Rohwerte in
+          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 
 - slug: rsi-news
   name: RSI News
@@ -204,18 +230,17 @@
           NZZ am Sonntag or any other NZZ-branded title.
 
     - dimension: quality
-      value: 8.1
-      scale: foeg_qualitaetsscore_0_10
-      valid_from: 2025-01-01
+      value: 79
+      scale: mqr_0_100
+      valid_from: 2024-01-01
       citation:
-        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
-        measured_title: nzz.ch
-        year: 2025
+        study: Medienqualitätsrating (MQR)
+        measured_title: Neue Zürcher Zeitung
+        year: 2024
         url: https://www.foeg.uzh.ch/
         note: >-
-          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
-          Einordnungsleistung und Professionalität. Rohwerte in
-          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
+          Gesamtqualität 0–100. Rohwerte in
+          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: tages-anzeiger
   name: Tages-Anzeiger
   newsroom: tamedia
@@ -249,18 +274,17 @@
           separately at -11 and that value must not be used here.
 
     - dimension: quality
-      value: 6.6
-      scale: foeg_qualitaetsscore_0_10
-      valid_from: 2025-01-01
+      value: 71
+      scale: mqr_0_100
+      valid_from: 2024-01-01
       citation:
-        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
-        measured_title: tagesanzeiger.ch
-        year: 2025
+        study: Medienqualitätsrating (MQR)
+        measured_title: Tages-Anzeiger
+        year: 2024
         url: https://www.foeg.uzh.ch/
         note: >-
-          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
-          Einordnungsleistung und Professionalität. Rohwerte in
-          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
+          Gesamtqualität 0–100. Rohwerte in
+          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: le-temps
   name: Le Temps
   newsroom: le-temps
@@ -293,18 +317,17 @@
           their values must not be used here.
 
     - dimension: quality
-      value: 7.4
-      scale: foeg_qualitaetsscore_0_10
-      valid_from: 2025-01-01
+      value: 74
+      scale: mqr_0_100
+      valid_from: 2024-01-01
       citation:
-        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
-        measured_title: letemps.ch
-        year: 2025
+        study: Medienqualitätsrating (MQR)
+        measured_title: Le Temps
+        year: 2024
         url: https://www.foeg.uzh.ch/
         note: >-
-          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
-          Einordnungsleistung und Professionalität. Rohwerte in
-          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
+          Gesamtqualität 0–100. Rohwerte in
+          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: woz
   name: WOZ Die Wochenzeitung
   newsroom: woz
@@ -339,18 +362,17 @@
         note: Left pole of the measured spectrum.
 
     - dimension: quality
-      value: 7.6
-      scale: foeg_qualitaetsscore_0_10
-      valid_from: 2025-01-01
+      value: 78
+      scale: mqr_0_100
+      valid_from: 2024-01-01
       citation:
-        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
-        measured_title: Wochenzeitung
-        year: 2025
+        study: Medienqualitätsrating (MQR)
+        measured_title: WOZ - Die Wochenzeitung
+        year: 2024
         url: https://www.foeg.uzh.ch/
         note: >-
-          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
-          Einordnungsleistung und Professionalität. Rohwerte in
-          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
+          Gesamtqualität 0–100. Rohwerte in
+          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: weltwoche
   name: Die Weltwoche
   newsroom: weltwoche
@@ -390,18 +412,17 @@
           credibility of the whole scale.
 
     - dimension: quality
-      value: 6.7
-      scale: foeg_qualitaetsscore_0_10
-      valid_from: 2025-01-01
+      value: 74
+      scale: mqr_0_100
+      valid_from: 2024-01-01
       citation:
-        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
+        study: Medienqualitätsrating (MQR)
         measured_title: Weltwoche
-        year: 2025
+        year: 2024
         url: https://www.foeg.uzh.ch/
         note: >-
-          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
-          Einordnungsleistung und Professionalität. Rohwerte in
-          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
+          Gesamtqualität 0–100. Rohwerte in
+          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: watson
   name: Watson
   newsroom: watson
@@ -420,19 +441,17 @@
   ratings:
     # Kein fög-Links-rechts-Wert: Not measured by fög under this name.
     - dimension: quality
-      value: 5.3
-      scale: foeg_qualitaetsscore_0_10
-      valid_from: 2025-01-01
+      value: 57
+      scale: mqr_0_100
+      valid_from: 2024-01-01
       citation:
-        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
-        measured_title: watson.ch
-        year: 2025
+        study: Medienqualitätsrating (MQR)
+        measured_title: Watson Online
+        year: 2024
         url: https://www.foeg.uzh.ch/
         note: >-
-          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
-          Einordnungsleistung und Professionalität. Rohwerte in
-          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
-
+          Gesamtqualität 0–100. Rohwerte in
+          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: blick
   name: Blick
   newsroom: blick
@@ -462,18 +481,17 @@
         url: https://www.foeg.uzh.ch/
 
     - dimension: quality
-      value: 4.9
-      scale: foeg_qualitaetsscore_0_10
-      valid_from: 2025-01-01
+      value: 50
+      scale: mqr_0_100
+      valid_from: 2024-01-01
       citation:
-        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
-        measured_title: Blick.ch
-        year: 2025
+        study: Medienqualitätsrating (MQR)
+        measured_title: Blick
+        year: 2024
         url: https://www.foeg.uzh.ch/
         note: >-
-          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
-          Einordnungsleistung und Professionalität. Rohwerte in
-          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
+          Gesamtqualität 0–100. Rohwerte in
+          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: corriere-del-ticino
   name: Corriere del Ticino
   newsroom: corriere-del-ticino

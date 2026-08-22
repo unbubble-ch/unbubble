@@ -22,6 +22,7 @@ from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.llm.schemas import StorySynthesis
 from unbubble_core.llm.validation import ValidationReport, validate_synthesis
 from unbubble_core.models import Article, Story, StoryArticle, Synthesis
+from unbubble_core.ratings import bucket_of
 from unbubble_core.sources import group_sources
 from unbubble_pipeline.synthesis.ledger import dead_letter, record
 
@@ -74,7 +75,7 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
     )
 
 
-def build_input(story: Story) -> tuple[dict[str, Any], dict[str, str]] | None:
+def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[str, str]] | None:
     """The frozen input snapshot, plus per-outlet source text for validation.
 
     Extracts rather than article text, so retention can purge full text while
@@ -93,6 +94,10 @@ def build_input(story: Story) -> tuple[dict[str, Any], dict[str, str]] | None:
                 "outlet_name": article.outlet.name,
                 "newsroom": article.outlet.newsroom.name,
                 "language": article.language.value,
+                # The measured bucket, spelled out so the prompt can write
+                # "rechts eingestufte Medien wie X" without having to work it
+                # out from a raw score and a threshold it cannot see.
+                "lean_bucket": bucket_of(article.outlet, settings),
                 "title": article.title,
                 "extraction": article.extraction,
                 "ratings": [
@@ -138,10 +143,15 @@ def render_extracts(snapshot: dict[str, Any]) -> str:
             if entry["ratings"]:
                 first = entry["ratings"][0]
                 citation = first.get("citation") or {}
+                bucket = BUCKET_LABELS.get(entry.get("lean_bucket") or "", "nicht eingestuft")
                 rating = (
-                    f"\nLinks-rechts: {first['value']} auf {first['scale']} "
-                    f"({citation.get('study', 'n/a')}, {citation.get('year', 'n/a')})"
+                    f"\nEinstufung: {bucket} "
+                    f"(Links-rechts {first['value']} auf {first['scale']}, "
+                    f"{citation.get('study', 'n/a')}, {citation.get('year', 'n/a')})"
                 )
+            else:
+                rating = "\nEinstufung: nicht eingestuft (kein Links-rechts-Wert gemessen)"
+            region = REGION_LABELS.get(entry["language"], entry["language"])
             quote = extraction.get("notable_quote")
             quotable_line = (
                 f"\nZitierfaehig (woertlich, nur dieser Satz): {quote}"
@@ -164,7 +174,7 @@ def render_extracts(snapshot: dict[str, Any]) -> str:
             )
             blocks.append(
                 f"### {slug} — {entry['outlet_name']} "
-                f"(Redaktion: {entry['newsroom']}, Sprache: {entry['language']}){rating}\n"
+                f"(Redaktion: {entry['newsroom']}, Sprachregion: {region}){rating}\n"
                 f"Schlagzeile: {entry['title']}\n"
                 f"Frame: {extraction.get('frame')}\n"
                 f"Ton: {extraction.get('tone')}"
@@ -178,6 +188,11 @@ def render_extracts(snapshot: dict[str, Any]) -> str:
 
 
 REGION_NAMES = {"de": "Deutschschweiz", "fr": "Romandie", "it": "italienischsprachige Schweiz"}
+
+#: How a measured position is named to the model, so it can group outlets by
+#: it in prose without inventing a label of its own.
+BUCKET_LABELS = {"left": "links", "centre": "Mitte", "right": "rechts"}
+REGION_LABELS = REGION_NAMES
 
 
 def coverage_breakdown(story: Story) -> tuple[str, set[str]]:
@@ -242,7 +257,7 @@ def synthesise_story(
     settings: Settings,
 ) -> dict[str, int]:
     """Produce and persist up to three syntheses. Never raises on model trouble."""
-    built = build_input(story)
+    built = build_input(story, settings)
     if built is None:
         log.info("synthesis.skipped", story=story.slug, reason="fewer than two outlets")
         return {"skipped": 1}

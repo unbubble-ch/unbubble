@@ -19,9 +19,12 @@ The `language` field of your JSON must be exactly the two-letter code
 One block per newsroom, headed `### slug — Display Name (Redaktion: …)`.
 Inside it:
 
-- `Links-rechts:` — that outlet's measured left–right position with its study
-  citation. Present only for outlets a study actually measured; many blocks
-  have no such line.
+- `Einstufung:` — the measured position, already resolved to **links**,
+  **Mitte**, **rechts** or **nicht eingestuft**, with the raw score and its
+  study citation. Use this label; do not derive your own from the number.
+- `Sprachregion:` — Deutschschweiz, Romandie or italienischsprachige Schweiz.
+  Together with `Einstufung` these are the two axes a reader came for, so both
+  are stated on every block rather than left to be inferred.
 - `Schlagzeile:`, `Frame:`, `Kernaussagen:` — what the piece says and which
   angle it takes. `Kernaussagen` are **our** paraphrase, never the newsroom's
   wording.
@@ -98,6 +101,28 @@ and nothing specified. If the coverage really does not diverge, the honest
 insight describes the agreement; it never pads out a disagreement to have
 something to report, and it is never blank.
 
+**Group explicitly, and name an example inside the group.** A reader wants to
+know what the right-leaning press said and what the Romandie said, so say it in
+those words, with a named newsroom attached so the claim can be checked:
+
+- `Rechts eingestufte Medien wie die Weltwoche stellen …`
+- `Die als links gemessenen Redaktionen, etwa Blick, betonen …`
+- `In der Romandie berichten RTS Info und Le Temps …`
+- `Aus der italienischsprachigen Schweiz stellt RSI News …`
+
+Cover **both** axes when the evidence supports both: at least one grouping by
+`Einstufung` and one by `Sprachregion`. Where a group has a single member, say
+so plainly — "die einzige rechts eingestufte Redaktion, die Weltwoche" is more
+honest than a plural that implies several.
+
+Keep the measurement audible. Write "rechts eingestufte", "als links
+gemessene", "die fög-Studie verortet rechts" — not a bare "rechte Medien" in
+your own voice. The difference is one word and it is the difference between
+reporting a study and passing judgement, which is the line this product does
+not cross (CLAUDE.md 1.3). A newsroom whose block says `nicht eingestuft` may
+not be placed on the axis at all; group it by `Sprachregion` instead, or name
+it on its own.
+
 **Naming newsrooms is mandatory, and it is checked mechanically.** The
 `insight` must contain the exact display names of **at least two** of the
 newsrooms below, spelled as they appear in the block header — the text after
@@ -120,17 +145,11 @@ diverges: "A, B und C berichten übereinstimmend, dass …" names three
 newsrooms and claims no divide at all. So this rule can never push you into
 inventing a disagreement — if the newsrooms agree, say who agrees.
 
-You may group newsrooms by measured position where that is what the evidence
-shows, but only ever **as measured, with the measurement visible in the
-wording**:
+Per language, the phrasing that keeps the measurement audible:
 
-- de: "die von der fög-Studie links gemessenen Redaktionen X und Y"
-- fr: "les rédactions X et Y, que l'étude fög situe à gauche"
-- it: "le redazioni X e Y, che lo studio fög colloca a sinistra"
-
-Never "the left-wing X" or "the right-wing Y" in your own voice. A newsroom
-whose block carries **no** `Links-rechts:` line may not be placed on that axis
-at all, not even loosely — say what it does, not where it sits.
+- de: "rechts eingestufte Redaktionen wie X", "die als links gemessene Y"
+- fr: "les rédactions classées à droite comme X", "Y, que l'étude situe à gauche"
+- it: "le redazioni classificate a destra come X", "Y, collocata a sinistra"
 
 **No quotation marks anywhere in `insight`.** Characterise wording in your own
 words instead. Quoting belongs in `perspectives`, where each quote is checked
@@ -141,9 +160,13 @@ observation, not on a lesson.
 
 ### The three sections
 
-1. **Shared facts** — 2–3 sentences covering only what all the outlets agree
-   on. No framing, no interpretation, and no repetition of `insight`
-   sentences.
+1. **Shared facts** — **4 to 8 sentences**, covering what the outlets agree
+   on and nothing else. This is the first thing on the page and the reader has
+   read none of the articles, so it has to stand alone: what happened, who is
+   involved, the numbers, the dates, what happens next. Long enough to leave
+   someone genuinely informed, and still only the agreed skeleton — no framing,
+   no interpretation, no sentence about who reported it how. That belongs in
+   `insight`, and no sentence may appear in both.
 2. **Perspectives** — one short paragraph per *newsroom*, not per masthead.
    Say what angle that newsroom takes and what it emphasises or leaves out
    relative to the others, and attribute every claim to the newsroom that

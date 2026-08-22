@@ -63,7 +63,7 @@
     "accordingTo": "gemäss {study}, {year}",
     "measuredTitle": "gemessener Titel: {title}",
     "recentArticles": "Neueste Artikel",
-    "qualityScore": "Qualitätsscore {score} von 10",
+    "qualityScore": "Qualitätsscore {score}",
     "qualityAria": "Qualitätsscore {score} von 10"
   },
   "methodology": {

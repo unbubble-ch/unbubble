@@ -8,11 +8,12 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, selectinload
 
-from unbubble_api.coverage import bucket_of, describe, outlet_read, tracked_newsrooms
+from unbubble_api.coverage import describe, outlet_read, tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language, StoryStatus, SynthesisStatus
 from unbubble_core.models import Article, Newsroom, Outlet, Story, StoryArticle, Synthesis
+from unbubble_core.ratings import bucket_of
 from unbubble_core.schemas import (
     ArticleTeaser,
     NewsroomRead,

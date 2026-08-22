@@ -96,3 +96,54 @@ def test_stored_full_text_always_carries_a_purge_date(session: Session) -> None:
         select(ArticleContent).where(ArticleContent.purge_after.is_(None))
     ).all()
     assert not orphans, f"{len(orphans)} article_content rows have no purge date"
+
+
+def test_one_quality_rating_per_outlet(session: Session) -> None:
+    """Two studies back this dimension, on two different scales, and only one
+    of them applies to any given outlet.
+
+    Switching the quality source from the fög Jahrbuch to MQR left every outlet
+    holding both rows, because the loader upserted without retiring anything.
+    "The quality rating" then became whichever row the query returned first, so
+    the stars were a coin flip between 7.9 out of 10 and 79 out of 100.
+    """
+    load_seeds(session)
+    session.flush()
+    duplicated = session.execute(
+        select(OutletRating.outlet_id, func.count())
+        .where(OutletRating.dimension == RatingDimension.QUALITY)
+        .group_by(OutletRating.outlet_id)
+        .having(func.count() > 1)
+    ).all()
+    assert not duplicated, f"outlets with more than one quality rating: {duplicated}"
+
+
+def test_a_rating_dropped_from_the_seeds_is_deleted(session: Session) -> None:
+    """A rating is pure reference data with nothing pointing at it, so unlike a
+    feed it is deleted rather than retired -- and a stale one on a superseded
+    scale is worse than none."""
+    load_seeds(session)
+    session.flush()
+    outlet = session.scalar(select(Outlet).where(Outlet.slug == "nzz"))
+    assert outlet is not None
+    session.add(
+        OutletRating(
+            outlet=outlet,
+            dimension=RatingDimension.QUALITY,
+            scale="invented_scale_0_5",
+            value=3.0,
+            valid_from=__import__("datetime").date(2000, 1, 1),
+            source_citation={"study": "nobody", "measured_title": "nzz", "year": "2000"},
+        )
+    )
+    session.flush()
+
+    load_seeds(session)
+    session.flush()
+    remaining = session.scalars(
+        select(OutletRating.scale).where(
+            OutletRating.outlet_id == outlet.id,
+            OutletRating.dimension == RatingDimension.QUALITY,
+        )
+    ).all()
+    assert "invented_scale_0_5" not in remaining

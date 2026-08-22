@@ -16,38 +16,13 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
-from unbubble_core.enums import RatingDimension
 from unbubble_core.models import Article, Outlet
+from unbubble_core.ratings import bucket_of, lean_of
 from unbubble_core.schemas import Coverage, LeanBucket, OutletRead
-from unbubble_core.schemas.media import LeanSide
 from unbubble_core.sources import group_sources
 
 #: The public broadcaster. Its owner slug is stable reference data.
 PUBLIC_OWNER_SLUG = "srg-ssr"
-
-
-def lean_of(outlet: Outlet) -> float | None:
-    """The outlet's measured left-right position, or None if never measured."""
-    for rating in outlet.ratings:
-        if rating.dimension == RatingDimension.LEFT_RIGHT:
-            return rating.value
-    return None
-
-
-def bucket_of(outlet: Outlet, settings: Settings) -> LeanSide | None:
-    """Which side of the scale an outlet sits on, or None if never measured.
-
-    The one place the thresholds are applied. A second copy in the frontend
-    would eventually disagree with the coverage bar rendered beside it.
-    """
-    lean = lean_of(outlet)
-    if lean is None:
-        return None
-    if lean <= settings.lean_left_max:
-        return "left"
-    if lean >= settings.lean_right_min:
-        return "right"
-    return "centre"
 
 
 def outlet_read(outlet: Outlet, settings: Settings) -> OutletRead:

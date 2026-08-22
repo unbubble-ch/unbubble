@@ -138,22 +138,21 @@ def test_favicon_urls_are_https(outlets) -> None:  # type: ignore[no-untyped-def
     assert not insecure, f"non-https favicon_url: {insecure}"
 
 
-QUALITY_SCALE = "foeg_qualitaetsscore_0_10"
-
-#: Which row of the Jahrbuch table each outlet's score was taken from. The
-#: study rates several mastheads twice -- website and print edition -- and the
-#: two are different numbers about different products, so the pairing is
-#: asserted rather than assumed.
-QUALITY_SOURCE_ROWS = {
-    "nzz": ("nzz.ch", 8.1),
-    "tages-anzeiger": ("tagesanzeiger.ch", 6.6),
-    "le-temps": ("letemps.ch", 7.4),
-    "blick": ("Blick.ch", 4.9),
-    "watson": ("watson.ch", 5.3),
-    "corriere-del-ticino": ("cdt.ch", 5.5),
-    "woz": ("Wochenzeitung", 7.6),
-    "weltwoche": ("Weltwoche", 6.7),
+#: MQR is primary: it is the study CLAUDE.md 3.1 names for quality and it rates
+#: the broadcasters, which the Jahrbuch table does not. The Jahrbuch is used
+#: only where MQR has no row at all.
+MQR_SOURCE_ROWS = {
+    "srf-news": ("srf.ch/news", 70.0),
+    "rts-info": ("rts.ch/info", 68.0),
+    "nzz": ("Neue Zürcher Zeitung", 79.0),
+    "tages-anzeiger": ("Tages-Anzeiger", 71.0),
+    "le-temps": ("Le Temps", 74.0),
+    "woz": ("WOZ - Die Wochenzeitung", 78.0),
+    "weltwoche": ("Weltwoche", 74.0),
+    "watson": ("Watson Online", 57.0),
+    "blick": ("Blick", 50.0),
 }
+JAHRBUCH_SOURCE_ROWS = {"corriere-del-ticino": ("cdt.ch", 5.5)}
 
 
 def quality_of(outlet: dict[str, Any]) -> dict[str, Any] | None:
@@ -163,42 +162,70 @@ def quality_of(outlet: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
-def test_quality_scores_match_the_published_table(outlets) -> None:  # type: ignore[no-untyped-def]
+def test_quality_scores_match_the_published_tables(outlets) -> None:  # type: ignore[no-untyped-def]
     """Every score is checked against the raw file it was read from.
 
-    The first attempt at generating these entries mutated the seed file with
-    index arithmetic and filed NZZ's 8.1 under Watson. Nothing about the result
-    looked wrong -- the numbers were all real numbers from the real table -- so
-    this test compares each value against its named source row.
+    An earlier pass mutated the seed file with index arithmetic and filed NZZ's
+    score under Watson. Nothing about the result looked wrong -- every value was
+    a real value from a real table -- so each one is compared against its named
+    source row. A second pass then skipped the broadcasters entirely, because
+    its "already present?" guard searched for "srf.ch/news" and found it in the
+    outlet's own `url:`.
     """
-    raw = (seeds_dir() / "sources" / "foeg-jahrbuch-2025-qualitaetsscore.csv").read_text(
-        encoding="utf-8"
-    )
-    published: dict[str, float] = {}
-    for line in raw.splitlines()[1:]:
+    mqr: dict[str, float] = {}
+    for line in (
+        (seeds_dir() / "sources" / "mqr-gesamtscores-nach-medienmarken.tsv")
+        .read_text(encoding="utf-8")
+        .splitlines()[1:]
+    ):
+        fields = line.split("\t")
+        if len(fields) > 3 and fields[3].strip():
+            mqr[fields[0].strip()] = float(fields[3].replace(",", "."))
+
+    jahrbuch: dict[str, float] = {}
+    for line in (
+        (seeds_dir() / "sources" / "foeg-jahrbuch-2025-qualitaetsscore.csv")
+        .read_text(encoding="utf-8")
+        .splitlines()[1:]
+    ):
         title, _, scores = line.strip().partition(",")
         values = [v for v in scores.split() if v]
         if title and values:
-            published[title.strip()] = float(values[0].replace(",", "."))
+            jahrbuch[title.strip()] = float(values[0].replace(",", "."))
 
+    expected = {
+        **{slug: (t, v, "mqr_0_100", mqr) for slug, (t, v) in MQR_SOURCE_ROWS.items()},
+        **{
+            slug: (t, v, "foeg_qualitaetsscore_0_10", jahrbuch)
+            for slug, (t, v) in JAHRBUCH_SOURCE_ROWS.items()
+        },
+    }
     for outlet in outlets:
         rating = quality_of(outlet)
-        expected = QUALITY_SOURCE_ROWS.get(outlet["slug"])
-        if expected is None:
+        if outlet["slug"] not in expected:
             assert rating is None, f"{outlet['slug']} has an unexpected quality score"
             continue
-        measured_title, value = expected
+        measured_title, value, scale, published = expected[outlet["slug"]]
         assert rating is not None, f"{outlet['slug']} lost its quality score"
         assert published[measured_title] == value, "the source table changed under the test"
-        assert rating["value"] == value
+        assert float(rating["value"]) == value
         assert rating["citation"]["measured_title"] == measured_title
-        assert rating["scale"] == QUALITY_SCALE
+        assert rating["scale"] == scale
 
 
-def test_the_broadcasters_carry_no_quality_score(outlets) -> None:  # type: ignore[no-untyped-def]
-    """The Jahrbuch table covers the press and online press. SRF, RTS and RSI
-    are not in it, and a middling invented score would be far worse than a
-    blank -- it would read as a measurement nobody made."""
-    for slug in ("srf-news", "rts-info", "rsi-news"):
-        outlet = next(o for o in outlets if o["slug"] == slug)
-        assert quality_of(outlet) is None
+def test_only_rsi_lacks_a_quality_score(outlets) -> None:  # type: ignore[no-untyped-def]
+    """MQR rates the broadcasters and the Jahrbuch covers Ticino's press, so
+    between them only RSI is unrated -- and it carries nothing rather than an
+    invented middling number."""
+    unrated = [o["slug"] for o in outlets if quality_of(o) is None]
+    assert unrated == ["rsi-news"], unrated
+
+
+def test_a_quality_rating_states_which_scale_it_is_on(outlets) -> None:  # type: ignore[no-untyped-def]
+    """Two studies on two scales back this dimension. Without the scale on the
+    row, 70 and 7.0 are indistinguishable and the stars would be wrong by a
+    factor of ten."""
+    for outlet in outlets:
+        rating = quality_of(outlet)
+        if rating is not None:
+            assert rating["scale"] in {"mqr_0_100", "foeg_qualitaetsscore_0_10"}

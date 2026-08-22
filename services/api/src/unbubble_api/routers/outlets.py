@@ -5,9 +5,10 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from unbubble_api.coverage import bucket_of, outlet_read
+from unbubble_api.coverage import outlet_read
 from unbubble_api.deps import AppSettings, DbSession
 from unbubble_core.models import Newsroom, Outlet
+from unbubble_core.ratings import bucket_of
 from unbubble_core.schemas import OutletDetail, OutletRead
 
 router = APIRouter(prefix="/outlets", tags=["outlets"])

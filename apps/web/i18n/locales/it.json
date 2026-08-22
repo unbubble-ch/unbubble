@@ -63,7 +63,7 @@
     "accordingTo": "secondo {study}, {year}",
     "measuredTitle": "testata misurata: {title}",
     "recentArticles": "Articoli recenti",
-    "qualityScore": "Punteggio di qualità {score} su 10",
+    "qualityScore": "Punteggio di qualità {score}",
     "qualityAria": "Punteggio di qualità {score} su 10"
   },
   "methodology": {

@@ -25,11 +25,29 @@ const props = defineProps<{
 
 const STARS = 5
 
-/** 0-10 mapped onto five stars, in halves -- 6.6 becomes three and a half. */
+/**
+ * The top of each study's own scale.
+ *
+ * Two studies back this score. MQR publishes 0-100 and covers the
+ * broadcasters; the fög Jahrbuch publishes 0-10 and is used only where MQR has
+ * no row. Normalising by the scale named in the rating keeps them comparable
+ * without inventing a conversion nobody published -- and the tooltip always
+ * shows the real number against its real scale, so nothing here asserts a
+ * value that was not measured.
+ */
+const SCALE_MAX: Record<string, number> = {
+  mqr_0_100: 100,
+  foeg_qualitaetsscore_0_10: 10
+}
+
+const max = computed(() => SCALE_MAX[props.rating?.scale ?? ''] ?? 10)
+
+/** Mapped onto five stars in halves: 71 of 100 becomes three and a half. */
 const filled = computed(() => {
   const value = props.rating?.value
   if (value == null) return 0
-  return Math.round((Math.min(10, Math.max(0, value)) / 10) * STARS * 2) / 2
+  const share = Math.min(1, Math.max(0, value / max.value))
+  return Math.round(share * STARS * 2) / 2
 })
 
 /**
@@ -48,9 +66,13 @@ const fractions = computed(() =>
   )
 )
 
-const score = computed(() =>
-  props.rating ? props.rating.value.toFixed(1).replace('.', ',') : null
-)
+/** "71 von 100", "5,5 von 10" -- the study's own number, never a converted one. */
+const score = computed(() => {
+  if (!props.rating) return null
+  const value = props.rating.value
+  const shown = max.value === 100 ? String(Math.round(value)) : value.toFixed(1).replace('.', ',')
+  return `${shown}/${max.value}`
+})
 </script>
 
 <template>

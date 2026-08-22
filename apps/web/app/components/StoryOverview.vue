@@ -2,39 +2,29 @@
 import type { SynthesisRead } from '~/client'
 
 /**
- * What all the sources agree on, and what none of them covered.
+ * What all the sources agree on. Four to eight sentences, and the first thing
+ * on the page.
  *
- * Both used to sit above the bubbles with the blind spot in a highlighted box.
- * The box now belongs to the insight: "Was fehlt" is usually one line about a
- * language region, and giving the page's most prominent frame to the least
- * substantial section put the emphasis exactly the wrong way round. It is
- * still here, still above the fold -- just no longer shouting over the
- * comparison it is a footnote to.
+ * It has to stand alone: the reader has read none of the articles, so this is
+ * where they find out what happened before being told who framed it how. The
+ * insight follows underneath, which is the order a reader needs rather than the
+ * order that flatters the analysis.
+ *
+ * The blind-spot section used to sit here in a highlighted box. It is gone from
+ * the top: one line about a language region was crowding out the two things
+ * this page is actually for. It is still generated and still validated, so it
+ * can come back somewhere quieter.
  */
 defineProps<{ synthesis: SynthesisRead }>()
 </script>
 
 <template>
-  <div class="space-y-4">
-    <div class="space-y-1.5">
-      <p class="eyebrow">
-        {{ $t('story.sharedFacts') }}
-      </p>
-      <p class="leading-relaxed text-default">
-        {{ synthesis.shared_facts }}
-      </p>
-    </div>
-
-    <div
-      v-if="synthesis.blind_spots"
-      class="space-y-1 border-l-2 border-default pl-3"
-    >
-      <p class="eyebrow">
-        {{ $t('story.blindSpots') }}
-      </p>
-      <p class="text-sm leading-relaxed text-muted">
-        {{ synthesis.blind_spots }}
-      </p>
-    </div>
+  <div class="space-y-1.5">
+    <p class="eyebrow">
+      {{ $t('story.sharedFacts') }}
+    </p>
+    <p class="text-lg leading-relaxed text-default">
+      {{ synthesis.shared_facts }}
+    </p>
   </div>
 </template>

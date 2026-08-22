@@ -137,6 +137,7 @@ def _sync_feeds(session: Session, outlet: Outlet, rows: list[dict[str, Any]]) ->
 
 def _sync_ratings(session: Session, outlet: Outlet, rows: list[dict[str, Any]]) -> int:
     count = 0
+    seen: set[tuple[RatingDimension, str, date]] = set()
     for row in rows:
         dimension = RatingDimension(row["dimension"])
         valid_from = _as_date(row["valid_from"])
@@ -158,7 +159,29 @@ def _sync_ratings(session: Session, outlet: Outlet, rows: list[dict[str, Any]]) 
             key: str(value) for key, value in row["citation"].items() if value is not None
         }
         rating.valid_to = _as_date(row["valid_to"]) if row.get("valid_to") else None
+        seen.add((dimension, str(row["scale"]), valid_from))
         count += 1
+
+    # A rating removed from the seed file is deleted, not left behind.
+    #
+    # Unlike a feed -- which is retired rather than deleted because articles
+    # reference it -- a rating is pure reference data with nothing pointing at
+    # it. And a stale one is actively dangerous: switching the quality source
+    # from the fög Jahrbuch to MQR left every outlet holding *both*, on two
+    # different scales, so "the quality rating" became whichever row the query
+    # happened to return first and the stars were a coin flip between 7.9/10
+    # and 79/100.
+    for stale in session.scalars(
+        select(OutletRating).where(OutletRating.outlet_id == outlet.id)
+    ).all():
+        if (stale.dimension, stale.scale, stale.valid_from) not in seen:
+            log.info(
+                "seed.rating_removed",
+                outlet=outlet.slug,
+                dimension=stale.dimension.value,
+                scale=stale.scale,
+            )
+            session.delete(stale)
     return count
 
 

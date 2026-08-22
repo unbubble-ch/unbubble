@@ -19,6 +19,7 @@ def snapshot(quote: str | None = "Das ist woertlich so gesagt worden.") -> dict:
                     "outlet_name": "Neue Zürcher Zeitung",
                     "newsroom": "NZZ Redaktion",
                     "language": "de",
+                    "lean_bucket": "right",
                     "title": "Kosten der Vorlage",
                     "extraction": {
                         "frame": "Kosten",
@@ -223,3 +224,20 @@ def test_coverage_breakdown_collapses_syndication() -> None:
     lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
     assert covered == {"de"}
     assert "Deutschschweiz: 1 Redaktion(en)" in lines
+
+
+def test_the_block_states_the_measured_bucket_and_region() -> None:
+    """The prompt is asked to write "rechts eingestufte Medien wie X", which it
+    can only ground if the block says which side X was measured on -- working
+    it out from a raw score needs a threshold the model cannot see."""
+    rendered = render_extracts(snapshot())
+    assert "Einstufung: rechts" in rendered
+    assert "Sprachregion: Deutschschweiz" in rendered
+
+
+def test_an_unmeasured_outlet_is_marked_as_such() -> None:
+    """Silence would let the model quietly file it under Mitte."""
+    payload = snapshot()
+    payload["outlets"]["nzz"][0]["ratings"] = []
+    rendered = render_extracts(payload)
+    assert "Einstufung: nicht eingestuft" in rendered

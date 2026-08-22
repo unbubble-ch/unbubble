@@ -149,14 +149,15 @@ const tabs = computed(() => [
           :description="$t('story.synthesisPendingHint')"
         />
         <template v-else>
-          <!-- The lead text, above the overview: it is the thing a reader who
-               has read nothing needs first, and the only section that says who
-               framed the story which way. -->
+          <!-- Abstract first, then the insight. A reader who has read none of
+               the articles needs to know what happened before being told who
+               framed it how; leading with the analysis put the interpretation
+               ahead of the facts it interprets. -->
+          <StoryOverview :synthesis="story.synthesis" />
           <StoryInsight
             :insight="story.synthesis.insight ?? ''"
             :outlets="outlets"
           />
-          <StoryOverview :synthesis="story.synthesis" />
         </template>
       </div>
 

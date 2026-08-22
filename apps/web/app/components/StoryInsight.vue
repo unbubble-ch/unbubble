@@ -4,16 +4,17 @@ import type { OutletRead } from '~/client'
 /**
  * The lead text: what happened, then where the coverage divides.
  *
- * Newsroom names inside the text are rendered with the publisher's own
- * favicon beside them, so a reader scanning the paragraph can see *who* is
- * claimed to frame the story which way without reading it word by word. That
- * is the whole point of the section -- a sentence like "the German-language
- * newsrooms emphasise the political angle" is unfalsifiable by a reader, and
- * the guardrails reject one, so every insight names at least two newsrooms.
+ * Newsroom names inside the text are linked to their outlet profile, so a
+ * reader can check who is claimed to frame the story which way. That is the
+ * whole point of the section: "the German-language newsrooms emphasise the
+ * political angle" is unfalsifiable by a reader, and the guardrails reject one,
+ * so every insight names newsrooms.
  *
- * Only the first mention of each outlet is decorated. Chipping every
- * occurrence turned a five-sentence paragraph into a row of icons and made it
- * harder to read, not easier.
+ * The names carried the publisher's favicon at first. Six of them inside one
+ * paragraph turned prose into a row of icons and read as noise -- a logo every
+ * few words competes with the sentence instead of supporting it. Emphasis and
+ * a link do the same job quietly. Only the first mention of each outlet is
+ * marked up.
  */
 const props = defineProps<{
   insight: string
@@ -128,15 +129,8 @@ const segments = computed<Segment[]>(() => {
           <ULink
             v-if="segment.outlet"
             :to="localePath(`/outlet/${segment.outlet.slug}`)"
-            class="inline-flex items-baseline gap-1 font-semibold hover:underline"
-          >
-            <OutletFavicon
-              :src="segment.outlet.favicon_url"
-              :name="segment.outlet.name"
-              :size="17"
-              class="translate-y-0.5"
-            />{{ segment.value }}
-          </ULink>
+            class="font-semibold decoration-[var(--color-pine-300)] decoration-2 underline-offset-2 hover:underline"
+          >{{ segment.value }}</ULink>
           <span v-else>{{ segment.value }}</span>
         </span>
       </p>
