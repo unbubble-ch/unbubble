@@ -78,9 +78,9 @@ const tabs = computed(() => [
         <PreviewImage
           :src="story.preview_image_url"
           :alt="story.title"
-          ratio="wide"
+          ratio="banner"
           rounded="rounded-2xl"
-          class="max-h-[420px]"
+          fit="contain"
         />
 
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">

@@ -15,8 +15,23 @@
 const props = defineProps<{
   src?: string | null
   alt?: string
-  ratio?: 'wide' | 'square' | 'tall'
+  ratio?: 'wide' | 'square' | 'tall' | 'banner'
   rounded?: string
+  /**
+   * How the image fills its frame.
+   *
+   * `cover` crops to fill, which is right for a tile where every card must be
+   * the same height. `contain` shows the whole picture inside a blurred,
+   * enlarged copy of itself — the treatment newspapers use for a lead image
+   * whose aspect ratio does not match the slot. Publishers nominate og:images
+   * at wildly different ratios, so a full-width hero either crops the subject
+   * out or leaves bars beside it; this fills the frame without cropping and
+   * without inventing anything that is not in the photograph.
+   *
+   * The backdrop reuses the same URL, so it is one fetch from the publisher,
+   * not two: still a hotlink, still no copy of ours (CLAUDE.md 8.2).
+   */
+  fit?: 'cover' | 'contain'
 }>()
 
 const failed = ref(false)
@@ -27,8 +42,14 @@ watch(() => props.src, () => {
 const aspect = computed(() => ({
   wide: 'aspect-[16/10]',
   square: 'aspect-square',
-  tall: 'aspect-[4/5]'
+  tall: 'aspect-[4/5]',
+  // For a full-width lead image. At 16/10 a hero on a 1050px column is 660px
+  // tall and pushes the headline off the first screen, which is the wrong
+  // thing to lose.
+  banner: 'aspect-[21/9]'
 }[props.ratio ?? 'wide']))
+
+const contain = computed(() => props.fit === 'contain')
 </script>
 
 <template>
@@ -36,13 +57,24 @@ const aspect = computed(() => ({
     :class="[aspect, rounded ?? 'rounded-xl']"
     class="relative overflow-hidden bg-[var(--color-pine-50)] shrink-0"
   >
+    <!-- The blurred backdrop: the same picture, enlarged past the frame so the
+         blur has no visible edge, and dimmed a little so it reads as ground
+         rather than as a second image competing with the real one. Hidden from
+         assistive tech, which should get the photograph once, not twice. -->
+    <div
+      v-if="src && !failed && contain"
+      class="absolute inset-0 scale-110 bg-cover bg-center blur-2xl brightness-90"
+      :style="{ backgroundImage: `url(${src})` }"
+      aria-hidden="true"
+    />
     <img
       v-if="src && !failed"
       :src="src"
       :alt="alt ?? ''"
       loading="lazy"
       decoding="async"
-      class="h-full w-full object-cover"
+      class="relative h-full w-full"
+      :class="contain ? 'object-contain' : 'object-cover'"
       @error="failed = true"
     >
     <div
