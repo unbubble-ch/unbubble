@@ -21,6 +21,15 @@ server and talking to lawyers — and a new phase has jumped the queue, so:
 
 ## Phase 5 — Restore output, and make failure visible
 
+**Status: substantially done.** Cost logging works and matches a hand
+calculation; the headline translator logs; batch sizes raised; an asset that
+achieves nothing now fails loudly instead of reporting success; `make health`
+gives the standing answer. Error tracking was **deliberately skipped** by the
+owner, and `make health` plus the fail-loud assets are the substitute — item 1
+stays open. Outstanding: rotate the exposed API key, and the acceptance
+criterion "every published story serves a current-prompt synthesis" waits on
+human approval rather than on the pipeline.
+
 **Why first.** On 2026-08-21/22 the scheduled pipeline sent 1392 model calls
 that all failed on an absent credential, and nobody noticed for over a day. The
 config bug is fixed (`env_ignore_empty`, plus the client now refuses to call
@@ -76,6 +85,17 @@ output, so nothing else should start first.
 
 ## Phase 6 — Quality loop
 
+**Status: instrument built, judgement outstanding.** `make quality` exists and
+immediately reordered the priorities — quote handling was 40% of all guardrail
+failures, which nobody would have guessed from reading rejects. Acting on it took
+acceptance from 60% to 92% on live runs. Approval works from a phone over
+Telegram, and both it and the CLI now *ask* for a faithfulness score: all 137
+prior reviews carried exactly 4, the old CLI default, so the rolling average the
+auto-publish policy depends on was a constant. Item 2 (dead-letter views) is
+deferred on purpose — the table has 0 rows, because provider errors deliberately
+do not dead-letter and the gateway enforces the JSON schema server-side. What
+remains is the part only a human can do: 50 graded reviews.
+
 **Why.** Launch policy is "a human approves everything" (CLAUDE.md §7.4), and
 that policy currently has no interface. Approvals happen through
 `make review`, which is why `synthesis_review` holds 67 rows under reviewer
@@ -124,7 +144,9 @@ them are credibility.
 2. **Evaluate clustering over a full news week** (Phase 2 leftover). Tuning used
    72 hand-labelled pairs across two days. Report precision and recall on a
    week, and confirm the reranker's non-monotonic score band (0.10–0.20 is 78%
-   same-event, 0.20–0.35 only 56%) has not moved.
+   same-event, 0.20–0.35 only 56%) has not moved. Re-label after the symmetry
+   fix: scores are now the *minimum* of both directions, so every threshold in
+   `docs/decisions/0002` was calibrated against a different distribution.
 3. **`factuality` has no data at all.** Either source it or delete the
    dimension's remaining affordances. An empty filter that looks shippable is
    how an unsourced badge eventually ships.
@@ -136,6 +158,15 @@ them are credibility.
 6. **A mobile-overflow guard.** The 903px-column bug was invisible until someone
    looked at a phone, and there is no frontend test harness to hang an assertion
    on. Either add one narrow check or accept the risk knowingly.
+7. **No way to un-merge a published story.** `story_article` is a snapshot that
+   only ever grows, deliberately, so that a re-clustering can never silently
+   change what a published story shows (CLAUDE.md §6). The cost is that a story
+   merged *in error* cannot heal: one published story held a Thusis restaurant
+   fire, a Neuwilen barn fire and a fire in Spain, and after the clustering bug
+   behind it was fixed it still held all six wrong members. Retracting by hand is
+   the only move today. Needs a deliberate path -- prune members the current
+   clustering no longer supports, or retract and re-split into the stories the
+   clusters now say exist -- with the slug rules respected either way.
 
 **Acceptance**
 
@@ -179,6 +210,25 @@ it must be answered by measurement, not by choosing a VPS and hoping.
 4. Container resource limits, healthchecks, external uptime monitoring on `/`
    and `/api/health`.
 5. Verify the `unbubble_dagster` database separation survives a fresh deploy.
+6. **Prune what is only derived.** Measured after five days: 59 MB total, of
+   which `pair_score` is 27 MB and growing ~200 MB/month -- two thirds of all
+   growth, in a cache that is only meaningful inside the 7-day cluster window.
+   7629 of 85223 rows were already dead when measured. It is derived data the
+   reranker recomputes on demand, exactly as Qdrant is (CLAUDE.md §5: vectors
+   are not backed up). `retention_purge` currently touches only
+   `article_content`, so this has never been pruned.
+
+   Second: **rejected synthesis versions**. Most of a synthesis row is
+   `input_snapshot`, kept so a *published* synthesis stays reproducible. A
+   rejected one needs it only until someone has read why it failed; after that
+   the validation report is the useful part. Rejects outnumber publishes, so
+   this is most of the ~66 MB/month the `synthesis` table adds.
+
+   Together these take steady growth from ~300 MB/month to ~40 MB, which is the
+   number the box should be sized against rather than the raw one. Explicitly
+   *not* pruned: articles (~34 MB/month is noise against a 16 GB box) and the
+   syntheses of old stories (a story page without its synthesis is a broken
+   page).
 
 **Acceptance**
 
@@ -187,6 +237,8 @@ it must be answered by measurement, not by choosing a VPS and hoping.
 - The stack runs a full day's load inside the chosen spec, with the reranking
   window fitting inside the hourly schedule and headroom recorded.
 - An ADR states the inference topology and its monthly cost.
+- Growth measured over a week after pruning, and the VPS sized against that
+  figure rather than against un-pruned cache.
 
 **Estimate** 4–6 days, plus procurement lead time.
 
@@ -240,10 +292,31 @@ during Phase 6** — the lead time is the constraint, not the effort.
    leftover and it is the acceptance criterion that matters most, because it is
    the only one measuring the product rather than the pipeline.
 2. Two weeks of seed content including one strong cross-language story.
-3. Analytics decision (open item 7): none, or self-hosted Plausible.
-4. Verify Pinia Colada SSR on the feed and story routes (open item 3), with the
+3. **Age the feed, and build an archive.** The feed is already paginated -- 20 by
+   default, capped at 50 -- so the front page does not grow without bound. What
+   is missing is the distinction between *live* and *record*, and there is a
+   principled cutoff rather than a matter of taste: a story cannot gain members
+   once its articles leave the 7-day cluster window (CLAUDE.md §4.4), so that is
+   exactly when it stops being news. The feed shows the rolling window, ordered
+   by `story.last_activity_at` rather than `first_published_at` -- a story that
+   gained a newsroom yesterday is still live -- and everything older is reachable
+   through date routes (`/de/archiv/2026-08`) alongside the topic-tag and outlet
+   listings that already exist.
+
+   **A story is never deleted.** Three reasons in order: CLAUDE.md §6 forbids
+   changing a published story's slug or URL and deletion is the extreme case;
+   the stories are the evidence base for every framing claim the product makes;
+   and story pages are the SEO surface, which for a site with no marketing budget
+   is the whole acquisition channel. Ageing is a display decision, not a storage
+   one -- the storage side is Phase 8 item 6, and it prunes only derived data.
+
+   Wanted before launch rather than after: a launch feed that accumulates is a
+   bad first impression, and archive routes are the first thing in this frontend
+   with no existing route to copy.
+4. Analytics decision (open item 7): none, or self-hosted Plausible.
+5. Verify Pinia Colada SSR on the feed and story routes (open item 3), with the
    documented per-route `useAsyncData` fallback ready.
-5. Announcement in Swiss tech and media circles. The sovereign-stack angle is
+6. Announcement in Swiss tech and media circles. The sovereign-stack angle is
    the press hook.
 
 **Acceptance** CLAUDE.md §11, unchanged.
@@ -264,23 +337,55 @@ averages from `llm_call`, not estimates.
 | Call | Per day | Avg in | Avg out | CHF/day |
 |---|---:|---:|---:|---:|
 | Stage 1 extract | 170 | 2 370 | 269 | 0.40 |
-| Stage 2 synthesis (×3 languages) | 90 | 5 025 | 661 | 0.47 |
-| Synthesis retries (36% observed) | 32 | 6 909 | 659 | 0.21 |
+| Stage 2 overview (×3 languages) | 90 | 5 025 | 661 | 0.47 |
+| Synthesis retries | ~70 | 6 909 | 659 | 0.45 |
+| **Perspectives (per newsroom ×3 languages)** | **~450** | ~700 | ~130 | **0.37** |
 | Headline translation (upper bound) | ~340 | ~250 | ~40 | 0.09 |
-| **Total** | **~630** | **~1.16 M** | **~0.14 M** | **≈ 1.17** |
+| **Total** | **~1 120** | **~1.6 M** | **~0.25 M** | **≈ 1.78** |
 
-**≈ CHF 1.20/day, ≈ CHF 35/month.** Two observations worth carrying:
+**≈ CHF 1.80/day, ≈ CHF 55/month** — revised upward from CHF 35 once the
+per-newsroom paragraphs moved into their own calls. Measured on a real
+nine-newsroom story: CHF 0.078 against ~CHF 0.02 before, so roughly 4× for the
+largest stories and less for the typical one. The alternative was paragraphs
+written alongside each other, which referred to each other ("nennt die gleichen
+Zahlen") and therefore said nothing once the page rendered them as independent
+cards. Worth every rappen of the difference.
+
+The retry rate also went the wrong way and is the open item here: 78% observed
+after the quote failures were removed from the retry trigger, so what remains is
+insight and blind-spot failures buying a second attempt. Phase 6's report should
+say which of the two dominates before anyone touches it.
+
+Two observations worth carrying:
 
 - **Backfills are cheap.** Re-synthesising all 181 stories in three languages
   is ~540 calls, about **CHF 3**. The "prompt improvements ship as backfills"
   design in CLAUDE.md §7.4 costs essentially nothing to exercise, which is the
   best possible news for the quality loop.
-- **The 36% retry rate is ~CHF 0.21/day.** Not worth optimising for money;
-  worth fixing because it means the prompt and the guardrails still disagree.
+- **A retry costs as much as the call it repeats.** Quote failures were removed
+  from the retry trigger for exactly this reason: routing them out of the veto
+  bucket had briefly taken the retry rate from 30% to 100%, doubling Stage 2
+  spend to buy a second attempt at a garnish whose fallback is to omit it.
 - Extraction currently runs on members of *candidate* stories too — 14 of 181
   stories are published — so ~85% of extract spend is on stories that never
   publish. At CHF 0.40/day that is not a cost problem, but it is why the
   backlog is 761 articles. The constraint is throughput, not francs.
+
+### Storage
+
+Measured after five days of real operation: **59 MB**, and two thirds of the
+growth is worthless.
+
+| Table | Size | Growth | Note |
+|---|---:|---|---|
+| `pair_score` | 27 MB | ~200 MB/month | a cache, valid only inside the 7-day window |
+| `synthesis` | 6 MB | ~66 MB/month | append-only; most of it rejected versions |
+| `article` | 6 MB | ~34 MB/month | keep |
+| `article_content` | 7.4 MB | plateaus | 30-day purge works (105 purged) |
+| `story` | 240 kB | negligible | never deleted, by design |
+
+Pruning the first two (Phase 8 item 6) takes steady growth from ~300 MB/month to
+~40 MB. That is the figure the VPS should be sized against.
 
 ### Infrastructure
 
@@ -296,16 +401,18 @@ averages from `llm_call`, not estimates.
 
 | Scenario | CHF/day | CHF/month |
 |---|---:|---:|
-| 8 GB VPS — *the plan's assumption, but the stack does not fit today* | 2.20–3.30 | 67–99 |
-| **16 GB VPS — the realistic case if CPU inference works** | **3.20–4.25** | **97–129** |
+| 8 GB VPS — *the plan's assumption, but the stack does not fit today* | 2.85–3.90 | 87–119 |
+| **16 GB VPS — the realistic case if CPU inference works** | **3.85–4.85** | **117–148** |
 | GPU required for the reranker | needs a quote; expect several times the above | |
 
-So: **around CHF 100 to 130 per month**, of which inference is a quarter to a
-third and the server is the rest.
+So: **around CHF 120 to 150 per month**, of which inference is roughly a third
+and the server is the rest.
 
-Volume growth is cheap. Doubling the outlet count roughly doubles the CHF
-1.20/day of inference, not the fixed CHF 60–90/month of hosting — the marginal
-cost of another newsroom is a few rappen a day.
+Volume growth is cheap, and this is where the per-newsroom paragraphs change the
+shape slightly: inference now scales with *newsrooms per story*, not just with
+stories. Doubling the outlet count roughly doubles the CHF 1.80/day of inference
+and leaves the CHF 60–90/month of hosting alone, so the marginal newsroom is
+still a few rappen a day — it is simply a larger few than before.
 
 The one number that could break this is the reranker. If Phase 8 concludes it
 needs a GPU, the monthly cost changes by an order of magnitude and the honest
