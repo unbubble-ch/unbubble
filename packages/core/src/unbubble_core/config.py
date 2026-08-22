@@ -15,6 +15,16 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         env_prefix="UNBUBBLE_",
         extra="ignore",
+        # A variable that is set but blank means "not configured", not "".
+        #
+        # Compose passes every optional variable as `${NAME:-}`, so an entry
+        # absent from .env still arrives in the container as an empty string.
+        # Where a field takes AliasChoices, the blank first choice *won*:
+        # `UNBUBBLE_LLM_API_KEY=""` shadowed a perfectly good `OPENAI_API_KEY`,
+        # so the pipeline ran for over a day with no credential, failing every
+        # extract call with "authentication token is not from a valid issuer"
+        # while the key sat right there in the environment.
+        env_ignore_empty=True,
     )
 
     environment: Literal["local", "staging", "production"] = "local"

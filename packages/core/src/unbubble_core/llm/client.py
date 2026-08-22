@@ -104,6 +104,17 @@ class LlmClient:
         and belongs to the caller, which already knows how to dead-letter it.
         """
         settings = self.settings
+        if settings.llm_api_key is None:
+            # Fail once, clearly, instead of forty times obscurely. Without
+            # this the pipeline sent a full batch every hour to a gateway that
+            # answered "your authentication token is not from a valid issuer",
+            # which reads like a rotated key rather than an absent one -- and
+            # with no error tracking wired up yet, nobody saw either.
+            raise LlmError(
+                f"No LLM API key configured for {settings.llm_api_base!r}. "
+                "Set OPENAI_API_KEY (or UNBUBBLE_LLM_API_KEY) in the "
+                "environment the service runs in."
+            )
         for attempt in range(settings.llm_rate_limit_retries + 1):
             _pace(settings.llm_min_interval_seconds)
             try:

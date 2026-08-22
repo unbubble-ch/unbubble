@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from unbubble_core.config import Settings
 from unbubble_core.llm import client as client_mod
-from unbubble_core.llm.client import LlmClient
+from unbubble_core.llm.client import LlmClient, LlmError
 
 
 class Answer(BaseModel):
@@ -104,3 +104,32 @@ def test_calls_are_paced_to_the_allowed_rate(monkeypatch: pytest.MonkeyPatch) ->
         model="openai/m", system="s", user="u", schema=Answer
     )
     assert slept == [2.0]
+
+
+def test_a_missing_key_fails_once_and_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The pipeline spent over a day sending a batch an hour with no credential,
+    because the gateway's answer ("token is not from a valid issuer") reads like
+    a rotated key rather than an absent one."""
+    called = {"n": 0}
+    monkeypatch.setattr(litellm, "completion", lambda **_k: called.__setitem__("n", 1))
+    for name in ("UNBUBBLE_LLM_API_KEY", "OPENAI_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    settings = Settings(_env_file=None, llm_min_interval_seconds=0.0)
+    assert settings.llm_api_key is None, "the fixture must start with no key"
+    with pytest.raises(LlmError, match="No LLM API key configured"):
+        LlmClient(settings).structured(model="openai/m", system="s", user="u", schema=Answer)
+    assert called["n"] == 0, "no request should leave the process"
+
+
+def test_a_blank_env_var_does_not_shadow_a_real_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Compose passes optional variables as `${NAME:-}`, so an unset one arrives
+    as an empty string. It used to win the AliasChoices race against the real
+    key and silently disable inference."""
+    monkeypatch.setenv("UNBUBBLE_LLM_API_KEY", "")
+    monkeypatch.setenv("UNBUBBLE_LLM_API_BASE", "")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-real")
+    monkeypatch.setenv("OPENAI_API_BASE_URL", "https://gateway.example/api/")
+    settings = Settings(_env_file=None)
+    assert settings.llm_api_key is not None
+    assert settings.llm_api_key.get_secret_value() == "sk-real"
+    assert settings.llm_api_base == "https://gateway.example/api/"
