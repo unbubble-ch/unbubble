@@ -354,16 +354,32 @@ def validate_synthesis(
     # German -- "Keine Berichterstattung aus der französischsprachigen Schweiz"
     # sitting under COSA MANCA on the Italian page. One stray sentence is
     # invisible to a majority vote and glaring to a reader.
-    for name, section in (
-        ("insight", synthesis.insight),
-        ("shared_facts", synthesis.shared_facts),
-        ("blind_spots", synthesis.blind_spots),
+    #
+    # A section in the wrong language is routed to that section's own bucket
+    # rather than vetoing the document, wherever a bucket exists. The rule in
+    # CLAUDE.md 7.3 is that a document containing a *lie* cannot be
+    # part-published -- and an untranslated paragraph is not a lie. Its claims
+    # may be perfectly true; they are merely unreadable to this reader. So the
+    # section is cleared, exactly as a weak insight already is, and the correct
+    # perspectives, abstract and insight around it still publish.
+    #
+    # This was measured, not guessed. "blind_spots is written in 'de'" accounted
+    # for 14 of 17 Italian rejections at prompt synthesis_v2 -- a field the story
+    # page no longer even displays was destroying whole syntheses, and it is why
+    # Italian readers were served text from a prompt three versions old.
+    #
+    # `shared_facts` stays a hard failure: it is the abstract, it leads the page,
+    # and clearing it would leave nothing to publish.
+    for name, section, mark in (
+        ("insight", synthesis.insight, report.fail_insight),
+        ("shared_facts", synthesis.shared_facts, report.fail),
+        ("blind_spots", synthesis.blind_spots, report.fail_blind_spots),
     ):
         if not section.strip():
             continue
         section_language = detect(section)
         if section_language is not None and section_language != requested_language:
-            report.fail(
+            mark(
                 f"{name} is written in {section_language.value!r}, not {requested_language.value!r}"
             )
 

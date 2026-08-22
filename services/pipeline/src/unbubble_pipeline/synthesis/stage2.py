@@ -12,7 +12,7 @@ version n+1; version n keeps its reviews so the two can be compared on numbers.
 from typing import Any
 
 import structlog
-from sqlalchemy import func, select
+from sqlalchemy import func, select, union
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings
@@ -37,19 +37,54 @@ SYSTEM = (
 LANGUAGE_NAMES = {Language.DE: "Deutsch", Language.FR: "français", Language.IT: "italiano"}
 
 
+#: How many times one language of one story may be rejected at a given prompt
+#: before we stop retrying it. Nothing is near this today -- every rejected pair
+#: has been tried exactly once -- and it exists only so a story the model can
+#: never get past the guardrails cannot consume a slot in every run forever.
+MAX_REJECTED_ATTEMPTS = 3
+
+
 def stories_needing_synthesis(session: Session, prompt_version: str, limit: int) -> list[Story]:
-    """Stories with no synthesis at this prompt version yet.
+    """Stories without a usable synthesis at this prompt version.
 
     Keying on prompt version is what makes a prompt improvement a backfill: bump
     the prompt, and every story becomes eligible again without deleting
     anything.
+
+    A *rejected* synthesis does not count as delivered. It used to: any row at
+    this prompt made the story ineligible, so a story whose Italian attempt was
+    vetoed was blocked from ever being retried, and a fix to the guardrails
+    could never reach it -- the prompt hash captures prompt changes, and
+    validation lives outside it. That is how 17 of 40 syntheses at synthesis_v2
+    sat rejected while the site served text from a prompt three versions old.
+
+    Bounded by `MAX_REJECTED_ATTEMPTS` so a story the model genuinely cannot get
+    right does not occupy a slot in every run for the rest of time.
     """
-    already = (
+    delivered = (
         select(Synthesis.story_id)
-        .where(Synthesis.prompt_version == prompt_version)
+        .where(
+            Synthesis.prompt_version == prompt_version,
+            Synthesis.status.in_((SynthesisStatus.PUBLISHED, SynthesisStatus.DRAFT)),
+        )
         .group_by(Synthesis.story_id)
         .having(func.count(func.distinct(Synthesis.language)) >= len(ALL_LANGUAGES))
     )
+    per_language = (
+        select(Synthesis.story_id.label("story_id"), func.count().label("attempts"))
+        .where(
+            Synthesis.prompt_version == prompt_version,
+            Synthesis.status == SynthesisStatus.REJECTED,
+        )
+        .group_by(Synthesis.story_id, Synthesis.language)
+        .subquery()
+    )
+    exhausted = (
+        select(per_language.c.story_id)
+        .group_by(per_language.c.story_id)
+        .having(func.max(per_language.c.attempts) >= MAX_REJECTED_ATTEMPTS)
+    )
+    already = union(delivered, exhausted)
     # Only stories with at least two *extracted* outlets: without that the
     # batch is spent on stories that can only be skipped, which is how the
     # first run managed to synthesise nothing at all.

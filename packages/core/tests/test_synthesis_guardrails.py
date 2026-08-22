@@ -480,5 +480,48 @@ def test_a_single_section_in_the_wrong_language_is_caught() -> None:
         ),
         requested_language=Language.IT,
     )
+    # Caught, but as a section failure rather than a veto: an untranslated
+    # paragraph is unreadable, not untrue, so the section is cleared and the
+    # rest of the document publishes. Vetoing instead accounted for 14 of 17
+    # Italian rejections at synthesis_v2, over a section the page no longer
+    # displays -- which is how Italian readers ended up served a prompt three
+    # versions old.
+    assert report.ok, "the document itself is sound; only one section is not"
+    assert report.drop_blind_spots
+    assert any("blind_spots is written in 'de'" in error for error in report.blind_spot_errors)
+    assert report.wants_retry, "one retry is still worth trying before clearing it"
+
+
+def test_a_wrong_language_abstract_still_vetoes() -> None:
+    """`shared_facts` leads the page and cannot be cleared -- there would be
+    nothing left to publish -- so this one stays a hard failure."""
+    headline, body = IN_LANGUAGE[Language.IT]
+    report = validate(
+        make(
+            language=Language.IT,
+            headline=headline,
+            shared_facts="Der Bundesrat rechnet fuer das kommende Jahr mit einem Ueberschuss.",
+            blind_spots="",
+            perspectives=[PerspectiveParagraph(outlet_slug="nzz", text=body, quote=None)],
+        ),
+        requested_language=Language.IT,
+    )
     assert not report.ok
-    assert any("blind_spots is written in 'de'" in error for error in report.errors)
+    assert any("shared_facts is written in 'de'" in error for error in report.errors)
+
+
+def test_a_wrong_language_document_still_vetoes() -> None:
+    """The "French article got German summary" case (CLAUDE.md 5). Clearing
+    sections cannot rescue a document that is wholly in the wrong language."""
+    _headline, german = IN_LANGUAGE[Language.DE]
+    report = validate(
+        make(
+            language=Language.IT,
+            headline="Grossbrand in einem Restaurant in Thusis",
+            shared_facts=german,
+            blind_spots=german,
+            perspectives=[PerspectiveParagraph(outlet_slug="nzz", text=german, quote=None)],
+        ),
+        requested_language=Language.IT,
+    )
+    assert not report.ok
