@@ -10,9 +10,32 @@ const { data: story, isLoading, error } = useQuery(
   () => getStoryQuery({ path: { slug: slug.value }, query: { lang: locale.value } })
 )
 
+/**
+ * A story shared into a chat should arrive as a card, not a bare link — and for
+ * a product whose distribution is word of mouth in three language regions, the
+ * preview *is* the pitch. Only `og:url` and `og:locale` were emitted before, so
+ * every share rendered as a naked URL.
+ *
+ * `og:type` is `article` rather than `website`, but note what it is not: we do
+ * not emit `article:author` or `article:publisher`, because the article is not
+ * ours and the synthesis is not journalism attributable to a byline. The image
+ * is the publisher's own nominated preview, the same one the page shows and
+ * under the same rule — hotlinked, never rehosted.
+ */
 useSeoMeta({
   title: () => story.value?.title ?? t('common.loading'),
-  description: () => story.value?.synthesis?.shared_facts ?? t('site.description')
+  description: () => story.value?.synthesis?.shared_facts ?? t('site.description'),
+  ogType: 'article',
+  ogTitle: () => story.value?.title ?? t('site.name'),
+  ogDescription: () => story.value?.synthesis?.shared_facts ?? t('site.description'),
+  ogImage: () => story.value?.preview_image_url ?? undefined,
+  ogSiteName: () => t('site.name'),
+  // `summary_large_image` only when there is an image to be large about;
+  // otherwise the card renders a big empty frame.
+  twitterCard: () => (story.value?.preview_image_url ? 'summary_large_image' : 'summary'),
+  twitterTitle: () => story.value?.title ?? t('site.name'),
+  twitterDescription: () => story.value?.synthesis?.shared_facts ?? t('site.description'),
+  twitterImage: () => story.value?.preview_image_url ?? undefined
 })
 
 const outlets = computed(() => story.value?.outlets ?? [])
