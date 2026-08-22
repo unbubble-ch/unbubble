@@ -174,7 +174,7 @@ const POSITION_TONE: Record<string, string> = {
 
     <div
       v-if="lens === 'position'"
-      class="grid gap-3 md:grid-cols-3"
+      class="grid grid-cols-1 gap-3 md:grid-cols-3"
     >
       <div
         v-for="column in positionColumns"
@@ -218,7 +218,7 @@ const POSITION_TONE: Record<string, string> = {
       <p class="eyebrow">
         {{ $t('coverage.unrated') }}
       </p>
-      <div class="grid gap-3 md:grid-cols-3">
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
         <BubbleCard
           v-for="entry in unrated"
           :key="entry.key"
@@ -234,7 +234,7 @@ const POSITION_TONE: Record<string, string> = {
 
     <div
       v-if="lens === 'region'"
-      class="grid gap-3 md:grid-cols-3"
+      class="grid grid-cols-1 gap-3 md:grid-cols-3"
     >
       <div
         v-for="column in regionColumns"

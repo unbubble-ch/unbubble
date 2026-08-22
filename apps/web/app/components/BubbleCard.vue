@@ -190,10 +190,21 @@ const nameOf = (slug: string) => bySlug.value[slug]?.name ?? slug
       </blockquote>
       <!-- Which other newsrooms made the same claim: the set is smaller than
            "everyone", which is what shows a reader where the coverage
-           divides. -->
+           divides.
+           A claim is a sentence -- 150 to 170 characters in practice -- so it
+           is stacked and allowed to wrap, not laid out as chips in a row. As a
+           chip it was `truncate`d to a fragment plus an ellipsis, which showed
+           about a fifth of the claim and read as a bug; and because a badge is
+           `whitespace-nowrap`, the un-wrapped sentence set a min-content width
+           of 849px, which the grid track then had to honour. That is what
+           pushed the whole mobile page sideways. `max-w-full` was there to
+           stop it and could not: percentage max-widths resolve against an
+           indefinite size during intrinsic sizing, so it was ignored at exactly
+           the moment it was needed. Wrapping text has no such problem -- its
+           min-content is one word. -->
       <div
         v-if="claims.length"
-        class="flex flex-wrap gap-1 pt-0.5"
+        class="space-y-1 pt-0.5"
       >
         <UTooltip
           v-for="(claim, index) in claims"
@@ -205,7 +216,7 @@ const nameOf = (slug: string) => bySlug.value[slug]?.name ?? slug
           <UBadge
             variant="soft"
             size="sm"
-            class="max-w-full truncate"
+            class="max-w-full whitespace-normal text-left leading-snug"
           >
             {{ claim.claim }}
           </UBadge>

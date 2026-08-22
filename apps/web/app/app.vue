@@ -75,7 +75,7 @@ const year = new Date().getFullYear()
 
         <!-- Deep green footer with the oversized wordmark, as in the template. -->
         <footer class="bg-pine-900 text-white sm:rounded-b-3xl overflow-hidden">
-          <div class="px-5 sm:px-8 pt-12 pb-8 grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+          <div class="px-5 sm:px-8 pt-12 pb-8 grid grid-cols-1 gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
             <div class="space-y-3">
               <p class="headline text-2xl">
                 unbubble

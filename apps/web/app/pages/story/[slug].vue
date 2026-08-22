@@ -161,7 +161,7 @@ const tabs = computed(() => [
         </template>
       </div>
 
-      <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+      <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
         <main class="min-w-0 space-y-8">
           <UTabs
             :items="tabs"

@@ -178,7 +178,7 @@ const regionSections = computed(() => [
           :stories="data.all_three_languages ?? []"
         />
 
-        <div class="grid gap-10 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-3">
           <HomeSection
             v-for="region in regionSections"
             :key="region.code"
