@@ -8,10 +8,17 @@ suffix rather than by rewriting.
 import re
 import unicodedata
 
+import structlog
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from unbubble_core.config import Settings
+from unbubble_core.llm.client import LlmClient
+from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.models import Story
+
+log = structlog.get_logger(__name__)
 
 MAX_WORDS = 8
 MAX_LENGTH = 80
@@ -27,6 +34,132 @@ def slugify(title: str) -> str:
     text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
     words = [w for w in text.split("-") if w][:MAX_WORDS]
     return "-".join(words)[:MAX_LENGTH].strip("-") or "story"
+
+
+PROMPT = "slug_v1"
+SYSTEM = (
+    "Du benennst Ereignisse neutral und knapp. Du antwortest ausschliesslich "
+    "mit JSON nach dem vorgegebenen Schema."
+)
+
+
+class SlugTitle(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str
+
+
+def _fold(text: str) -> str:
+    """ASCII, lowercase, spaces — the same normalisation `slugify` applies,
+    without its eight-word cap.
+
+    Reusing `slugify` here was a bug the tests caught: it truncates, so the last
+    words of every headline were invisible and legitimate words looked invented.
+    """
+    for source, target in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
+        text = text.replace(source, target).replace(source.upper(), target.upper())
+    text = unicodedata.normalize("NFKD", text.casefold())
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", " ", text).strip()
+
+
+def invented_words(title: str, headlines: list[str]) -> list[str]:
+    """Names and numbers in the proposed title that no newsroom wrote.
+
+    The one check that matters for a permanent URL. A model asked to name an
+    event will supply a plausible place or figure, and a wrong proper noun in a
+    URL cannot be corrected later without breaking the link (CLAUDE.md 6).
+
+    Scoped to capitalised words and numbers, not every word. German capitalises
+    all nouns, so this covers the places, people and organisations that matter
+    while leaving verbs and adjectives alone -- the model has to be free to write
+    "zerstoert" without it appearing in a headline first.
+
+    Matching is by containment rather than equality, because German compounds:
+    "Brand" is legitimate when a newsroom wrote "Grossbrand", and demanding an
+    exact token would reject the more neutral wording this prompt exists to get.
+    """
+    haystack = " ".join(_fold(headline) for headline in headlines)
+    written = set(haystack.split())
+    flagged: list[str] = []
+    for raw in re.split(r"[^\w]+", title):
+        if not raw:
+            continue
+        numeric = raw.isdigit()
+        if not numeric and not (raw[0].isupper() and len(raw) > 3):
+            continue
+        folded = _fold(raw)
+        if folded and not _was_written(folded, haystack, written):
+            flagged.append(folded)
+    return flagged
+
+
+#: How much of a word must match before two German forms count as the same one.
+_STEM = 5
+
+
+def _was_written(word: str, haystack: str, written: set[str]) -> bool:
+    """Whether a newsroom wrote this word, allowing for German inflection.
+
+    Substring containment alone is not enough in either direction. A newsroom's
+    "Grossbrand" licenses the more neutral "Brand" (the title word is inside the
+    written one), and a newsroom's "vermisst" licenses "Vermissten" (the written
+    word is a prefix of the title word). The first version only checked the
+    former, so a perfectly good "Grossbrand in Thusis mit Vermissten und
+    Verletzten" was rejected and the story fell back to a French headline.
+
+    A shared five-character stem is the compromise: long enough that "Chur" and
+    "Chiasso" do not match each other, short enough to survive a case ending.
+    """
+    if word in haystack:
+        return True
+    stem = word[:_STEM]
+    return any(other.startswith(stem) or word.startswith(other[:_STEM]) for other in written)
+
+
+def neutral_slug(
+    headlines: list[str],
+    fallback_title: str,
+    session: Session,
+    client: LlmClient,
+    settings: Settings,
+) -> str:
+    """A slug naming the event, or the old centroid-headline slug if that fails.
+
+    Deriving the URL from one member article means naming a story in one
+    newsroom's voice, which is the framing bias the product exists to surface
+    (`docs/decisions/0006`). Asking a model for a neutral description fixes that
+    -- but a slug is permanent, so nothing here is trusted: the wording is
+    checked against the words the newsrooms actually used, and any failure falls
+    back to today's behaviour rather than blocking promotion. A story must still
+    get a URL when the model is down.
+    """
+    if not headlines:
+        return story_slug(fallback_title, session)
+
+    template, _version = load_prompt(PROMPT)
+    model = f"openai/{settings.model_extraction}"
+    try:
+        output, _result = client.structured(
+            model=model,
+            system=SYSTEM,
+            user=render(template, headlines="\n".join(f"- {h}" for h in headlines)),
+            schema=SlugTitle,
+            # A URL should be the same every time the same cluster is named;
+            # 0.8 from the model card is a creativity setting (decision 0006).
+            temperature=0.0,
+        )
+    except Exception as exc:
+        log.warning("slug.model_failed", error=str(exc)[:160])
+        return story_slug(fallback_title, session)
+
+    invented = invented_words(output.title, headlines)
+    if invented:
+        log.warning("slug.invented_words", title=output.title, words=invented)
+        return story_slug(fallback_title, session)
+    if not slugify(output.title) or slugify(output.title) == "story":
+        return story_slug(fallback_title, session)
+    return story_slug(output.title, session)
 
 
 def story_slug(title: str, session: Session) -> str:

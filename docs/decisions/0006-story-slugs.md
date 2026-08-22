@@ -1,7 +1,7 @@
 # 0006 — Generating story slugs with a small LLM
 
 Date: 2026-08-19
-Status: **open — deferred to Phase 3**
+Status: **accepted — implemented 2026-08-22**
 
 ## Context
 
@@ -59,3 +59,40 @@ cooler — a URL should be the same every time the same cluster is named, and
 
 `unbubble_pipeline.slugs` and `_lead_article` hold the current behaviour, and
 `_DIGEST_HEADLINE` is documented as a heuristic to extend as needed.
+
+
+## Outcome
+
+Implemented in `unbubble_pipeline.slugs.neutral_slug`, called at promotion only,
+so no published slug changes (CLAUDE.md 6).
+
+Measured against five real stories:
+
+| before | after |
+|---|---|
+| `forderung-von-ex-minister-warum-der-ruf-nach` | `ex-verteidigungsminister-fedorow-fordert-neuwahlen-in-der-ukraine` |
+| `vornamen-2025-noah-und-sofia-sind-die-beliebtesten` | `beliebteste-babynamen-schweiz-2025` |
+| `neue-umfrage-neutralitaetsinitiative-droht-klares-nein-vor-allem` | `srg-umfrage-zur-neutralitaetsinitiative` |
+| `une-avancee-majeure-en-vue-d-un-vaccin` | `erfolgreiche-mrna-impfstoffstudie-gegen-hautkrebs` |
+
+The last row is the one this decision was really about beyond framing: the old
+slug's language was whichever article happened to sit closest to the centroid,
+so a story covered mostly in German could be filed under a French URL. Slugs are
+now consistently German — not because German outranks the others, but because
+the three language versions share one URL and it should not be a lottery which
+language it lands in.
+
+**Validation.** The model supplies wording only; `slugify` does the charset and
+length work, so those cannot fail. The one real check is `invented_words`: a
+place, person or number in the URL that no newsroom wrote is not correctable
+later without breaking the link. It is scoped to capitalised words and numbers,
+because German capitalises every noun and that covers exactly the proper nouns
+at risk while leaving the model free to choose its own verbs. Matching allows a
+five-character shared stem in either direction — a newsroom's "Grossbrand"
+licenses "Brand", and its "vermisst" licenses "Vermissten". Getting that wrong
+in the first draft rejected a good slug and fell back to a French headline, which
+is how the rule got measured rather than assumed.
+
+Any failure — model down, invented word, empty result — falls back to the old
+centroid-headline slug. A story must still get a URL when inference is
+unavailable.

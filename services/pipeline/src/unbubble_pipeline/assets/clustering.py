@@ -41,7 +41,7 @@ from unbubble_pipeline.clustering import (
     syndication_groups,
 )
 from unbubble_pipeline.resources import LlmResource, PostgresResource
-from unbubble_pipeline.slugs import story_slug
+from unbubble_pipeline.slugs import neutral_slug
 
 GROUP = "clustering"
 RETRY = RetryPolicy(max_retries=2, delay=30)
@@ -455,8 +455,10 @@ def _decide_edges(
     )
 
 
-@asset(group_name=GROUP, compute_kind="python", deps=[cluster_stories], retry_policy=RETRY)
-def story_gate(context: AssetExecutionContext, db: PostgresResource) -> Output[int]:
+@asset(group_name=GROUP, compute_kind="apertus", deps=[cluster_stories], retry_policy=RETRY)
+def story_gate(
+    context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
+) -> Output[int]:
     """Promote clusters past the newsroom gate, reusing existing stories.
 
     The gate counts distinct newsrooms reached through outlet -> newsroom, with
@@ -473,6 +475,7 @@ def story_gate(context: AssetExecutionContext, db: PostgresResource) -> Output[i
     """
     settings = get_settings()
     store = VectorStore(settings)
+    client = llm.client()
     promoted = updated = skipped = merges = 0
 
     with db.session() as session:
@@ -537,9 +540,19 @@ def story_gate(context: AssetExecutionContext, db: PostgresResource) -> Output[i
                 continue
 
             lead = _lead_article(articles, vectors)
+            # Named after the event rather than after whichever headline sat
+            # closest to the centroid (`docs/decisions/0006`). Falls back to
+            # exactly that on any failure, because a story must still get a URL
+            # when the model is down, and the URL is permanent either way.
             story = Story(
                 cluster_id=cluster.id,
-                slug=story_slug(lead.title, session),
+                slug=neutral_slug(
+                    [article.title for article in articles],
+                    lead.title,
+                    session,
+                    client,
+                    settings,
+                ),
                 status=StoryStatus.CANDIDATE,
             )
             _refresh_counts(story, articles, newsrooms)
