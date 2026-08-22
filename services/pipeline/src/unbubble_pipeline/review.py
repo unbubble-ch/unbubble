@@ -15,17 +15,18 @@ than reconstructed afterwards.
 """
 
 import sys
+from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus, SynthesisStatus
 from unbubble_core.models import Story, Synthesis, SynthesisReview
 
 
-def _newest_drafts(story: Story) -> dict[str, Synthesis]:
+def newest_drafts(story: Story) -> dict[str, Synthesis]:
     """The newest draft per language -- the exact set `approve` publishes.
 
     Shared with `show` on purpose. When the two disagreed, the reviewer read
@@ -42,61 +43,78 @@ def _newest_drafts(story: Story) -> dict[str, Synthesis]:
     return newest
 
 
-def _drafts_by_story() -> None:
-    """The queue, counted the way `approve` will actually act on it.
+@dataclass(frozen=True)
+class QueueEntry:
+    """One unit of review work: a story and the languages awaiting approval."""
 
-    Two things used to make this list a poor use of the scarce resource
-    (CLAUDE.md 9: human review time). It counted every draft version, so a story
-    re-synthesised twelve times advertised twelve drafts when `approve` only
-    ever takes the newest per language -- one story showed 12 where the real
-    work was 3. And it listed retracted stories, which nobody should be asked to
-    read: a retraction is a decision already taken.
+    slug: str
+    status: StoryStatus
+    newsrooms: int
+    languages: tuple[str, ...]
 
-    Published stories come first, because a candidate has not passed the
-    newsroom gate and approving it would publish a story that never qualified.
+    @property
+    def ready(self) -> bool:
+        """Published stories are reviewable; a candidate has not passed the gate."""
+        return self.status == StoryStatus.PUBLISHED
+
+
+def review_queue(session: Session, *, ready_only: bool = False) -> list[QueueEntry]:
+    """Stories awaiting approval, most-covered first, retracted ones excluded.
+
+    Shared by the CLI and the Telegram bot so both count work the same way:
+    one unit per story and language, which is what `approve_story` publishes.
     """
+    rows = session.execute(
+        select(Story.slug, Story.status, Story.newsroom_count, Synthesis.language)
+        .join(Synthesis, Synthesis.story_id == Story.id)
+        .where(
+            Synthesis.status == SynthesisStatus.DRAFT,
+            Story.status != StoryStatus.RETRACTED,
+        )
+        .group_by(Story.slug, Story.status, Story.newsroom_count, Synthesis.language)
+    ).all()
+
+    grouped: dict[str, dict[str, Any]] = {}
+    for slug, status, newsrooms, language in rows:
+        entry = grouped.setdefault(
+            slug, {"status": status, "newsrooms": newsrooms, "languages": []}
+        )
+        entry["languages"].append(language.value)
+
+    entries = [
+        QueueEntry(
+            slug=slug,
+            status=data["status"],
+            newsrooms=int(data["newsrooms"]),
+            languages=tuple(sorted(data["languages"])),
+        )
+        for slug, data in grouped.items()
+    ]
+    entries.sort(key=lambda e: (not e.ready, -e.newsrooms, e.slug))
+    return [e for e in entries if e.ready] if ready_only else entries
+
+
+def _drafts_by_story() -> None:
+    """Print the queue. The counting rules live in `review_queue`."""
     with session_scope() as session:
-        rows = session.execute(
-            select(Story.slug, Story.status, Story.newsroom_count, Synthesis.language)
-            .join(Synthesis, Synthesis.story_id == Story.id)
-            .where(
-                Synthesis.status == SynthesisStatus.DRAFT,
-                Story.status != StoryStatus.RETRACTED,
-            )
-            .group_by(Story.slug, Story.status, Story.newsroom_count, Synthesis.language)
-        ).all()
-        if not rows:
+        entries = review_queue(session)
+        if not entries:
             print("nothing awaiting review")
             return
-
-        # One unit of work per (story, language): that is what approve publishes.
-        per_story: dict[str, dict[str, Any]] = {}
-        for slug, status, newsrooms, _language in rows:
-            entry = per_story.setdefault(
-                slug, {"status": status, "newsrooms": newsrooms, "languages": 0}
-            )
-            entry["languages"] += 1
-
-        ordered = sorted(
-            per_story.items(),
-            key=lambda item: (
-                item[1]["status"] != StoryStatus.PUBLISHED,
-                -int(item[1]["newsrooms"]),
-            ),
-        )
         print(f"{'newsrooms':>9} {'langs':>6} {'status':10} slug")
-        for slug, entry in ordered:
+        for entry in entries:
             print(
-                f"{entry['newsrooms']:>9} {entry['languages']:>6} {entry['status'].value:10} {slug}"
+                f"{entry.newsrooms:>9} {len(entry.languages):>6} "
+                f"{entry.status.value:10} {entry.slug}"
             )
-        ready = sum(1 for _s, e in ordered if e["status"] == StoryStatus.PUBLISHED)
-        print(f"\n{ready} published stories awaiting review, {len(ordered) - ready} candidates")
+        ready = sum(1 for entry in entries if entry.ready)
+        print(f"\n{ready} published stories awaiting review, {len(entries) - ready} candidates")
         rejected = session.scalar(
             select(func.count())
             .select_from(Synthesis)
             .where(Synthesis.status == SynthesisStatus.REJECTED)
         )
-        print(f"\n{rejected} syntheses were rejected by the mechanical guardrails")
+        print(f"{rejected} syntheses were rejected by the mechanical guardrails")
 
 
 def _show(slug: str, show_all: bool = False) -> None:
@@ -114,7 +132,7 @@ def _show(slug: str, show_all: bool = False) -> None:
         # Printing the whole history meant reading v12 and v11 of the same
         # German text back to back and working out which one approving would
         # actually take.
-        newest = _newest_drafts(story)
+        newest = newest_drafts(story)
         if not newest:
             print("no drafts awaiting review (pass --all to read every version)")
         superseded = sum(
@@ -143,26 +161,23 @@ def _show(slug: str, show_all: bool = False) -> None:
             print()
 
 
-def _approve(slug: str, reviewer: str, faithfulness: int) -> None:
+def approve_story(slug: str, reviewer: str, faithfulness: int) -> str:
     with session_scope() as session:
         story = session.scalar(
             select(Story).options(selectinload(Story.syntheses)).where(Story.slug == slug)
         )
         if story is None:
-            print(f"no story {slug!r}")
-            return
+            return f"no story {slug!r}"
         if story.status == StoryStatus.RETRACTED:
             # A retraction is a decision already taken; approving would quietly
             # republish it, and CLAUDE.md 6 forbids a re-run changing a
             # published story out from under its URL.
-            print(f"/{slug} is retracted; approving would republish it. Refusing.")
-            return
+            return f"/{slug} is retracted; approving would republish it. Refusing."
         # Only the newest draft per language: approving an older version would
         # publish text a later run already improved on.
-        newest = _newest_drafts(story)
+        newest = newest_drafts(story)
         if not newest:
-            print(f"/{slug}: no drafts to approve")
-            return
+            return f"/{slug}: no drafts to approve"
         for synthesis in newest.values():
             synthesis.status = SynthesisStatus.PUBLISHED
             session.add(
@@ -174,20 +189,19 @@ def _approve(slug: str, reviewer: str, faithfulness: int) -> None:
                 )
             )
         story.status = StoryStatus.PUBLISHED
-        print(
+        return (
             f"/{slug}: published {len(newest)} syntheses "
             f"({', '.join(sorted(newest))}) and the story"
         )
 
 
-def _reject(slug: str, reviewer: str, note: str) -> None:
+def reject_story(slug: str, reviewer: str, note: str) -> str:
     with session_scope() as session:
         story = session.scalar(
             select(Story).options(selectinload(Story.syntheses)).where(Story.slug == slug)
         )
         if story is None:
-            print(f"no story {slug!r}")
-            return
+            return f"no story {slug!r}"
         count = 0
         for synthesis in story.syntheses:
             if synthesis.status != SynthesisStatus.DRAFT:
@@ -201,7 +215,7 @@ def _reject(slug: str, reviewer: str, note: str) -> None:
             count += 1
         # The story is held, not retracted: the next prompt version gets a go.
         story.status = StoryStatus.HELD
-        print(f"/{slug}: rejected {count} syntheses, story held")
+        return f"/{slug}: rejected {count} syntheses, story held"
 
 
 def main() -> int:
@@ -224,9 +238,9 @@ def main() -> int:
     elif command == "show" and len(positional) > 1:
         _show(positional[1], show_all="all" in options)
     elif command == "approve" and len(positional) > 1:
-        _approve(positional[1], reviewer, int(options.get("faithfulness", 4)))
+        print(approve_story(positional[1], reviewer, int(options.get("faithfulness", 4))))
     elif command == "reject" and len(positional) > 1:
-        _reject(positional[1], reviewer, str(options.get("note", "rejected via CLI")))
+        print(reject_story(positional[1], reviewer, str(options.get("note", "rejected via CLI"))))
     else:
         print(__doc__)
         return 2

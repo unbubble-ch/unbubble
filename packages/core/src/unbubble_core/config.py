@@ -99,6 +99,24 @@ class Settings(BaseSettings):
     #: shared limit is per account, not per process.
     llm_min_interval_seconds: float = 2.0
     llm_rate_limit_retries: int = 3
+
+    # --- Telegram review bot -----------------------------------------------
+    #: Token from @BotFather. Absent means the bot simply does not run.
+    telegram_bot_token: SecretStr | None = None
+    #: Comma-separated Telegram chat ids allowed to approve. This is the entire
+    #: authorisation model, so it is not optional in practice: a bot token is a
+    #: public endpoint, anyone who learns the bot's name can message it, and the
+    #: buttons publish to a live site. An empty allowlist answers nobody.
+    telegram_allowed_chat_ids: str = ""
+    #: Recorded as the reviewer on every approval made from a phone, so a
+    #: faithfulness average can tell phone taps from desk review later.
+    telegram_reviewer: str = "telegram"
+
+    @property
+    def telegram_chat_allowlist(self) -> frozenset[int]:
+        ids = (part.strip() for part in self.telegram_allowed_chat_ids.split(","))
+        return frozenset(int(part) for part in ids if part)
+
     synthesis_batch_size: int = 10
     teaser_max_chars: int = 200
     #: Whether preview image URLs are served to browsers at all. Capture is

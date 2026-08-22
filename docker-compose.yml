@@ -25,6 +25,8 @@ x-python-env: &python-env
   UNBUBBLE_EMBEDDINGS_API_BASE: http://embeddings:8080
   UNBUBBLE_RERANKER_API_BASE: http://reranker:8080
   UNBUBBLE_SENTRY_DSN: ${UNBUBBLE_SENTRY_DSN:-}
+  UNBUBBLE_TELEGRAM_BOT_TOKEN: ${UNBUBBLE_TELEGRAM_BOT_TOKEN:-}
+  UNBUBBLE_TELEGRAM_ALLOWED_CHAT_IDS: ${UNBUBBLE_TELEGRAM_ALLOWED_CHAT_IDS:-}
 
 services:
   postgres:
@@ -155,6 +157,30 @@ services:
       resources:
         limits:
           memory: 1g
+
+  # The review bot. Long polling, so it needs outbound HTTPS and nothing else:
+  # no route through Caddy, no public endpoint, no inbound firewall rule.
+  #
+  # It exits 0 when no token is configured, so leaving it out of .env disables
+  # the feature rather than producing a container that restarts forever. An
+  # empty chat allowlist *is* an error and does fail loudly: that list is the
+  # only thing standing between a stranger and a button that publishes.
+  review-bot:
+    build:
+      context: .
+      dockerfile: services/pipeline/Dockerfile
+    image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-pipeline:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *python-env
+    command: uv run python -m unbubble_pipeline.telegram_bot
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 512m
 
   dagster-code:
     build:

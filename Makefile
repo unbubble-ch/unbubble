@@ -41,6 +41,10 @@ stack-logs: ## Follow the pipeline logs of the local stack
 ingest-status: ## Feed health and article counts
 	uv run python -m unbubble_pipeline.status
 
+.PHONY: bot
+bot: ## Run the Telegram review bot (approve stories from a phone)
+	uv run python -m unbubble_pipeline.telegram_bot
+
 .PHONY: health
 health: ## Is inference healthy? Model call success, spend, backlog, feeds
 	uv run python -m unbubble_pipeline.health
