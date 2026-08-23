@@ -116,7 +116,8 @@ def embed(context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
                 .where(Article.published_at >= wide_start, Article.title != "")
                 .order_by(Article.published_at.desc())
             ).all()
-            if article.outlet.cadence == Cadence.WEEKLY or article.published_at >= narrow_start
+            if article.outlet.cadence == Cadence.WEEKLY
+            or (article.published_at is not None and article.published_at >= narrow_start)
         ]
 
         # Only embed what is missing: this asset runs hourly over a 7-day
