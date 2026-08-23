@@ -7,11 +7,26 @@ const props = defineProps<{
   stories: StorySummary[]
   /** Shown when the section rests on fög ratings, so the basis is visible. */
   ratedNewsrooms?: number | null
-  layout?: 'grid' | 'list'
+  /**
+   * `carousel` scrolls horizontally with arrows, `list` paginates vertically.
+   * The API decides, because it is an editorial call about how a row is meant to
+   * be consumed -- blind spots are scanned across, the newest list is read down.
+   */
+  layout?: 'carousel' | 'list'
+  /** Stories placed here before the display cap, so a trimmed row says so. */
+  total?: number
   to?: string
 }>()
 
-const layout = computed(() => props.layout ?? 'grid')
+const layout = computed(() => props.layout ?? 'carousel')
+
+/**
+ * How many were left out. Shown rather than hidden: a capped row that looks
+ * complete is a quiet lie about how much coverage there is, and the whole point
+ * of an unbounded section list is that the page no longer pretends twelve
+ * stories is all there was.
+ */
+const hidden = computed(() => Math.max(0, (props.total ?? props.stories.length) - props.stories.length))
 </script>
 
 <template>
@@ -42,18 +57,20 @@ const layout = computed(() => props.layout ?? 'grid')
       </UButton>
     </header>
 
-    <div
-      :class="layout === 'grid'
-        ? 'grid gap-6 sm:grid-cols-2 lg:grid-cols-4 items-stretch'
-        : 'divide-y divide-default'"
+    <StoryPager
+      v-if="layout === 'list'"
+      :stories="stories"
+    />
+    <StoryCarousel
+      v-else
+      :stories="stories"
+    />
+
+    <p
+      v-if="hidden"
+      class="text-xs text-muted"
     >
-      <StoryTile
-        v-for="story in stories"
-        :key="story.id"
-        :story="story"
-        :variant="layout === 'grid' ? 'card' : 'row'"
-        :class="layout === 'list' ? 'py-3' : ''"
-      />
-    </div>
+      {{ $t('home.andMore', { count: hidden }, hidden) }}
+    </p>
   </section>
 </template>

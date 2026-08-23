@@ -326,47 +326,15 @@
         "type": "object"
       },
       "HomePage": {
+        "description": "The front page as a uniform list, not a fixed set of named slots.\n\nIt used to be one field per section, each a different shape -- `Section` here,\na bare list there, a dict of lists for the regions. That forced the frontend\nto know every section by name and hard-code its own copy of the ordering, and\nit made \"add a section\" a change in three files. A list the page loops over\nalso means every row gets the same carousel, cap and \"show all\" behaviour for\nfree.",
         "properties": {
-          "all_three_languages": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/StorySummary"
-            },
-            "title": "All Three Languages",
-            "type": "array"
-          },
-          "breaking": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/StorySummary"
-            },
-            "title": "Breaking",
-            "type": "array"
-          },
-          "by_region": {
+          "balance": {
             "additionalProperties": {
-              "items": {
-                "$ref": "#/components/schemas/StorySummary"
-              },
-              "type": "array"
+              "type": "integer"
             },
             "default": {},
-            "title": "By Region",
+            "title": "Balance",
             "type": "object"
-          },
-          "for_the_left": {
-            "$ref": "#/components/schemas/Section"
-          },
-          "for_the_right": {
-            "$ref": "#/components/schemas/Section"
-          },
-          "latest": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/StorySummary"
-            },
-            "title": "Latest",
-            "type": "array"
           },
           "lead": {
             "anyOf": [
@@ -378,11 +346,13 @@
               }
             ]
           },
-          "most_contested": {
-            "$ref": "#/components/schemas/Section"
-          },
-          "public_only": {
-            "$ref": "#/components/schemas/Section"
+          "sections": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "title": "Sections",
+            "type": "array"
           }
         },
         "title": "HomePage",
@@ -1233,6 +1203,15 @@
             "title": "Key",
             "type": "string"
           },
+          "layout": {
+            "default": "carousel",
+            "enum": [
+              "carousel",
+              "list"
+            ],
+            "title": "Layout",
+            "type": "string"
+          },
           "rated_newsrooms": {
             "anyOf": [
               {
@@ -1251,6 +1230,11 @@
             },
             "title": "Stories",
             "type": "array"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": [

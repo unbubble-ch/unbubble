@@ -180,7 +180,11 @@
     "latestHint": "Pubblicate per ultime, indipendentemente dall'ampiezza della copertura.",
     "regionDeHint": "Ciò che è più coperto nella Svizzera tedesca.",
     "regionFrHint": "Ciò che è più coperto nella Romandia.",
-    "regionItHint": "Ciò che è più coperto nella Svizzera italiana."
+    "regionItHint": "Ciò che è più coperto nella Svizzera italiana.",
+    "scrollBack": "Indietro",
+    "scrollForward": "Avanti",
+    "andMore": "e un'altra storia | e altre {count} storie",
+    "balance": "Distribuzione di questa pagina iniziale"
   },
   "tag": {
     "for_the_left": "Per la sinistra",
@@ -234,5 +238,11 @@
     "neverHidden": "Le fonti filtrate vengono attenuate, mai nascoste.",
     "reset": "Reimposta",
     "reordered": "Il filtro delle fonti riordina questa pagina: le testate che non rientrano appaiono attenuate in fondo a ogni colonna. Nulla viene nascosto."
+  },
+  "balance": {
+    "left_only": "solo da sinistra",
+    "right_only": "solo da destra",
+    "mixed": "tutto lo spettro",
+    "unrated": "senza classificazione fög"
   }
 }

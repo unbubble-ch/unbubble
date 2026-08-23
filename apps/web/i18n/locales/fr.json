@@ -180,7 +180,11 @@
     "latestHint": "Publiés en dernier, quelle que soit l'ampleur de la couverture.",
     "regionDeHint": "Ce qui est le plus couvert en Suisse alémanique.",
     "regionFrHint": "Ce qui est le plus couvert en Romandie.",
-    "regionItHint": "Ce qui est le plus couvert en Suisse italienne."
+    "regionItHint": "Ce qui est le plus couvert en Suisse italienne.",
+    "scrollBack": "Précédent",
+    "scrollForward": "Suivant",
+    "andMore": "et {count} autre sujet | et {count} autres sujets",
+    "balance": "Répartition de cette page d'accueil"
   },
   "tag": {
     "for_the_left": "Pour la gauche",
@@ -234,5 +238,11 @@
     "neverHidden": "Les sources filtrées sont atténuées, jamais masquées.",
     "reset": "Réinitialiser",
     "reordered": "Votre filtre de sources réorganise cette page: les titres qu'il ne couvre pas apparaissent atténués en bas de chaque colonne. Rien n'est masqué."
+  },
+  "balance": {
+    "left_only": "gauche uniquement",
+    "right_only": "droite uniquement",
+    "mixed": "tout le spectre",
+    "unrated": "sans classement fög"
   }
 }

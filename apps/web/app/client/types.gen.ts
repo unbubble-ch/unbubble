@@ -208,31 +208,28 @@ export type Health = {
 
 /**
  * HomePage
+ *
+ * The front page as a uniform list, not a fixed set of named slots.
+ *
+ * It used to be one field per section, each a different shape -- `Section` here,
+ * a bare list there, a dict of lists for the regions. That forced the frontend
+ * to know every section by name and hard-code its own copy of the ordering, and
+ * it made "add a section" a change in three files. A list the page loops over
+ * also means every row gets the same carousel, cap and "show all" behaviour for
+ * free.
  */
 export type HomePage = {
     /**
-     * All Three Languages
+     * Balance
      */
-    all_three_languages?: Array<StorySummary>;
-    /**
-     * Breaking
-     */
-    breaking?: Array<StorySummary>;
-    /**
-     * By Region
-     */
-    by_region?: {
-        [key: string]: Array<StorySummary>;
+    balance?: {
+        [key: string]: number;
     };
-    for_the_left?: Section;
-    for_the_right?: Section;
-    /**
-     * Latest
-     */
-    latest?: Array<StorySummary>;
     lead?: StorySummary | null;
-    most_contested?: Section;
-    public_only?: Section;
+    /**
+     * Sections
+     */
+    sections?: Array<Section>;
 };
 
 /**
@@ -708,6 +705,10 @@ export type Section = {
      */
     key: string;
     /**
+     * Layout
+     */
+    layout?: 'carousel' | 'list';
+    /**
      * Rated Newsrooms
      */
     rated_newsrooms?: number | null;
@@ -715,6 +716,10 @@ export type Section = {
      * Stories
      */
     stories?: Array<StorySummary>;
+    /**
+     * Total
+     */
+    total?: number;
 };
 
 /**

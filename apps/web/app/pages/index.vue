@@ -10,11 +10,11 @@ import { homeQuery } from '~/client/@pinia/colada.gen'
  * Language region and public-versus-private are complete for every outlet;
  * left-right is not, because fög measured no Italian-language title.
  */
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const localePath = useLocalePath()
 
 const { data, isLoading, error, refresh } = useQuery(
-  () => homeQuery({ query: { lang: locale.value, per_section: 4 } })
+  () => homeQuery({ query: { lang: locale.value, per_section: 12 } })
 )
 
 useSeoMeta({
@@ -27,11 +27,58 @@ useSeoMeta({
  * the branded fallback, which read as a broken page. */
 const showLeadImage = computed(() => Boolean(data.value?.lead?.preview_image_url))
 
-const regionSections = computed(() => [
-  { code: 'de', title: t('home.regionDe'), hint: t('home.regionDeHint') },
-  { code: 'fr', title: t('home.regionFr'), hint: t('home.regionFrHint') },
-  { code: 'it', title: t('home.regionIt'), hint: t('home.regionItHint') }
+/**
+ * API section keys are snake_case; i18n keys are camelCase and predate them.
+ * Mapped rather than renamed on either side: the API key is a stable contract
+ * and the i18n keys are already translated in three files.
+ */
+const I18N_KEY: Record<string, string> = {
+  for_the_left: 'forTheLeft',
+  for_the_right: 'forTheRight',
+  most_contested: 'mostContested',
+  all_three_languages: 'allThree',
+  public_only: 'publicOnly',
+  region_de: 'regionDe',
+  region_fr: 'regionFr',
+  region_it: 'regionIt',
+  top: 'breaking',
+  latest: 'latest'
+}
+
+function sectionKey(key: string): string {
+  return I18N_KEY[key] ?? key
+}
+
+/**
+ * Only the sections whose heading makes a claim get a hint under it. A hint on
+ * "Neueste" would be filler; a hint on "the left is not covering this" is where
+ * the basis for the claim is stated.
+ */
+const WITH_HINT = new Set([
+  'for_the_left',
+  'for_the_right',
+  'most_contested',
+  'all_three_languages',
+  'public_only',
+  'region_de',
+  'region_fr',
+  'region_it'
 ])
+
+function hintFor(key: string): string | undefined {
+  if (!WITH_HINT.has(key)) return undefined
+  const candidate = `home.${sectionKey(key)}Hint`
+  return te(candidate) ? t(candidate) : undefined
+}
+
+/** Classes with something in them, in a fixed order so the row is stable. */
+const BALANCE_ORDER = ['left_only', 'right_only', 'mixed', 'unrated'] as const
+
+const balanceRows = computed(() =>
+  BALANCE_ORDER
+    .map(key => ({ key, count: data.value?.balance?.[key] ?? 0 }))
+    .filter(row => row.count > 0)
+)
 </script>
 
 <template>
@@ -134,66 +181,47 @@ const regionSections = computed(() => [
           </NuxtLink>
         </section>
 
+        <!-- One loop, because the API returns a uniform list. It used to be a
+             hand-written block per section, each knowing its own field name,
+             shape and layout -- so adding a section meant editing three files
+             and the ordering existed in two places that could disagree. -->
         <HomeSection
-          :title="$t('home.breaking')"
-          :stories="data.breaking ?? []"
+          v-for="section in data.sections ?? []"
+          :key="section.key"
+          :title="$t(`home.${sectionKey(section.key)}`)"
+          :hint="hintFor(section.key)"
+          :stories="section.stories ?? []"
+          :rated-newsrooms="section.rated_newsrooms"
+          :layout="section.layout ?? 'carousel'"
+          :total="section.total"
         />
 
-        <!-- The two blind-spot sections. Each states the number of rated
-             newsrooms behind it, because "the left is not covering this" is a
-             claim and must show its basis. -->
-        <HomeSection
-          :title="$t('home.forTheLeft')"
-          :hint="$t('home.forTheLeftHint')"
-          :stories="data.for_the_left?.stories ?? []"
-          :rated-newsrooms="data.for_the_left?.rated_newsrooms"
-        />
-
-        <div class="grid gap-10 lg:grid-cols-2">
-          <HomeSection
-            :title="$t('home.mostContested')"
-            :hint="$t('home.mostContestedHint')"
-            :stories="data.most_contested?.stories ?? []"
-            :rated-newsrooms="data.most_contested?.rated_newsrooms"
-            layout="list"
-          />
-          <HomeSection
-            :title="$t('home.latest')"
-            :stories="data.latest ?? []"
-            layout="list"
-          />
-        </div>
-
-        <HomeSection
-          :title="$t('home.forTheRight')"
-          :hint="$t('home.forTheRightHint')"
-          :stories="data.for_the_right?.stories ?? []"
-          :rated-newsrooms="data.for_the_right?.rated_newsrooms"
-        />
-
-        <!-- Cross-language reach: the signal only unbubble has. -->
-        <HomeSection
-          :title="$t('home.allThree')"
-          :hint="$t('home.allThreeHint')"
-          :stories="data.all_three_languages ?? []"
-        />
-
-        <div class="grid grid-cols-1 gap-10 lg:grid-cols-3">
-          <HomeSection
-            v-for="region in regionSections"
-            :key="region.code"
-            :title="region.title"
-            :hint="region.hint"
-            :stories="data.by_region?.[region.code] ?? []"
-            layout="list"
-          />
-        </div>
-
-        <HomeSection
-          :title="$t('home.publicOnly')"
-          :hint="$t('home.publicOnlyHint')"
-          :stories="data.public_only?.stories ?? []"
-        />
+        <!-- What the page is showing, by whose coverage it is. Stated because
+             the reason the selection round-robins across these classes is a
+             claim about this product's integrity, and a number a reader can
+             check is worth more than a promise on the methodology page. -->
+        <section
+          v-if="balanceRows.length"
+          class="rounded-xl border border-default bg-[var(--color-pine-50)] p-4"
+        >
+          <p class="eyebrow mb-2">
+            {{ $t('home.balance') }}
+          </p>
+          <dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+            <div
+              v-for="row in balanceRows"
+              :key="row.key"
+              class="flex items-baseline gap-1.5"
+            >
+              <dt class="text-muted">
+                {{ $t(`balance.${row.key}`) }}
+              </dt>
+              <dd class="font-semibold tabular-nums">
+                {{ row.count }}
+              </dd>
+            </div>
+          </dl>
+        </section>
       </template>
     </UContainer>
   </div>

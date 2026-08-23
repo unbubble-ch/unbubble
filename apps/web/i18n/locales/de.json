@@ -180,7 +180,11 @@
     "latestHint": "Zuletzt erschienen, unabhängig von der Breite der Berichterstattung.",
     "regionDeHint": "Was in der Deutschschweiz am stärksten berichtet wird.",
     "regionFrHint": "Was in der Romandie am stärksten berichtet wird.",
-    "regionItHint": "Was in der Svizzera italiana am stärksten berichtet wird."
+    "regionItHint": "Was in der Svizzera italiana am stärksten berichtet wird.",
+    "scrollBack": "Zurück",
+    "scrollForward": "Weiter",
+    "andMore": "und {count} weitere Story | und {count} weitere Storys",
+    "balance": "Verteilung dieser Startseite"
   },
   "tag": {
     "for_the_left": "Für Linksleser",
@@ -234,5 +238,11 @@
     "neverHidden": "Gefilterte Quellen werden abgeschwächt, nie ausgeblendet.",
     "reset": "Zurücksetzen",
     "reordered": "Ihr Quellenfilter ordnet diese Seite um: Titel, die er nicht abdeckt, stehen abgeschwächt am Ende jeder Spalte. Ausgeblendet wird nichts."
+  },
+  "balance": {
+    "left_only": "nur von links",
+    "right_only": "nur von rechts",
+    "mixed": "über das Spektrum",
+    "unrated": "ohne fög-Einstufung"
   }
 }
