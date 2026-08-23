@@ -18,6 +18,22 @@ run_coordinator:
   config:
     max_concurrent_runs: 4
 
+# Without this, a run whose process dies stays STARTED forever and keeps its
+# concurrency slot. Four such zombies -- left behind by container restarts on
+# 19, 20 and 22 August -- filled all four slots, and every hourly run after
+# 16:07 queued behind them and never launched. Ingestion and synthesis stopped
+# for fourteen hours while every container reported healthy.
+#
+# `max_resume_run_attempts: 0` fails the run rather than resuming it: the assets
+# are idempotent and the next hourly run picks up whatever is pending, so
+# resuming a half-finished run buys nothing and risks doing work twice.
+run_monitoring:
+  enabled: true
+  poll_interval_seconds: 60
+  # A run that has not started within five minutes is not going to.
+  start_timeout_seconds: 300
+  max_resume_run_attempts: 0
+
 retention:
   schedule:
     purge_after_days: 30

@@ -18,6 +18,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import Float, cast, func, select
+from sqlalchemy.orm import Session
 
 from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus
@@ -28,13 +29,58 @@ from unbubble_core.models import Article, Feed, LlmCall, Story, StoryArticle, Sy
 WINDOW = timedelta(hours=24)
 
 
+#: How long the pipeline may be silent before that is itself the problem.
+#:
+#: The schedule is hourly and the quietest real hour still ingests something, so
+#: three hours of complete silence is not a quiet news day, it is a stopped
+#: pipeline.
+MAX_SILENCE = timedelta(hours=3)
+
+
+def _staleness(session: Session, now: datetime) -> list[str]:
+    """Has anything happened recently at all?
+
+    This is the check that was missing, and it is the one that matters most.
+    Every other number here is an aggregate over 24 hours, so a pipeline that
+    died fourteen hours ago still showed a full day of healthy-looking calls and
+    this command printed "healthy" -- while four zombie Dagster runs held every
+    concurrency slot and nothing had been ingested since the previous afternoon.
+
+    An aggregate cannot see a stop. Only a timestamp can.
+    """
+    print("last activity")
+    problems: list[str] = []
+    checks = (
+        ("articles ingested", select(func.max(Article.fetched_at))),
+        ("model calls", select(func.max(LlmCall.created_at))),
+        ("syntheses written", select(func.max(Synthesis.created_at))),
+    )
+    for label, statement in checks:
+        last = session.scalar(statement)
+        if last is None:
+            print(f"  {label:20} never")
+            problems.append(f"{label}: never happened")
+            continue
+        hours = (now - last).total_seconds() / 3600
+        stale = (now - last) > MAX_SILENCE
+        print(
+            f"  {label:20} {last:%Y-%m-%d %H:%M} ({hours:.1f}h ago)"
+            f"{'   <-- STALE' if stale else ''}"
+        )
+        if stale:
+            problems.append(f"{label}: nothing for {hours:.1f}h")
+    return problems
+
+
 def main() -> int:
     now = datetime.now(UTC)
     since = now - WINDOW
     problems: list[str] = []
 
     with session_scope() as session:
-        print(f"model calls, last {int(WINDOW.total_seconds() // 3600)}h")
+        problems.extend(_staleness(session, now))
+
+        print(f"\nmodel calls, last {int(WINDOW.total_seconds() // 3600)}h")
         rows = session.execute(
             select(
                 LlmCall.purpose,
