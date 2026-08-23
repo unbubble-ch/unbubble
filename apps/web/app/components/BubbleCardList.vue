@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { OutletRead, StorySource, SynthesisClaim } from '~/client'
+import type { OutletRead, Perspective, StorySource, SynthesisClaim } from '~/client'
 
 /**
  * The cards in one bubble column, capped, with a button for the rest.
@@ -27,10 +27,10 @@ type Entry = {
 
 const props = defineProps<{
   entries: Entry[]
-  perspectiveBySlug: Record<string, { text: string, quote?: string | null } | undefined>
+  perspectiveBySlug: Record<string, Perspective | undefined>
   claimsFor: (slug: string) => SynthesisClaim[]
   outlets: OutletRead[]
-  firstId?: string
+  firstId?: string | null
 }>()
 
 /** How many cards a column shows before asking. */
@@ -69,6 +69,6 @@ const hidden = computed(() => Math.max(0, props.entries.length - INITIAL))
     class="w-full rounded-lg border border-dashed border-default px-3 py-2 text-xs text-muted transition-colors hover:border-[var(--color-pine-600)] hover:text-default"
     @click="expanded = true"
   >
-    {{ $t('story.showMoreArticles', hidden, { count: hidden }) }}
+    {{ $t('story.showMoreArticles', { count: hidden }, hidden) }}
   </button>
 </template>
