@@ -213,6 +213,20 @@ class Settings(BaseSettings):
     cluster_similarity_threshold: float = 0.52
     syndication_similarity_threshold: float = 0.95
     story_gate_min_newsrooms: int = 3
+    #: The gate for a cluster whose *rated* coverage sits entirely on one side
+    #: of the fög scale. Lower on purpose, and the reasoning inverts the main
+    #: gate rather than relaxing it.
+    #:
+    #: Three newsrooms is the right bar for "is there a comparison here". It is
+    #: the wrong bar for the case this product is named after: a story two
+    #: left-rated titles carried and nobody else is not thin coverage, it is a
+    #: measured blind spot, and the standard gate suppressed exactly those --
+    #: a bubble is by definition where fewer newsrooms went.
+    #:
+    #: Two, not one. A single outlet is one newsroom's news judgement, and
+    #: "only the Weltwoche reported this" says as much about the Weltwoche as
+    #: about the story. Two independent newsrooms on the same side is a pattern.
+    story_gate_one_sided_min_newsrooms: int = 2
     #: Where the fög scale is cut into left / centre / right for display.
     #: Swiss mainstream titles cluster tightly -- measured, eight of our outlets
     #: sit between -79 and +59 with six inside -14..+17 -- so a wider cut would

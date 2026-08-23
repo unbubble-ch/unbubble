@@ -27,6 +27,7 @@ from unbubble_core.models import (
     StoryArticle,
     StoryMerge,
 )
+from unbubble_core.ratings import one_sided
 from unbubble_core.rerank import Reranker, RerankerUnavailableError
 from unbubble_core.sources import distinct_newsrooms
 from unbubble_core.vectors import ArticlePoint, VectorStore
@@ -532,9 +533,25 @@ def story_gate(
         for cluster in clusters:
             articles = [m.article for m in cluster.members]
             newsrooms = distinct_newsrooms(articles)
-            if len(newsrooms) < settings.story_gate_min_newsrooms:
+            # Two gates, because the ordinary one is backwards for the case this
+            # product is named after. Three newsrooms is the right bar for "is
+            # there a comparison here"; a story that two left-rated titles
+            # carried and nobody else is not thin coverage but a measured blind
+            # spot, and the standard gate suppressed exactly those -- a bubble is
+            # by definition where fewer newsrooms went.
+            side = one_sided([a.outlet for a in articles], settings)
+            floor = (
+                settings.story_gate_one_sided_min_newsrooms
+                if side
+                else settings.story_gate_min_newsrooms
+            )
+            if len(newsrooms) < floor:
                 skipped += 1
                 continue
+            if side:
+                context.log.info(
+                    "one-sided story promoted: %d newsrooms, all rated %s", len(newsrooms), side
+                )
 
             article_ids = {a.id for a in articles}
             matches = _matching_stories(article_ids, membership, story_of_article)
