@@ -188,15 +188,12 @@ const POSITION_TONE: Record<string, string> = {
           <span class="text-sm font-semibold">{{ $t(`coverage.${column.key}`) }}</span>
           <span class="tabular-nums text-xs text-muted">{{ column.entries.length }}</span>
         </div>
-        <BubbleCard
-          v-for="entry in column.entries"
-          :key="entry.key"
-          :source="entry.source"
-          :article="entry.article"
-          :perspective="perspectiveBySlug[entry.source.outlet.slug]"
-          :claims="claimsFor(entry.source.outlet.slug)"
+        <BubbleCardList
+          :entries="column.entries"
+          :perspective-by-slug="perspectiveBySlug"
+          :claims-for="claimsFor"
           :outlets="outlets"
-          :first="entry.article.id === firstId"
+          :first-id="firstId"
         />
         <p
           v-if="!column.entries.length"
@@ -219,15 +216,12 @@ const POSITION_TONE: Record<string, string> = {
         {{ $t('coverage.unrated') }}
       </p>
       <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <BubbleCard
-          v-for="entry in unrated"
-          :key="entry.key"
-          :source="entry.source"
-          :article="entry.article"
-          :perspective="perspectiveBySlug[entry.source.outlet.slug]"
-          :claims="claimsFor(entry.source.outlet.slug)"
+        <BubbleCardList
+          :entries="unrated"
+          :perspective-by-slug="perspectiveBySlug"
+          :claims-for="claimsFor"
           :outlets="outlets"
-          :first="entry.article.id === firstId"
+          :first-id="firstId"
         />
       </div>
     </div>
@@ -245,15 +239,12 @@ const POSITION_TONE: Record<string, string> = {
           <span class="text-sm font-semibold">{{ $t('coverage.region_' + column.key) }}</span>
           <span class="tabular-nums text-xs text-muted">{{ column.entries.length }}</span>
         </div>
-        <BubbleCard
-          v-for="entry in column.entries"
-          :key="entry.key"
-          :source="entry.source"
-          :article="entry.article"
-          :perspective="perspectiveBySlug[entry.source.outlet.slug]"
-          :claims="claimsFor(entry.source.outlet.slug)"
+        <BubbleCardList
+          :entries="column.entries"
+          :perspective-by-slug="perspectiveBySlug"
+          :claims-for="claimsFor"
           :outlets="outlets"
-          :first="entry.article.id === firstId"
+          :first-id="firstId"
         />
         <!-- A silent region is exactly the fact this product exists to
              surface (CLAUDE.md 1.2), so it is stated, not left blank. -->

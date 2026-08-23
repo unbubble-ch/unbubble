@@ -51,7 +51,8 @@
     "sortBy": "Trié par",
     "sort_quality": "Qualité",
     "sort_recency": "Actualité",
-    "alsoPublishedAs": "Le même texte également publié sous le titre"
+    "alsoPublishedAs": "Le même texte également publié sous le titre",
+    "showMoreArticles": "Afficher 1 article de plus | Afficher {count} articles de plus"
   },
   "outlet": {
     "owner": "Propriétaire",
