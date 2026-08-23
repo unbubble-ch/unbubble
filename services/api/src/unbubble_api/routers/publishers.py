@@ -21,6 +21,11 @@ from unbubble_core.schemas import PublisherDetail, PublisherNewsroom
 router = APIRouter(prefix="/publishers", tags=["publishers"])
 
 
+def publisher_detail(db: DbSession, owner: Owner, settings: AppSettings) -> PublisherDetail:
+    """Public entry point, used by the outlet page to render the ownership chain."""
+    return _detail(owner, settings, _names(db))
+
+
 def _detail(
     owner: Owner, settings: AppSettings, names: dict[str, str] | None = None
 ) -> PublisherDetail:
@@ -41,6 +46,7 @@ def _detail(
         for_profit=owner.for_profit,
         publicly_traded=owner.publicly_traded,
         controlled_by=owner.controlled_by,
+        logo=owner.logo,
         shareholders=owner.shareholders or [],
         key_people=owner.key_people or [],
         ties=[

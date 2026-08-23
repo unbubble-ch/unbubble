@@ -29,6 +29,17 @@
       "official website": [
         "http://www.cdt.ch"
       ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Muzzano"
+      ],
+      "inception": [
+        "+1891-00-00T00:00:00Z"
+      ],
+      "official website": [
+        "http://www.cdt.ch"
+      ]
     }
   },
   "Q114794": {
@@ -66,6 +77,24 @@
       ],
       "owned by": [
         "Q651410"
+      ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Lugano"
+      ],
+      "inception": [
+        "+1931-01-01T00:00:00Z",
+        "+1945-00-00T00:00:00Z"
+      ],
+      "legal form": [
+        "staatliches Unternehmen"
+      ],
+      "official website": [
+        "https://www.rsi.ch"
+      ],
+      "owned by": [
+        "Schweizerische Radio- und Fernsehgesellschaft"
       ]
     }
   },
@@ -105,6 +134,23 @@
       "owned by": [
         "Q651410"
       ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Zürich"
+      ],
+      "inception": [
+        "+2011-00-00T00:00:00Z"
+      ],
+      "legal form": [
+        "staatliches Unternehmen"
+      ],
+      "official website": [
+        "https://www.srf.ch/"
+      ],
+      "owned by": [
+        "Schweizerische Radio- und Fernsehgesellschaft"
+      ]
     }
   },
   "Q15677016": {
@@ -138,6 +184,21 @@
       ],
       "owned by": [
         "Q57015954"
+      ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Zürich"
+      ],
+      "inception": [
+        "+2014-01-22T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.watson.ch/",
+        "https://www.watson.ch/fr/"
+      ],
+      "owned by": [
+        "CH Media"
       ]
     }
   },
@@ -176,6 +237,24 @@
       "owned by": [
         "Q687721"
       ]
+    },
+    "watched_labels": {
+      "chief executive": [
+        "Ladina Heimgartner"
+      ],
+      "headquarters": [
+        "Zürich"
+      ],
+      "inception": [
+        "+1959-01-01T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.blick.ch",
+        "https://www.blick.ch/fr"
+      ],
+      "owned by": [
+        "Ringier"
+      ]
     }
   },
   "Q3416973": {
@@ -212,6 +291,23 @@
       "owned by": [
         "Q651410"
       ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Genf"
+      ],
+      "inception": [
+        "+2010-00-00T00:00:00Z"
+      ],
+      "legal form": [
+        "staatliches Unternehmen"
+      ],
+      "official website": [
+        "https://www.rts.ch/"
+      ],
+      "owned by": [
+        "Schweizerische Radio- und Fernsehgesellschaft"
+      ]
     }
   },
   "Q658945": {
@@ -247,6 +343,20 @@
       "owned by": [
         "Q19903503"
       ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Zürich"
+      ],
+      "inception": [
+        "+1780-00-00T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.nzz.ch"
+      ],
+      "owned by": [
+        "NZZ-Mediengruppe"
+      ]
     }
   },
   "Q673324": {
@@ -279,6 +389,21 @@
       ],
       "owned by": [
         "Q101109183"
+      ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Lausanne"
+      ],
+      "inception": [
+        "+1998-03-18T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.letemps.ch",
+        "http://www.letemps.ch"
+      ],
+      "owned by": [
+        "Fondation Aventinus"
       ]
     }
   },
@@ -315,6 +440,20 @@
       "owned by": [
         "Q685596"
       ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Zürich"
+      ],
+      "inception": [
+        "+1893-01-01T00:00:00Z"
+      ],
+      "official website": [
+        "http://www.tagesanzeiger.ch/"
+      ],
+      "owned by": [
+        "TX Group"
+      ]
     }
   },
   "Q684726": {
@@ -345,6 +484,17 @@
       "official website": [
         "https://www.woz.ch"
       ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Zürich"
+      ],
+      "inception": [
+        "+1981-00-00T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.woz.ch"
+      ]
     }
   },
   "Q870443": {
@@ -364,6 +514,18 @@
       "headquarters": [
         "Q72",
         "Q218691"
+      ],
+      "inception": [
+        "+1933-00-00T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.weltwoche.ch"
+      ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Zürich",
+        "Zollikon"
       ],
       "inception": [
         "+1933-00-00T00:00:00Z"

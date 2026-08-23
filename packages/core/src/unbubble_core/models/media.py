@@ -19,6 +19,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -90,6 +91,8 @@ class Owner(TimestampMixin, Base):
     #: source for the same reason every rating does (CLAUDE.md 1.3).
     source_url: Mapped[str | None] = mapped_column(String(400))
     notes_md: Mapped[str | None] = mapped_column(Text)
+    wikidata_qid: Mapped[str | None] = mapped_column(String(24))
+    logo: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
     newsrooms: Mapped[list[Newsroom]] = relationship(back_populates="owner")
 
@@ -135,6 +138,20 @@ class Outlet(TimestampMixin, Base):
     #: recorded in seeds/outlets.yaml -- eleven static rows do not need a
     #: crawler of their own.
     favicon_url: Mapped[str | None] = mapped_column(String(500))
+    wikidata_qid: Mapped[str | None] = mapped_column(String(24))
+    #: Year the title was founded, and the city its newsroom sits in.
+    #:
+    #: Imported from Wikidata rather than diffed against it, and the distinction
+    #: is the rule: **Wikidata fills what we hold nothing for, and is only ever
+    #: compared against what we do.** A founding year is not in the commercial
+    #: register and no publisher prints it in an Impressum, so there is no
+    #: authoritative value for a crowd-sourced one to overwrite -- unlike a legal
+    #: form or an owner, where Zefix wins and Wikidata is merely the alarm.
+    founded_year: Mapped[int | None] = mapped_column(Integer)
+    headquarters: Mapped[str | None] = mapped_column(String(120))
+    #: The title's own logo, hotlinked from Commons under its own licence, with
+    #: the credit that licence requires.
+    logo: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
     newsroom: Mapped[Newsroom] = relationship(back_populates="outlets")
     ratings: Mapped[list[OutletRating]] = relationship(

@@ -63,6 +63,8 @@ class PublisherDetail(DisplaySchema):
     for_profit: bool | None = None
     publicly_traded: bool | None = None
     controlled_by: str | None = None
+    #: The house's own logo from Commons, with the credit its licence requires.
+    logo: dict[str, Any] | None = None
     #: Where the ownership claims came from. Rendered as a link, because an
     #: assertion about who owns a newspaper travels with its source for the same
     #: reason every rating does (CLAUDE.md 1.3).
@@ -120,11 +122,25 @@ class OutletRead(DisplaySchema):
     #: outlet with none on record -- the UI falls back to a monogram rather
     #: than a generic newspaper glyph, which would misrepresent the source.
     favicon_url: str | None = None
+    #: Founded, and the city the newsroom sits in. From Wikidata, which is the
+    #: rule for a fact no register or Impressum carries: it fills a gap rather
+    #: than overwriting an authoritative value.
+    founded_year: int | None = None
+    headquarters: str | None = None
+    #: The title's own logo from Commons, with the credit its licence requires.
+    logo: dict[str, Any] | None = None
+    wikidata_qid: str | None = None
 
 
 class OutletDetail(OutletRead):
     description_md: I18nString | None = None
     article_count_30d: int = 0
+    #: The house behind the newsroom, in full. `newsroom.owner` carries only a
+    #: name and slug because it rides along on every article teaser; this is the
+    #: ownership structure, and it is what makes the outlet page able to answer
+    #: "who has power over this title" -- and what the reader's ownership filters
+    #: will traverse.
+    publisher: PublisherDetail | None = None
 
 
 PublisherDetail.model_rebuild()

@@ -7,6 +7,7 @@ from sqlalchemy.orm import selectinload
 
 from unbubble_api.coverage import outlet_read
 from unbubble_api.deps import AppSettings, DbSession
+from unbubble_api.routers.publishers import publisher_detail
 from unbubble_core.models import Newsroom, Outlet
 from unbubble_core.ratings import bucket_of
 from unbubble_core.schemas import OutletDetail, OutletRead
@@ -40,6 +41,11 @@ def get_outlet(slug: str, db: DbSession, settings: AppSettings) -> OutletDetail:
     )
     if outlet is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Outlet not found")
+    # The full publisher, not just the owner's name. "Who has power over this
+    # title" is the question the page exists to answer, and answering it takes
+    # the ownership structure, not a label -- and it is what the reader's
+    # ownership filters will eventually traverse.
+    publisher = publisher_detail(db, outlet.newsroom.owner, settings)
     return OutletDetail.model_validate(outlet).model_copy(
-        update={"lean": bucket_of(outlet, settings)}
+        update={"lean": bucket_of(outlet, settings), "publisher": publisher}
     )

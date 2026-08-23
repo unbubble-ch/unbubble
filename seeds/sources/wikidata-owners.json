@@ -23,6 +23,20 @@
       "official website": [
         "https://aventinusfondation.ch"
       ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Carouge"
+      ],
+      "inception": [
+        "+2019-10-07T00:00:00Z"
+      ],
+      "legal form": [
+        "Stiftung"
+      ],
+      "official website": [
+        "https://aventinusfondation.ch"
+      ]
     }
   },
   "Q19903503": {
@@ -52,6 +66,21 @@
       ],
       "legal form": [
         "Q693737"
+      ],
+      "official website": [
+        "http://www.nzzmediengruppe.ch/"
+      ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Zürich"
+      ],
+      "inception": [
+        "+1780-01-01T00:00:00Z",
+        "+1991-00-00T00:00:00Z"
+      ],
+      "legal form": [
+        "Aktiengesellschaft"
       ],
       "official website": [
         "http://www.nzzmediengruppe.ch/"
@@ -89,6 +118,20 @@
       "official website": [
         "https://www.chmedia.ch/"
       ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Aarau"
+      ],
+      "inception": [
+        "+2018-00-00T00:00:00Z"
+      ],
+      "legal form": [
+        "Aktiengesellschaft"
+      ],
+      "official website": [
+        "https://www.chmedia.ch/"
+      ]
     }
   },
   "Q62484279": {
@@ -108,6 +151,14 @@
       ],
       "legal form": [
         "Q693737"
+      ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Zürich"
+      ],
+      "legal form": [
+        "Aktiengesellschaft"
       ]
     }
   },
@@ -140,6 +191,20 @@
       ],
       "legal form": [
         "Q15177651"
+      ],
+      "official website": [
+        "https://www.srgssr.ch/"
+      ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Bern"
+      ],
+      "inception": [
+        "+1931-01-01T00:00:00Z"
+      ],
+      "legal form": [
+        "Verein"
       ],
       "official website": [
         "https://www.srgssr.ch/"
@@ -186,6 +251,28 @@
       "owned by": [
         "Q141107559"
       ]
+    },
+    "watched_labels": {
+      "chief executive": [
+        "Pietro Supino"
+      ],
+      "headquarters": [
+        "Zürich"
+      ],
+      "inception": [
+        "+1893-01-01T00:00:00Z"
+      ],
+      "legal form": [
+        "Aktiengesellschaft"
+      ],
+      "official website": [
+        "https://tx.group/en",
+        "https://tx.group/fr",
+        "https://tx.group/de"
+      ],
+      "owned by": [
+        "famille Coninx"
+      ]
     }
   },
   "Q687721": {
@@ -219,6 +306,23 @@
       ],
       "legal form": [
         "Q693737"
+      ],
+      "official website": [
+        "http://www.ringier.com/"
+      ]
+    },
+    "watched_labels": {
+      "chief executive": [
+        "Marc Walder"
+      ],
+      "headquarters": [
+        "Zofingen"
+      ],
+      "inception": [
+        "+1833-01-01T00:00:00Z"
+      ],
+      "legal form": [
+        "Aktiengesellschaft"
       ],
       "official website": [
         "http://www.ringier.com/"

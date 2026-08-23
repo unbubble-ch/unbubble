@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -75,6 +76,8 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
         owner.ties = row.get("ties")
         owner.source_url = row.get("source_url")
         owner.notes_md = row.get("notes_md")
+        owner.wikidata_qid = row.get("wikidata_qid")
+        owner.logo = _wikidata_logo("wikidata-owners.json", row.get("wikidata_qid"))
         owners_by_slug[row["slug"]] = owner
         counts["owners"] += 1
     session.flush()
@@ -107,6 +110,13 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
         outlet.newsroom = newsrooms_by_slug[row["newsroom"]]
         outlet.active = row.get("active", True)
         outlet.favicon_url = row.get("favicon_url")
+        outlet.wikidata_qid = row.get("wikidata_qid")
+        # Imported, not diffed: neither figure exists in the register or an
+        # Impressum, so there is no authoritative value to protect here.
+        derived = _wikidata_record("wikidata-outlets.json", row.get("wikidata_qid"))
+        outlet.founded_year = _year(derived)
+        outlet.headquarters = _first(derived, "headquarters")
+        outlet.logo = (derived or {}).get("logo")
         session.flush()
         counts["outlets"] += 1
 
@@ -115,6 +125,37 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
 
     log.info("seed.loaded", **counts)
     return counts
+
+
+def _wikidata_record(filename: str, qid: str | None) -> dict[str, Any] | None:
+    if not qid:
+        return None
+    path = seeds_dir() / "sources" / filename
+    if not path.exists():
+        return None
+    cache: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    record: dict[str, Any] | None = cache.get(qid)
+    return record
+
+
+def _wikidata_logo(filename: str, qid: str | None) -> dict[str, Any] | None:
+    record = _wikidata_record(filename, qid)
+    return (record or {}).get("logo")
+
+
+def _first(record: dict[str, Any] | None, key: str) -> str | None:
+    """The first resolved label for a watched statement, if there is one."""
+    values = ((record or {}).get("watched_labels") or {}).get(key) or []
+    return str(values[0]) if values else None
+
+
+def _year(record: dict[str, Any] | None) -> int | None:
+    """Wikidata times look like "+1780-00-00T00:00:00Z"; we want 1780."""
+    raw = _first(record, "inception")
+    if not raw:
+        return None
+    match = re.search(r"(\d{4})", raw)
+    return int(match.group(1)) if match else None
 
 
 def _wikidata_cache() -> dict[str, Any]:
