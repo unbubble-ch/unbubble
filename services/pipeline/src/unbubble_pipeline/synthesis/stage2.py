@@ -10,6 +10,7 @@ version n+1; version n keeps its reviews so the two can be compared on numbers.
 """
 
 import uuid
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -747,7 +748,7 @@ def _persist(
                 "perspectives": [p.model_dump(mode="json") for p in output.perspectives],
                 "blind_spots": output.blind_spots,
             },
-            output_md=_as_markdown(output),
+            output_md=_as_markdown(output, covering_outlets(snapshot)),
             claims=[claim.model_dump(mode="json") for claim in output.claims],
             # Draft, not published: launch runs in "a human approves
             # everything" mode (CLAUDE.md 7.4). Nothing reaches a reader
@@ -765,8 +766,16 @@ HEADINGS = {
 }
 
 
-def _as_markdown(output: StorySynthesis) -> str:
-    """Render the structured output into the fixed section order (CLAUDE.md 7.2)."""
+def _as_markdown(output: StorySynthesis, names: Mapping[str, str] | None = None) -> str:
+    """Render the structured output into the fixed section order (CLAUDE.md 7.2).
+
+    ``names`` maps outlet slug to the masthead's display name. Without it the
+    paragraphs are headed by raw slugs -- "**corriere-del-ticino**",
+    "**rsi-news**" -- which is what a reviewer reading the card on a phone saw.
+    The website never showed this because it renders from the structured
+    `perspectives` field and looks the name up itself; only this rendering, the
+    one a human actually reads before approving, had the slugs in it.
+    """
     facts, perspectives, blind = HEADINGS[output.language]
     lines = [
         f"# {output.headline}",
@@ -775,11 +784,16 @@ def _as_markdown(output: StorySynthesis) -> str:
         "",
         output.shared_facts,
         "",
-        f"## {perspectives}",
-        "",
     ]
+    # Guarded like the blind-spots section below it, for the same reason: a
+    # heading with nothing under it reads as an unfinished document. This is
+    # belt and braces now that an empty Perspektiven is a hard validation
+    # failure, but it is the cheap half of that lesson.
+    if output.perspectives:
+        lines += [f"## {perspectives}", ""]
     for paragraph in output.perspectives:
-        lines.append(f"**{paragraph.outlet_slug}** — {paragraph.text}")
+        shown = (names or {}).get(paragraph.outlet_slug, paragraph.outlet_slug)
+        lines.append(f"**{shown}** — {paragraph.text}")
         if paragraph.quote:
             lines.append(f"> {paragraph.quote}")
         lines.append("")
