@@ -225,5 +225,14 @@
     "rank": "Rango {rank} nel Medienqualitätsrating",
     "changeHint": "Variazione rispetto al periodo precedente",
     "title": "Qualità in dettaglio"
+  },
+  "filters": {
+    "label": "Fonti",
+    "ownership": "Proprietà",
+    "quality": "Qualità (MQR/fög)",
+    "allowUnrated": "Includi le testate non valutate",
+    "neverHidden": "Le fonti filtrate vengono attenuate, mai nascoste.",
+    "reset": "Reimposta",
+    "reordered": "Il filtro delle fonti riordina questa pagina: le testate che non rientrano appaiono attenuate in fondo a ogni colonna. Nulla viene nascosto."
   }
 }

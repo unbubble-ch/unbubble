@@ -72,27 +72,58 @@ const SORTS = ['quality', 'recency'] as const
 type Sort = (typeof SORTS)[number]
 const sort = ref<Sort>('quality')
 
+/**
+ * Quality as a share of its own study's scale, never the raw number.
+ *
+ * Two studies back the score on two ranges, so comparing raw values ranked
+ * Corriere del Ticino's 5.5 (of 10) against Blick's 50 (of 100) and put it last
+ * among the rated outlets every time -- when 5.5 of 10 is 55%, above Blick.
+ */
 function qualityOf(entry: Entry): number | null {
-  const rating = entry.source.outlet.ratings?.find(r => r.dimension === 'quality')
-  return rating?.value ?? null
+  return qualityShare(qualityRating(entry.source.outlet.ratings))
 }
 
 function publishedAt(entry: Entry): number {
   return entry.article.published_at ? Date.parse(entry.article.published_at) : 0
 }
 
+/**
+ * The reader's own source filter, applied as an ordering rather than a cut.
+ *
+ * Sources that fail it are dimmed and sorted to the bottom of their column, not
+ * removed. A product whose thesis is that you should read across your bubble
+ * cannot ship a control that deletes sources from the page -- the reader still
+ * sees that the source exists, who owns it, and that their own setting pushed
+ * it down. It also keeps every column's newsroom count honest: the counts beside
+ * the column headings, the sidebar and the story gate all keep meaning the same
+ * thing whether a filter is on or off.
+ */
+const { passes, active: filtersActive } = useSourceFilters()
+
+function kept(entry: Entry): boolean {
+  return passes(entry.source.outlet)
+}
+
 function entriesFor(matching: StorySource[]): Entry[] {
   const entries = matching.flatMap(entriesOf)
-  if (sort.value === 'recency') {
-    return entries.sort((a, b) => publishedAt(b) - publishedAt(a))
-  }
-  return entries.sort((a, b) => {
+  const byRecency = (a: Entry, b: Entry) => publishedAt(b) - publishedAt(a)
+  const byQuality = (a: Entry, b: Entry) => {
     const left = qualityOf(a)
     const right = qualityOf(b)
     if (left === null && right !== null) return 1
     if (right === null && left !== null) return -1
     if (left !== null && right !== null && left !== right) return right - left
-    return publishedAt(b) - publishedAt(a)
+    return byRecency(a, b)
+  }
+  const within = sort.value === 'recency' ? byRecency : byQuality
+  return entries.sort((a, b) => {
+    // The filter outranks the sort: a filtered-out source goes last in its
+    // column whatever the chosen order, then the chosen order applies within
+    // each of the two groups.
+    const left = kept(a)
+    const right = kept(b)
+    if (left !== right) return left ? -1 : 1
+    return within(a, b)
   })
 }
 
@@ -155,7 +186,8 @@ const POSITION_TONE: Record<string, string> = {
 
 <template>
   <div class="space-y-4">
-    <div class="flex items-center justify-end gap-1 text-xs">
+    <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 text-xs">
+      <SourceFilterMenu class="mr-auto" />
       <span class="text-muted">{{ $t('story.sortBy') }}</span>
       <button
         v-for="option in SORTS"
@@ -194,6 +226,7 @@ const POSITION_TONE: Record<string, string> = {
           :claims-for="claimsFor"
           :outlets="outlets"
           :first-id="firstId"
+          :dimmed="kept"
         />
         <p
           v-if="!column.entries.length"
@@ -222,6 +255,7 @@ const POSITION_TONE: Record<string, string> = {
           :claims-for="claimsFor"
           :outlets="outlets"
           :first-id="firstId"
+          :dimmed="kept"
         />
       </div>
     </div>
@@ -245,6 +279,7 @@ const POSITION_TONE: Record<string, string> = {
           :claims-for="claimsFor"
           :outlets="outlets"
           :first-id="firstId"
+          :dimmed="kept"
         />
         <!-- A silent region is exactly the fact this product exists to
              surface (CLAUDE.md 1.2), so it is stated, not left blank. -->
@@ -256,6 +291,13 @@ const POSITION_TONE: Record<string, string> = {
         </p>
       </div>
     </div>
+
+    <p
+      v-if="filtersActive"
+      class="rounded-lg border border-dashed border-default px-3 py-2 text-xs text-muted"
+    >
+      {{ $t('filters.reordered') }}
+    </p>
 
     <p class="border-l-2 border-default pl-3 text-xs text-muted">
       {{ $t('story.noVerdict') }}

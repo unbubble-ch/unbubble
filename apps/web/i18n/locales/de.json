@@ -225,5 +225,14 @@
     "rank": "Rang {rank} im Medienqualitätsrating",
     "changeHint": "Veränderung gegenüber der Vorperiode",
     "title": "Qualität im Detail"
+  },
+  "filters": {
+    "label": "Quellen",
+    "ownership": "Eigentümerschaft",
+    "quality": "Qualität (MQR/fög)",
+    "allowUnrated": "Unbewertete Titel einbeziehen",
+    "neverHidden": "Gefilterte Quellen werden abgeschwächt, nie ausgeblendet.",
+    "reset": "Zurücksetzen",
+    "reordered": "Ihr Quellenfilter ordnet diese Seite um: Titel, die er nicht abdeckt, stehen abgeschwächt am Ende jeder Spalte. Ausgeblendet wird nichts."
   }
 }

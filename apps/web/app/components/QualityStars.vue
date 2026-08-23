@@ -25,28 +25,18 @@ const props = defineProps<{
 
 const STARS = 5
 
+const max = computed(() => scaleMax(props.rating))
+
 /**
- * The top of each study's own scale.
+ * Mapped onto five stars in halves: 71 of 100 becomes three and a half.
  *
- * Two studies back this score. MQR publishes 0-100 and covers the
- * broadcasters; the fög Jahrbuch publishes 0-10 and is used only where MQR has
- * no row. Normalising by the scale named in the rating keeps them comparable
- * without inventing a conversion nobody published -- and the tooltip always
- * shows the real number against its real scale, so nothing here asserts a
- * value that was not measured.
+ * The share comes from `qualityShare`, which the story page's sort and the
+ * source filter also use -- the normalisation was duplicated here and the
+ * copies had drifted apart.
  */
-const SCALE_MAX: Record<string, number> = {
-  mqr_0_100: 100,
-  foeg_qualitaetsscore_0_10: 10
-}
-
-const max = computed(() => SCALE_MAX[props.rating?.scale ?? ''] ?? 10)
-
-/** Mapped onto five stars in halves: 71 of 100 becomes three and a half. */
 const filled = computed(() => {
-  const value = props.rating?.value
-  if (value == null) return 0
-  const share = Math.min(1, Math.max(0, value / max.value))
+  const share = qualityShare(props.rating)
+  if (share === null) return 0
   return Math.round(share * STARS * 2) / 2
 })
 

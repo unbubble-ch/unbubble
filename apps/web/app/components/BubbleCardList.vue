@@ -31,7 +31,18 @@ const props = defineProps<{
   claimsFor: (slug: string) => SynthesisClaim[]
   outlets: OutletRead[]
   firstId?: string | null
+  /**
+   * Whether an entry passes the reader's source filter. Entries that fail are
+   * already sorted last by the caller; this dims them so it is visible *why*
+   * they are at the bottom. Passed as a predicate rather than a boolean per
+   * entry so the column and this list cannot disagree about which is which.
+   */
+  dimmed?: (entry: Entry) => boolean
 }>()
+
+function faded(entry: Entry): boolean {
+  return props.dimmed ? !props.dimmed(entry) : false
+}
 
 /** How many cards a column shows before asking. */
 const INITIAL = 5
@@ -53,16 +64,24 @@ const hidden = computed(() => Math.max(0, props.entries.length - INITIAL))
 </script>
 
 <template>
-  <BubbleCard
+  <!-- Dimmed, not hidden. Opacity plus a transition rather than `display: none`
+       so the card stays readable, stays in the tab order and stays in the HTML
+       a crawler sees -- the reader's filter changes emphasis, not the record of
+       who covered the story. -->
+  <div
     v-for="entry in visible"
     :key="entry.key"
-    :source="entry.source"
-    :article="entry.article"
-    :perspective="perspectiveBySlug[entry.source.outlet.slug]"
-    :claims="claimsFor(entry.source.outlet.slug)"
-    :outlets="outlets"
-    :first="entry.article.id === firstId"
-  />
+    :class="faded(entry) ? 'opacity-45 transition-opacity hover:opacity-100' : ''"
+  >
+    <BubbleCard
+      :source="entry.source"
+      :article="entry.article"
+      :perspective="perspectiveBySlug[entry.source.outlet.slug]"
+      :claims="claimsFor(entry.source.outlet.slug)"
+      :outlets="outlets"
+      :first="entry.article.id === firstId"
+    />
+  </div>
   <button
     v-if="hidden && !expanded"
     type="button"
