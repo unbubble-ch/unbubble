@@ -354,6 +354,12 @@ export type OutletDetail = {
     paywall_model: PaywallModel;
     publisher?: PublisherDetail | null;
     /**
+     * Quality Detail
+     */
+    quality_detail?: {
+        [key: string]: unknown;
+    } | null;
+    /**
      * Ratings
      */
     ratings?: Array<RatingRead>;
@@ -365,6 +371,12 @@ export type OutletDetail = {
      * Slug
      */
     slug: string;
+    /**
+     * Summary
+     */
+    summary?: {
+        [key: string]: unknown;
+    } | null;
     /**
      * Url
      */
@@ -414,6 +426,12 @@ export type OutletRead = {
     newsroom: NewsroomRead;
     paywall_model: PaywallModel;
     /**
+     * Quality Detail
+     */
+    quality_detail?: {
+        [key: string]: unknown;
+    } | null;
+    /**
      * Ratings
      */
     ratings?: Array<RatingRead>;
@@ -425,6 +443,12 @@ export type OutletRead = {
      * Slug
      */
     slug: string;
+    /**
+     * Summary
+     */
+    summary?: {
+        [key: string]: unknown;
+    } | null;
     /**
      * Url
      */

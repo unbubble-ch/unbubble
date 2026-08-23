@@ -9,6 +9,13 @@
       "fr": "Fondation Aventinus"
     },
     "qid": "Q101109183",
+    "summary": {
+      "fr": {
+        "text": "La fondation Aventinus est une fondation suisse à but non lucratif, créée en octobre 2019 et œuvrant pour l'existence de médias et de presse autonomes en Suisse romande.",
+        "title": "Fondation Aventinus",
+        "url": "https://fr.wikipedia.org/wiki/Fondation_Aventinus"
+      }
+    },
     "url": "https://www.wikidata.org/wiki/Q101109183",
     "watched": {
       "headquarters": [
@@ -55,6 +62,13 @@
       "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/NZZ_Mediengruppe_Logo.svg/330px-NZZ_Mediengruppe_Logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q19903503",
+    "summary": {
+      "de": {
+        "text": "Die NZZ-Mediengruppe ist eines der grössten privaten Schweizer Medienunternehmen. Sie hat die Geschäftsbereiche NZZ Medien und Business Medien (Veranstaltungen und Informationsdienste). Hauptzweck der Gruppe ist die Herausgabe der Neuen Zürcher Zeitung sowie weiterer Medien.\nDer Geschäftsbereich NZZ Regionalmedien wurde am 1. Oktober 2018 in ein Joint Venture mit den AZ Medien, CH Media, überführt, an dem vorerst beide Unternehmen zur Hälfte beteiligt waren. Im Jahr 2023 hat die AZ Medien mit 65 % die Mehrheit übernommen, die NZZ hält noch 35 %.",
+        "title": "NZZ-Mediengruppe",
+        "url": "https://de.wikipedia.org/wiki/NZZ-Mediengruppe"
+      }
+    },
     "url": "https://www.wikidata.org/wiki/Q19903503",
     "watched": {
       "headquarters": [
@@ -104,6 +118,18 @@
       "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/CH_Media.svg/330px-CH_Media.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q57015954",
+    "summary": {
+      "de": {
+        "text": "CH Media ist ein Schweizer Medienunternehmen, das von der Verlegerfamilie Wanner geführt wird. Das Unternehmen beschäftigt rund 1800 Mitarbeitende und setzt jährlich über 400 Millionen Schweizer Franken um. Mit rund 70 Medienmarken gehört CH Media zu den bedeutendsten Medienhäusern des Landes. Entstanden ist CH Media 2018 als Joint Venture der NZZ-Mediengruppe und der AZ Medien. In der neuen Aktiengesellschaft wurden insbesondere die Regionalmedien beider Konzerne im Bereich Print, Online, Fernsehen und Radio gebündelt. Die samstäglich erscheinende Schweiz am Wochenende ist mit über einer Million Leserinnen und Lesern die meistgelesene Zeitung der Deutschschweiz. Die Reichweite aller Medien beträgt gemäss Angaben des Unternehmens 3 Mio. Personen. CH Media gehört zu den 500 grössten Unternehmen in der Schweiz.",
+        "title": "CH Media",
+        "url": "https://de.wikipedia.org/wiki/CH_Media"
+      },
+      "fr": {
+        "text": "CH Media est une coentreprise du Groupe NZZ Mediengruppe & AZ Medien AG active dans les médias écrits, numériques, et radio-télévisuels uniquement alémaniques. Elle est créée le 1er octobre 2018 et son siège est à Aarau, en Suisse.",
+        "title": "CH Media",
+        "url": "https://fr.wikipedia.org/wiki/CH_Media"
+      }
+    },
     "url": "https://www.wikidata.org/wiki/Q57015954",
     "watched": {
       "headquarters": [
@@ -144,6 +170,7 @@
       "fr": "Weltwoche-Verlag"
     },
     "qid": "Q62484279",
+    "summary": {},
     "url": "https://www.wikidata.org/wiki/Q62484279",
     "watched": {
       "headquarters": [
@@ -181,6 +208,23 @@
       "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/SRG_SSR_2011_logo.svg/330px-SRG_SSR_2011_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q651410",
+    "summary": {
+      "de": {
+        "text": "Die Schweizerische Radio- und Fernsehgesellschaft (SRG) (französisch Société suisse de radiodiffusion et télévision (SSR), italienisch Società svizzera di radiotelevisione (SSR), rätoromanisch Societad svizra da radio e televisiun (SSR)) ist ein Verein mit Sitz in Bern und Trägerin des grössten Unternehmens für elektronische Medien in der Schweiz.\nIhr Angebot ist vorwiegend auf die Schweiz bezogen. Die SRG arbeitet unter einer Konzession des Schweizer Bundesstaats, die ihr umfangreiche Aufgaben im Dienste der allgemeinen Öffentlichkeit (Service public) überträgt. Zudem ist sie Mitglied der Europäischen Rundfunkunion.",
+        "title": "Schweizerische Radio- und Fernsehgesellschaft",
+        "url": "https://de.wikipedia.org/wiki/Schweizerische_Radio-_und_Fernsehgesellschaft"
+      },
+      "fr": {
+        "text": "La Société suisse de radiodiffusion et télévision (SRG SSR, anciennement SRG SSR idée suisse jusqu'au 31 décembre 2010) est le groupe audiovisuel public de la Suisse.\nLe groupe est membre de l'Union européenne de radio-télévision.",
+        "title": "Société suisse de radiodiffusion et télévision",
+        "url": "https://fr.wikipedia.org/wiki/Soci%C3%A9t%C3%A9_suisse_de_radiodiffusion_et_t%C3%A9l%C3%A9vision"
+      },
+      "it": {
+        "text": "SRG SSR (in tedesco Schweizerische Radio- und Fernsehgesellschaft; in italiano Società svizzera di radiotelevisione; in francese Société suisse de radiodiffusion et télévision; in romancio Societad svizra da radio e televisiun) è l'azienda di servizio pubblico radio-televisivo in Svizzera.\nNata de facto negli anni venti a Losanna, fu formalmente istituita nel 1931 a Berna, città dove ha sede legale, e nel 1950 fu membro fondatore dell'Unione europea di radiodiffusione.\nTrasmette su otto canali televisivi e quattordici radiofonici in lingua tedesca, francese, italiana e romancia, ed è di fatto strutturata come una holding cui fanno riferimento le filiere di produzione e trasmissione per ciascuna delle lingue ufficiali del Paese.",
+        "title": "SRG SSR",
+        "url": "https://it.wikipedia.org/wiki/SRG_SSR"
+      }
+    },
     "url": "https://www.wikidata.org/wiki/Q651410",
     "watched": {
       "headquarters": [
@@ -229,6 +273,18 @@
       "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Logo_tx_group.png/330px-Logo_tx_group.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q685596",
+    "summary": {
+      "de": {
+        "text": "Die TX Group AG (vormals Tamedia AG) ist eine private Mediengruppe in der Schweiz. Der Konzern wies im Geschäftsjahr 2025 rund 1200 Vollzeitstellenäquivalente aus und hat Mitarbeiter u. a. in der Schweiz, Dänemark, Luxemburg und Deutschland. Die Gründerfamilie Coninx hält bis heute die Mehrheit am seit 2000 an der Schweizer Börse SIX kotierten Unternehmen. Nennenswerte Mitbewerber auf dem Platz Zürich sind die NZZ-Gruppe, Ringier und CH Media.",
+        "title": "TX Group",
+        "url": "https://de.wikipedia.org/wiki/TX_Group"
+      },
+      "fr": {
+        "text": "TX Group (code SWX : TAMN), connu sous le nom de Tamedia jusqu'en 2020, est le plus grand groupe de médias privé de Suisse. Fondé en 1893, TX Group emploie environ 3 400 collaborateurs en Suisse, au Danemark, au Luxembourg, en Autriche et en Allemagne. Le groupe est coté à la bourse suisse depuis l’an 2000. Le président du conseil d'administration et éditeur est Pietro Supino.",
+        "title": "TX Group",
+        "url": "https://fr.wikipedia.org/wiki/TX_Group"
+      }
+    },
     "url": "https://www.wikidata.org/wiki/Q685596",
     "watched": {
       "chief executive": [
@@ -293,6 +349,18 @@
       "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Ringier-logo.svg/330px-Ringier-logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q687721",
+    "summary": {
+      "de": {
+        "text": "Ringier ist ein in mehreren Ländern tätiges, diversifiziertes Medienunternehmen mit über 6500 Mitarbeitern. Das 1833 gegründete Familienunternehmen führt Medienmarken in Print und Digital, TV und Radio und ist im Entertainment- und digitalen Marktplatzgeschäft tätig. Der Hauptsitz der Ringier AG ist in Zofingen, Aargau. Weitere Standorte befinden sich in Zürich (Pressehaus und Medienpark) sowie Lausanne.",
+        "title": "Ringier",
+        "url": "https://de.wikipedia.org/wiki/Ringier"
+      },
+      "fr": {
+        "text": "Ringier est un groupe de médias et de divertissement suisse. L'entreprise est basée à Zofingue et à Zurich.",
+        "title": "Ringier",
+        "url": "https://fr.wikipedia.org/wiki/Ringier"
+      }
+    },
     "url": "https://www.wikidata.org/wiki/Q687721",
     "watched": {
       "chief executive": [

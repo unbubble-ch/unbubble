@@ -165,6 +165,19 @@ class Outlet(TimestampMixin, Base):
     #: The title's own logo, hotlinked from Commons under its own licence, with
     #: the credit that licence requires.
     logo: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    #: The opening paragraph of the outlet's Wikipedia article, per language,
+    #: with the article URL. CC BY-SA like the photographs, so it renders with
+    #: its credit or not at all.
+    summary: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    #: Everything MQR published about this brand in one place: rank, the three
+    #: sub-scores, and the year-on-year change.
+    #:
+    #: A jsonb block rather than five more `outlet_rating` rows, because it is
+    #: one study reporting one brand from several angles -- splitting it into
+    #: separate ratings would repeat the same citation five times and invite a
+    #: reader to compare a reporting score against a perception score as though
+    #: they were independent findings.
+    quality_detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
     newsroom: Mapped[Newsroom] = relationship(back_populates="outlets")
     ratings: Mapped[list[OutletRating]] = relationship(

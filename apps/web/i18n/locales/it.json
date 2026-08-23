@@ -72,7 +72,9 @@
     "theTitle": "testata",
     "moreOnPublisher": "Di più su {name}",
     "paywall_metered": "parzialmente a pagamento",
-    "paywall_hard": "a pagamento"
+    "paywall_hard": "a pagamento",
+    "viaWikipedia": "Descrizione da",
+    "languageRegion": "Regione linguistica"
   },
   "methodology": {
     "title": "Metodologia",
@@ -215,5 +217,13 @@
     "left_right": "Posizionamento politico",
     "quality": "Qualità",
     "factuality": "Accuratezza"
+  },
+  "mqr": {
+    "reporting": "Qualità dell'informazione",
+    "overall": "Qualità complessiva",
+    "perception": "Percezione della qualità",
+    "rank": "Rango {rank} nel Medienqualitätsrating",
+    "changeHint": "Variazione rispetto al periodo precedente",
+    "title": "Qualità in dettaglio"
   }
 }

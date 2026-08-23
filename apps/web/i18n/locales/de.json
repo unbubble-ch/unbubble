@@ -72,7 +72,9 @@
     "theTitle": "Titel",
     "moreOnPublisher": "Mehr über {name}",
     "paywall_metered": "teilweise kostenpflichtig",
-    "paywall_hard": "kostenpflichtig"
+    "paywall_hard": "kostenpflichtig",
+    "viaWikipedia": "Kurzbeschreibung aus",
+    "languageRegion": "Sprachregion"
   },
   "methodology": {
     "title": "Methodik",
@@ -215,5 +217,13 @@
     "left_right": "Politische Einstufung",
     "quality": "Qualität",
     "factuality": "Faktentreue"
+  },
+  "mqr": {
+    "reporting": "Berichterstattungsqualität",
+    "overall": "Gesamtqualität",
+    "perception": "Qualitätswahrnehmung",
+    "rank": "Rang {rank} im Medienqualitätsrating",
+    "changeHint": "Veränderung gegenüber der Vorperiode",
+    "title": "Qualität im Detail"
   }
 }

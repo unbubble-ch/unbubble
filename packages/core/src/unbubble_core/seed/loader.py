@@ -120,6 +120,8 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
         outlet.founded_year = _year(derived)
         outlet.headquarters = _first(derived, "headquarters")
         outlet.logo = (derived or {}).get("logo")
+        outlet.summary = (derived or {}).get("summary") or None
+        outlet.quality_detail = _mqr_detail(row.get("ratings"))
         session.flush()
         counts["outlets"] += 1
 
@@ -128,6 +130,61 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
 
     log.info("seed.loaded", **counts)
     return counts
+
+
+#: Column order in `seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv`.
+_MQR_COLUMNS = ("brand", "rank", "reporting", "overall", "perception", "d_reporting", "d_overall")
+
+
+def _mqr_detail(ratings: list[dict[str, Any]] | None) -> dict[str, Any] | None:
+    """Everything MQR published about this brand, read from the committed table.
+
+    Keyed off the `measured_title` already recorded on the quality rating, so the
+    dashboard and the star rating can never end up describing different rows --
+    the same pairing the seed tests assert against the raw file.
+    """
+    title = next(
+        (
+            (r.get("citation") or {}).get("measured_title")
+            for r in ratings or []
+            if r.get("dimension") == "quality" and r.get("scale") == "mqr_0_100"
+        ),
+        None,
+    )
+    if not title:
+        return None
+    path = seeds_dir() / "sources" / "mqr-gesamtscores-nach-medienmarken.tsv"
+    if not path.exists():
+        return None
+    for line in path.read_text(encoding="utf-8").splitlines()[1:]:
+        fields = line.split("\t")
+        if fields[0].strip() != title:
+            continue
+        row = dict(zip(_MQR_COLUMNS, (f.strip() for f in fields), strict=False))
+        return {
+            "measured_title": title,
+            "rank": _as_int(row.get("rank")),
+            "reporting": _as_float(row.get("reporting")),
+            "overall": _as_float(row.get("overall")),
+            "perception": _as_float(row.get("perception")),
+            "change_reporting": _as_float(row.get("d_reporting")),
+            "change_overall": _as_float(row.get("d_overall")),
+        }
+    return None
+
+
+def _as_int(value: str | None) -> int | None:
+    try:
+        return int(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+def _as_float(value: str | None) -> float | None:
+    try:
+        return float(str(value).replace(",", ".").strip())
+    except (TypeError, ValueError):
+        return None
 
 
 def _wikidata_record(filename: str, qid: str | None) -> dict[str, Any] | None:

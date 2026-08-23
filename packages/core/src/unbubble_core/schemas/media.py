@@ -136,6 +136,11 @@ class OutletRead(DisplaySchema):
     #: The title's own logo from Commons, with the credit its licence requires.
     logo: dict[str, Any] | None = None
     wikidata_qid: str | None = None
+    #: The opening paragraph of the Wikipedia article per language, with the
+    #: article URL. CC BY-SA, so it renders with its credit or not at all.
+    summary: dict[str, Any] | None = None
+    #: Rank, the three MQR sub-scores and the year-on-year change.
+    quality_detail: dict[str, Any] | None = None
 
 
 class OutletDetail(OutletRead):

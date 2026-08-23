@@ -6,6 +6,13 @@ const { t } = useI18n()
 const { locale } = useI18n()
 const localePath = useLocalePath()
 
+/** The Wikipedia lead in the reader's language, falling back to any we have. */
+const summary = computed(() => {
+  const all = outlet.value?.summary as Record<string, { text: string, title: string, url: string }> | undefined
+  if (!all) return null
+  return all[locale.value] ?? all.de ?? all.fr ?? all.it ?? null
+})
+
 const { data: outlet, isLoading, error } = useQuery(
   () => getOutletQuery({ path: { slug: String(route.params.slug) } })
 )
@@ -62,6 +69,60 @@ const description = computed(() => {
           {{ description }}
         </p>
       </header>
+
+      <!-- The Wikipedia lead paragraph, in the reader's language. CC BY-SA, so
+           the article link is the attribution and not a nicety. `description_md`
+           above is our own words where we have written any; this is the
+           encyclopaedia's, and the two are visibly different things. -->
+      <section
+        v-if="summary"
+        class="space-y-2 rounded-xl border border-default bg-[var(--color-pine-50)] p-4"
+      >
+        <p class="leading-relaxed text-default">
+          {{ summary.text }}
+        </p>
+        <p class="text-xs text-muted">
+          {{ $t('outlet.viaWikipedia') }}
+          <a
+            :href="summary.url"
+            target="_blank"
+            rel="noopener"
+            class="underline"
+          >{{ summary.title }}</a>
+          · CC BY-SA
+        </p>
+      </section>
+
+      <div class="grid gap-6 sm:grid-cols-[1fr_auto]">
+        <!-- Quality in full: the study publishes a rank, three sub-scores and a
+             year-on-year change, and we were showing one derived star rating. -->
+        <section
+          v-if="outlet.quality_detail"
+          class="space-y-3"
+        >
+          <h2 class="text-lg font-semibold">
+            {{ $t('mqr.title') }}
+          </h2>
+          <QualityDashboard :detail="outlet.quality_detail" />
+        </section>
+        <!-- Which of the three Switzerlands this title speaks to. The same map
+             the story pages use, with one region lit: the language divide is the
+             axis no competitor covers (CLAUDE.md 1.1), so it is worth showing
+             even for a single outlet. -->
+        <section class="space-y-2">
+          <h2 class="text-lg font-semibold">
+            {{ $t('outlet.languageRegion') }}
+          </h2>
+          <RegionMap
+            :by-language="{ [outlet.language]: 1 }"
+            :tracked="{ [outlet.language]: 1 }"
+            :size="150"
+          />
+          <p class="text-xs text-muted">
+            {{ $t(`coverage.region_${outlet.language}`) }}
+          </p>
+        </section>
+      </div>
 
       <!-- The chain, rendered as a chain: masthead, then the desk that writes
            it, then the house that owns the desk. This is the distinction the
