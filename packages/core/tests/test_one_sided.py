@@ -26,14 +26,28 @@ def _outlet(value: float | None) -> Outlet:
 
 
 def test_two_left_outlets_are_one_sided() -> None:
-    """The case the whole feature exists for: WOZ at -79 and Blick at -14, and
-    nobody else. Under the standard three-newsroom gate this never publishes,
-    which suppresses precisely the blind spots the product is for."""
-    assert one_sided([_outlet(-79), _outlet(-14)], SETTINGS) == "left"
+    """The case the whole feature exists for: two left-rated titles and nobody
+    else. Under the standard three-newsroom gate this never publishes, which
+    suppresses precisely the blind spots the product is for."""
+    assert one_sided([_outlet(-79), _outlet(-20)], SETTINGS) == "left"
 
 
 def test_two_right_outlets_are_one_sided() -> None:
+    """Weltwoche +59 and nzz.ch +17, which is the one pair the tracked corpus
+    can actually produce under the current cut."""
     assert one_sided([_outlet(59), _outlet(17)], SETTINGS) == "right"
+
+
+def test_the_cut_decides_who_counts_as_a_side() -> None:
+    """The thresholds are a presentation choice, and moving them moves this.
+
+    At +/-15, blick.ch at -14 is centre, so a story carried by Blick and the WOZ
+    is no longer one-sided -- it is a left title and a centre one. Pinned because
+    it is the whole practical consequence of the cut: of the titles we track only
+    the WOZ is left of it, so no left-only story can exist until a second is
+    tracked, and the section that shows them stays honestly empty.
+    """
+    assert one_sided([_outlet(-79), _outlet(-14)], SETTINGS) is None
 
 
 def test_the_centre_breaks_it() -> None:
@@ -82,7 +96,7 @@ def test_one_rated_outlet_plus_an_unrated_one_is_not_one_sided() -> None:
 def test_two_rated_on_one_side_plus_an_unrated_one_still_counts() -> None:
     """The rule tightens what establishes a side, not what breaks it: fög
     measured no Italian title, so RSI must still not veto a real finding."""
-    assert one_sided([_outlet(-79), _outlet(-14), _outlet(None)], SETTINGS) == "left"
+    assert one_sided([_outlet(-79), _outlet(-20), _outlet(None)], SETTINGS) == "left"
 
 
 def test_one_newsroom_publishing_repeatedly_is_still_one_newsroom() -> None:
@@ -99,4 +113,4 @@ def test_one_newsroom_publishing_repeatedly_is_still_one_newsroom() -> None:
 
 
 def test_two_distinct_newsrooms_on_a_side_still_pass() -> None:
-    assert one_sided([_outlet(-79), _outlet(-14), _outlet(-14)], SETTINGS) == "left"
+    assert one_sided([_outlet(-79), _outlet(-20), _outlet(-20)], SETTINGS) == "left"

@@ -9,10 +9,12 @@ import type { RatingRead } from '~/client'
  * study has no way to find out from the number alone. The same value as a marker
  * on a labelled axis answers all three at a glance.
  *
- * The band boundaries are drawn where unbubble actually places them (±10, from
+ * The band boundaries are drawn where unbubble actually places them (served by
  * settings, served on the rating's own `lean` bucket) rather than at some visual
  * thirds, because a reader comparing the marker to the "Mitte" band should be
  * seeing the same cut the site used to bucket it.
+ *
+ * the API, not assumed here).
  *
  * The scale is the study's full -100..+100 even though the Swiss titles occupy
  * roughly -79..+59. Compressing to the observed range would make Weltwoche look
@@ -29,16 +31,24 @@ const props = defineProps<{
 const MIN = -100
 const MAX = 100
 
-const leftMax = computed(() => props.leftMax ?? -10)
-const rightMin = computed(() => props.rightMin ?? 10)
+/**
+ * No local default. A fallback of +/-10 is exactly what left the axis shaded at
+ * ten after the cut moved to fifteen, so an outlet badged "Mitte" sat inside a
+ * band drawn as "links". When the boundaries are not supplied the bands are not
+ * drawn at all -- the axis and the marker still tell the truth, and an absent
+ * band is better than one in the wrong place.
+ */
+const bands = computed(() =>
+  props.leftMax === undefined || props.rightMin === undefined
+    ? null
+    : { start: pct(props.leftMax), end: pct(props.rightMin) }
+)
 
 /** Percent along the axis, clamped so a stray value cannot escape the track. */
 const pct = (value: number) =>
   Math.min(100, Math.max(0, ((value - MIN) / (MAX - MIN)) * 100))
 
 const position = computed(() => pct(props.rating.value))
-const centreStart = computed(() => pct(leftMax.value))
-const centreEnd = computed(() => pct(rightMin.value))
 
 /** Signed, because the sign is the direction and dropping it loses the point. */
 const shown = computed(() =>
@@ -53,8 +63,9 @@ const shown = computed(() =>
            it. -->
       <div class="absolute inset-x-0 top-3 h-2 overflow-hidden rounded-full bg-[var(--color-hairline)]">
         <div
+          v-if="bands"
           class="absolute inset-y-0 bg-[var(--color-pine-200)]"
-          :style="{ left: `${centreStart}%`, width: `${centreEnd - centreStart}%` }"
+          :style="{ left: `${bands.start}%`, width: `${bands.end - bands.start}%` }"
         />
       </div>
       <!-- Zero, so "the middle" is a place on the axis and not an impression. -->

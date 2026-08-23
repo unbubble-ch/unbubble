@@ -28,7 +28,11 @@ PUBLIC_OWNER_SLUG = "srg-ssr"
 def outlet_read(outlet: Outlet, settings: Settings) -> OutletRead:
     """An outlet as served, with its lean bucket filled in."""
     return OutletRead.model_validate(outlet).model_copy(
-        update={"lean": bucket_of(outlet, settings)}
+        update={
+            "lean": bucket_of(outlet, settings),
+            "lean_left_max": settings.lean_left_max,
+            "lean_right_min": settings.lean_right_min,
+        }
     )
 
 

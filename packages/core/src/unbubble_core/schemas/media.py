@@ -124,6 +124,16 @@ class OutletRead(DisplaySchema):
     #: browser: the thresholds are configuration, and a frontend copy of them
     #: would drift.
     lean: LeanSide | None = None
+    #: Where the scale is cut for display, served rather than assumed.
+    #:
+    #: `LeanScale` drew its bands from its own hard-coded default, so moving the
+    #: cut from +/-10 to +/-15 changed every badge and left the axis underneath
+    #: them still shaded at 10 -- an outlet labelled "Mitte" sitting inside a
+    #: band drawn as "links". Deriving the same boundary in two places is the
+    #: drift `unbubble_core.ratings` exists to prevent, and the frontend was the
+    #: second place.
+    lean_left_max: float = -15.0
+    lean_right_min: float = 15.0
     #: The publisher's own icon, hotlinked (CLAUDE.md 8.2). Absent for an
     #: outlet with none on record -- the UI falls back to a monogram rather
     #: than a generic newspaper glyph, which would misrepresent the source.

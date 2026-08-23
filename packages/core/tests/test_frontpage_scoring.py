@@ -212,3 +212,34 @@ def test_trilingual_on_a_technicality_scores_below_a_real_spread() -> None:
 def test_two_languages_is_not_all_three() -> None:
     two = fits(_story(left=4, languages={"de": 2, "fr": 2}), now=NOW, settings=SETTINGS)
     assert two["all_three_languages"] == 0.0
+
+
+def test_centre_only_coverage_is_not_a_blind_spot_on_either_side() -> None:
+    """Exposed by moving the lean cut to +/-15.
+
+    Six of the eight rated titles are now centre, so most stories are
+    centre-only -- and centre-only used to satisfy "the left is not covering
+    this" *and* "the right is not covering this" simultaneously. Both sections
+    filled with the same stories under opposite captions, when the honest
+    description was "only centrist outlets covered this".
+    """
+    scores = fits(_story(centre=4), now=NOW, settings=SETTINGS)
+    assert scores["for_the_left"] == 0.0
+    assert scores["for_the_right"] == 0.0
+
+
+def test_the_other_side_must_actually_be_present() -> None:
+    """One right-rated newsroom plus centre coverage is a real blind spot on the
+    left; centre coverage on its own is not."""
+    assert fits(_story(right=1, centre=2), now=NOW, settings=SETTINGS)["for_the_left"] > 0.0
+
+
+def test_loudness_counts_the_other_side_not_the_centre() -> None:
+    """Otherwise one right-rated title beside three centrist ones outranks a
+    story two right-rated titles carried between them -- which inverts what the
+    section is about."""
+    two_right = fits(_story(right=2), now=NOW, settings=SETTINGS)["for_the_left"]
+    one_right_plus_centre = fits(_story(right=1, centre=3), now=NOW, settings=SETTINGS)[
+        "for_the_left"
+    ]
+    assert two_right > one_right_plus_centre

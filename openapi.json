@@ -550,6 +550,16 @@
             ],
             "title": "Lean"
           },
+          "lean_left_max": {
+            "default": -15.0,
+            "title": "Lean Left Max",
+            "type": "number"
+          },
+          "lean_right_min": {
+            "default": 15.0,
+            "title": "Lean Right Min",
+            "type": "number"
+          },
           "logo": {
             "anyOf": [
               {
@@ -719,6 +729,16 @@
               }
             ],
             "title": "Lean"
+          },
+          "lean_left_max": {
+            "default": -15.0,
+            "title": "Lean Left Max",
+            "type": "number"
+          },
+          "lean_right_min": {
+            "default": 15.0,
+            "title": "Lean Right Min",
+            "type": "number"
           },
           "logo": {
             "anyOf": [

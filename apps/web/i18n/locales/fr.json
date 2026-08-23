@@ -92,14 +92,16 @@
         "p": [
           "Les valeurs gauche-droite proviennent d'une étude du fög (Centre de recherche sur le public et la société, Université de Zurich) sur le positionnement politique des médias lors des votations fédérales: analyse de contenu manuelle de 44 votations entre 2018 et 2023, échelle de −100 à +100.",
           "unbubble ne dit jamais de lui-même qu'un média est de gauche ou de droite. C'est l'étude qui le dit, avec sa référence. Chaque valeur indique le titre exactement mesuré: nzz.ch n'est pas NZZ am Sonntag, et une valeur n'est jamais transférée d'un titre à un autre.",
-          "L'étude n'a mesuré aucun média de langue italienne. Ces titres portent donc «pas de classification fög» – nous n'inventons pas de valeur."
+          "L'étude n'a mesuré aucun média de langue italienne. Ces titres portent donc «pas de classification fög» – nous n'inventons pas de valeur.",
+          "L'étude ne dit pas où couper l'échelle: fög publie une position entre −100 et +100, pas des étiquettes. Nous qualifions un titre de «gauche» ou de «droite» à partir de 15 points d'écart au centre, et de «centre» entre les deux. C'est un choix de présentation d'unbubble, pas une affirmation de l'étude. Selon ce découpage, parmi les titres que nous suivons, un est à gauche (WOZ, −79) et deux à droite (nzz.ch, +17; Weltwoche, +59)."
         ]
       },
       {
         "h": "Quand des articles deviennent un sujet",
         "p": [
           "Un groupe d'articles ne devient un sujet public que si au moins trois rédactions distinctes en ont parlé.",
-          "Ce sont les rédactions qui comptent, pas les titres. Plusieurs journaux reprennent souvent le même texte – la concentration des médias est forte en Suisse. Ces copies comptent une fois. D'où la mention «X articles, Y rédactions» sur chaque sujet: l'écart est lui-même une information."
+          "Ce sont les rédactions qui comptent, pas les titres. Plusieurs journaux reprennent souvent le même texte – la concentration des médias est forte en Suisse. Ces copies comptent une fois. D'où la mention «X articles, Y rédactions» sur chaque sujet: l'écart est lui-même une information.",
+          "Une exception existe: si seules des rédactions d'un même côté du spectre couvrent un sujet, deux rédactions suffisent. Un sujet que seuls deux titres classés à droite traitent, et personne d'autre, n'est pas un cas faiblement documenté mais précisément la couverture unilatérale que ce service veut rendre visible. Les deux titres doivent être classés; un titre classé et un non classé ne suffisent pas."
         ]
       },
       {

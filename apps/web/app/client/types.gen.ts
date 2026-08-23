@@ -338,6 +338,14 @@ export type OutletDetail = {
      */
     lean?: 'left' | 'centre' | 'right' | null;
     /**
+     * Lean Left Max
+     */
+    lean_left_max?: number;
+    /**
+     * Lean Right Min
+     */
+    lean_right_min?: number;
+    /**
      * Logo
      */
     logo?: {
@@ -410,6 +418,14 @@ export type OutletRead = {
      * Lean
      */
     lean?: 'left' | 'centre' | 'right' | null;
+    /**
+     * Lean Left Max
+     */
+    lean_left_max?: number;
+    /**
+     * Lean Right Min
+     */
+    lean_right_min?: number;
     /**
      * Logo
      */

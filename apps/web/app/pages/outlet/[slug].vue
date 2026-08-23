@@ -219,6 +219,8 @@ const description = computed(() => {
             <LeanScale
               v-if="rating.dimension === 'left_right'"
               :rating="rating"
+              :left-max="outlet.lean_left_max"
+              :right-min="outlet.lean_right_min"
             />
             <p class="text-xs text-muted">
               {{ rating.citation.study }} ({{ rating.citation.year }}) ·

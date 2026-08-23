@@ -393,14 +393,27 @@ def _blind_spot(summary: StorySummary, side: str) -> float:
         return 0.0
     opposite = getattr(coverage, other).newsrooms
     centre = coverage.centre.newsrooms
+    # The other side must actually be there. Centre coverage alone used to
+    # qualify, and moving the cut to +/-15 showed why that is useless: six of the
+    # eight rated titles are now centre, so most stories are centre-only, and
+    # centre-only satisfied "the left is not covering this" *and* "the right is
+    # not covering this" at once. Both sections filled with the same stories,
+    # each captioned as a blind spot on a different side, when the honest
+    # description was "only centrist outlets covered this".
+    #
+    # A blind spot is only worth a heading when somebody identifiable is in it.
+    if opposite < 1:
+        return 0.0
     if opposite + centre < MIN_RATED_FOR_LEAN_CLAIM:
         return 0.0
-    # Saturates at four newsrooms on the other side: beyond that the claim is
-    # not getting stronger, it is just a bigger story.
-    loudness = min(1.0, (opposite + centre) / 4.0)
+    # Loudness counts the other *side* only. Centre newsrooms make the claim
+    # sayable -- they are rated coverage -- but they are not what makes it
+    # interesting, and counting them let a story with one right-rated title and
+    # three centrist ones outrank one carried by two right-rated titles.
+    loudness = min(1.0, opposite / 3.0)
     # One-sided coverage is the sharpest version of this section's claim, so it
     # outranks a story the centre also carried at equal volume.
-    purity = 1.0 if opposite and not centre else 0.6
+    purity = 1.0 if not centre else 0.6
     return float(round(0.4 + 0.6 * loudness * purity, 4))
 
 

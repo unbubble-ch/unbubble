@@ -47,5 +47,10 @@ def get_outlet(slug: str, db: DbSession, settings: AppSettings) -> OutletDetail:
     # ownership filters will eventually traverse.
     publisher = publisher_detail(db, outlet.newsroom.owner, settings)
     return OutletDetail.model_validate(outlet).model_copy(
-        update={"lean": bucket_of(outlet, settings), "publisher": publisher}
+        update={
+            "lean": bucket_of(outlet, settings),
+            "publisher": publisher,
+            "lean_left_max": settings.lean_left_max,
+            "lean_right_min": settings.lean_right_min,
+        }
     )

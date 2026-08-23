@@ -257,13 +257,27 @@ class Settings(BaseSettings):
     #: published about them -- the same rule the sort and the filter follow.
     frontpage_quality_when_unrated: float = 0.5
     #: Where the fög scale is cut into left / centre / right for display.
-    #: Swiss mainstream titles cluster tightly -- measured, eight of our outlets
-    #: sit between -79 and +59 with six inside -14..+17 -- so a wider cut would
-    #: put almost everything in the centre and make the sections meaningless.
-    #: These are a presentation choice, not a finding, and are stated as such
-    #: on the methodology page.
-    lean_left_max: float = -10.0
-    lean_right_min: float = 10.0
+    #:
+    #: A presentation choice, not a finding, and stated as such on the
+    #: methodology page: fög publishes a position on a -100..+100 scale and says
+    #: nothing about where a label should start.
+    #:
+    #: At +/-15 the eight measured titles fall out as:
+    #:
+    #:     left    WOZ -79
+    #:     centre  blick.ch -14, letemps.ch -10, tagesanzeiger.ch -9,
+    #:             RTS -3, SRF -1
+    #:     right   nzz.ch +17, Weltwoche +59
+    #:
+    #: Which is defensible -- calling a title six points from zero "left-leaning"
+    #: was always generous -- and has one hard consequence worth knowing: **only
+    #: one tracked title is left of the cut.** A left-only story needs two rated
+    #: newsrooms on the same side, so under this threshold no left-only story can
+    #: exist and the section that shows them stays empty until a second
+    #: left-of-15 outlet is tracked. That is an honest empty section rather than a
+    #: broken one, but it is a product decision, not a rounding detail.
+    lean_left_max: float = -15.0
+    lean_right_min: float = 15.0
     #: fög-scale gap at which a story is marked contested. Big Swiss stories
     #: measured around 31 (blick -14 to nzz +17), so 40 requires one of the
     #: actual poles -- WOZ at -79 or Weltwoche at +59 -- to be involved.

@@ -92,14 +92,16 @@
         "p": [
           "I valori sinistra-destra provengono da uno studio del fög (Centro di ricerca su sfera pubblica e società, Università di Zurigo) sul posizionamento politico dei media nelle votazioni federali: analisi manuale dei contenuti di 44 votazioni tra il 2018 e il 2023, scala da −100 a +100.",
           "unbubble non afferma mai di propria voce che una testata sia di sinistra o di destra. Lo dice lo studio, con la sua citazione. Ogni valore indica la testata esattamente misurata: nzz.ch non è NZZ am Sonntag, e un valore non viene mai trasferito da una testata a un'altra.",
-          "Lo studio non ha misurato alcuna testata di lingua italiana. Per questo tali testate riportano «nessuna classificazione fög» – non inventiamo un valore."
+          "Lo studio non ha misurato alcuna testata di lingua italiana. Per questo tali testate riportano «nessuna classificazione fög» – non inventiamo un valore.",
+          "Dove tagliare la scala non lo dice lo studio: fög pubblica una posizione tra −100 e +100, non etichette. Consideriamo una testata «di sinistra» o «di destra» a partire da 15 punti di distanza dal centro, e «di centro» tutto ciò che sta in mezzo. È una scelta di presentazione di unbubble, non un'affermazione dello studio. Con questo taglio, fra le testate che seguiamo una è a sinistra (WOZ, −79) e due a destra (nzz.ch, +17; Weltwoche, +59)."
         ]
       },
       {
         "h": "Quando gli articoli diventano una storia",
         "p": [
           "Un gruppo di articoli diventa una storia pubblica solo se almeno tre redazioni distinte se ne sono occupate.",
-          "Si contano le redazioni, non le testate. Più giornali riprendono spesso lo stesso testo – in Svizzera la concentrazione dei media è alta. Queste copie contano una volta. Per questo ogni storia indica «X articoli, Y redazioni»: la differenza è essa stessa un'informazione."
+          "Si contano le redazioni, non le testate. Più giornali riprendono spesso lo stesso testo – in Svizzera la concentrazione dei media è alta. Queste copie contano una volta. Per questo ogni storia indica «X articoli, Y redazioni»: la differenza è essa stessa un'informazione.",
+          "C'è un'eccezione: se una notizia è coperta soltanto da redazioni dello stesso lato dello spettro, bastano due redazioni. Una storia che portano solo due testate classificate a destra e nessun altro non è un caso poco documentato, ma esattamente la copertura unilaterale che questo servizio vuole rendere visibile. Entrambe le testate devono essere classificate: una classificata e una non classificata non bastano."
         ]
       },
       {
