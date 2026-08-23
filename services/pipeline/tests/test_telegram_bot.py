@@ -3,6 +3,9 @@
 import pytest
 
 from unbubble_core.config import Settings
+from unbubble_core.enums import Language, SynthesisStatus
+from unbubble_core.models import Story, Synthesis
+from unbubble_pipeline.review import newest_drafts
 from unbubble_pipeline.telegram_bot import CALLBACK_LIMIT, Bot, Card, _keyboard
 
 #: Every setting this module asserts about, cleared before each test.
@@ -151,3 +154,46 @@ def test_a_rejection_is_one_judgement_per_language() -> None:
     source = inspect.getsource(review.reject_story)
     assert "newest_drafts(story)" in source
     assert "judged.get(synthesis.language.value) is synthesis" in source
+
+
+def _synthesis(language: str, version: int, status: SynthesisStatus) -> Synthesis:
+    return Synthesis(language=Language(language), version=version, status=status)
+
+
+def test_an_approved_story_leaves_the_queue() -> None:
+    """Approving publishes the newest draft and leaves the ones it superseded at
+    `draft`, because syntheses are append-only and never rewritten (CLAUDE.md 6).
+
+    The queue counted any story holding a draft, so every story that had ever
+    been approved came straight back with its own history attached -- 54 stories
+    of work where 12 were real. And the draft it offered was then an *older*
+    version than the published one, so approving published stale text beside the
+    good text and filed a review of a decision nobody had made.
+    """
+    story = Story(
+        syntheses=[
+            _synthesis("de", 11, SynthesisStatus.PUBLISHED),
+            _synthesis("de", 10, SynthesisStatus.DRAFT),
+            _synthesis("de", 9, SynthesisStatus.DRAFT),
+        ]
+    )
+    assert newest_drafts(story) == {}
+
+
+def test_a_resynthesis_comes_back_for_review() -> None:
+    """The other half of the same rule, and the reason it compares versions
+    rather than skipping any story with published syntheses: a prompt-improvement
+    backfill writes v12 over a published v11, and that genuinely needs reviewing.
+    """
+    newer = _synthesis("de", 12, SynthesisStatus.DRAFT)
+    story = Story(
+        syntheses=[
+            _synthesis("de", 11, SynthesisStatus.PUBLISHED),
+            newer,
+            _synthesis("fr", 4, SynthesisStatus.DRAFT),
+        ]
+    )
+    drafts = newest_drafts(story)
+    assert drafts["de"] is newer
+    # French was never published, so its draft still counts.
+    assert drafts["fr"].version == 4
