@@ -93,7 +93,7 @@ detail, including per-feed probe results, is in `docs/decisions/0005` and
 | Tages-Anzeiger | de | (Tamedia quality daily, left-liberal) | Tamedia / TX Group | paywalled, teaser-first | Google News sitemap + RSS |
 | Le Temps | fr | (left-liberal quality) | Fondation Aventinus | partially paywalled | RSS (thin, 21 items) |
 | WOZ | de | -79 | independent Genossenschaft | weekly | RSS |
-| Weltwoche | de | +59 | Köppel | weekly | sitemap index, `daily-sitemap*` children |
+| Weltwoche | de | +59 | Weltwoche Verlags AG, Köppel 100% | weekly print, **daily online** | sitemap index, `daily-sitemap*` children |
 | Watson | de | (left-leaning, not fög-rated under this name) | CH Media Digital | free full text | RSS |
 | blick.ch | de/fr | -14 | Ringier | free, high volume, Boulevard frame | Google News sitemap + RSS |
 | Corriere del Ticino | it | not rated (commonly right-liberal) | Fondazione CdT | partial | monthly sitemap on publisher CDN |
@@ -102,10 +102,12 @@ Notes:
 
 - The three SRG portals are separate Redaktionen: they count as distinct newsrooms for the story gate while the UI displays the shared owner.
 - The header previously read "8 newsrooms, 6 owners". The outlets listed actually decompose into 11 newsrooms and 9 owners, which is what `seeds/` contains.
-- WOZ and Weltwoche are the measured poles (-79 / +59). They are weeklies: they enrich stories rather than trigger them. Excluding the right pole would undermine credibility; the ratings-with-citation UI does the contextualizing. `outlet.cadence` marks them, so monitoring expects their silence and clustering can treat them differently.
+- WOZ and Weltwoche are the measured poles (-79 / +59). **Only one of them is actually a weekly**, which was assumed rather than checked until it mattered: the WOZ puts 63 of 65 articles on a Thursday, while weltwoche.ch published 32-69 articles on every weekday and 182 inside one week. `outlet.cadence` now records the measured behaviour, and it feeds two things — the embed look-back (4.4) and monitoring, which expects a weekly to go quiet and would therefore never have flagged a real outage at weltwoche.ch. Excluding the right pole would undermine credibility; the ratings-with-citation UI does the contextualizing. `outlet.cadence` marks them, so monitoring expects their silence and clustering can treat them differently.
 - Tages-Anzeiger (-9) and Le Temps (-10) now carry measured `left_right` values, read off the study chart; the table above still shows them in prose only and is the stale half. Eight of the eleven outlets are rated. The three that are not — RSI, Corriere del Ticino, Watson — carry an explicit empty `ratings` list with the reason inline, because an unsourced badge is exactly what unbubble must never ship.
 - 20 Minuten (fög +1) is deliberately excluded from launch despite being neutral and free: it is the product unbubble pulls readers away from. Post-MVP it may join as a detection-only, visually de-emphasized source.
 - Natural expansions later: CH Media regional dailies, 24 heures, La Liberté, tio.ch or laRegione for Ticino depth.
+- **Ownership is researched for all nine houses, from primary sources.** `seeds/owners.yaml` carries legal form, ownership type, share splits where published, named people with hand-verified Wikidata QIDs, and co-holdings. Four corrections worth carrying forward: CH Media stopped being a joint venture on 1 April 2026 and the partner was never Ringier (it was AZ Medien/Wanner); the NZZ has **no controlling shareholder by design** — 3313 voting shareholders, natural persons only, 1% cap per acquirer; the WOZ's publisher is `Genossenschaft infolink`, and our previous name was a description rather than a registered entity; Weltwoche's seat moved to Zollikon in 2022 and Wikidata still says Zürich. Two findings are sharper than any percentage — Köppel holds *Einzelunterschrift* while the other two Weltwoche board members hold only *Kollektivunterschrift zu zweien*, and Fondation Aventinus has a perpetual charter over a *flow* rather than a stock: CHF 50,000 initial capital against CHF 30m disbursed, from three named donor foundations with no published commitment period.
+
 - **Feed discovery lesson (Phase 1).** Of eleven guessed feed URLs, four 404'd and two returned 200 with no entries. Every working replacement came from the site itself: `<link rel="alternate">`, `Sitemap:` lines in robots.txt, or publisher documentation. RSI uses `?f=rss` and RTS uses `?flux=rss` — guessing English conventions finds neither. Never add a source by assuming a feed path.
 - **`left_right` and `quality` have data; `factuality` does not.** Quality is **MQR 2024** (Gesamtqualität, 0–100) for nine outlets — the study 3.1 names, and the only one that rates the broadcasters (`srf.ch/news` 70, `rts.ch/info` 68). The **fög Jahrbuch 2025** (Qualitätsscore, 0–10) is kept for exactly one outlet, Corriere del Ticino, which MQR has no row for. Only RSI is unrated by either. Both published tables are committed under `seeds/sources/`. `factuality` remains empty, so any control that filters or sorts by it is still unshippable however easy it looks.
 - **The two quality studies are never mixed into one number.** Different methodologies on different scales, so every rating states its own `scale` and the interface normalises for display only — the tooltip always shows the study's own value against its own scale. Measured where they overlap on 22 brands: Pearson r = 0.93, Spearman rank r = 0.93, MQR running ~5 points higher on the 100-scale. Same ordering, different level, which is why a blend would add nothing except a number no study published and no citation could carry.
@@ -117,6 +119,16 @@ Notes:
 ### 3.3 Story gate
 
 A cluster becomes a public "story" only when articles from at least 3 distinct newsrooms exist. Syndicated copies (same text across mastheads) collapse to one newsroom via near-duplicate detection. The story page displays both counts ("7 Artikel, 3 Redaktionen") as the syndication-transparency feature.
+
+**One exception, and it inverts the premise.** Three newsrooms is the right bar for "is there a comparison here" and the wrong bar for the case this product is named after: a story two right-rated titles carried and nobody else is not thin coverage, it is a measured blind spot on one side of the spectrum — and a bubble is by definition where fewer newsrooms went. So a cluster whose **rated** coverage sits entirely on one side of the fög cut promotes at **2 newsrooms**.
+
+Three edges keep that honest, and all three are tested because the first live run got each of them wrong:
+
+- **Centre coverage breaks it.** A story the centre also carried is not a story one wing carried alone, whatever the count. Without this the exception becomes a general relaxation of the gate.
+- **Unrated coverage neither breaks nor establishes it.** fög measured no Italian-language title, so counting RSI as an opposing side would assert something the study never said — but a cluster with nothing rated in it has no measured side either, so the lower gate cannot open on an absence of data. The first run promoted 53 stories, almost all football transfers carried by Blick and watson, because "every rated outlet agrees" was true on a sample of one.
+- **One newsroom filing repeatedly is one newsroom.** The gate passes an outlet per *article*, so Blick publishing three pieces arrived as three left-rated outlets and cleared the two-rated bar by itself. Deduplicated on newsroom id, matching what the gate counts elsewhere.
+
+After all three, 53 became 2 — and both are the real thing: a Russian economist dismissed over a war analysis (nzz + weltwoche, both rated right) and a WOZ column (blick + woz, when the cut still made Blick left).
 
 ---
 
@@ -132,7 +144,8 @@ Dagster (scheduled assets, hourly)
  ├─ normalize_dedupe  syndication detection
  ├─ embed             multilingual embeddings into Qdrant
  ├─ cluster_stories   rolling 7-day window: retrieve, rerank, group
- ├─ story_gate        ≥3 newsrooms -> promote to story
+ ├─ story_gate        ≥3 newsrooms -> promote to story (2 if one-sided)
+ ├─ link_commentary   topically related non-coverage, counted nowhere
  ├─ extract_article   Apertus structured extraction (Stage 1), story members only
  ├─ synthesize        Apertus trilingual synthesis (Stage 2), 3 calls per story
  └─ retention_purge   nightly full-text purge
@@ -177,6 +190,18 @@ Retrieval and discrimination are **separate stages with separate models**: a bi-
 Reranker scores are cached in `pair_score`, keyed on the ordered article pair and the model name. Article text never changes, so the cache is trivially correct, and it is what keeps an hourly run proportional to newly arrived articles: a full re-score of one day is ~4 minutes on a GPU, the second run is under 4 seconds.
 
 If the reranker is unreachable the asset fails rather than falling back to cosine. Degrading to a scorer that cannot tell a story from a junk cluster would publish incoherent stories; failing leaves the last good clustering in place.
+
+**Two windows, not one, and the difference cost an outlet most of its corpus.** The embed asset selected `published_at >= now - cluster_window_days`. Those are different questions wearing one setting: clustering asks "is this recent enough to be the same event", embedding asks "have we indexed this yet". Because the filter is on publication date it moves *away* from a late arrival rather than towards it, so anything not embedded before the window passed it was orphaned permanently — and an article with no vector can never be a clustering candidate however well it would have matched.
+
+Measured share of articles that arrived already older than seven days: **WOZ 54%, RTS 44%, Weltwoche 22%, Tages-Anzeiger 3%, Blick and NZZ 0%.** It reads as a weekly problem and is really a back-issue problem — WOZ's feed carries several weeks at once, and RTS, a daily, is second worst. Any gap in pipeline execution does the same to any outlet. Embedding now looks back 30 days for outlets whose **measured** cadence is weekly and 7 for the rest, matched to the retention window: no point indexing an article whose text is about to be purged, no reason to stop short of it.
+
+The seed label is not trusted for that split, because it was wrong exactly where it mattered. `seeds/outlets.yaml` called the Weltwoche a weekly; it published on all seven weekdays, 182 articles inside seven days. The WOZ put 63 of its 65 articles on a Thursday. One is a weekly and the other runs a daily online operation under a weekly masthead.
+
+**Why one outlet still barely clusters, decomposed.** Auditing all 65 WOZ articles against the corpus: 19 outside the 30-day window, 35 with nothing the reranker calls the same event in either direction, 1 lost to the min-of-directions rule, 3 clustered. Of the articles that *can* be evaluated, 83% are genuinely exotic — Politour, Fotokolumne, Leser:innenbriefe, essays. The comparison outlet, also nominally a weekly, is 72% exotic. So the difference in kind is real but modest; the dominant factor is volume, and the second is the window: **WOZ holds ~15 articles inside the 7-day clustering window against Blick's 1152.** Per article the odds are fine — real matches have a median gap of 1–3 days — but a weekly holds one issue where a daily holds seven days of output.
+
+**The min-of-directions rule has a bias worth knowing.** Confirming an edge from both directions and keeping the lower score is right for the gate — one 0.983 in the wrong direction once merged three unrelated fires. But it systematically penalises stylistically atypical writing: a WOZ essay used as the query scores 0.807 against a news report, while the report used as the query scores the essay 0.13. A long analytical piece is a poor "answer" to a news-shaped query, so the outlets that write differently from the dailies — the measured poles — are what the rule filters out.
+
+**Commentary is linked, never counted.** Event clustering has no room for a piece whose subject is the story but whose content is an argument about it, and that gap fell almost entirely on one outlet: over the first corpus the Weltwoche appeared in 46 stories and the WOZ in one. `story_commentary` links such articles to a story under their own heading, counting towards no gate and no newsroom total. The matching rule uses each signal for what it is good at — **cosine measures topic, the reranker measures event**. Cosine is useless for clustering precisely because it scores genuine and junk *event* pairs at 0.845 against 0.843, which is what makes it the right instrument for "same subject": a WOZ commentary on the Neutralitätsinitiative scored cosine 0.63 and reranker 0.12 against the story about the poll, and 0.13 / 0.00 against an unrelated story. Anything at or above `rerank_threshold` is a clustering miss rather than a commentary and is left alone. It uses the *higher* scoring direction, unlike clustering, because a label claiming topical relevance and counted towards nothing needs no protection that strict.
 
 **Simple threshold grouping alone does not work either**, and this was measured rather than guessed. Union-find over a thresholded graph is single-linkage clustering, and it chains: at 0.52 one "story" swallowed 855 of 1077 articles, while at 0.80 no ground-truth event survived intact. No threshold sits in between. So grouping runs in three stages:
 
@@ -230,6 +255,26 @@ Core structural decisions: newsroom vs masthead separation, the display/analysis
 ```
 owner               publishing house / holding
   id, name, legal_form, notes_md          ownership research lives here
+  ownership_type      'public_broadcaster' | 'listed_company' |
+                      'private_company' | 'foundation' | 'cooperative'
+                      The same fact as legal_form, bucketed. legal_form reads
+                      well ("Aktiengesellschaft (Familienbesitz)") and cannot
+                      be filtered on; this can.
+  for_profit, publicly_traded
+  controlled_by       Named only where control sits with a small, nameable set.
+                      Empty for a broadly held company, because "the
+                      shareholders" tells a reader nothing.
+  shareholders jsonb  [{name, percent?, note?}] -- rendered as a bar, because a
+                      share split is a quantity. A holder with no published
+                      percentage still appears, hatched: Swiss AGs need not
+                      publish a share register, so "not disclosed" is the
+                      commonest honest answer and the chart must be able to
+                      say it.
+  key_people jsonb    [{name, role, wikidata_qid?, note?}] -- public record
+                      only. QIDs are hand-verified and never matched by name.
+  ties jsonb          co-holdings with other publishers we track. An empty list
+                      is a checked emptiness, not an unresearched one.
+  wikidata_qid, logo  CC0 facts and a Commons logo with its credit
 
 newsroom            the actual editorial unit
   id, name, owner_id -> owner
@@ -288,6 +333,19 @@ story_article       stable story membership, snapshotted at promotion
                     Clusters are disposable; a published story is not. Reading
                     membership through cluster_member would let a re-clustering
                     backfill silently change what a published story shows.
+
+story_commentary    articles about the story's subject that are not reports of
+                    its event. A SEPARATE TABLE, and the separation is the
+                    point: the gate counts newsrooms through story_article and
+                    the page shows both counts as its transparency feature, so
+                    nothing here may touch either number. A commentary is
+                    context, not coverage.
+  story_id, article_id
+  topic_similarity  bi-encoder score -- how close in subject
+  event_score       reranker score, the higher direction. Kept to prove the
+                    link never crossed rerank_threshold: anything that did
+                    belongs in story_article instead.
+  added_at
 
 story               a cluster promoted past the gate; the stable public unit
   id, cluster_id -> cluster
@@ -379,8 +437,32 @@ Post-generation validation on every synthesis:
 - "X Artikel, Y Redaktionen" syndication transparency.
 - Outbound links styled as the primary action. Reading the original is the conversion metric, not time on unbubble.
 
+### 8.2b The front page
+
+**Nothing is a fixed slot, and no story appears twice.** The page was a set of named slots filled in priority order, which failed in both directions: on a small corpus the later sections came back empty because the specific ones consumed everything, and one story appeared three times — 21 slots holding 13 distinct stories. A reader scrolling past the same headline three times does not read it as a thorough facet, they read it as a page that cannot count.
+
+Placement is now two separate decisions, and keeping them apart is what makes a section's contents explainable:
+
+1. **Which stories reach the page**, balanced across four classes — left-only, right-only, mixed, unrated — round-robin, most relevant unpicked story from each in turn. **This is the load-bearing part.** The Weltwoche publishes on all seven weekdays and the WOZ on one, so ranking by relevance alone fills the page with right-only stories — not because they matter more but because there are more of them. A product about media bias cannot let the highest-volume outlet set its agenda by volume. A class that runs dry donates its slots; balance is a target, not a quota enforced against reality. The page prints its own balance counts, because that claim is worth more as a number a reader can check than as a promise here.
+2. **Where each story goes**, from a fit score per (story, section) where **zero is a hard exclusion, never a low score** — a story the left did cover can never appear under "the left is not covering this", however empty that section is.
+
+Relevance is recency (exponential, 36-hour half-life), prestige and reach. Prestige is the **best** quality score among covering outlets, not the mean: one deeply reported piece is what makes a story worth a click, and averaging lets a swarm of commodity coverage drag down a story the NZZ also carried. Unrated outlets count neutral rather than zero, or the public broadcasters get pushed off the page on a number nobody published about them. Reach saturates at eight newsrooms — one against four is niche against national, eight against eleven is noise.
+
+Distribution is best-fit then rebalance: everyone to their highest-scoring section, then while any section holds two more than another, move the story that *loses the least* fit. Two earlier designs are recorded in `unbubble_core.frontpage` because both looked right and each failed a test: draining "protected" sections first turned protection back into priority, and least-loaded-section-first balanced well but placed badly — a rare section, being empty, gets first pick and takes a story that fitted a later section far better.
+
+Layout: hero (most relevant **and at most 24 hours old**, because prestige and breadth outlive the recency term and a page headed by last week reads as abandoned), then the broad stories as a horizontal carousel, then the two blind-spot sections **vertical and side by side, left on the left**. Stacked pages apart they are two lists; level with each other they are the comparison this product exists to make. Then the rest. Twelve stories per section, so at most ~120 on the page, and every row states how many it left out — a capped row that looks complete is a quiet lie about how much coverage exists.
+
+**Where the fög scale is cut is unbubble's decision, not the study's**, and it is stated on the methodology page. At ±15 the eight measured titles fall out as one left (WOZ −79), five centre (blick.ch −14 … SRF −1) and two right (nzz.ch +17, Weltwoche +59). Two consequences follow and both are recorded in tests:
+
+- **Only one tracked title is left of the cut**, so no left-only story can exist under the two-rated rule and the section showing them stays honestly empty until a second is tracked.
+- **Centre coverage alone is not a blind spot.** It used to qualify, which was harmless when two titles were centre and useless once five were: most stories became centre-only, and centre-only satisfied "the left is not covering this" *and* "the right is not covering this" at the same time. Both sections filled with identical stories under opposite captions. A blind spot now requires the other side to actually be present.
+
+**The threshold is served, never assumed by the client.** `LeanScale` kept its own ±10 default, so moving the cut left every badge reading "Mitte" inside an axis still shaded as "links". Deriving the same boundary in two places is the drift `unbubble_core.ratings` exists to prevent, and the frontend was the second place.
+
 ### 8.3 Other pages
 
+- **Publisher profiles**, one per house: who controls it, in what legal form, which newsrooms and mastheads answer to it, and who it co-owns things *with* — concentration is not only what a house owns outright, and co-holdings with the competition are the part a masthead never shows you. Ownership renders as a proportioned bar rather than a sentence, with undisclosed holdings hatched. A foundation gets no bar at all: it has no owners, and rendering one would say it owns itself. Every claim travels with its source, and the source order that worked is **Impressum for the newsroom, investor relations or the annual report for the ownership**, with medienmonitor as a stale map only — its data was up to three years old on every house checked, and NZZ's own Art. 322 declaration lists two German subsidiaries because the declaring party is the operating company, not the group.
+- **Source filters** on ownership type and quality, persisted to the reader's browser. Filtered sources are **dimmed and sorted last, never removed**: a product whose thesis is that you should read across your bubble cannot ship a control that builds a tighter one. An empty filter means everything, and unrated titles pass a quality threshold unless the reader excludes them.
 - Outlet profiles: ownership, ratings with citations, what unbubble does and does not claim, recent articles. This doubles as the transparency layer and the answer to "who are you to call NZZ right-leaning" (answer: we do not, the study does).
 - Methodology page in three languages: the foeg scale, the newsroom gate, exactly what the AI does and does not do.
 - Impressum, privacy (nDSG; minimal or no analytics, self-hosted Plausible at most), contact, visible feedback channel.
@@ -428,7 +510,12 @@ measured running costs; summary here.
   - **Card meta is two fixed lines, not one wrapping row.** Outlet and age on the first, stars and owner on the second. Allowed to wrap, "Corriere del Ticino" plus "Fondazione Corriere del Ticino" pushed the age onto a second row while "Blick / Ringier AG" did not, so every card in a column started its headline at a different height and the grid looked broken.
   - **The UI says "Story", not "Geschichte".** German only: French already used *sujet* and Italian *storia* reads naturally, and widening a German-language instruction into the other two on a guess is how vocabulary drifts.
   - **Still to do:** a test user per language region walking the whole flow (browse, understand, click through, switch languages).
-- **Phase 5 (week 11), quality loop:** review UI, human-approves-everything publication mode, dead-letter views, weekly quality report. Acceptance: one full week fully reviewed, 50+ reviews, one data-driven improvement.
+- **Phase 5 (week 11), quality loop — SUBSTANTIALLY DONE:** review over Telegram rather than a web UI, human-approves-everything publication mode, cost and latency priced per call, weekly quality report, `make health`. Acceptance still open: one full week fully reviewed, one data-driven improvement. The original "50+ reviews" was written when a review carried a faithfulness score; now that approval is a single binary tap the meaningful number is a week's decisions and the rolling approval rate they produce.
+  - **Review is one tap, and the score was removed on purpose.** A reviewer who does not think a synthesis is good enough does not approve it, so asking for a 1-to-5 faithfulness score afterwards asks the same question twice and doubles the taps on a queue whose bottleneck is human attention. The signal that would ever justify auto-publish is the rolling approval rate. Approving publishes all three languages, so the other two are one tap away — it would be dishonest to make approving three languages easy and reading two of them hard.
+  - **The bot speaks first.** Reply-only meant the queue advanced exactly as often as someone remembered it existed, which defeats the point of reviewing on a phone. It offers the next story after four hours of silence, with the clock running from the reviewer's *last interaction* rather than the last nudge, quiet hours 22–08 local (deferred, not dropped), and a restart earning a full interval of silence so a crash loop cannot ping.
+  - **A stale card cannot act on fresh text.** A card is a photograph and its buttons act on live state. A story was queued with an empty Perspektiven section, the bug was fixed, the story was re-synthesised — and the old card still carried a Reject button that would have rejected the repaired text and, with two attempts already recorded, locked the story out of re-synthesis. Approve and reject now carry a digest of the draft versions the card was built from, re-checked on the tap.
+  - **The queue counts work, not history.** Approving leaves superseded drafts at `draft` — syntheses are append-only — so counting any story with a draft re-queued every story ever approved: it reported 54 stories where 12 were real, and the draft it offered was then *older* than the published one. A language awaits review only when its newest draft is newer than its newest published synthesis, which still correctly re-queues a prompt backfill.
+  - **Two guardrail lessons from reading actual cards.** The per-newsroom paragraphs come from their own calls and are attached after the main one returns — but a guardrail failure retries the *main* call, whose prompt no longer asks for perspectives, so taking the retry discarded all eight paragraphs and every other check passed because none of them looked. An empty Perspektiven is now a hard failure: without it a synthesis is an abstract and a blind-spot line, which is what any aggregator already gives you. And the card rendered raw outlet slugs — `**corriere-del-ticino**` — because the website looks the display name up itself, so the only rendering with slugs in it was the one a human reads before publishing.
 - **Phase 6 (weeks 12-13), hardening + launch:** restore drill on a scratch VPS (documented runbook), resource limits and monitoring, Swiss IP lawyer session, publisher letters, UnbubbleBot transparency page, two weeks of seed content including one strong cross-language story, announcement in Swiss tech/media circles (the Apertus/sovereign angle is the press hook).
 
 **Deferred post-MVP:** Abstimmungs-Mode with a `vote` entity (first priority after launch, target the next Abstimmungstermin), 20 Minuten and regional dailies as detection sources, accounts and bubble-nudges, Capacitor mobile app, fact-checking, digests, formalized foeg collaboration.
@@ -446,7 +533,10 @@ measured running costs; summary here.
 5. mypy vs pyright (either is acceptable; pick one in Phase 0 and enforce).
 6. GlitchTip self-hosted vs Sentry free tier (sovereignty vs convenience; owner's call). **Still open and now blocking:** Phase 1 shipped without an error-tracking backend, so a silently failing feed is only visible by looking.
 7. Analytics: none vs self-hosted Plausible (owner's call, nDSG-compliant either way).
-8. Story slugs are currently derived from one member article's headline, which means a story is named in one outlet's voice. Generating a neutral slug with Apertus Mini is the better answer and is deferred to Phase 3, where the validation, prompt versioning and serving stack it needs already exist (`docs/decisions/0006`).
+8. ~~Story slugs derived from one member article's headline.~~ **RESOLVED**: neutral slugs generated with Apertus and validated against invented proper nouns (`docs/decisions/0006`).
+9. **Only one tracked title sits left of the ±15 cut** (WOZ, −79). Since a one-sided story needs two rated newsrooms on the same side, no left-only story can exist and the section showing them stays empty. Three ways out, all product decisions rather than bugs: track a second left-of-15 title, source SonntagsBlick's positioning figure and add it as an outlet — it is a *separate measured title* from blick.ch and the study's value for it is not in the repo, so it cannot be added without inventing a number — or move the left cut alone, which means asymmetric thresholds and would have to be stated very plainly on the methodology page.
+10. **`for_the_right` is empty and `breaking`/`latest` can be**, both consequences of a small published corpus rather than of the algorithm: 13 published stories against 203 candidates, and the gap is entirely human review throughput. Re-check once a week has been reviewed before touching any threshold.
+11. **The corpus has more sport in it than a perspective product wants.** Tightening the one-sided gate exposed ~50 Blick/watson football-transfer clusters passing the *ordinary* three-newsroom gate. They are legitimately clustered and legitimately multi-newsroom; they are simply not what this product is for. Worth deciding whether a topic filter belongs before launch or whether the front-page relevance score already buries them adequately.
 
 ## 11. Definition of done for the MVP
 

@@ -89,13 +89,42 @@ output, so nothing else should start first.
 **Status: instrument built, judgement outstanding.** `make quality` exists and
 immediately reordered the priorities — quote handling was 40% of all guardrail
 failures, which nobody would have guessed from reading rejects. Acting on it took
-acceptance from 60% to 92% on live runs. Approval works from a phone over
-Telegram, and both it and the CLI now *ask* for a faithfulness score: all 137
-prior reviews carried exactly 4, the old CLI default, so the rolling average the
-auto-publish policy depends on was a constant. Item 2 (dead-letter views) is
-deferred on purpose — the table has 0 rows, because provider errors deliberately
-do not dead-letter and the gateway enforces the JSON schema server-side. What
-remains is the part only a human can do: 50 graded reviews.
+acceptance from 60% to 92% on live runs. Item 2 (dead-letter views) is deferred on
+purpose — the table has 0 rows, because provider errors deliberately do not
+dead-letter and the gateway enforces the JSON schema server-side. What remains is
+the part only a human can do: a full week reviewed.
+
+**The faithfulness score was added and then removed, and the removal is the
+decision.** An earlier revision of this plan recorded that approval asks for a
+1-to-5 score, because all 137 prior reviews carried exactly 4 — the old CLI
+default — so the rolling average the auto-publish policy depends on was a
+constant. Asking fixed the constant and introduced a worse problem: a reviewer
+who does not think a synthesis is good enough does not approve it, so the score
+asks the same question twice and doubles the taps on a queue whose only
+bottleneck is human attention. Approval is now one tap, the score stays available
+for a deliberate grading pass, and the signal governing auto-publish is the
+rolling **approval rate**. Which means the acceptance criterion below should be
+read as "a week's decisions", not "50 graded scores".
+
+**Four things the review channel needed before it was usable**, each found by
+using it rather than by testing it:
+
+- **It has to speak first.** Reply-only meant the queue advanced exactly as often
+  as someone remembered it existed, which defeats the point of reviewing on a
+  phone. Four hours of silence, clock running from the reviewer's last
+  interaction rather than the last nudge, quiet hours 22–08 deferred rather than
+  dropped, and a restart earning a full interval so a crash loop cannot ping.
+- **It has to count work, not history.** Approving leaves superseded drafts at
+  `draft`, so counting any story holding a draft re-queued every story ever
+  approved: 54 stories reported where 12 were real, and the draft offered was
+  then *older* than the published one.
+- **A stale card must not act on fresh text.** A card is a photograph; its
+  buttons act on live state. One would have rejected a story that had been
+  repaired since, and with two attempts already recorded that would have locked
+  it out of re-synthesis permanently.
+- **The card must show what the reader will see.** It rendered raw outlet slugs,
+  because the website looks display names up itself — so the only rendering with
+  slugs in it was the one a human reads before publishing.
 
 **Why.** Launch policy is "a human approves everything" (CLAUDE.md §7.4), and
 that policy currently has no interface. Approvals happen through
