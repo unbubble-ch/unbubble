@@ -183,28 +183,22 @@ const outletCount = computed(() =>
         </div>
       </section>
 
-      <!-- The prose is demoted behind a disclosure on purpose. It is the most
-           complete account on the page and the least read one; the bar, the
-           faces and the tie list now carry the same facts in a form that
-           survives a skim. Kept in full for the reader who does want it, and
-           for the record. -->
-      <details
+      <!-- Shown outright, not behind a disclosure. It was collapsed on the
+           reasoning that the bar and the faces had already made the point, but
+           the paragraph carries what a chart cannot: how the pieces relate, and
+           what the ownership means for the titles. Hiding the only part that
+           explains is the wrong half to hide. -->
+      <section
         v-if="paragraphs.length"
-        class="group rounded-xl border border-default"
+        class="space-y-3 leading-relaxed text-default"
       >
-        <summary class="cursor-pointer list-none px-4 py-3 text-sm font-medium text-muted transition-colors hover:text-default">
-          {{ $t('ownership.readMore') }}
-          <span class="float-right transition-transform group-open:rotate-180">▾</span>
-        </summary>
-        <div class="space-y-3 px-4 pb-4 leading-relaxed text-default">
-          <p
-            v-for="(paragraph, index) in paragraphs"
-            :key="index"
-          >
-            {{ paragraph }}
-          </p>
-        </div>
-      </details>
+        <p
+          v-for="(paragraph, index) in paragraphs"
+          :key="index"
+        >
+          {{ paragraph }}
+        </p>
+      </section>
 
       <!-- What it owns, grouped by newsroom rather than flat: the distinction
            between a masthead and the desk behind it is the one the story gate
