@@ -231,6 +231,12 @@ class Settings(BaseSettings):
     # --- front page ---------------------------------------------------------
     #: Stories shown per section. Ten sections, so at most 120 on the page.
     frontpage_section_cap: int = 12
+    #: How old the hero may be. Relevance alone can lead with a four-day-old
+    #: story, because prestige and breadth outlive the recency term by design --
+    #: and a front page headed by last week reads as abandoned however good the
+    #: story is. If nothing qualifies the best of any age still leads: a quiet
+    #: news day is not an error state.
+    frontpage_lead_max_age_hours: float = 24.0
     #: Hours for a story's recency term to halve. Roughly a day and a half, so
     #: yesterday's news is still worth half of today's and last week's is
     #: negligible -- which is what keeps the page changing hourly without

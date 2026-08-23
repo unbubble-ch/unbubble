@@ -71,6 +71,39 @@ function hintFor(key: string): string | undefined {
   return te(candidate) ? t(candidate) : undefined
 }
 
+/**
+ * Sections grouped into rows, so the two blind spots can render as one
+ * two-column block while everything else stays full width.
+ *
+ * Paired here rather than in the API: which sections share a row is a layout
+ * decision, and the payload deliberately stays a flat list so a new section does
+ * not need a server change to appear.
+ */
+const PAIRED = ['for_the_left', 'for_the_right'] as const
+
+const sectionRows = computed(() => {
+  const sections = data.value?.sections ?? []
+  const rows: { key: string, pair: boolean, sections: typeof sections }[] = []
+  let paired = false
+  for (const section of sections) {
+    if ((PAIRED as readonly string[]).includes(section.key)) {
+      if (paired) continue
+      // Both, in the order PAIRED declares, so "left" is on the left whatever
+      // order the API happened to send them in.
+      const both = PAIRED
+        .map(key => sections.find(s => s.key === key))
+        .filter((s): s is NonNullable<typeof s> => Boolean(s))
+      // A single blind-spot row is not a comparison, so it renders full width
+      // rather than as one lonely column beside a gap.
+      rows.push({ key: 'blind-spots', pair: both.length === 2, sections: both })
+      paired = true
+      continue
+    }
+    rows.push({ key: section.key, pair: false, sections: [section] })
+  }
+  return rows
+})
+
 /** Classes with something in them, in a fixed order so the row is stable. */
 const BALANCE_ORDER = ['left_only', 'right_only', 'mixed', 'unrated'] as const
 
@@ -185,16 +218,39 @@ const balanceRows = computed(() =>
              hand-written block per section, each knowing its own field name,
              shape and layout -- so adding a section meant editing three files
              and the ordering existed in two places that could disagree. -->
-        <HomeSection
-          v-for="section in data.sections ?? []"
-          :key="section.key"
-          :title="$t(`home.${sectionKey(section.key)}`)"
-          :hint="hintFor(section.key)"
-          :stories="section.stories ?? []"
-          :rated-newsrooms="section.rated_newsrooms"
-          :layout="section.layout ?? 'carousel'"
-          :total="section.total"
-        />
+        <template
+          v-for="row in sectionRows"
+          :key="row.key"
+        >
+          <!-- The two blind spots sit level with each other, left on the left.
+               Stacked pages apart they are two lists; side by side they are the
+               comparison this product exists to make, and a reader can see at a
+               glance which side is missing more. -->
+          <div
+            v-if="row.pair"
+            class="grid items-start gap-10 lg:grid-cols-2"
+          >
+            <HomeSection
+              v-for="section in row.sections"
+              :key="section.key"
+              :title="$t(`home.${sectionKey(section.key)}`)"
+              :hint="hintFor(section.key)"
+              :stories="section.stories ?? []"
+              :rated-newsrooms="section.rated_newsrooms"
+              layout="list"
+              :total="section.total"
+            />
+          </div>
+          <HomeSection
+            v-else
+            :title="$t(`home.${sectionKey(row.sections[0]!.key)}`)"
+            :hint="hintFor(row.sections[0]!.key)"
+            :stories="row.sections[0]!.stories ?? []"
+            :rated-newsrooms="row.sections[0]!.rated_newsrooms"
+            :layout="row.sections[0]!.layout ?? 'carousel'"
+            :total="row.sections[0]!.total"
+          />
+        </template>
 
         <!-- What the page is showing, by whose coverage it is. Stated because
              the reason the selection round-robins across these classes is a

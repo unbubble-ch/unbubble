@@ -46,6 +46,7 @@ QUALITY_SCALE_MAX: dict[str, float] = {"mqr_0_100": 100.0, "foeg_qualitaetsscore
 #: placement -- the fit scores do -- but it still decides reading order, and a
 #: reader meets the product's own claims before the generic ones.
 SECTIONS: tuple[str, ...] = (
+    "top",
     "for_the_left",
     "for_the_right",
     "most_contested",
@@ -54,7 +55,6 @@ SECTIONS: tuple[str, ...] = (
     "region_de",
     "region_fr",
     "region_it",
-    "top",
     "latest",
 )
 

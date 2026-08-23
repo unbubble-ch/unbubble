@@ -18,7 +18,7 @@ Italian-language title. So the region and ownership sections are always sound,
 and the political ones say how many newsrooms they rest on.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 import structlog
@@ -92,7 +92,7 @@ class HomePage(DisplaySchema):
 
 
 #: Which rows read vertically. Everything else is a horizontal carousel.
-_VERTICAL: frozenset[str] = frozenset({"latest"})
+_VERTICAL: frozenset[str] = frozenset({"for_the_left", "for_the_right", "latest"})
 
 
 @router.get("", summary="Front page")
@@ -149,8 +149,21 @@ def home(
     # The hero is the most relevant story in the balanced pool, and it is removed
     # before placement so it cannot also appear inside a row.
     ranked = sorted(pool, key=lambda s: (-relevance(s, now=now, settings=settings), str(s.id)))
-    lead = ranked[0] if ranked else None
-    rest = ranked[1:]
+    # Strong *and* recent. Relevance alone can lead the page with a four-day-old
+    # story -- prestige and breadth outlive recency by design, so the decay term
+    # loses to them eventually -- and a front page headed by last week reads as
+    # abandoned however good the story is. Falling back to the best of any age
+    # rather than leaving the hero empty: a quiet news day is not an error.
+    fresh = [
+        summary
+        for summary in ranked
+        if summary.first_published_at
+        and (now - summary.first_published_at)
+        <= timedelta(hours=settings.frontpage_lead_max_age_hours)
+    ]
+    preferred = fresh or ranked
+    lead = preferred[0] if preferred else None
+    rest = [summary for summary in ranked if lead is None or summary.id != lead.id]
 
     # Step two: where each story goes. Fit scores per section, then an even
     # distribution that keeps stories in sections they score well for.
