@@ -27,6 +27,9 @@ x-python-env: &python-env
   UNBUBBLE_SENTRY_DSN: ${UNBUBBLE_SENTRY_DSN:-}
   UNBUBBLE_TELEGRAM_BOT_TOKEN: ${UNBUBBLE_TELEGRAM_BOT_TOKEN:-}
   UNBUBBLE_TELEGRAM_ALLOWED_CHAT_IDS: ${UNBUBBLE_TELEGRAM_ALLOWED_CHAT_IDS:-}
+  # Hours of silence before the bot offers the next story unprompted.
+  # 0 restores reply-only behaviour. Quiet hours default to 22-08 local.
+  UNBUBBLE_TELEGRAM_NUDGE_HOURS: ${UNBUBBLE_TELEGRAM_NUDGE_HOURS:-4}
 
 services:
   postgres:

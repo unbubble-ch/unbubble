@@ -111,6 +111,24 @@ class Settings(BaseSettings):
     #: Recorded as the reviewer on every approval made from a phone, so a
     #: faithfulness average can tell phone taps from desk review later.
     telegram_reviewer: str = "telegram"
+    #: Hours of silence before the bot offers the next story unprompted. The bot
+    #: was reply-only, which meant the review queue advanced exactly as often as
+    #: someone remembered it existed -- and the whole point of reviewing on a
+    #: phone is that it happens in the gaps. 0 disables the nudge entirely and
+    #: restores reply-only behaviour.
+    #:
+    #: The clock runs from the reviewer's *last interaction*, not from the last
+    #: nudge, so an active session is never interrupted and the next nudge comes
+    #: this long after they stop.
+    telegram_nudge_hours: float = 4.0
+    #: No nudges between these hours, local time. A review queue is not worth
+    #: waking anybody for, and a bot that pings at 03:00 gets muted, which costs
+    #: more than the nudge gains. A nudge that falls due inside the window is
+    #: not skipped -- it waits and fires when the window ends.
+    telegram_quiet_from_hour: int = 22
+    telegram_quiet_until_hour: int = 8
+    #: Which local time the quiet hours mean. Swiss product, Swiss reviewer.
+    telegram_timezone: str = "Europe/Zurich"
 
     @property
     def telegram_chat_allowlist(self) -> frozenset[int]:

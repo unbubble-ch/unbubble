@@ -6,7 +6,14 @@ from unbubble_core.config import Settings
 from unbubble_core.enums import Language, SynthesisStatus
 from unbubble_core.models import Story, Synthesis
 from unbubble_pipeline.review import newest_drafts
-from unbubble_pipeline.telegram_bot import CALLBACK_LIMIT, Bot, Card, _keyboard
+from unbubble_pipeline.telegram_bot import (
+    CALLBACK_LIMIT,
+    Bot,
+    Card,
+    _keyboard,
+    is_quiet,
+    nudge_due,
+)
 
 #: Every setting this module asserts about, cleared before each test.
 #:
@@ -197,3 +204,53 @@ def test_a_resynthesis_comes_back_for_review() -> None:
     assert drafts["de"] is newer
     # French was never published, so its draft still counts.
     assert drafts["fr"].version == 4
+
+
+# -- the proactive nudge ---------------------------------------------------
+
+
+def test_quiet_hours_wrap_around_midnight() -> None:
+    """22:00-08:00 is the useful window and the one a naive comparison gets
+    wrong: `22 <= h < 8` is never true, so the guard would silently never fire
+    and the bot would happily ping at 03:00.
+    """
+    for hour in (22, 23, 0, 3, 7):
+        assert is_quiet(hour, 22, 8), hour
+    for hour in (8, 9, 14, 21):
+        assert not is_quiet(hour, 22, 8), hour
+
+
+def test_a_window_that_does_not_wrap_is_the_ordinary_comparison() -> None:
+    assert is_quiet(3, 1, 5)
+    assert not is_quiet(6, 1, 5)
+
+
+def test_equal_bounds_mean_no_quiet_hours() -> None:
+    """Not a 24-hour blackout. Someone setting both to the same value means
+    "never mind the quiet hours", and reading it as "always quiet" would
+    disable the feature they had just switched on.
+    """
+    assert not is_quiet(3, 0, 0)
+    assert not is_quiet(15, 9, 9)
+
+
+def test_zero_interval_disables_the_nudge() -> None:
+    """The escape hatch back to reply-only behaviour, so it gets a test rather
+    than a comment.
+    """
+    assert not nudge_due(idle_seconds=10_000_000, interval_hours=0, quiet=False)
+
+
+def test_quiet_hours_defer_a_nudge_rather_than_cancelling_it() -> None:
+    """A nudge that falls due at 02:00 must arrive at 08:00, not be lost. The
+    caller only advances its clock when it actually sends, so the same overdue
+    idle time still qualifies once the window ends -- asserted here as the pair
+    of answers that behaviour depends on.
+    """
+    overdue = {"idle_seconds": 9 * 3600, "interval_hours": 4.0}
+    assert not nudge_due(**overdue, quiet=True)
+    assert nudge_due(**overdue, quiet=False)
+
+
+def test_an_active_reviewer_is_not_interrupted() -> None:
+    assert not nudge_due(idle_seconds=60, interval_hours=4.0, quiet=False)

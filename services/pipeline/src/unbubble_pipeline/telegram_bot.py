@@ -28,7 +28,9 @@ from __future__ import annotations
 import time
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 import structlog
@@ -120,6 +122,32 @@ def build_card(session: Session, slug: str, language: str | None = None) -> Card
     )
 
 
+def is_quiet(hour: int, start: int, until: int) -> bool:
+    """Whether `hour` falls inside the do-not-disturb window.
+
+    Written as its own function because the interesting case is the one that
+    wraps midnight: 22 to 8 is not `22 <= h < 8`, which is never true. A window
+    that does not wrap (say 1 to 5) is the ordinary comparison, and start ==
+    until means no quiet hours at all rather than all of them.
+    """
+    if start == until:
+        return False
+    if start > until:
+        return hour >= start or hour < until
+    return start <= hour < until
+
+
+def nudge_due(*, idle_seconds: float, interval_hours: float, quiet: bool) -> bool:
+    """Whether to offer a story unprompted.
+
+    `interval_hours` of 0 disables nudging, which is the setting that restores
+    the bot's original reply-only behaviour.
+    """
+    if interval_hours <= 0 or quiet:
+        return False
+    return idle_seconds >= interval_hours * 3600
+
+
 def _keyboard(card: Card) -> dict[str, Any]:
     """Approve, reject, skip -- plus the other languages.
 
@@ -206,12 +234,15 @@ class Bot:
                     return card
         return None
 
-    def show_next(self, chat_id: int, skip: set[str]) -> None:
+    def show_next(self, chat_id: int, skip: set[str], lead: str | None = None) -> None:
         card = self.next_card(skip)
         if card is None:
             self.send(chat_id, "Nichts mehr zu pruefen.")
             return
-        self.send(chat_id, card.text, _keyboard(card))
+        # One message, not two. A nudge that arrives as a count followed by a
+        # card is two notifications on a phone for one piece of work.
+        text = f"{lead}\n\n{card.text}" if lead else card.text
+        self.send(chat_id, text, _keyboard(card))
 
     def _slug_of(self, story_id: str) -> str | None:
         try:
@@ -290,10 +321,64 @@ class Bot:
 
     # -- loop --------------------------------------------------------------
 
+    def _nudge(self, skip: set[str]) -> None:
+        """Offer the next story unprompted, to every allowed chat.
+
+        Only when something is actually waiting. `ready_only` matters here in a
+        way it does not for `/next`: a candidate story has not passed the
+        three-newsroom gate and cannot be published, so nudging about one would
+        be asking for a decision that has no button.
+        """
+        with session_scope() as session:
+            waiting = len(review_queue(session, ready_only=True))
+        if not waiting:
+            return
+        # Respect a recent "Spaeter": re-offering a story the reviewer just set
+        # aside is exactly the behaviour that gets a bot muted. If everything
+        # ready has been skipped this session, there is nothing to say.
+        if self.next_card(skip) is None:
+            return
+        lead = (
+            f"{waiting} Storys warten auf Freigabe."
+            if waiting > 1
+            else "Eine Story wartet auf Freigabe."
+        )
+        for chat_id in sorted(self.allowed):
+            self.show_next(chat_id, skip, lead=lead)
+        log.info("telegram.nudged", waiting=waiting, chats=len(self.allowed))
+
     def run(self) -> int:
-        log.info("telegram.started", allowed_chats=len(self.allowed))
+        log.info(
+            "telegram.started",
+            allowed_chats=len(self.allowed),
+            nudge_hours=self.settings.telegram_nudge_hours,
+        )
         skip: set[str] = set()
+        zone = ZoneInfo(self.settings.telegram_timezone)
+        # The clock starts at boot rather than at zero, so a restart -- or a
+        # crash loop -- earns a full interval of silence instead of firing a
+        # nudge the moment the container comes up.
+        last_contact = time.monotonic()
         while True:
+            quiet = is_quiet(
+                datetime.now(zone).hour,
+                self.settings.telegram_quiet_from_hour,
+                self.settings.telegram_quiet_until_hour,
+            )
+            if nudge_due(
+                idle_seconds=time.monotonic() - last_contact,
+                interval_hours=self.settings.telegram_nudge_hours,
+                quiet=quiet,
+            ):
+                # Reset before sending, not after: if `_nudge` raises, the clock
+                # has still moved, so a persistent failure retries on the next
+                # interval rather than on every poll.
+                last_contact = time.monotonic()
+                try:
+                    self._nudge(skip)
+                except Exception as exc:
+                    log.exception("telegram.nudge_failed", error=str(exc))
+
             try:
                 updates = (
                     self._call(
@@ -327,6 +412,11 @@ class Bot:
                     # silence, so the bot cannot be probed for what it is.
                     log.warning("telegram.rejected_chat", chat_id=chat_id)
                     continue
+                # The reviewer is present. Restart the idle clock so an
+                # active session is never interrupted by a nudge, and so the
+                # next one lands an interval after they stop rather than an
+                # interval after the last nudge.
+                last_contact = time.monotonic()
                 try:
                     if "callback_query" in update:
                         self.handle_callback(update["callback_query"], skip)
