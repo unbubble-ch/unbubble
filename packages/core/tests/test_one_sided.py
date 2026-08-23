@@ -52,10 +52,51 @@ def test_unrated_outlets_neither_break_nor_establish_it() -> None:
     side would assert something the study never said. But an unrated outlet
     cannot establish a side either -- a cluster with nothing rated in it has no
     measured position, and the lower gate must not open on an absence of data.
+
+    This test used to assert that one rated outlet plus one unrated one *was*
+    one-sided. That was wrong, and the live run showed how wrong: it promoted 53
+    football-transfer stories carried by Blick and watson as left-only findings.
+    The half worth keeping -- unrated coverage does not veto a real finding -- is
+    asserted below with two rated outlets, which is what the claim needs.
     """
-    assert one_sided([_outlet(-79), _outlet(None)], SETTINGS) == "left"
+    assert one_sided([_outlet(-79), _outlet(None)], SETTINGS) is None
     assert one_sided([_outlet(None), _outlet(None)], SETTINGS) is None
 
 
 def test_an_empty_cluster_has_no_side() -> None:
     assert one_sided([], SETTINGS) is None
+
+
+def test_one_rated_outlet_plus_an_unrated_one_is_not_one_sided() -> None:
+    """The failure the live run exposed.
+
+    Blick is rated left and watson is rated by nobody, so a story those two
+    carried satisfied "every rated outlet agrees" on a sample of one. The gate
+    promoted 53 such stories, almost all football transfers, each labelled a
+    left-only story. Two mainstream free outlets covering a transfer rumour is
+    not a blind spot on the left.
+    """
+    assert one_sided([_outlet(-14), _outlet(None)], SETTINGS) is None
+
+
+def test_two_rated_on_one_side_plus_an_unrated_one_still_counts() -> None:
+    """The rule tightens what establishes a side, not what breaks it: fög
+    measured no Italian title, so RSI must still not veto a real finding."""
+    assert one_sided([_outlet(-79), _outlet(-14), _outlet(None)], SETTINGS) == "left"
+
+
+def test_one_newsroom_publishing_repeatedly_is_still_one_newsroom() -> None:
+    """The bug the live run actually had, which the tests above all missed
+    because they pass distinct outlets.
+
+    The gate hands this function one outlet per *article*, so Blick publishing
+    three pieces arrived as three left-rated outlets and cleared the two-rated
+    bar on its own. Fourteen football-transfer stories were promoted as left-only
+    findings on the strength of one masthead filing repeatedly.
+    """
+    blick = _outlet(-14)
+    assert one_sided([blick, blick, blick, _outlet(None)], SETTINGS) is None
+
+
+def test_two_distinct_newsrooms_on_a_side_still_pass() -> None:
+    assert one_sided([_outlet(-79), _outlet(-14), _outlet(-14)], SETTINGS) == "left"

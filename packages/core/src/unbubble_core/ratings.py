@@ -13,6 +13,10 @@ from unbubble_core.enums import RatingDimension
 from unbubble_core.models import Outlet
 from unbubble_core.schemas.media import LeanSide
 
+#: Rated outlets required on one side before "only this side covered it" is
+#: sayable. One measured title is a data point, not a pattern.
+MIN_RATED_FOR_ONE_SIDED = 2
+
 
 def lean_of(outlet: Outlet) -> float | None:
     """The outlet's measured left-right position, or None if never measured."""
@@ -65,9 +69,33 @@ def one_sided(outlets: list[Outlet], settings: Settings) -> LeanSide | None:
     Centre coverage does break it. A story the centre carried is not a story one
     wing carried alone, whatever the count.
     """
-    sides = {bucket_of(outlet, settings) for outlet in outlets}
-    sides.discard(None)
+    # One vote per newsroom, not per article. The caller passes an outlet for
+    # every article in the cluster, so Blick publishing three pieces arrived here
+    # as three left-rated outlets and satisfied the two-rated rule by itself --
+    # which is how "only the left covered this" got asserted from a single
+    # masthead. Deduplicated on newsroom id, matching what the gate counts, and
+    # falling back to the outlet's own identity for outlets built without one.
+    seen: dict[object, Outlet] = {}
+    for outlet in outlets:
+        key = getattr(outlet, "newsroom_id", None) or getattr(outlet, "id", None) or id(outlet)
+        seen.setdefault(key, outlet)
+    buckets = [bucket_of(outlet, settings) for outlet in seen.values()]
+    sides = {bucket for bucket in buckets if bucket is not None}
     if len(sides) != 1:
         return None
     side = sides.pop()
-    return side if side in ("left", "right") else None
+    if side not in ("left", "right"):
+        return None
+    # At least two *rated* outlets on that side, not two outlets of which one
+    # happens to be rated. Without this the claim rests on a single measured
+    # title, which is the unsourced assertion CLAUDE.md 1.3 forbids and which the
+    # front page's own blind-spot scorer already refuses to make.
+    #
+    # It was not hypothetical. The first live run promoted 53 two-newsroom
+    # stories, almost all of them football transfers carried by Blick and watson
+    # -- Blick rated left, watson rated by nobody -- and called each one a
+    # left-only story. Two mainstream free outlets covering a transfer rumour is
+    # not a blind spot on the left.
+    if sum(1 for bucket in buckets if bucket == side) < MIN_RATED_FOR_ONE_SIDED:
+        return None
+    return side
