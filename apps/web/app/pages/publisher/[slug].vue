@@ -57,6 +57,18 @@ const paragraphs = computed(() =>
     .filter(Boolean)
 )
 
+/**
+ * A person's Commons portrait, typed once here rather than cast in the
+ * template. A union in a mustache or a binding is read by the Vue parser as a
+ * filter, and inline `as` casts in markup are unreadable besides.
+ */
+type Portrait = { url?: string, author?: string, licence?: string, source?: string }
+
+function portraitOf(person: Record<string, unknown>): Portrait | undefined {
+  const image = person.image
+  return image && typeof image === 'object' ? (image as Portrait) : undefined
+}
+
 const outletCount = computed(() =>
   (publisher.value?.newsrooms ?? []).reduce((n, room) => n + (room.outlets?.length ?? 0), 0)
 )
@@ -140,15 +152,31 @@ const outletCount = computed(() =>
             :key="person.name"
             class="flex items-center gap-3 rounded-xl border border-default p-3"
           >
-            <PersonAvatar :name="String(person.name)" />
+            <PersonAvatar
+              :name="String(person.name)"
+              :image="portraitOf(person)"
+            />
             <div class="min-w-0">
               <p class="truncate text-sm font-semibold">
                 {{ person.name }}
               </p>
               <p class="truncate text-xs text-muted">
-                {{ person.role }}<template v-if="person.note">
-                  · {{ person.note }}
-                </template>
+                {{ person.role }}
+              </p>
+              <!-- CC BY and CC BY-SA permit reuse only with credit, so the
+                   credit renders wherever the picture does. Small, but not
+                   optional. -->
+              <p
+                v-if="portraitOf(person)?.author"
+                class="truncate text-[10px] text-muted/70"
+              >
+                {{ portraitOf(person)?.author }} ·
+                <a
+                  :href="portraitOf(person)?.source"
+                  target="_blank"
+                  rel="noopener"
+                  class="underline"
+                >{{ portraitOf(person)?.licence }}</a>
               </p>
             </div>
           </div>

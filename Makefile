@@ -41,6 +41,10 @@ stack-logs: ## Follow the pipeline logs of the local stack
 ingest-status: ## Feed health and article counts
 	uv run python -m unbubble_pipeline.status
 
+.PHONY: people
+people: ## Refresh Wikidata facts and Commons portraits for seeded QIDs
+	uv run python -m unbubble_pipeline.wikidata
+
 .PHONY: prune
 prune: ## Drop story members the clustering disagrees with (ARGS="<slug> --apply")
 	uv run python -m unbubble_pipeline.prune $(ARGS)

@@ -119,14 +119,21 @@
       note: seit 2020
   key_people:
     - name: Michael Ringier
+      wikidata_qid: Q1929034
       role: Verwaltungsratspräsident
       note: fünfte Generation
     - name: Marc Walder
+      wikidata_qid: Q1575640
       role: CEO und Miteigentümer
     - name: Urs Berger
+      # Q30345499, the Versicherungsmanager. Searching this name on
+      # Wikidata returns a racing cyclist first -- which is why every QID here
+      # is verified by hand and none is matched automatically.
+      wikidata_qid: Q30345499
       role: Vizepräsident des Verwaltungsrates
       note: für Die Mobiliar
     - name: Ladina Heimgartner
+      wikidata_qid: Q17124202
       role: Head Media, CEO Ringier Medien Schweiz
   # Who it owns things *with*. Concentration is not only what a house owns
   # outright but who it is entangled with (CLAUDE.md 1.2).

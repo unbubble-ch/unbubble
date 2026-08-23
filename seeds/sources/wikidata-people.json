@@ -1,0 +1,83 @@
+{
+  "Q1575640": {
+    "description": {
+      "de": "Schweizer Journalist, Medienmanager und früherer Tennisspieler",
+      "fr": "journaliste suisse"
+    },
+    "image": {
+      "author": "RingierAG",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Marc_Walder_2019.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Marc_Walder_2019.jpg/330px-Marc_Walder_2019.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "label": {
+      "de": "Marc Walder",
+      "fr": "Marc Walder",
+      "it": "Marc Walder"
+    },
+    "qid": "Q1575640",
+    "url": "https://www.wikidata.org/wiki/Q1575640"
+  },
+  "Q17124202": {
+    "description": {
+      "de": "Schweizer Radiojournalistin und -Direktorin",
+      "fr": "journaliste suisse",
+      "it": "giornalista svizzera"
+    },
+    "image": {
+      "author": "RingierAG",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Ladina_Heimgartner_(2022).jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Ladina_Heimgartner_%282022%29.jpg/330px-Ladina_Heimgartner_%282022%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "label": {
+      "de": "Ladina Heimgartner",
+      "fr": "Ladina Heimgartner",
+      "it": "Ladina Heimgartner"
+    },
+    "qid": "Q17124202",
+    "url": "https://www.wikidata.org/wiki/Q17124202"
+  },
+  "Q1929034": {
+    "description": {
+      "de": "Schweizer Verleger",
+      "fr": "éditeur suisse",
+      "it": "editore svizzero"
+    },
+    "image": {
+      "author": "Ediester",
+      "licence": "CC BY-SA 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Michael_Ringier.jpeg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Michael_Ringier.jpeg/330px-Michael_Ringier.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "label": {
+      "de": "Michael Ringier",
+      "fr": "Michael Ringier",
+      "it": "Michael Ringier"
+    },
+    "qid": "Q1929034",
+    "url": "https://www.wikidata.org/wiki/Q1929034"
+  },
+  "Q30345499": {
+    "description": {
+      "de": "Schweizer Versicherungsmanager und ehemaliger Handballspieler"
+    },
+    "image": {
+      "author": "DieMobiliar",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Urs_Berger,_Verwaltungsratspräsident_der_Schweizerischen_Mobiliar_Genossenschaft_und_der_Schweizerischen_Mobiliar_Holding_AG.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Urs_Berger%2C_Verwaltungsratspr%C3%A4sident_der_Schweizerischen_Mobiliar_Genossenschaft_und_der_Schweizerischen_Mobiliar_Holding_AG.jpg/330px-Urs_Berger%2C_Verwaltungsratspr%C3%A4sident_der_Schweizerischen_Mobiliar_Genossenschaft_und_der_Schweizerischen_Mobiliar_Holding_AG.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "label": {
+      "de": "Urs Berger",
+      "fr": "Urs Berger",
+      "it": "Urs Berger"
+    },
+    "qid": "Q30345499",
+    "url": "https://www.wikidata.org/wiki/Q30345499"
+  }
+}

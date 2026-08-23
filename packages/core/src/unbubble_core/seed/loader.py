@@ -8,6 +8,7 @@ ever ingested from it.
 
 from __future__ import annotations
 
+import json
 import os
 from datetime import date
 from pathlib import Path
@@ -70,7 +71,7 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
         owner.publicly_traded = row.get("publicly_traded")
         owner.controlled_by = row.get("controlled_by")
         owner.shareholders = row.get("shareholders")
-        owner.key_people = row.get("key_people")
+        owner.key_people = _with_wikidata(row.get("key_people"))
         owner.ties = row.get("ties")
         owner.source_url = row.get("source_url")
         owner.notes_md = row.get("notes_md")
@@ -114,6 +115,46 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
 
     log.info("seed.loaded", **counts)
     return counts
+
+
+def _wikidata_cache() -> dict[str, Any]:
+    """The committed Wikidata payload, or nothing if it has never been fetched.
+
+    Committed rather than fetched at seed time on purpose. It is derived data,
+    but it is derived data with a *licence* attached: a portrait's credit can
+    change when someone re-uploads a file, and a change of licence must show up
+    in a diff that a human reads rather than appearing silently on the site.
+    `make people` refreshes it.
+    """
+    path = seeds_dir() / "sources" / "wikidata-people.json"
+    if not path.exists():
+        return {}
+    loaded: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return loaded
+
+
+def _with_wikidata(people: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
+    """Merge the fetched portrait and description onto each seeded person.
+
+    The seed stays authoritative for name and role -- those are our research and
+    describe the person's relationship to *this* publisher, which Wikidata does
+    not model. Wikidata contributes what it is good at: a portrait with its
+    licence, and a one-line description in three languages.
+    """
+    if not people:
+        return people
+    cache = _wikidata_cache()
+    merged = []
+    for person in people:
+        entry = dict(person)
+        record = cache.get(str(person.get("wikidata_qid")))
+        if record:
+            entry["wikidata_url"] = record.get("url")
+            entry["description"] = record.get("description")
+            if "image" in record:
+                entry["image"] = record["image"]
+        merged.append(entry)
+    return merged
 
 
 def _sync_feeds(session: Session, outlet: Outlet, rows: list[dict[str, Any]]) -> int:
