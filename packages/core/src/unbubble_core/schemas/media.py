@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import uuid
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import ConfigDict, Field
 
-from unbubble_core.enums import Cadence, Language, PaywallModel, RatingDimension
+from unbubble_core.enums import (
+    Cadence,
+    Language,
+    OwnershipType,
+    PaywallModel,
+    RatingDimension,
+)
 from unbubble_core.schemas.common import Citation, DisplaySchema, I18nString
 
 #: Which side of the fög scale an outlet sits on. Bucketed server-side, so
@@ -20,7 +26,16 @@ class OwnerRead(DisplaySchema):
     id: uuid.UUID
     name: str
     slug: str
+    #: The exact Swiss legal term, for reading: "Aktiengesellschaft",
+    #: "Genossenschaft". Precise, and not something you can filter a list by.
     legal_form: str | None = None
+    #: The same fact bucketed, which is what the filters act on.
+    ownership_type: OwnershipType | None = None
+    for_profit: bool | None = None
+    publicly_traded: bool | None = None
+    #: Named only where control sits with a small, nameable set. Empty for a
+    #: broadly held company, because "the shareholders" tells a reader nothing.
+    controlled_by: str | None = None
 
 
 class NewsroomRead(DisplaySchema):
@@ -28,6 +43,48 @@ class NewsroomRead(DisplaySchema):
     name: str
     slug: str
     owner: OwnerRead
+
+
+class PublisherDetail(DisplaySchema):
+    """A publishing house, with everything it owns.
+
+    Separate from `OwnerRead`, which rides along on every outlet and must stay
+    small. This is the profile page: who controls the house, in what legal form,
+    and which newsrooms and mastheads answer to it -- the ownership-concentration
+    picture CLAUDE.md 1.2 calls a media-literacy feature in its own right, since
+    the same article appearing under seven titles is one newsroom's work.
+    """
+
+    id: uuid.UUID
+    name: str
+    slug: str
+    legal_form: str | None = None
+    ownership_type: OwnershipType | None = None
+    for_profit: bool | None = None
+    publicly_traded: bool | None = None
+    controlled_by: str | None = None
+    #: Where the ownership claims came from. Rendered as a link, because an
+    #: assertion about who owns a newspaper travels with its source for the same
+    #: reason every rating does (CLAUDE.md 1.3).
+    #: Who holds what. Rendered as a bar, not a sentence: a share split is a
+    #: quantity, and "75% X, 25% Y" is read at a glance as a chart and skimmed
+    #: past as prose.
+    shareholders: list[dict[str, Any]] = []
+    #: The people who control or run the house, public record only.
+    key_people: list[dict[str, Any]] = []
+    #: Co-holdings with other publishers we track.
+    ties: list[dict[str, Any]] = []
+    source_url: str | None = None
+    notes_md: str | None = None
+    #: Its newsrooms, each with the mastheads it publishes.
+    newsrooms: list[PublisherNewsroom] = []
+
+
+class PublisherNewsroom(DisplaySchema):
+    id: uuid.UUID
+    name: str
+    slug: str
+    outlets: list[OutletRead] = []
 
 
 class RatingRead(DisplaySchema):
@@ -68,3 +125,7 @@ class OutletRead(DisplaySchema):
 class OutletDetail(OutletRead):
     description_md: I18nString | None = None
     article_count_30d: int = 0
+
+
+PublisherDetail.model_rebuild()
+PublisherNewsroom.model_rebuild()

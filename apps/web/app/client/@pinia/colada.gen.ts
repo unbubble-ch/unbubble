@@ -4,8 +4,8 @@ import { type _JSONValue, defineQueryOptions } from '@pinia/colada';
 
 import { serializeQueryKeyValue } from '../client';
 import { client } from '../client.gen';
-import { getOutlet, getStory, health, home, listOutlets, listStories, type Options } from '../sdk.gen';
-import type { GetOutletData, GetOutletError, GetOutletResponse, GetStoryData, GetStoryError, GetStoryResponse, HealthData, HealthResponse, HomeData, HomeError, HomeResponse, ListOutletsData, ListOutletsResponse, ListStoriesData, ListStoriesError, ListStoriesResponse } from '../types.gen';
+import { getOutlet, getPublisher, getStory, health, home, listOutlets, listPublishers, listStories, type Options } from '../sdk.gen';
+import type { GetOutletData, GetOutletError, GetOutletResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetStoryData, GetStoryError, GetStoryResponse, HealthData, HealthResponse, HomeData, HomeError, HomeResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'path'> & {
@@ -102,6 +102,40 @@ export const getOutletQuery = defineQueryOptions<Options<GetOutletData>, GetOutl
     key: getOutletQueryKey(options),
     query: async (context) => {
         const { data } = await getOutlet({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+export const listPublishersQueryKey = (options?: Options<ListPublishersData>) => createQueryKey('listPublishers', options);
+
+/**
+ * All publishers we track
+ */
+export const listPublishersQuery = defineQueryOptions<Options<ListPublishersData>, ListPublishersResponse, Error>((options?: Options<ListPublishersData>) => ({
+    key: listPublishersQueryKey(options),
+    query: async (context) => {
+        const { data } = await listPublishers({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+export const getPublisherQueryKey = (options: Options<GetPublisherData>) => createQueryKey('getPublisher', options);
+
+/**
+ * Publisher profile
+ */
+export const getPublisherQuery = defineQueryOptions<Options<GetPublisherData>, GetPublisherResponse, GetPublisherError>((options: Options<GetPublisherData>) => ({
+    key: getPublisherQueryKey(options),
+    query: async (context) => {
+        const { data } = await getPublisher({
             ...options,
             ...context,
             throwOnError: true

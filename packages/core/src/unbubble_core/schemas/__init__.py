@@ -10,6 +10,8 @@ from unbubble_core.schemas.media import (
     OutletDetail,
     OutletRead,
     OwnerRead,
+    PublisherDetail,
+    PublisherNewsroom,
     RatingRead,
 )
 from unbubble_core.schemas.story import (
@@ -37,6 +39,8 @@ __all__ = [
     "OwnerRead",
     "Page",
     "Perspective",
+    "PublisherDetail",
+    "PublisherNewsroom",
     "RatingRead",
     "StoryDetail",
     "StorySource",

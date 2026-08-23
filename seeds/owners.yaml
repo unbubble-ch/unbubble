@@ -108,6 +108,37 @@
   # parenthesis here: this field is the legal term, and Zefix says
   # "Aktiengesellschaft" full stop.
   legal_form: Aktiengesellschaft
+  # The sourced split. The family's own share is deliberately absent: 75 minus
+  # Walder's 10 would be our arithmetic, not anyone's published figure.
+  shareholders:
+    - name: Familie Ringier und CEO Marc Walder
+      percent: 75
+      note: Walder übernahm 2018 zehn Prozent aus den drei Familienstämmen
+    - name: Die Mobiliar
+      percent: 25
+      note: seit 2020
+  key_people:
+    - name: Michael Ringier
+      role: Verwaltungsratspräsident
+      note: fünfte Generation
+    - name: Marc Walder
+      role: CEO und Miteigentümer
+    - name: Urs Berger
+      role: Vizepräsident des Verwaltungsrates
+      note: für Die Mobiliar
+    - name: Ladina Heimgartner
+      role: Head Media, CEO Ringier Medien Schweiz
+  # Who it owns things *with*. Concentration is not only what a house owns
+  # outright but who it is entangled with (CLAUDE.md 1.2).
+  ties:
+    - publisher: ch-media
+      via: ZT Medien, Radio 32, AZ Vertriebs
+    - publisher: tx-group
+      via: SMD Schweizer Mediendatenbank, JobCloud
+    - publisher: srg-ssr
+      via: SMD Schweizer Mediendatenbank
+    - publisher: nzz-ag
+      via: Audienzz, Presse TV
   notes_md: |
     Ringier AG mit Sitz in Zofingen ist das älteste der grossen Schweizer
     Medienhäuser und bis heute ein Familienunternehmen: Die Familie Ringier

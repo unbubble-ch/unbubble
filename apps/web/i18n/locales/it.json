@@ -185,5 +185,24 @@
     "contestedHint": "Le testate che ne parlano sono molto distanti sulla scala fög.",
     "all_languagesHint": "Coperto in tutte le tre regioni linguistiche.",
     "public_onlyHint": "Coperto solo da redazioni della SSR."
+  },
+  "ownership": {
+    "public_broadcaster": "Servizio pubblico",
+    "listed_company": "Quotata in borsa",
+    "private_company": "Privata",
+    "foundation": "Fondazione",
+    "cooperative": "Cooperativa",
+    "non_profit": "Senza scopo di lucro",
+    "listed": "Quotata in borsa",
+    "controlledBy": "Controllata da",
+    "titlesTracked": "1 testata che seguiamo | {count} testate che seguiamo",
+    "source": "Dati sulla proprietà secondo",
+    "noSource": "Non disponiamo di una fonte citabile sulla proprietà di questa casa editrice.",
+    "undisclosed": "non divulgato",
+    "remainderUndisclosed": "{percent}% non divulgato",
+    "people": "Chi c'è dietro",
+    "entangledWith": "Intrecci con",
+    "via": "tramite",
+    "readMore": "Descrizione dettagliata"
   }
 }

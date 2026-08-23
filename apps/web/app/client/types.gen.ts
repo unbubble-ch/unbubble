@@ -391,6 +391,14 @@ export type OutletRead = {
  */
 export type OwnerRead = {
     /**
+     * Controlled By
+     */
+    controlled_by?: string | null;
+    /**
+     * For Profit
+     */
+    for_profit?: boolean | null;
+    /**
      * Id
      */
     id: string;
@@ -402,11 +410,35 @@ export type OwnerRead = {
      * Name
      */
     name: string;
+    ownership_type?: OwnershipType | null;
+    /**
+     * Publicly Traded
+     */
+    publicly_traded?: boolean | null;
     /**
      * Slug
      */
     slug: string;
 };
+
+/**
+ * OwnershipType
+ *
+ * How a publisher is owned, in the terms a reader can act on.
+ *
+ * Free text was not enough. `legal_form` already held the research -- strings
+ * like "Aktiengesellschaft (SIX-listed)" and "Verein / oeffentlich-rechtliche
+ * Konzession" -- and it reads well on a profile page and cannot be filtered on.
+ * This is the same fact in a form a reader can select.
+ *
+ * The distinction that matters to a reader is not the legal instrument but who
+ * can be leaned on: a listed company answers to a share price, a family firm to
+ * a family, a cooperative to its members, a foundation to a charter, and a
+ * public broadcaster to a licence and a fee. `legal_form` keeps the exact
+ * Swiss term alongside, because "private_company" is a bucket and
+ * "Aktiengesellschaft (Familienbesitz)" is the fact.
+ */
+export type OwnershipType = 'public_broadcaster' | 'listed_company' | 'private_company' | 'foundation' | 'cooperative';
 
 /**
  * Page[StorySummary]
@@ -461,7 +493,108 @@ export type Perspective = {
 };
 
 /**
+ * PublisherDetail
+ *
+ * A publishing house, with everything it owns.
+ *
+ * Separate from `OwnerRead`, which rides along on every outlet and must stay
+ * small. This is the profile page: who controls the house, in what legal form,
+ * and which newsrooms and mastheads answer to it -- the ownership-concentration
+ * picture CLAUDE.md 1.2 calls a media-literacy feature in its own right, since
+ * the same article appearing under seven titles is one newsroom's work.
+ */
+export type PublisherDetail = {
+    /**
+     * Controlled By
+     */
+    controlled_by?: string | null;
+    /**
+     * For Profit
+     */
+    for_profit?: boolean | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Key People
+     */
+    key_people?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Legal Form
+     */
+    legal_form?: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Newsrooms
+     */
+    newsrooms?: Array<PublisherNewsroom>;
+    /**
+     * Notes Md
+     */
+    notes_md?: string | null;
+    ownership_type?: OwnershipType | null;
+    /**
+     * Publicly Traded
+     */
+    publicly_traded?: boolean | null;
+    /**
+     * Shareholders
+     */
+    shareholders?: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Source Url
+     */
+    source_url?: string | null;
+    /**
+     * Ties
+     */
+    ties?: Array<{
+        [key: string]: unknown;
+    }>;
+};
+
+/**
+ * PublisherNewsroom
+ */
+export type PublisherNewsroom = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Outlets
+     */
+    outlets?: Array<OutletRead>;
+    /**
+     * Slug
+     */
+    slug: string;
+};
+
+/**
  * RatingDimension
+ *
+ * What a published study measured about an outlet.
+ *
+ * Every value here must be backed by research with a citation: unbubble never
+ * says an outlet is accurate or biased in its own voice, the study does
+ * (CLAUDE.md 1.3).
  */
 export type RatingDimension = 'left_right' | 'factuality' | 'quality';
 
@@ -857,6 +990,54 @@ export type GetOutletResponses = {
 };
 
 export type GetOutletResponse = GetOutletResponses[keyof GetOutletResponses];
+
+export type ListPublishersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/publishers';
+};
+
+export type ListPublishersResponses = {
+    /**
+     * Response List Publishers
+     *
+     * Successful Response
+     */
+    200: Array<PublisherDetail>;
+};
+
+export type ListPublishersResponse = ListPublishersResponses[keyof ListPublishersResponses];
+
+export type GetPublisherData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/publishers/{slug}';
+};
+
+export type GetPublisherErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetPublisherError = GetPublisherErrors[keyof GetPublisherErrors];
+
+export type GetPublisherResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublisherDetail;
+};
+
+export type GetPublisherResponse = GetPublisherResponses[keyof GetPublisherResponses];
 
 export type ListStoriesData = {
     body?: never;

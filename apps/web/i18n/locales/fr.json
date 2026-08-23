@@ -185,5 +185,24 @@
     "contestedHint": "Les médias qui en parlent sont très éloignés sur l'échelle fög.",
     "all_languagesHint": "Couvert dans les trois régions linguistiques.",
     "public_onlyHint": "Couvert uniquement par des rédactions de la SSR."
+  },
+  "ownership": {
+    "public_broadcaster": "Service public",
+    "listed_company": "Cotée en bourse",
+    "private_company": "Privée",
+    "foundation": "Fondation",
+    "cooperative": "Coopérative",
+    "non_profit": "But non lucratif",
+    "listed": "Cotée en bourse",
+    "controlledBy": "Contrôlé par",
+    "titlesTracked": "1 titre que nous suivons | {count} titres que nous suivons",
+    "source": "Données de propriété selon",
+    "noSource": "Nous n'avons pas de source citable sur la propriété de cette maison.",
+    "undisclosed": "non divulgué",
+    "remainderUndisclosed": "{percent}% non divulgué",
+    "people": "Qui est derrière",
+    "entangledWith": "Liens capitalistiques avec",
+    "via": "via",
+    "readMore": "Description détaillée"
   }
 }

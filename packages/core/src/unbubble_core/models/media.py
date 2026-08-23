@@ -23,6 +23,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from unbubble_core.enums import (
@@ -65,6 +66,25 @@ class Owner(TimestampMixin, Base):
     #: nameable set -- a family, a proprietor. Empty for broadly held companies,
     #: because "the shareholders" tells a reader nothing.
     controlled_by: Mapped[str | None] = mapped_column(String(200))
+    #: Who holds what, as ``[{"name": ..., "percent": 25, "note": ...}]``.
+    #:
+    #: Structured rather than folded into `controlled_by` because a share split
+    #: is a quantity and belongs on a chart: "75% Familie Ringier und CEO Marc
+    #: Walder, 25% Die Mobiliar" is a sentence nobody reads, and the same fact
+    #: as a bar is understood at a glance. `percent` is omitted where no figure
+    #: is published -- a holder with no number is still a holder, and inventing
+    #: one to complete the chart would be the worst kind of tidy.
+    shareholders: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
+    #: ``[{"name": ..., "role": ..., "note": ...}]`` -- the people who actually
+    #: control or run the house, and only those whose role is a matter of public
+    #: record (commercial register, or the company's own publication).
+    key_people: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
+    #: Co-holdings with other publishers we track:
+    #: ``[{"publisher": "<owner slug>", "via": "ZT Medien, Radio 32"}]``.
+    #: Swiss media concentration is not only about what a house owns outright
+    #: but about who it owns things *with*, and that is a graph rather than a
+    #: list (CLAUDE.md 1.2).
+    ties: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     #: Where the ownership claims on this row come from. Ownership is an
     #: assertion about real companies and real people, and it travels with its
     #: source for the same reason every rating does (CLAUDE.md 1.3).

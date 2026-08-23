@@ -1,0 +1,267 @@
+<script setup lang="ts">
+import { getPublisherQuery } from '~/client/@pinia/colada.gen'
+
+/**
+ * A publishing house: who controls it, in what form, and what it owns.
+ *
+ * The outlet profile answers "who are you to call NZZ right-leaning" — the
+ * study did, and here is the citation. This page answers the other half of the
+ * transparency claim: Swiss media is heavily concentrated, the same text is
+ * syndicated across many mastheads, and making that visible is itself a
+ * media-literacy feature (CLAUDE.md 1.2).
+ *
+ * Every ownership claim is rendered with its source link for the same reason
+ * every rating carries a citation: unbubble does not assert who owns a
+ * newspaper in its own voice, it reports what the register and the publisher's
+ * own disclosures say (CLAUDE.md 1.3).
+ */
+const route = useRoute()
+const { t } = useI18n()
+const localePath = useLocalePath()
+
+const { data: publisher, isLoading, error } = useQuery(
+  () => getPublisherQuery({ path: { slug: String(route.params.slug) } })
+)
+
+useSeoMeta({
+  title: () => publisher.value?.name ?? t('common.loading'),
+  description: () => publisher.value?.notes_md?.slice(0, 200) ?? t('site.description')
+})
+
+/** The facts a reader can also filter the feed by, in one row. */
+const badges = computed(() => {
+  const value = publisher.value
+  if (!value) return []
+  const out: { label: string, tone: 'neutral' | 'primary' }[] = []
+  if (value.ownership_type) {
+    out.push({ label: t(`ownership.${value.ownership_type}`), tone: 'primary' })
+  }
+  if (value.for_profit === false) out.push({ label: t('ownership.non_profit'), tone: 'neutral' })
+  if (value.publicly_traded) out.push({ label: t('ownership.listed'), tone: 'neutral' })
+  return out
+})
+
+/**
+ * `notes_md` comes from a YAML block scalar, so it arrives with a newline every
+ * eighty characters. Rendered as-is it wrapped at the seed file's line width
+ * instead of the container's, which looked like a bug rather than prose.
+ *
+ * Single newlines collapse to spaces; blank lines still separate paragraphs.
+ * That is how the source text is meant to read, and it works whether the seed
+ * used a literal or a folded scalar.
+ */
+const paragraphs = computed(() =>
+  (publisher.value?.notes_md ?? '')
+    .split(/\n\s*\n/)
+    .map(block => block.replace(/\s*\n\s*/g, ' ').trim())
+    .filter(Boolean)
+)
+
+const outletCount = computed(() =>
+  (publisher.value?.newsrooms ?? []).reduce((n, room) => n + (room.outlets?.length ?? 0), 0)
+)
+</script>
+
+<template>
+  <UContainer class="max-w-3xl space-y-8 py-10">
+    <USkeleton
+      v-if="isLoading"
+      class="h-40 w-full"
+    />
+    <UAlert
+      v-else-if="error"
+      color="error"
+      variant="subtle"
+      :title="$t('common.error')"
+    />
+
+    <template v-else-if="publisher">
+      <header class="space-y-3">
+        <h1 class="text-3xl font-bold tracking-tight">
+          {{ publisher.name }}
+        </h1>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <UBadge
+            v-for="badge in badges"
+            :key="badge.label"
+            :color="badge.tone"
+            variant="subtle"
+            size="sm"
+          >
+            {{ badge.label }}
+          </UBadge>
+          <span
+            v-if="publisher.legal_form"
+            class="text-sm text-muted"
+          >{{ publisher.legal_form }}</span>
+        </div>
+      </header>
+
+      <!-- Who holds what, as a bar. The same fact as a sentence is accurate and
+           unread; proportioned, it lands before the paragraph beneath it has
+           been started. -->
+      <section
+        v-if="publisher.shareholders?.length"
+        class="rounded-xl border border-default bg-[var(--color-pine-50)] p-4"
+      >
+        <p class="eyebrow mb-3">
+          {{ $t('ownership.controlledBy') }}
+        </p>
+        <OwnershipBar :holders="publisher.shareholders" />
+      </section>
+      <!-- Fallback for a house whose split is not published at all: the
+           sentence is still better than nothing. -->
+      <section
+        v-else-if="publisher.controlled_by"
+        class="rounded-xl border border-default bg-[var(--color-pine-50)] p-4"
+      >
+        <p class="eyebrow">
+          {{ $t('ownership.controlledBy') }}
+        </p>
+        <p class="mt-1 text-default">
+          {{ publisher.controlled_by }}
+        </p>
+      </section>
+
+      <!-- The people. A house is controlled by someone, and a name with a face
+           beside it is remembered where the same name inside a paragraph is
+           not. Public record only -- register entries and the company's own
+           publications. -->
+      <section
+        v-if="publisher.key_people?.length"
+        class="space-y-3"
+      >
+        <h2 class="text-lg font-semibold">
+          {{ $t('ownership.people') }}
+        </h2>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <div
+            v-for="person in publisher.key_people"
+            :key="person.name"
+            class="flex items-center gap-3 rounded-xl border border-default p-3"
+          >
+            <PersonAvatar :name="String(person.name)" />
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold">
+                {{ person.name }}
+              </p>
+              <p class="truncate text-xs text-muted">
+                {{ person.role }}<template v-if="person.note">
+                  · {{ person.note }}
+                </template>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- The prose is demoted behind a disclosure on purpose. It is the most
+           complete account on the page and the least read one; the bar, the
+           faces and the tie list now carry the same facts in a form that
+           survives a skim. Kept in full for the reader who does want it, and
+           for the record. -->
+      <details
+        v-if="paragraphs.length"
+        class="group rounded-xl border border-default"
+      >
+        <summary class="cursor-pointer list-none px-4 py-3 text-sm font-medium text-muted transition-colors hover:text-default">
+          {{ $t('ownership.readMore') }}
+          <span class="float-right transition-transform group-open:rotate-180">▾</span>
+        </summary>
+        <div class="space-y-3 px-4 pb-4 leading-relaxed text-default">
+          <p
+            v-for="(paragraph, index) in paragraphs"
+            :key="index"
+          >
+            {{ paragraph }}
+          </p>
+        </div>
+      </details>
+
+      <!-- What it owns, grouped by newsroom rather than flat: the distinction
+           between a masthead and the desk behind it is the one the story gate
+           counts on, and it is exactly what makes "7 Artikel, 3 Redaktionen"
+           mean something. -->
+      <section class="space-y-3">
+        <h2 class="text-lg font-semibold">
+          {{ $t('ownership.titlesTracked', { count: outletCount }, outletCount) }}
+        </h2>
+        <div
+          v-for="room in publisher.newsrooms"
+          :key="room.id"
+          class="rounded-xl border border-default p-4"
+        >
+          <p class="text-sm font-semibold">
+            {{ room.name }}
+          </p>
+          <ul class="mt-2 space-y-1.5">
+            <li
+              v-for="outlet in room.outlets"
+              :key="outlet.id"
+              class="flex items-center gap-2 text-sm"
+            >
+              <OutletFavicon
+                :src="outlet.favicon_url"
+                :name="outlet.name"
+              />
+              <ULink
+                :to="localePath(`/outlet/${outlet.slug}`)"
+                class="font-medium hover:underline"
+              >
+                {{ outlet.name }}
+              </ULink>
+              <span class="text-xs uppercase text-muted">{{ outlet.language }}</span>
+              <QualityStars :rating="outlet.ratings?.find(r => r.dimension === 'quality')" />
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Who it owns things *with*. Concentration is not only what a house
+           owns outright: co-holdings with the competition are the part a
+           masthead never shows you (CLAUDE.md 1.2). -->
+      <section
+        v-if="publisher.ties?.length"
+        class="space-y-3"
+      >
+        <h2 class="text-lg font-semibold">
+          {{ $t('ownership.entangledWith') }}
+        </h2>
+        <div class="space-y-2">
+          <div
+            v-for="tie in publisher.ties"
+            :key="String(tie.publisher)"
+            class="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-lg border border-default px-3 py-2 text-sm"
+          >
+            <ULink
+              :to="localePath(`/publisher/${tie.publisher}`)"
+              class="font-semibold hover:underline"
+            >{{ tie.name ?? tie.publisher }}</ULink>
+            <span class="text-xs text-muted">{{ $t('ownership.via') }} {{ tie.via }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- The source, always. An ownership claim is an assertion about real
+           companies and real people; it travels with where it came from. -->
+      <p
+        v-if="publisher.source_url"
+        class="border-t border-default pt-4 text-xs text-muted"
+      >
+        {{ $t('ownership.source') }}
+        <a
+          :href="publisher.source_url"
+          target="_blank"
+          rel="noopener"
+          class="underline"
+        >{{ publisher.source_url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] }}</a>
+      </p>
+      <p
+        v-else
+        class="border-t border-default pt-4 text-xs text-muted"
+      >
+        {{ $t('ownership.noSource') }}
+      </p>
+    </template>
+  </UContainer>
+</template>

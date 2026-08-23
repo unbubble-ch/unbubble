@@ -185,5 +185,24 @@
     "contestedHint": "Die berichtenden Medien liegen auf der fög-Skala weit auseinander.",
     "all_languagesHint": "In allen drei Sprachregionen berichtet.",
     "public_onlyHint": "Nur von SRG-Redaktionen berichtet."
+  },
+  "ownership": {
+    "public_broadcaster": "Öffentlich-rechtlich",
+    "listed_company": "Börsenkotiert",
+    "private_company": "Privat",
+    "foundation": "Stiftung",
+    "cooperative": "Genossenschaft",
+    "non_profit": "Nicht gewinnorientiert",
+    "listed": "An der Börse gehandelt",
+    "controlledBy": "Kontrolliert von",
+    "titlesTracked": "1 Titel, den wir verfolgen | {count} Titel, die wir verfolgen",
+    "source": "Angaben zur Eigentümerschaft gemäss",
+    "noSource": "Für dieses Haus liegt uns keine verlinkbare Quelle zur Eigentümerschaft vor.",
+    "undisclosed": "nicht offengelegt",
+    "remainderUndisclosed": "{percent}% nicht offengelegt",
+    "people": "Wer dahinter steht",
+    "entangledWith": "Verflochten mit",
+    "via": "über",
+    "readMore": "Ausführliche Beschreibung"
   }
 }

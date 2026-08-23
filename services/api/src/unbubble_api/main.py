@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 
-from unbubble_api.routers import health, home, outlets, stories
+from unbubble_api.routers import health, home, outlets, publishers, stories
 from unbubble_core.config import get_settings
 
 log = structlog.get_logger(__name__)
@@ -67,6 +67,7 @@ def create_app() -> FastAPI:
     app.include_router(home.router)
     app.include_router(stories.router)
     app.include_router(outlets.router)
+    app.include_router(publishers.router)
     return app
 
 

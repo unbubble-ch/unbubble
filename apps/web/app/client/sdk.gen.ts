@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetOutletData, GetOutletErrors, GetOutletResponses, GetStoryData, GetStoryErrors, GetStoryResponses, HealthData, HealthResponses, HomeData, HomeErrors, HomeResponses, ListOutletsData, ListOutletsResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses } from './types.gen';
+import type { GetOutletData, GetOutletErrors, GetOutletResponses, GetPublisherData, GetPublisherErrors, GetPublisherResponses, GetStoryData, GetStoryErrors, GetStoryResponses, HealthData, HealthResponses, HomeData, HomeErrors, HomeResponses, ListOutletsData, ListOutletsResponses, ListPublishersData, ListPublishersResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -37,6 +37,16 @@ export const listOutlets = <ThrowOnError extends boolean = false>(options?: Opti
  * Outlet profile
  */
 export const getOutlet = <ThrowOnError extends boolean = false>(options: Options<GetOutletData, ThrowOnError>): RequestResult<GetOutletResponses, GetOutletErrors, ThrowOnError> => (options.client ?? client).get<GetOutletResponses, GetOutletErrors, ThrowOnError>({ url: '/outlets/{slug}', ...options });
+
+/**
+ * All publishers we track
+ */
+export const listPublishers = <ThrowOnError extends boolean = false>(options?: Options<ListPublishersData, ThrowOnError>): RequestResult<ListPublishersResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListPublishersResponses, unknown, ThrowOnError>({ url: '/publishers', ...options });
+
+/**
+ * Publisher profile
+ */
+export const getPublisher = <ThrowOnError extends boolean = false>(options: Options<GetPublisherData, ThrowOnError>): RequestResult<GetPublisherResponses, GetPublisherErrors, ThrowOnError> => (options.client ?? client).get<GetPublisherResponses, GetPublisherErrors, ThrowOnError>({ url: '/publishers/{slug}', ...options });
 
 /**
  * Story feed

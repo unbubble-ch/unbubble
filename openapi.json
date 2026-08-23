@@ -669,6 +669,28 @@
       },
       "OwnerRead": {
         "properties": {
+          "controlled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Controlled By"
+          },
+          "for_profit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "For Profit"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -689,6 +711,27 @@
             "title": "Name",
             "type": "string"
           },
+          "ownership_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnershipType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publicly_traded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicly Traded"
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -701,6 +744,18 @@
         ],
         "title": "OwnerRead",
         "type": "object"
+      },
+      "OwnershipType": {
+        "description": "How a publisher is owned, in the terms a reader can act on.\n\nFree text was not enough. `legal_form` already held the research -- strings\nlike \"Aktiengesellschaft (SIX-listed)\" and \"Verein / oeffentlich-rechtliche\nKonzession\" -- and it reads well on a profile page and cannot be filtered on.\nThis is the same fact in a form a reader can select.\n\nThe distinction that matters to a reader is not the legal instrument but who\ncan be leaned on: a listed company answers to a share price, a family firm to\na family, a cooperative to its members, a foundation to a charter, and a\npublic broadcaster to a licence and a fee. `legal_form` keeps the exact\nSwiss term alongside, because \"private_company\" is a bucket and\n\"Aktiengesellschaft (Familienbesitz)\" is the fact.",
+        "enum": [
+          "public_broadcaster",
+          "listed_company",
+          "private_company",
+          "foundation",
+          "cooperative"
+        ],
+        "title": "OwnershipType",
+        "type": "string"
       },
       "Page_StorySummary_": {
         "properties": {
@@ -772,7 +827,176 @@
         "title": "Perspective",
         "type": "object"
       },
+      "PublisherDetail": {
+        "description": "A publishing house, with everything it owns.\n\nSeparate from `OwnerRead`, which rides along on every outlet and must stay\nsmall. This is the profile page: who controls the house, in what legal form,\nand which newsrooms and mastheads answer to it -- the ownership-concentration\npicture CLAUDE.md 1.2 calls a media-literacy feature in its own right, since\nthe same article appearing under seven titles is one newsroom's work.",
+        "properties": {
+          "controlled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Controlled By"
+          },
+          "for_profit": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "For Profit"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "key_people": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Key People",
+            "type": "array"
+          },
+          "legal_form": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Form"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "newsrooms": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PublisherNewsroom"
+            },
+            "title": "Newsrooms",
+            "type": "array"
+          },
+          "notes_md": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Md"
+          },
+          "ownership_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnershipType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publicly_traded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publicly Traded"
+          },
+          "shareholders": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Shareholders",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "ties": {
+            "default": [],
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Ties",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "title": "PublisherDetail",
+        "type": "object"
+      },
+      "PublisherNewsroom": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "outlets": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OutletRead"
+            },
+            "title": "Outlets",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "title": "PublisherNewsroom",
+        "type": "object"
+      },
       "RatingDimension": {
+        "description": "What a published study measured about an outlet.\n\nEvery value here must be backed by research with a citation: unbubble never\nsays an outlet is accurate or biased in its own voice, the study does\n(CLAUDE.md 1.3).",
         "enum": [
           "left_right",
           "factuality",
@@ -1501,6 +1725,73 @@
         "summary": "Outlet profile",
         "tags": [
           "outlets"
+        ]
+      }
+    },
+    "/publishers": {
+      "get": {
+        "operationId": "list_publishers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublisherDetail"
+                  },
+                  "title": "Response List Publishers",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "All publishers we track",
+        "tags": [
+          "publishers"
+        ]
+      }
+    },
+    "/publishers/{slug}": {
+      "get": {
+        "operationId": "get_publisher",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublisherDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publisher profile",
+        "tags": [
+          "publishers"
         ]
       }
     },
