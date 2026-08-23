@@ -176,6 +176,16 @@ class Settings(BaseSettings):
     #: whose text is about to be purged, and no reason to stop short of it.
     #: Embeddings are served locally, so the cost of a wider net is negligible.
     embed_backfill_days: int = 30
+    #: The same look-back for outlets that publish every day. Kept short on
+    #: purpose: a daily's back-issues are not a real category, so a wide window
+    #: only buys the cost of re-checking thousands of old articles.
+    #:
+    #: The split is by *measured* cadence, not the seed label, because the label
+    #: was wrong where it mattered. `seeds/outlets.yaml` called the Weltwoche a
+    #: weekly; it published on all seven weekdays, 32-69 articles each. The WOZ
+    #: put 63 of 65 articles on a Thursday. One of those is a weekly and the
+    #: other runs a daily online operation under a weekly masthead.
+    embed_window_days: int = 7
 
     # --- commentary links ---------------------------------------------------
     #: How far outside a story's own date span to look for commentary about it.

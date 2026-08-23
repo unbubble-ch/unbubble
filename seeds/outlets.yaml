@@ -389,7 +389,10 @@
   language: de
   region: national
   paywall_model: metered
-  cadence: weekly
+  # Measured, not assumed: 32-69 articles on every weekday. The print edition
+  # is weekly, weltwoche.ch is not, and monitoring that expects silence from a
+  # weekly would not have flagged a real outage here.
+  cadence: daily
   feeds:
     # /feed/ returns the SPA shell, not RSS. The sitemap index is the way in:
     # its `daily-sitemap*` children hold the articles, paginated across 35

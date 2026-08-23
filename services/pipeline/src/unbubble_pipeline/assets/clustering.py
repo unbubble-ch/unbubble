@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings, get_settings
-from unbubble_core.enums import StoryStatus
+from unbubble_core.enums import Cadence, StoryStatus
 from unbubble_core.models import (
     Article,
     ArticleContent,
@@ -91,15 +91,33 @@ def embed(context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
     # so it moves away from an article discovered after the fact rather than
     # towards it, and an article with no vector can never be a clustering
     # candidate. It cost the WOZ 54% of its corpus and RTS 44%.
-    window_start = datetime.now(UTC) - timedelta(days=settings.embed_backfill_days)
+    # Two windows, chosen per outlet by *measured* cadence.
+    #
+    # A weekly's feed carries back-issues, so it needs a wide look-back or its
+    # articles are orphaned before they are ever embedded -- that cost the WOZ
+    # 54% of its corpus. A daily has no back-issues worth the name, so the same
+    # window only buys the cost of re-checking thousands of old articles.
+    #
+    # The seed label is not trusted for this, because it was wrong exactly where
+    # it mattered: `seeds/outlets.yaml` called the Weltwoche a weekly and it
+    # published on all seven weekdays. The WOZ put 63 of its 65 articles on a
+    # Thursday. Both facts are now in the seeds, and the setting reads the
+    # corrected value.
+    wide_start = datetime.now(UTC) - timedelta(days=settings.embed_backfill_days)
+    narrow_start = datetime.now(UTC) - timedelta(days=settings.embed_window_days)
     embedded = 0
 
     with db.session() as session:
-        candidates = session.scalars(
-            select(Article)
-            .where(Article.published_at >= window_start, Article.title != "")
-            .order_by(Article.published_at.desc())
-        ).all()
+        candidates = [
+            article
+            for article in session.scalars(
+                select(Article)
+                .options(selectinload(Article.outlet))
+                .where(Article.published_at >= wide_start, Article.title != "")
+                .order_by(Article.published_at.desc())
+            ).all()
+            if article.outlet.cadence == Cadence.WEEKLY or article.published_at >= narrow_start
+        ]
 
         # Only embed what is missing: this asset runs hourly over a 7-day
         # window, so almost everything is already indexed.
