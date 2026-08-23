@@ -160,7 +160,10 @@ const outletCount = computed(() =>
               <p class="truncate text-sm font-semibold">
                 {{ person.name }}
               </p>
-              <p class="truncate text-xs text-muted">
+              <p
+                class="line-clamp-2 text-xs text-muted"
+                :title="String(person.role ?? '')"
+              >
                 {{ person.role }}
               </p>
               <!-- CC BY and CC BY-SA permit reuse only with credit, so the
