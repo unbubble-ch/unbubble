@@ -90,6 +90,9 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
             session.add(newsroom)
         newsroom.name = row["name"]
         newsroom.notes_md = row.get("notes_md")
+        newsroom.city = row.get("city")
+        newsroom.editor_in_chief = row.get("editor_in_chief")
+        newsroom.source_url = row.get("source_url")
         newsroom.owner = owners_by_slug[row["owner"]]
         newsrooms_by_slug[row["slug"]] = newsroom
         counts["newsrooms"] += 1

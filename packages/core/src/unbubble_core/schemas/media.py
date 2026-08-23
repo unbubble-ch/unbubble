@@ -43,6 +43,12 @@ class NewsroomRead(DisplaySchema):
     name: str
     slug: str
     owner: OwnerRead
+    #: Where the desk sits, and who leads it. Both from the outlet's own
+    #: Impressum. Absent for the newsrooms nobody has researched yet, and shown
+    #: as absent rather than guessed.
+    city: str | None = None
+    editor_in_chief: str | None = None
+    source_url: str | None = None
 
 
 class PublisherDetail(DisplaySchema):

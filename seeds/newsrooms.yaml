@@ -41,6 +41,12 @@
   owner: ch-media
 
 - slug: blick
+  # Read off the Impressum, which Art. 322 StGB obliges every Swiss publisher to
+  # keep current -- the same disclosure that turned out to be a better source for
+  # Ringier's holdings than the Medienmonitor dashboard.
+  city: Zürich
+  editor_in_chief: Rolf Cavalli
+  source_url: https://www.blick.ch/services/impressum-blick-gruppe-id5697115.html
   name: Blick Redaktion
   owner: ringier
   notes_md: |

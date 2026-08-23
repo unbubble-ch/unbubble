@@ -106,6 +106,19 @@ class Newsroom(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(200), unique=True)
     slug: Mapped[str] = mapped_column(String(120), unique=True)
     owner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("owner.id", ondelete="RESTRICT"))
+    #: Where the desk physically sits. Not the publisher's registered seat: the
+    #: two differ often enough to matter -- Ringier is registered in Zofingen and
+    #: the Blick newsroom is in Zürich -- and it is the desk's location that
+    #: says something about whose Switzerland a story is reported from.
+    city: Mapped[str | None] = mapped_column(String(120))
+    #: Editor-in-chief, from the outlet's own Impressum. A newsroom is a group of
+    #: people making choices, and naming who leads it is the same transparency
+    #: move as naming who owns the house.
+    editor_in_chief: Mapped[str | None] = mapped_column(String(200))
+    #: The Impressum the two fields above were read from. Art. 322 StGB obliges
+    #: every Swiss publisher to keep one current, which makes it both the right
+    #: source and a checkable one.
+    source_url: Mapped[str | None] = mapped_column(String(400))
     notes_md: Mapped[str | None] = mapped_column(Text)
 
     owner: Mapped[Owner] = relationship(back_populates="newsrooms")

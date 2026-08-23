@@ -66,7 +66,13 @@
     "measuredTitle": "testata misurata: {title}",
     "recentArticles": "Articoli recenti",
     "qualityScore": "Punteggio di qualità {score}",
-    "qualityAria": "Punteggio di qualità {value} su {max}"
+    "qualityAria": "Punteggio di qualità {value} su {max}",
+    "founded": "fondato nel {year}",
+    "whoIsBehind": "Chi c'è dietro",
+    "theTitle": "testata",
+    "moreOnPublisher": "Di più su {name}",
+    "paywall_metered": "parzialmente a pagamento",
+    "paywall_hard": "a pagamento"
   },
   "methodology": {
     "title": "Metodologia",
@@ -204,5 +210,10 @@
     "entangledWith": "Intrecci con",
     "via": "tramite",
     "readMore": "Descrizione dettagliata"
+  },
+  "dimension": {
+    "left_right": "Posizionamento politico",
+    "quality": "Qualità",
+    "factuality": "Accuratezza"
   }
 }

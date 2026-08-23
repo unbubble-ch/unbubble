@@ -283,6 +283,14 @@ export type LeanBucket = {
  */
 export type NewsroomRead = {
     /**
+     * City
+     */
+    city?: string | null;
+    /**
+     * Editor In Chief
+     */
+    editor_in_chief?: string | null;
+    /**
      * Id
      */
     id: string;
@@ -295,6 +303,10 @@ export type NewsroomRead = {
      * Slug
      */
     slug: string;
+    /**
+     * Source Url
+     */
+    source_url?: string | null;
 };
 
 /**
@@ -312,6 +324,14 @@ export type OutletDetail = {
      */
     favicon_url?: string | null;
     /**
+     * Founded Year
+     */
+    founded_year?: number | null;
+    /**
+     * Headquarters
+     */
+    headquarters?: string | null;
+    /**
      * Id
      */
     id: string;
@@ -321,11 +341,18 @@ export type OutletDetail = {
      */
     lean?: 'left' | 'centre' | 'right' | null;
     /**
+     * Logo
+     */
+    logo?: {
+        [key: string]: unknown;
+    } | null;
+    /**
      * Name
      */
     name: string;
     newsroom: NewsroomRead;
     paywall_model: PaywallModel;
+    publisher?: PublisherDetail | null;
     /**
      * Ratings
      */
@@ -342,6 +369,10 @@ export type OutletDetail = {
      * Url
      */
     url: string;
+    /**
+     * Wikidata Qid
+     */
+    wikidata_qid?: string | null;
 };
 
 /**
@@ -354,6 +385,14 @@ export type OutletRead = {
      */
     favicon_url?: string | null;
     /**
+     * Founded Year
+     */
+    founded_year?: number | null;
+    /**
+     * Headquarters
+     */
+    headquarters?: string | null;
+    /**
      * Id
      */
     id: string;
@@ -362,6 +401,12 @@ export type OutletRead = {
      * Lean
      */
     lean?: 'left' | 'centre' | 'right' | null;
+    /**
+     * Logo
+     */
+    logo?: {
+        [key: string]: unknown;
+    } | null;
     /**
      * Name
      */
@@ -384,6 +429,10 @@ export type OutletRead = {
      * Url
      */
     url: string;
+    /**
+     * Wikidata Qid
+     */
+    wikidata_qid?: string | null;
 };
 
 /**
@@ -526,6 +575,12 @@ export type PublisherDetail = {
      * Legal Form
      */
     legal_form?: string | null;
+    /**
+     * Logo
+     */
+    logo?: {
+        [key: string]: unknown;
+    } | null;
     /**
      * Name
      */
