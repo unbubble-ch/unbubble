@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings, get_settings
-from unbubble_core.enums import Cadence, StoryStatus
+from unbubble_core.enums import Cadence, FulltextStatus, StoryStatus
 from unbubble_core.models import (
     Article,
     ArticleContent,
@@ -28,7 +28,14 @@ from unbubble_core.models import (
     StoryArticle,
     StoryMerge,
 )
-from unbubble_core.ratings import bucket_of, one_sided, one_sided_floor, rated_on_side, title_head
+from unbubble_core.ratings import (
+    bucket_of,
+    one_sided,
+    one_sided_floor,
+    rated_on_side,
+    sole_voice_sides,
+    title_head,
+)
 from unbubble_core.rerank import Reranker, RerankerUnavailableError
 from unbubble_core.sources import distinct_newsrooms
 from unbubble_core.vectors import ArticlePoint, VectorStore
@@ -347,8 +354,42 @@ def cluster_stories(
         )
         session.flush()
 
+        # A single unmatched article becomes a cluster of its own, but only from
+        # an outlet that is the sole tracked newsroom on its side of the cut.
+        #
+        # Normally a lone article is not a story: this product compares how
+        # newsrooms framed the same event, and one article is not a comparison.
+        # But that is only half of what it is for. Getting a reader out of a
+        # bubble also means showing them what one side reported and the others
+        # did not -- and the WOZ, the only left-rated newsroom we can ingest, is
+        # 83% exotic by measurement: nothing else in the corpus reports the same
+        # events. Requiring a second source there does not raise the standard,
+        # it deletes the left of the spectrum in the name of rigour.
+        #
+        # Narrow on purpose, and self-cancelling: it applies only to a side with
+        # exactly one tracked newsroom, so it stops applying the moment a second
+        # left-of-cut title is added. Standing columns are excluded downstream by
+        # `story_gate`, which is where the corpus-wide headline counts already
+        # live.
+        alone = sole_voice_sides(
+            session.scalars(select(Outlet).options(selectinload(Outlet.ratings))), settings
+        )
+        singletons: list[list[uuid.UUID]] = []
+        if alone:
+            grouped_ids = {article_id for members in grouping.clusters for article_id in members}
+            for article_id, article in by_id.items():
+                if article_id in grouped_ids:
+                    continue
+                if bucket_of(article.outlet, settings) in alone:
+                    singletons.append([article_id])
+            context.log.info(
+                "sole-voice sides %s contributed %d singleton clusters",
+                sorted(alone),
+                len(singletons),
+            )
+
         created = 0
-        for members in grouping.clusters:
+        for members in [*grouping.clusters, *singletons]:
             cluster = Cluster(
                 window_start=window_start,
                 window_end=datetime.now(UTC),
@@ -577,12 +618,23 @@ def story_gate(
             # attention and model calls on them. Only single-newsroom stories are
             # checked: an event two newsrooms independently covered is news
             # whatever either of them called it.
-            if (
-                len(newsrooms) == 1
-                and recurring.get((articles[0].outlet_id, title_head(articles[0].title)), 0) > 1
-            ):
-                skipped += 1
-                continue
+            if len(newsrooms) == 1:
+                lone = articles[0]
+                # A recurring format is not an event: half the WOZ's output is a
+                # standing column, and promoting those would fill the left of the
+                # spectrum with listings and letters pages.
+                if recurring.get((lone.outlet_id, title_head(lone.title)), 0) > 1:
+                    skipped += 1
+                    continue
+                # And it has to be readable. With one article there is nothing
+                # else to write the story from, so a teaser or a purged body
+                # leaves a page that can never say more than its own headline.
+                # "Fotokolumne: Heimspiel" -- a photo column with no body text at
+                # all -- was promoted before this check existed. A multi-newsroom
+                # story is different: the others carry it.
+                if lone.fulltext_status != FulltextStatus.FETCHED:
+                    skipped += 1
+                    continue
             if side:
                 context.log.info(
                     "one-sided story promoted: %d newsrooms, all rated %s (floor %d)",

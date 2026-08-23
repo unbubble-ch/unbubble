@@ -15,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import structlog
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings, get_settings
@@ -98,12 +98,27 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
     # Only stories with at least two *extracted* outlets: without that the
     # batch is spent on stories that can only be skipped, which is how the
     # first run managed to synthesise nothing at all.
+    # At least two extracted outlets, *or* a story the gate deliberately promoted
+    # on one newsroom. The two-outlet floor exists so a batch is not spent on
+    # stories that can only be skipped -- that is how the first run synthesised
+    # nothing at all -- but a single-newsroom story is not one of those: the gate
+    # admitted it on purpose, because the only left-rated newsroom we can ingest
+    # reports events nobody else does, and its solitary pieces are the entire
+    # left-hand perspective available. Excluding them here would promote a story
+    # and then never write it, leaving "Zusammenfassung folgt" on the page
+    # permanently.
     ready = (
         select(StoryArticle.story_id)
         .join(Article, Article.id == StoryArticle.article_id)
+        .join(Story, Story.id == StoryArticle.story_id)
         .where(Article.extraction.isnot(None))
-        .group_by(StoryArticle.story_id)
-        .having(func.count(func.distinct(Article.outlet_id)) >= 2)
+        .group_by(StoryArticle.story_id, Story.newsroom_count)
+        .having(
+            or_(
+                func.count(func.distinct(Article.outlet_id)) >= 2,
+                Story.newsroom_count == 1,
+            )
+        )
     )
     # When each story was last attempted at this prompt, so a story that has
     # since grown can be offered again.

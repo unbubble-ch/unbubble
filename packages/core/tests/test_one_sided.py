@@ -3,7 +3,13 @@
 from unbubble_core.config import Settings
 from unbubble_core.enums import RatingDimension
 from unbubble_core.models import Outlet, OutletRating
-from unbubble_core.ratings import one_sided, one_sided_floor, rated_on_side, title_head
+from unbubble_core.ratings import (
+    one_sided,
+    one_sided_floor,
+    rated_on_side,
+    sole_voice_sides,
+    title_head,
+)
 
 SETTINGS = Settings(_env_file=None)  # type: ignore[call-arg]
 
@@ -157,3 +163,34 @@ def test_the_head_is_normalised() -> None:
     """Whitespace and case cannot be trusted from a scraped headline, and a head
     that differs only in spacing would read as two different columns."""
     assert title_head("  Diese   Woche : x") == title_head("diese woche: y")
+
+
+# -- sides carried by a single newsroom ------------------------------------
+
+
+def test_a_side_with_one_tracked_newsroom_is_a_sole_voice() -> None:
+    """The current corpus: the WOZ is alone left of the cut, nzz.ch and the
+    Weltwoche share the right. So the left gets the singleton-cluster and
+    lowered-floor treatment and the right does not."""
+    tracked = [_outlet(-80), _outlet(20), _outlet(56), _outlet(-12), _outlet(None)]
+    assert sole_voice_sides(tracked, SETTINGS) == {"left"}
+
+
+def test_adding_a_second_title_cancels_it() -> None:
+    """The exception has to switch itself off, or it becomes permanent special
+    treatment for one masthead rather than a consequence of how thin a side is."""
+    tracked = [_outlet(-80), _outlet(-33), _outlet(20), _outlet(56)]
+    assert sole_voice_sides(tracked, SETTINGS) == set()
+
+
+def test_a_side_with_nothing_tracked_is_not_a_sole_voice() -> None:
+    """Zero is not one. A side we track nothing on must not admit singletons on
+    an empty set."""
+    assert sole_voice_sides([_outlet(20), _outlet(56)], SETTINGS) == set()
+
+
+def test_one_newsroom_with_several_titles_counts_once() -> None:
+    """Counted by newsroom, like everything else in the gate: two mastheads off
+    one desk are not two voices."""
+    shared = _outlet(-80)
+    assert sole_voice_sides([shared, shared, _outlet(20), _outlet(56)], SETTINGS) == {"left"}
