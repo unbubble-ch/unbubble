@@ -148,9 +148,14 @@ them are credibility.
    same-event, 0.20–0.35 only 56%) has not moved. Re-label after the symmetry
    fix: scores are now the *minimum* of both directions, so every threshold in
    `docs/decisions/0002` was calibrated against a different distribution.
-3. **`factuality` has no data at all.** Either source it or delete the
-   dimension's remaining affordances. An empty filter that looks shippable is
-   how an unsourced badge eventually ships.
+3. **`factuality` has no data — and no affordances either.** Resolved: it
+   appears only in the enum and the initial migration. Nothing filters, sorts or
+   renders it, so there was nothing to delete; the item was written from a
+   warning in CLAUDE.md rather than from the code. MQR does not publish a
+   factuality measure — its dashboard has Berichterstattungsqualität,
+   Gesamtqualität and Qualitätswahrnehmung, and Gesamtqualität is already seeded
+   as `quality`. The enum value stays, documented as unbacked, so a future study
+   has somewhere to go and nobody wires up a control before one exists.
 4. **RSI has no quality score** from either study. Keep it explicit in the UI
    and record the absence as a data gap, not a low mark.
 5. **The two untranslatable headlines**, where the model returns the original

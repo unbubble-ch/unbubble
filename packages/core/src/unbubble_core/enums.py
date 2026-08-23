@@ -47,8 +47,34 @@ class Cadence(StrEnum):
 
 
 class RatingDimension(StrEnum):
+    """What a published study measured about an outlet.
+
+    Every value here must be backed by research with a citation: unbubble never
+    says an outlet is accurate or biased in its own voice, the study does
+    (CLAUDE.md 1.3).
+    """
+
+    #: fög's positioning study, -100..+100. Eight of eleven outlets; the
+    #: Italian-language titles were not measured and carry nothing.
     LEFT_RIGHT = "left_right"
+    #: **No study backs this and no outlet carries it.** Kept so a future source
+    #: has somewhere to go, and named here so the absence is deliberate rather
+    #: than forgotten.
+    #:
+    #: MQR is the obvious place to look and does not have it: its dashboard
+    #: publishes Berichterstattungsqualität, Gesamtqualität and
+    #: Qualitätswahrnehmung, and Gesamtqualität is already seeded as `QUALITY`.
+    #: The foreign alternatives (NewsGuard, Media Bias/Fact Check) have thin
+    #: Swiss coverage and would import a methodology wholesale, which is exactly
+    #: the fuzzy third-party rating the product positions itself against.
+    #:
+    #: Nothing reads this value today -- no filter, no sort, no badge. Adding one
+    #: before a source exists would ship an unsourced judgement, which is the one
+    #: thing this product must never do.
     FACTUALITY = "factuality"
+    #: MQR 2024 Gesamtqualität (0-100) for nine outlets, and the fög Jahrbuch
+    #: Qualitätsscore (0-10) for Corriere del Ticino, which MQR has no row for.
+    #: Never blended: each rating states its own scale.
     QUALITY = "quality"
 
 
