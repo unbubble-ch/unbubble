@@ -1,0 +1,376 @@
+{
+  "Q1135346": {
+    "description": {
+      "de": "schweizer Regionalzeitung",
+      "fr": "quotidien suisse italophone",
+      "it": "quotidiano svizzero"
+    },
+    "label": {
+      "de": "Corriere del Ticino",
+      "fr": "Corriere del Ticino",
+      "it": "Corriere del Ticino"
+    },
+    "logo": {
+      "author": "Corriere del Ticino",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:Corriere_de_Ticino.svg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Corriere_de_Ticino.svg/330px-Corriere_de_Ticino.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q1135346",
+    "url": "https://www.wikidata.org/wiki/Q1135346",
+    "watched": {
+      "headquarters": [
+        "Q68796"
+      ],
+      "inception": [
+        "+1891-00-00T00:00:00Z"
+      ],
+      "official website": [
+        "http://www.cdt.ch"
+      ]
+    }
+  },
+  "Q114794": {
+    "description": {
+      "de": "Radio- und Fernsehsender in Lugano, Schweiz",
+      "it": "ente radiotelevisivo pubblico della Svizzera italiana"
+    },
+    "label": {
+      "de": "Radiotelevisione Svizzera",
+      "fr": "Radiotelevisione svizzera di lingua italiana",
+      "it": "Radiotelevisione svizzera di lingua italiana"
+    },
+    "logo": {
+      "author": "™/®SRG SSR",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:Radiotelevisione_svizzera_2011_logo.svg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Radiotelevisione_svizzera_2011_logo.svg/330px-Radiotelevisione_svizzera_2011_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q114794",
+    "url": "https://www.wikidata.org/wiki/Q114794",
+    "watched": {
+      "headquarters": [
+        "Q7024"
+      ],
+      "inception": [
+        "+1931-01-01T00:00:00Z",
+        "+1945-00-00T00:00:00Z"
+      ],
+      "legal form": [
+        "Q270791"
+      ],
+      "official website": [
+        "https://www.rsi.ch"
+      ],
+      "owned by": [
+        "Q651410"
+      ]
+    }
+  },
+  "Q1441462": {
+    "description": {
+      "de": "öffentlich-rechtlicher Schweizer Radio- und Fernsehsender in deutscher Sprache",
+      "fr": "chaîne de radio et de télévision suisse de service public en langue allemande",
+      "it": "ente radiotelevisivo pubblico della Svizzera tedesca"
+    },
+    "label": {
+      "de": "Schweizer Radio und Fernsehen",
+      "fr": "Schweizer Radio und Fernsehen",
+      "it": "SRF (azienda)"
+    },
+    "logo": {
+      "author": "™/®Schweizer Radio und Fernsehen",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:Schweizer_Radio_und_Fernsehen_Logo.svg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Schweizer_Radio_und_Fernsehen_Logo.svg/330px-Schweizer_Radio_und_Fernsehen_Logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q1441462",
+    "url": "https://www.wikidata.org/wiki/Q1441462",
+    "watched": {
+      "headquarters": [
+        "Q72"
+      ],
+      "inception": [
+        "+2011-00-00T00:00:00Z"
+      ],
+      "legal form": [
+        "Q270791"
+      ],
+      "official website": [
+        "https://www.srf.ch/"
+      ],
+      "owned by": [
+        "Q651410"
+      ]
+    }
+  },
+  "Q15677016": {
+    "description": {
+      "de": "Schweizer Onlinezeitung",
+      "fr": "site suisse d'information"
+    },
+    "label": {
+      "de": "watson",
+      "fr": "Watson"
+    },
+    "logo": {
+      "author": "Watson",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:20140122_watsonch_logo_001.png",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/20140122_watsonch_logo_001.png/330px-20140122_watsonch_logo_001.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q15677016",
+    "url": "https://www.wikidata.org/wiki/Q15677016",
+    "watched": {
+      "headquarters": [
+        "Q72"
+      ],
+      "inception": [
+        "+2014-01-22T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.watson.ch/",
+        "https://www.watson.ch/fr/"
+      ],
+      "owned by": [
+        "Q57015954"
+      ]
+    }
+  },
+  "Q269300": {
+    "description": {
+      "de": "Schweizer Medienmarke",
+      "fr": "quotidien suisse de langue allemande et française",
+      "it": "quotidiano svizzero"
+    },
+    "label": {
+      "de": "Blick"
+    },
+    "logo": {
+      "author": "Blick.ch",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:Blick_logo.svg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Blick_logo.svg/330px-Blick_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q269300",
+    "url": "https://www.wikidata.org/wiki/Q269300",
+    "watched": {
+      "chief executive": [
+        "Q17124202"
+      ],
+      "headquarters": [
+        "Q72"
+      ],
+      "inception": [
+        "+1959-01-01T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.blick.ch",
+        "https://www.blick.ch/fr"
+      ],
+      "owned by": [
+        "Q687721"
+      ]
+    }
+  },
+  "Q3416973": {
+    "description": {
+      "de": "öffentlich-rechtlicher Rundfunk für die französischsprachige Schweiz",
+      "fr": "unité francophone de la SRG SSR",
+      "it": "ente radiotelevisivo pubblico della Svizzera francese"
+    },
+    "label": {
+      "fr": "Radio télévision suisse"
+    },
+    "logo": {
+      "author": "Unknown authorUnknown author",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:Radio_Télévision_Suisse_2011_logo.svg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Radio_T%C3%A9l%C3%A9vision_Suisse_2011_logo.svg/330px-Radio_T%C3%A9l%C3%A9vision_Suisse_2011_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q3416973",
+    "url": "https://www.wikidata.org/wiki/Q3416973",
+    "watched": {
+      "headquarters": [
+        "Q71"
+      ],
+      "inception": [
+        "+2010-00-00T00:00:00Z"
+      ],
+      "legal form": [
+        "Q270791"
+      ],
+      "official website": [
+        "https://www.rts.ch/"
+      ],
+      "owned by": [
+        "Q651410"
+      ]
+    }
+  },
+  "Q658945": {
+    "description": {
+      "de": "Schweizer Tageszeitung",
+      "fr": "journal quotidien suisse de langue allemande",
+      "it": "quotidiano svizzero di lingua tedesca"
+    },
+    "label": {
+      "de": "Neue Zürcher Zeitung",
+      "fr": "Neue Zürcher Zeitung",
+      "it": "Neue Zürcher Zeitung"
+    },
+    "logo": {
+      "author": "Unknown authorUnknown author",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:Neue_Zürcher_Zeitung.svg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Neue_Z%C3%BCrcher_Zeitung.svg/330px-Neue_Z%C3%BCrcher_Zeitung.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q658945",
+    "url": "https://www.wikidata.org/wiki/Q658945",
+    "watched": {
+      "headquarters": [
+        "Q72"
+      ],
+      "inception": [
+        "+1780-00-00T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.nzz.ch"
+      ],
+      "owned by": [
+        "Q19903503"
+      ]
+    }
+  },
+  "Q673324": {
+    "description": {
+      "de": "Schweizer Tageszeitung, die im französischsprachigen Landesteil erscheint",
+      "fr": "quotidien suisse"
+    },
+    "label": {
+      "fr": "Le Temps"
+    },
+    "logo": {
+      "author": "Le Temps",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:LT_baseline_6620_rvb_60_(cropped).jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/LT_baseline_6620_rvb_60_%28cropped%29.jpg/330px-LT_baseline_6620_rvb_60_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q673324",
+    "url": "https://www.wikidata.org/wiki/Q673324",
+    "watched": {
+      "headquarters": [
+        "Q807"
+      ],
+      "inception": [
+        "+1998-03-18T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.letemps.ch",
+        "http://www.letemps.ch"
+      ],
+      "owned by": [
+        "Q101109183"
+      ]
+    }
+  },
+  "Q677683": {
+    "description": {
+      "de": "Schweizer Tageszeitung",
+      "fr": "quotidien suisse",
+      "it": "giornale"
+    },
+    "label": {
+      "de": "Tages-Anzeiger",
+      "fr": "Tages-Anzeiger",
+      "it": "Tages-Anzeiger"
+    },
+    "logo": {
+      "author": "Verlag Tages-Anzeiger, Zürich (Switzerland)",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:Tages-Anzeiger,_28_May_1923_(page_1,_cropped).jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Tages-Anzeiger%2C_28_May_1923_%28page_1%2C_cropped%29.jpg/330px-Tages-Anzeiger%2C_28_May_1923_%28page_1%2C_cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q677683",
+    "url": "https://www.wikidata.org/wiki/Q677683",
+    "watched": {
+      "headquarters": [
+        "Q72"
+      ],
+      "inception": [
+        "+1893-01-01T00:00:00Z"
+      ],
+      "official website": [
+        "http://www.tagesanzeiger.ch/"
+      ],
+      "owned by": [
+        "Q685596"
+      ]
+    }
+  },
+  "Q684726": {
+    "description": {
+      "de": "linke Wochenzeitung mit Sitz in Zürich in der Schweiz",
+      "fr": "journal hebdomadaire de Suisse alémanique"
+    },
+    "label": {
+      "de": "WOZ Die Wochenzeitung",
+      "fr": "Die Wochenzeitung"
+    },
+    "logo": {
+      "author": "Unknown authorUnknown author",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:WOZ_Die_Wochenzeitung_Logo.svg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/WOZ_Die_Wochenzeitung_Logo.svg/330px-WOZ_Die_Wochenzeitung_Logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q684726",
+    "url": "https://www.wikidata.org/wiki/Q684726",
+    "watched": {
+      "headquarters": [
+        "Q72"
+      ],
+      "inception": [
+        "+1981-00-00T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.woz.ch"
+      ]
+    }
+  },
+  "Q870443": {
+    "description": {
+      "de": "Schweizer Wochenmagazin",
+      "fr": "journal",
+      "it": "settimanale svizzero"
+    },
+    "label": {
+      "de": "Die Weltwoche",
+      "fr": "Die Weltwoche",
+      "it": "Die Weltwoche"
+    },
+    "qid": "Q870443",
+    "url": "https://www.wikidata.org/wiki/Q870443",
+    "watched": {
+      "headquarters": [
+        "Q72",
+        "Q218691"
+      ],
+      "inception": [
+        "+1933-00-00T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.weltwoche.ch"
+      ]
+    }
+  }
+}

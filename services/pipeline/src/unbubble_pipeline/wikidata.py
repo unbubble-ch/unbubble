@@ -53,8 +53,8 @@ ALLOWED_LICENCES = ("cc0", "public domain", "cc by", "cc-by", "pd-")
 LANGUAGES = ("de", "fr", "it")
 
 
-def _cache_path() -> Path:
-    return find_repo_data_root() / "seeds" / "sources" / "wikidata-people.json"
+def seeds_sources() -> Path:
+    return find_repo_data_root() / "seeds" / "sources"
 
 
 def _get(client: httpx.Client, url: str, params: dict[str, str]) -> dict[str, Any]:
@@ -155,32 +155,146 @@ def fetch(qids: list[str]) -> dict[str, Any]:
     return out
 
 
-def seeded_qids() -> list[str]:
-    """Every `wikidata_qid` a human put in the seeds. Nothing is discovered."""
-    owners = yaml.safe_load((find_repo_data_root() / "seeds" / "owners.yaml").read_text("utf-8"))
-    qids = []
-    for owner in owners:
-        for person in owner.get("key_people") or []:
-            qid = person.get("wikidata_qid")
-            if qid:
-                qids.append(qid)
-    return qids
+#: Statements worth watching on an organisation. Not imported -- *diffed*.
+#:
+#: Our own values come from Zefix and the Art. 322 StGB Impressum, which are the
+#: register and a legal obligation respectively. Wikidata is community-edited and
+#: its coverage of Swiss media companies is uneven, so letting it overwrite a
+#: register value would trade an authoritative source for a crowd-sourced one.
+#: What it is genuinely good for is noticing that something changed: if Wikidata
+#: says a company was renamed or acquired and our seed does not, that is a prompt
+#: to go and check Zefix.
+WATCHED = {
+    "P1454": "legal form",
+    "P127": "owned by",
+    "P169": "chief executive",
+    "P571": "inception",
+    "P159": "headquarters",
+    "P856": "official website",
+}
+
+
+def organisation(client: httpx.Client, qid: str) -> dict[str, Any] | None:
+    """Label, description, logo and the watched statements, for one org."""
+    data = _get(
+        client,
+        WIKIDATA,
+        {
+            "action": "wbgetentities",
+            "ids": qid,
+            "props": "labels|descriptions|claims",
+            "languages": "|".join(LANGUAGES),
+        },
+    )
+    entity = data.get("entities", {}).get(qid)
+    if not entity or "missing" in entity:
+        return None
+
+    record: dict[str, Any] = {
+        "qid": qid,
+        "url": f"https://www.wikidata.org/wiki/{qid}",
+        "label": {
+            code: entity["labels"][code]["value"]
+            for code in LANGUAGES
+            if code in entity.get("labels", {})
+        },
+        "description": {
+            code: entity["descriptions"][code]["value"]
+            for code in LANGUAGES
+            if code in entity.get("descriptions", {})
+        },
+    }
+
+    # P154 is the logo; same licence discipline as a portrait.
+    logos = entity.get("claims", {}).get("P154", [])
+    if logos:
+        found = portrait(client, logos[0]["mainsnak"]["datavalue"]["value"])
+        if found:
+            record["logo"] = found
+
+    watched: dict[str, list[str]] = {}
+    for pid, name in WATCHED.items():
+        values = []
+        for claim in entity.get("claims", {}).get(pid, [])[:3]:
+            value = claim["mainsnak"].get("datavalue", {}).get("value")
+            if isinstance(value, dict):
+                value = value.get("time") or value.get("id") or json.dumps(value)
+            values.append(str(value))
+        if values:
+            watched[name] = values
+    if watched:
+        record["watched"] = watched
+    return record
+
+
+def _seeds(name: str) -> list[dict[str, Any]]:
+    loaded: list[dict[str, Any]] = yaml.safe_load(
+        (find_repo_data_root() / "seeds" / name).read_text("utf-8")
+    )
+    return loaded
+
+
+def seeded_qids() -> dict[str, list[str]]:
+    """Every `wikidata_qid` a human put in the seeds, by kind.
+
+    Nothing is discovered. Searching Wikidata by name returned a racing cyclist
+    for a board member, a defunct 1861 French newspaper for Le Temps, a surname
+    for Blick and a disambiguation page for another -- four confident, plausible,
+    wrong answers in about twenty lookups. Every id here was checked by a human
+    against the entity's own description.
+    """
+    owners = _seeds("owners.yaml")
+    return {
+        "people": [
+            person["wikidata_qid"]
+            for owner in owners
+            for person in owner.get("key_people") or []
+            if person.get("wikidata_qid")
+        ],
+        "owners": [o["wikidata_qid"] for o in owners if o.get("wikidata_qid")],
+        "outlets": [o["wikidata_qid"] for o in _seeds("outlets.yaml") if o.get("wikidata_qid")],
+    }
+
+
+def fetch_organisations(qids: list[str]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30.0, follow_redirects=True) as c:
+        for qid in qids:
+            record = organisation(c, qid)
+            if record is None:
+                print(f"  {qid}: not found")
+                continue
+            out[qid] = record
+            watched = len(record.get("watched", {}))
+            print(
+                f"  {qid}: {record['label'].get('de', '?')}"
+                f"{' + logo' if 'logo' in record else ''}  [{watched} watched]"
+            )
+            time.sleep(0.5)
+    return out
+
+
+def _write(name: str, records: dict[str, Any], noun: str, image_key: str) -> None:
+    path = seeds_sources() / name
+    path.write_text(json.dumps(records, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+    with_image = sum(1 for r in records.values() if image_key in r)
+    print(f"  -> {path.name}: {len(records)} {noun}, {with_image} images\n")
 
 
 def main() -> int:
     qids = seeded_qids()
-    if not qids:
-        print("no wikidata_qid in seeds/owners.yaml; nothing to fetch")
+    if not any(qids.values()):
+        print("no wikidata_qid in the seeds; nothing to fetch")
         return 0
-    print(f"fetching {len(qids)} people from Wikidata")
-    records = fetch(qids)
-    path = _cache_path()
-    path.write_text(json.dumps(records, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
-    with_image = sum(1 for r in records.values() if "image" in r)
-    print(
-        f"\nwrote {path.relative_to(find_repo_data_root())}: "
-        f"{len(records)} people, {with_image} portraits"
-    )
+
+    print(f"people ({len(qids['people'])})")
+    _write("wikidata-people.json", fetch(qids["people"]), "people", "image")
+
+    print(f"publishers ({len(qids['owners'])})")
+    _write("wikidata-owners.json", fetch_organisations(qids["owners"]), "publishers", "logo")
+
+    print(f"outlets ({len(qids['outlets'])})")
+    _write("wikidata-outlets.json", fetch_organisations(qids["outlets"]), "outlets", "logo")
     return 0
 
 

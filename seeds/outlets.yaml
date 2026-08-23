@@ -62,6 +62,7 @@
 # Raw tables: seeds/sources/. See the README there.
 
 - slug: srf-news
+  wikidata_qid: Q1441462
   name: SRF News
   newsroom: srf
   url: https://www.srf.ch/news
@@ -112,6 +113,7 @@
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 
 - slug: rts-info
+  wikidata_qid: Q3416973
   name: RTS Info
   newsroom: rts
   url: https://www.rts.ch/info
@@ -173,6 +175,7 @@
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 
 - slug: rsi-news
+  wikidata_qid: Q114794
   name: RSI News
   newsroom: rsi
   url: https://www.rsi.ch/info
@@ -203,6 +206,7 @@
   ratings: []   # fög scored no Italian-language outlets. Say so, do not guess.
 
 - slug: nzz
+  wikidata_qid: Q658945
   name: Neue Zürcher Zeitung
   newsroom: nzz
   url: https://www.nzz.ch
@@ -242,6 +246,7 @@
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: tages-anzeiger
+  wikidata_qid: Q677683
   name: Tages-Anzeiger
   newsroom: tamedia
   url: https://www.tagesanzeiger.ch
@@ -286,6 +291,7 @@
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: le-temps
+  wikidata_qid: Q673324
   name: Le Temps
   newsroom: le-temps
   url: https://www.letemps.ch
@@ -329,6 +335,7 @@
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: woz
+  wikidata_qid: Q684726
   name: WOZ Die Wochenzeitung
   newsroom: woz
   url: https://www.woz.ch
@@ -374,6 +381,7 @@
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: weltwoche
+  wikidata_qid: Q870443
   name: Die Weltwoche
   newsroom: weltwoche
   url: https://weltwoche.ch
@@ -424,6 +432,7 @@
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: watson
+  wikidata_qid: Q15677016
   name: Watson
   newsroom: watson
   url: https://www.watson.ch
@@ -453,6 +462,7 @@
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: blick
+  wikidata_qid: Q269300
   name: Blick
   newsroom: blick
   url: https://www.blick.ch
@@ -493,6 +503,7 @@
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: corriere-del-ticino
+  wikidata_qid: Q1135346
   name: Corriere del Ticino
   newsroom: corriere-del-ticino
   url: https://www.cdt.ch

@@ -1,0 +1,228 @@
+{
+  "Q101109183": {
+    "description": {
+      "de": "Schweizer Stiftung",
+      "fr": "Fondation suisse"
+    },
+    "label": {
+      "de": "Fondation Aventinus",
+      "fr": "Fondation Aventinus"
+    },
+    "qid": "Q101109183",
+    "url": "https://www.wikidata.org/wiki/Q101109183",
+    "watched": {
+      "headquarters": [
+        "Q69364"
+      ],
+      "inception": [
+        "+2019-10-07T00:00:00Z"
+      ],
+      "legal form": [
+        "Q18631232"
+      ],
+      "official website": [
+        "https://aventinusfondation.ch"
+      ]
+    }
+  },
+  "Q19903503": {
+    "description": {
+      "de": "Schweizer Medienunternehmen"
+    },
+    "label": {
+      "de": "NZZ-Mediengruppe",
+      "fr": "NZZ Mediengruppe"
+    },
+    "logo": {
+      "author": "NZZ Management AG",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:NZZ_Mediengruppe_Logo.svg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/NZZ_Mediengruppe_Logo.svg/330px-NZZ_Mediengruppe_Logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q19903503",
+    "url": "https://www.wikidata.org/wiki/Q19903503",
+    "watched": {
+      "headquarters": [
+        "Q72"
+      ],
+      "inception": [
+        "+1780-01-01T00:00:00Z",
+        "+1991-00-00T00:00:00Z"
+      ],
+      "legal form": [
+        "Q693737"
+      ],
+      "official website": [
+        "http://www.nzzmediengruppe.ch/"
+      ]
+    }
+  },
+  "Q57015954": {
+    "description": {
+      "de": "Schweizer Medienunternehmen, das 2018 als Joint Venture der NZZ-Mediengruppe und der AZ Medien entstand"
+    },
+    "label": {
+      "de": "CH Media",
+      "fr": "CH Media",
+      "it": "CH Media"
+    },
+    "logo": {
+      "author": "CH Media",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:CH_Media.svg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/CH_Media.svg/330px-CH_Media.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q57015954",
+    "url": "https://www.wikidata.org/wiki/Q57015954",
+    "watched": {
+      "headquarters": [
+        "Q14274"
+      ],
+      "inception": [
+        "+2018-00-00T00:00:00Z"
+      ],
+      "legal form": [
+        "Q693737"
+      ],
+      "official website": [
+        "https://www.chmedia.ch/"
+      ]
+    }
+  },
+  "Q62484279": {
+    "description": {
+      "de": "Verlag in der Schweiz",
+      "fr": "maison d'édition"
+    },
+    "label": {
+      "de": "Weltwoche-Verlag",
+      "fr": "Weltwoche-Verlag"
+    },
+    "qid": "Q62484279",
+    "url": "https://www.wikidata.org/wiki/Q62484279",
+    "watched": {
+      "headquarters": [
+        "Q72"
+      ],
+      "legal form": [
+        "Q693737"
+      ]
+    }
+  },
+  "Q651410": {
+    "description": {
+      "de": "Radio- und Fernsehprogramme veranstaltender Verein",
+      "fr": "groupe audiovisuel public suisse",
+      "it": "ente radiotelevisivo pubblico svizzero federale"
+    },
+    "label": {
+      "de": "Schweizerische Radio- und Fernsehgesellschaft",
+      "fr": "Société suisse de radiodiffusion et télévision",
+      "it": "SRG SSR"
+    },
+    "logo": {
+      "author": "™/®SRG SSR",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:SRG_SSR_2011_logo.svg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/SRG_SSR_2011_logo.svg/330px-SRG_SSR_2011_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q651410",
+    "url": "https://www.wikidata.org/wiki/Q651410",
+    "watched": {
+      "headquarters": [
+        "Q70"
+      ],
+      "inception": [
+        "+1931-01-01T00:00:00Z"
+      ],
+      "legal form": [
+        "Q15177651"
+      ],
+      "official website": [
+        "https://www.srgssr.ch/"
+      ]
+    }
+  },
+  "Q685596": {
+    "description": {
+      "de": "große private Mediengruppe in der Schweiz",
+      "fr": "groupe de médias suisse"
+    },
+    "label": {
+      "de": "TX Group",
+      "fr": "TX Group",
+      "it": "TX Group"
+    },
+    "logo": {
+      "author": "TX group",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:Logo_tx_group.png",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Logo_tx_group.png/330px-Logo_tx_group.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q685596",
+    "url": "https://www.wikidata.org/wiki/Q685596",
+    "watched": {
+      "chief executive": [
+        "Q2094497"
+      ],
+      "headquarters": [
+        "Q72"
+      ],
+      "inception": [
+        "+1893-01-01T00:00:00Z"
+      ],
+      "legal form": [
+        "Q693737"
+      ],
+      "official website": [
+        "https://tx.group/en",
+        "https://tx.group/fr",
+        "https://tx.group/de"
+      ],
+      "owned by": [
+        "Q141107559"
+      ]
+    }
+  },
+  "Q687721": {
+    "description": {
+      "de": "grosses privates Medienunternehmen der Schweiz",
+      "it": "media holding con sede in Svizzera"
+    },
+    "label": {
+      "de": "Ringier",
+      "fr": "Ringier",
+      "it": "Ringier"
+    },
+    "logo": {
+      "author": "Unknown authorUnknown author",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:Ringier-logo.svg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Ringier-logo.svg/330px-Ringier-logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q687721",
+    "url": "https://www.wikidata.org/wiki/Q687721",
+    "watched": {
+      "chief executive": [
+        "Q1575640"
+      ],
+      "headquarters": [
+        "Q63986"
+      ],
+      "inception": [
+        "+1833-01-01T00:00:00Z"
+      ],
+      "legal form": [
+        "Q693737"
+      ],
+      "official website": [
+        "http://www.ringier.com/"
+      ]
+    }
+  }
+}

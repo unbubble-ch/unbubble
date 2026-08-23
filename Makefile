@@ -45,6 +45,10 @@ ingest-status: ## Feed health and article counts
 people: ## Refresh Wikidata facts and Commons portraits for seeded QIDs
 	uv run python -m unbubble_pipeline.wikidata
 
+.PHONY: people-diff
+people-diff: ## Where Wikidata disagrees with our seeded facts
+	uv run python -m unbubble_pipeline.wikidata_diff
+
 .PHONY: prune
 prune: ## Drop story members the clustering disagrees with (ARGS="<slug> --apply")
 	uv run python -m unbubble_pipeline.prune $(ARGS)

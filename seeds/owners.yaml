@@ -15,6 +15,7 @@
 # one: an ownership claim is an assertion about real companies and real people,
 # and it travels with its source for the same reason every rating does.
 - slug: srg-ssr
+  wikidata_qid: Q651410
   ownership_type: public_broadcaster
   for_profit: false
   publicly_traded: false
@@ -26,6 +27,7 @@
     region. Financed by Serafe fees and limited advertising.
 
 - slug: nzz-ag
+  wikidata_qid: Q19903503
   ownership_type: private_company
   for_profit: true
   publicly_traded: false
@@ -37,6 +39,7 @@
     shareholdings. Owns NZZ plus, jointly with Ringier, CH Media.
 
 - slug: tx-group
+  wikidata_qid: Q685596
   ownership_type: listed_company
   for_profit: true
   publicly_traded: true
@@ -50,6 +53,7 @@
     counts unbubble surfaces.
 
 - slug: fondation-aventinus
+  wikidata_qid: Q101109183
   ownership_type: foundation
   for_profit: false
   publicly_traded: false
@@ -60,6 +64,7 @@
     the title's editorial independence.
 
 - slug: woz-genossenschaft
+  # No wikidata_qid: Wikidata has the paper (Q684726) but not the Genossenschaft that publishes it.
   ownership_type: cooperative
   for_profit: false
   publicly_traded: false
@@ -69,6 +74,7 @@
     Journalist-owned cooperative, no external investors.
 
 - slug: weltwoche-verlag
+  wikidata_qid: Q62484279
   ownership_type: private_company
   for_profit: true
   publicly_traded: false
@@ -79,6 +85,7 @@
     Controlled by Roger Köppel, who is both publisher and editor-in-chief.
 
 - slug: ch-media
+  wikidata_qid: Q57015954
   ownership_type: private_company
   for_profit: true
   publicly_traded: false
@@ -91,6 +98,7 @@
     stations, and the digital title Watson.
 
 - slug: ringier
+  wikidata_qid: Q687721
   ownership_type: private_company
   for_profit: true
   publicly_traded: false
@@ -167,6 +175,7 @@
     Online-Marktplätzen statt aus dem Journalismus.
 
 - slug: fondazione-cdt
+  # No wikidata_qid: Wikidata has the newspaper (Q1135346) but not the foundation behind it.
   ownership_type: foundation
   for_profit: false
   publicly_traded: false
