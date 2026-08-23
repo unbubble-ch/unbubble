@@ -78,6 +78,29 @@ class RatingDimension(StrEnum):
     QUALITY = "quality"
 
 
+class OwnershipType(StrEnum):
+    """How a publisher is owned, in the terms a reader can act on.
+
+    Free text was not enough. `legal_form` already held the research -- strings
+    like "Aktiengesellschaft (SIX-listed)" and "Verein / oeffentlich-rechtliche
+    Konzession" -- and it reads well on a profile page and cannot be filtered on.
+    This is the same fact in a form a reader can select.
+
+    The distinction that matters to a reader is not the legal instrument but who
+    can be leaned on: a listed company answers to a share price, a family firm to
+    a family, a cooperative to its members, a foundation to a charter, and a
+    public broadcaster to a licence and a fee. `legal_form` keeps the exact
+    Swiss term alongside, because "private_company" is a bucket and
+    "Aktiengesellschaft (Familienbesitz)" is the fact.
+    """
+
+    PUBLIC_BROADCASTER = "public_broadcaster"
+    LISTED_COMPANY = "listed_company"
+    PRIVATE_COMPANY = "private_company"
+    FOUNDATION = "foundation"
+    COOPERATIVE = "cooperative"
+
+
 class StoryStatus(StrEnum):
     CANDIDATE = "candidate"
     PUBLISHED = "published"

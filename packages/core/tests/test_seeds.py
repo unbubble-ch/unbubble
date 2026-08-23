@@ -6,7 +6,13 @@ from typing import Any
 import pytest
 import yaml
 
-from unbubble_core.enums import FeedKind, Language, PaywallModel, RatingDimension
+from unbubble_core.enums import (
+    FeedKind,
+    Language,
+    OwnershipType,
+    PaywallModel,
+    RatingDimension,
+)
 from unbubble_core.seed import seeds_dir
 
 REQUIRED_CITATION_KEYS = {"study", "measured_title", "year"}
@@ -229,3 +235,64 @@ def test_a_quality_rating_states_which_scale_it_is_on(outlets) -> None:  # type:
         rating = quality_of(outlet)
         if rating is not None:
             assert rating["scale"] in {"mqr_0_100", "foeg_qualitaetsscore_0_10"}
+
+
+@pytest.fixture(scope="module")
+def owner_rows() -> list[dict[str, Any]]:
+    return load("owners.yaml")
+
+
+def test_every_owner_has_a_structured_ownership_type(owner_rows) -> None:  # type: ignore[no-untyped-def]
+    """The filters readers get are built on this, so a missing value is a
+    publisher that silently disappears from every filtered view."""
+    for row in owner_rows:
+        assert row.get("ownership_type"), f"{row['slug']}: no ownership_type"
+        OwnershipType(row["ownership_type"])
+        assert isinstance(row.get("for_profit"), bool), f"{row['slug']}: for_profit"
+        assert isinstance(row.get("publicly_traded"), bool), f"{row['slug']}: publicly_traded"
+
+
+def test_the_bucket_agrees_with_the_legal_form(owner_rows) -> None:  # type: ignore[no-untyped-def]
+    """`legal_form` is the researched fact and `ownership_type` is its bucket, so
+    the two must not drift apart. Checked on the words that actually decide it,
+    rather than on the whole string, which is prose."""
+    expected = {
+        "Genossenschaft": OwnershipType.COOPERATIVE,
+        "Stiftung": OwnershipType.FOUNDATION,
+        "Fondazione": OwnershipType.FOUNDATION,
+    }
+    for row in owner_rows:
+        form = row.get("legal_form") or ""
+        for word, bucket in expected.items():
+            if word in form:
+                assert row["ownership_type"] == bucket.value, f"{row['slug']}: {form}"
+
+
+def test_only_a_listed_company_is_publicly_traded(owner_rows) -> None:  # type: ignore[no-untyped-def]
+    for row in owner_rows:
+        if row["publicly_traded"]:
+            assert row["ownership_type"] == OwnershipType.LISTED_COMPANY.value, row["slug"]
+
+
+def test_a_public_broadcaster_and_a_foundation_are_not_for_profit(owner_rows) -> None:  # type: ignore[no-untyped-def]
+    """A reader filtering for non-profit ownership is making a judgement about
+    who the publisher answers to; getting this backwards would invert it."""
+    for row in owner_rows:
+        if row["ownership_type"] in {
+            OwnershipType.PUBLIC_BROADCASTER.value,
+            OwnershipType.FOUNDATION.value,
+            OwnershipType.COOPERATIVE.value,
+        }:
+            assert row["for_profit"] is False, row["slug"]
+
+
+def test_a_named_controller_is_a_person_or_house_not_a_platitude(owner_rows) -> None:  # type: ignore[no-untyped-def]
+    """`controlled_by` exists to name someone. "die Aktionäre" is not a name, and
+    padding the field would make the profile page look informative while saying
+    nothing."""
+    empty = {"aktionäre", "shareholders", "public", "diverse", "n/a"}
+    for row in owner_rows:
+        controller = (row.get("controlled_by") or "").strip()
+        if controller:
+            assert controller.lower() not in empty, row["slug"]
+            assert len(controller) > 3, row["slug"]

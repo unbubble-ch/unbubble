@@ -29,6 +29,7 @@ from unbubble_core.enums import (
     Cadence,
     FeedKind,
     Language,
+    OwnershipType,
     PaywallModel,
     RatingDimension,
 )
@@ -46,7 +47,28 @@ class Owner(TimestampMixin, Base):
     id: Mapped[uuid.UUID] = uuid_pk()
     name: Mapped[str] = mapped_column(String(200), unique=True)
     slug: Mapped[str] = mapped_column(String(120), unique=True)
+    #: The exact Swiss legal term, for display: "Aktiengesellschaft
+    #: (Familienbesitz)", "Genossenschaft". Precise, and unfilterable.
     legal_form: Mapped[str | None] = mapped_column(String(120))
+    #: The same fact bucketed, so a reader can filter on it.
+    ownership_type: Mapped[OwnershipType | None] = mapped_column(
+        enum_column(OwnershipType, "ownership_type")
+    )
+    #: Whether the owner distributes profit. A Genossenschaft, a Stiftung and a
+    #: fee-funded broadcaster are all "not private" in ordinary speech but differ
+    #: in who they answer to, so this is tracked separately from the type rather
+    #: than inferred from it.
+    for_profit: Mapped[bool | None] = mapped_column(Boolean)
+    #: Traded on a public exchange. Only TX Group among the launch set.
+    publicly_traded: Mapped[bool | None] = mapped_column(Boolean)
+    #: The people or bodies who actually control it, where that is a small and
+    #: nameable set -- a family, a proprietor. Empty for broadly held companies,
+    #: because "the shareholders" tells a reader nothing.
+    controlled_by: Mapped[str | None] = mapped_column(String(200))
+    #: Where the ownership claims on this row come from. Ownership is an
+    #: assertion about real companies and real people, and it travels with its
+    #: source for the same reason every rating does (CLAUDE.md 1.3).
+    source_url: Mapped[str | None] = mapped_column(String(400))
     notes_md: Mapped[str | None] = mapped_column(Text)
 
     newsrooms: Mapped[list[Newsroom]] = relationship(back_populates="owner")

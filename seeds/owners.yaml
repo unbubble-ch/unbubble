@@ -1,6 +1,24 @@
 # Publishing houses and holdings. `notes_md` is where ownership research lives;
 # it is rendered on the outlet profile pages.
+#
+# `ownership_type`, `for_profit` and `publicly_traded` are the same research as
+# `legal_form`, bucketed so a reader can filter on it. `legal_form` keeps the
+# exact Swiss term, because "private_company" is a bucket and
+# "Aktiengesellschaft (Familienbesitz)" is the fact.
+#
+# `controlled_by` is filled only where control sits with a small, nameable set.
+# For a broadly held company "the shareholders" tells a reader nothing, so the
+# field stays empty rather than being padded.
+#
+# `source_url` points at Medienmonitor Schweiz, which profiles the large Swiss
+# conglomerates. Owners it does not cover carry no URL rather than a borrowed
+# one: an ownership claim is an assertion about real companies and real people,
+# and it travels with its source for the same reason every rating does.
 - slug: srg-ssr
+  ownership_type: public_broadcaster
+  for_profit: false
+  publicly_traded: false
+  source_url: https://www.medienmonitor-schweiz.ch/beteiligungen/
   name: SRG SSR
   legal_form: Verein / öffentlich-rechtliche Konzession
   notes_md: |
@@ -8,6 +26,10 @@
     region. Financed by Serafe fees and limited advertising.
 
 - slug: nzz-ag
+  ownership_type: private_company
+  for_profit: true
+  publicly_traded: false
+  source_url: https://www.medienmonitor-schweiz.ch/beteiligungen/
   name: NZZ AG
   legal_form: Aktiengesellschaft
   notes_md: |
@@ -15,6 +37,10 @@
     shareholdings. Owns NZZ plus, jointly with Ringier, CH Media.
 
 - slug: tx-group
+  ownership_type: listed_company
+  for_profit: true
+  publicly_traded: true
+  source_url: https://www.medienmonitor-schweiz.ch/beteiligungen/
   name: TX Group AG
   legal_form: Aktiengesellschaft (SIX-listed)
   notes_md: |
@@ -24,6 +50,9 @@
     counts unbubble surfaces.
 
 - slug: fondation-aventinus
+  ownership_type: foundation
+  for_profit: false
+  publicly_traded: false
   name: Fondation Aventinus
   legal_form: Stiftung
   notes_md: |
@@ -31,18 +60,30 @@
     the title's editorial independence.
 
 - slug: woz-genossenschaft
+  ownership_type: cooperative
+  for_profit: false
+  publicly_traded: false
   name: WOZ Die Wochenzeitung, Genossenschaft
   legal_form: Genossenschaft
   notes_md: |
     Journalist-owned cooperative, no external investors.
 
 - slug: weltwoche-verlag
+  ownership_type: private_company
+  for_profit: true
+  publicly_traded: false
+  controlled_by: Roger Köppel
   name: Weltwoche Verlags AG
   legal_form: Aktiengesellschaft
   notes_md: |
     Controlled by Roger Köppel, who is both publisher and editor-in-chief.
 
 - slug: ch-media
+  ownership_type: private_company
+  for_profit: true
+  publicly_traded: false
+  controlled_by: NZZ AG und Ringier (Joint Venture)
+  source_url: https://www.medienmonitor-schweiz.ch/beteiligungen/
   name: CH Media AG
   legal_form: Aktiengesellschaft (Joint Venture)
   notes_md: |
@@ -50,6 +91,11 @@
     stations, and the digital title Watson.
 
 - slug: ringier
+  ownership_type: private_company
+  for_profit: true
+  publicly_traded: false
+  controlled_by: Familie Ringier
+  source_url: https://www.medienmonitor-schweiz.ch/beteiligungen/
   name: Ringier AG
   legal_form: Aktiengesellschaft (Familienbesitz)
   notes_md: |
@@ -57,6 +103,10 @@
     media business.
 
 - slug: fondazione-cdt
+  ownership_type: foundation
+  for_profit: false
+  publicly_traded: false
+  source_url: https://www.medienmonitor-schweiz.ch/beteiligungen/
   name: Fondazione Corriere del Ticino
   legal_form: Fondazione
   notes_md: |

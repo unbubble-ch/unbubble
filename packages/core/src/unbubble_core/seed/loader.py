@@ -22,6 +22,7 @@ from unbubble_core.enums import (
     Cadence,
     FeedKind,
     Language,
+    OwnershipType,
     PaywallModel,
     RatingDimension,
 )
@@ -63,6 +64,12 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
             session.add(owner)
         owner.name = row["name"]
         owner.legal_form = row.get("legal_form")
+        kind = row.get("ownership_type")
+        owner.ownership_type = OwnershipType(kind) if kind else None
+        owner.for_profit = row.get("for_profit")
+        owner.publicly_traded = row.get("publicly_traded")
+        owner.controlled_by = row.get("controlled_by")
+        owner.source_url = row.get("source_url")
         owner.notes_md = row.get("notes_md")
         owners_by_slug[row["slug"]] = owner
         counts["owners"] += 1
