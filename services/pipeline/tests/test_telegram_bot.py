@@ -75,6 +75,10 @@ class TestKeyboard:
             text="body",
             languages=languages,
             shown=shown,
+            # Six hex characters, which is what the real fingerprint is. The
+            # callback-limit test below only means something if this is the real
+            # width.
+            fingerprint="d34422",
         )
 
     def test_every_button_fits_telegrams_callback_limit(self) -> None:
@@ -119,17 +123,57 @@ class TestOneClickFlow:
 
     STORY = "0b2f5a34-9c1e-4f7a-8d3b-2e6c1a9f4b58"
 
-    def test_approve_carries_only_the_story(self) -> None:
-        """No second field to parse. The score payload was `f:<score>:<uuid>`,
-        and resolving the story id before knowing the shape fed "5:<uuid>" to a
-        UUID constructor."""
-        card = Card(story_id=self.STORY, slug="a-story", text="body", languages=("de",), shown="de")
+    def test_the_story_id_always_comes_first(self) -> None:
+        """The invariant is the *order*, not the field count.
+
+        This test used to assert one field only. Approve and reject now carry a
+        second -- the fingerprint of the drafts the card showed, so a stale card
+        cannot act on text that has since been rewritten -- and that is fine
+        precisely because it comes after the uuid.
+
+        The original bug was a payload shaped `f:<score>:<uuid>`, where the id
+        was resolved before the shape was known, so "5:<uuid>" reached a UUID
+        constructor. Anything appended after the id cannot reproduce it; anything
+        prepended can. So this asserts the ordering rule that makes the parse
+        safe rather than a field count that was only ever a proxy for it.
+        """
+        card = Card(
+            story_id=self.STORY,
+            slug="a-story",
+            text="body",
+            languages=("de",),
+            shown="de",
+            fingerprint="d34422",
+        )
         data = [b["callback_data"] for row in _keyboard(card)["inline_keyboard"] for b in row]
-        assert data == [f"a:{self.STORY}", f"r:{self.STORY}", f"s:{self.STORY}"]
+        assert data == [
+            f"a:{self.STORY}:d34422",
+            f"r:{self.STORY}:d34422",
+            f"s:{self.STORY}",
+        ]
         for payload in data:
             action, _, rest = payload.partition(":")
             assert action in {"a", "r", "s"}
-            assert rest == self.STORY, "one field, always"
+            story_id, _, extra = rest.partition(":")
+            assert story_id == self.STORY, "the id is always the first field after the action"
+            assert extra in {"", "d34422"}
+
+    def test_a_stale_card_is_refused_rather_than_obeyed(self) -> None:
+        """The situation that produced this: a story was queued with an empty
+        Perspektiven section, the bug was fixed, the story was re-synthesised,
+        and the old card was still in the chat. Its "Ablehnen" button would have
+        rejected the *repaired* text -- and with two attempts already recorded
+        against that prompt, a third would have locked the story out of
+        re-synthesis permanently.
+        """
+        import inspect
+
+        from unbubble_pipeline import telegram_bot
+
+        source = inspect.getsource(telegram_bot.Bot.handle_callback)
+        assert "draft_fingerprint(newest_drafts(story))" in source
+        # Compared before either action runs, not after.
+        assert source.index("if current != stamped") < source.index('if action == "a"')
 
     def test_approving_records_no_invented_score(self) -> None:
         """`faithfulness` is optional and a one-click decision leaves it unset.

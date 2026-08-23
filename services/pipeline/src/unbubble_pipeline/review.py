@@ -14,7 +14,9 @@ average that later governs auto-publish is built from real judgements rather
 than reconstructed afterwards.
 """
 
+import hashlib
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -57,6 +59,29 @@ def newest_drafts(story: Story) -> dict[str, Synthesis]:
         ):
             drafts[key] = synthesis
     return {key: draft for key, draft in drafts.items() if draft.version > published.get(key, 0)}
+
+
+def draft_fingerprint(drafts: Mapping[str, Synthesis]) -> str:
+    """A short digest of exactly which drafts were shown.
+
+    A Telegram card is a photograph; its buttons act on whatever the database
+    holds when they are tapped. That gap is not theoretical -- a story was queued
+    with an empty Perspektiven section, the bug behind it was fixed, the story
+    was re-synthesised, and the old card was still sitting in the chat with a
+    "Reject" button that would now have rejected the *repaired* text and, with
+    two prior attempts already recorded, locked the story out of re-synthesis
+    for good.
+
+    So the fingerprint travels in the callback data and is re-checked on the
+    tap. Versions rather than ids, and every language rather than the maximum:
+    one language moving on while another stands still has to register, and it
+    would not if this were `max(version)`.
+
+    Six hex characters, because the callback payload has 64 bytes to hold an
+    action, a UUID and this.
+    """
+    material = ";".join(f"{code}={drafts[code].version}" for code in sorted(drafts))
+    return hashlib.blake2s(material.encode(), digest_size=3).hexdigest()
 
 
 @dataclass(frozen=True)

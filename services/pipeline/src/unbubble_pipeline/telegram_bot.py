@@ -35,13 +35,14 @@ from zoneinfo import ZoneInfo
 import httpx
 import structlog
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings, get_settings
 from unbubble_core.db import session_scope
 from unbubble_core.models import Story
 from unbubble_pipeline.review import (
     approve_story,
+    draft_fingerprint,
     newest_drafts,
     reject_story,
     review_queue,
@@ -77,6 +78,9 @@ class Card:
     text: str
     languages: tuple[str, ...]
     shown: str
+    #: Which draft versions this card was built from, so a tap can tell whether
+    #: it is still acting on the text the reviewer actually read.
+    fingerprint: str
 
 
 def build_card(session: Session, slug: str, language: str | None = None) -> Card | None:
@@ -97,6 +101,7 @@ def build_card(session: Session, slug: str, language: str | None = None) -> Card
         return None
     shown = language if language in drafts else ("de" if "de" in drafts else sorted(drafts)[0])
     draft = drafts[shown]
+    fingerprint = draft_fingerprint(drafts)
 
     # The rendered markdown opens with the headline, which the card header
     # already shows. On a phone that is the first two lines of a small screen
@@ -119,6 +124,7 @@ def build_card(session: Session, slug: str, language: str | None = None) -> Card
         text=f"{header}\n\n{body}",
         languages=entry.languages,
         shown=shown,
+        fingerprint=fingerprint,
     )
 
 
@@ -156,10 +162,13 @@ def _keyboard(card: Card) -> dict[str, Any]:
     hard.
     """
     others = [code for code in card.languages if code != card.shown]
+    # Only Freigeben and Ablehnen carry the fingerprint. "Spaeter" and "read in
+    # another language" are harmless on a stale card -- one skips, the other
+    # displays -- and spending payload bytes to guard them would buy nothing.
     rows: list[list[dict[str, str]]] = [
         [
-            {"text": "Freigeben", "callback_data": f"a:{card.story_id}"},
-            {"text": "Ablehnen", "callback_data": f"r:{card.story_id}"},
+            {"text": "Freigeben", "callback_data": f"a:{card.story_id}:{card.fingerprint}"},
+            {"text": "Ablehnen", "callback_data": f"r:{card.story_id}:{card.fingerprint}"},
         ],
         [{"text": "Spaeter", "callback_data": f"s:{card.story_id}"}],
     ]
@@ -284,11 +293,40 @@ class Bot:
             self.send(chat_id, card.text, _keyboard(card))
             return
 
-        action, _, story_id = data.partition(":")
+        action, _, rest = data.partition(":")
+        story_id, _, stamped = rest.partition(":")
         slug = self._slug_of(story_id)
         if slug is None:
             self.send(chat_id, "Story nicht gefunden.")
             return
+
+        # Refuse to act on a card whose text has been superseded.
+        #
+        # A card is a photograph and its buttons act on live state, so a stale
+        # one is not merely useless -- it is actively wrong. This exact
+        # situation arose: a story was queued with an empty Perspektiven
+        # section, the bug was fixed, the story was re-synthesised, and the old
+        # card sat in the chat with an "Ablehnen" button that would have
+        # rejected the *repaired* text and, with two attempts already recorded
+        # against it, locked the story out of re-synthesis for good.
+        #
+        # The reviewer is shown the current version instead of being second
+        # -guessed, because the decision they made was about text they can no
+        # longer see.
+        if stamped:
+            with session_scope() as session:
+                story = session.scalar(
+                    select(Story).options(selectinload(Story.syntheses)).where(Story.slug == slug)
+                )
+                current = draft_fingerprint(newest_drafts(story)) if story else ""
+            if current != stamped:
+                self.send(
+                    chat_id,
+                    "Diese Karte ist nicht mehr aktuell -- die Story wurde seither neu "
+                    "geschrieben. Hier ist die aktuelle Fassung:",
+                )
+                self.show_next(chat_id, skip)
+                return
 
         if action == "a":
             result = approve_story(slug, self.settings.telegram_reviewer)
