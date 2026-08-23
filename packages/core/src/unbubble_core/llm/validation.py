@@ -364,6 +364,20 @@ def validate_synthesis(
     known_outlet_slugs = set(sources)
     normalised_sources = {slug: _normalise(text) for slug, text in sources.items()}
 
+    # The Perspektiven section is the product. A synthesis without it is an
+    # abstract and a blind-spot line, which is the thing a reader could already
+    # get from any aggregator -- so an empty one is a hard failure, not a
+    # section to clear and publish around.
+    #
+    # This exists because it happened. The per-newsroom paragraphs come from
+    # their own calls, and a retry of the *main* call arrived carrying
+    # `perspectives: []`; taking that retry discarded all eight paragraphs, and
+    # every other check passed, so a story covered by eight newsrooms was queued
+    # for review with an empty "Perspektiven" heading under it. The root cause is
+    # fixed in stage2, and this is the check that should have caught it there.
+    if sources and not synthesis.perspectives:
+        report.fail("no perspectives: the story has sources but not one framing paragraph")
+
     if synthesis.language != requested_language:
         report.fail(f"output language {synthesis.language!r} != requested {requested_language!r}")
 

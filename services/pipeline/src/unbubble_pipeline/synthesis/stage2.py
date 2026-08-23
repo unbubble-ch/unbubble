@@ -524,13 +524,8 @@ def synthesise_story(
         # each, and are attached before validation so every downstream check --
         # outlet exists, quote verified, language correct -- still runs over one
         # complete synthesis.
-        output = output.model_copy(
-            update={
-                "perspectives": perspectives_for(
-                    session, story, snapshot, language, client, settings
-                )
-            }
-        )
+        paragraphs = perspectives_for(session, story, snapshot, language, client, settings)
+        output = output.model_copy(update={"perspectives": paragraphs})
 
         def check(candidate: StorySynthesis, target: Language = language) -> ValidationReport:
             return validate_synthesis(
@@ -569,6 +564,21 @@ def synthesise_story(
                 story=story,
             )
             if retried is not None:
+                # Carry the paragraphs onto the retry before checking it.
+                #
+                # The retry re-runs the *main* call, and that prompt no longer
+                # asks for perspectives -- they come from their own per-newsroom
+                # calls, which the retry does not repeat. So a retried output
+                # arrives with `perspectives: []`, and taking it discarded every
+                # paragraph the separate calls had just produced. A live story
+                # covered by eight newsrooms published with an empty
+                # "Perspektiven" heading and nothing under it, which is the one
+                # section the product exists for.
+                #
+                # Nothing else needs this treatment: insight, shared facts,
+                # blind spots and claims all come from the main call, so a retry
+                # replacing them is exactly the point.
+                retried = retried.model_copy(update={"perspectives": paragraphs})
                 second = check(retried)
                 # Take the retry when it is strictly better: valid where the
                 # first was not, or fewer failures of either kind.
