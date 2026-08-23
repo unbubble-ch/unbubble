@@ -793,6 +793,10 @@ export type StoryDetail = {
      * Topic Tags
      */
     topic_tags?: Array<string>;
+    /**
+     * Unique Perspective
+     */
+    unique_perspective?: boolean;
 };
 
 /**
@@ -885,6 +889,10 @@ export type StorySummary = {
      * Topic Tags
      */
     topic_tags?: Array<string>;
+    /**
+     * Unique Perspective
+     */
+    unique_perspective?: boolean;
 };
 
 /**

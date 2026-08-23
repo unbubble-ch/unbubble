@@ -1393,6 +1393,11 @@
             },
             "title": "Topic Tags",
             "type": "array"
+          },
+          "unique_perspective": {
+            "default": false,
+            "title": "Unique Perspective",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1590,6 +1595,11 @@
             },
             "title": "Topic Tags",
             "type": "array"
+          },
+          "unique_perspective": {
+            "default": false,
+            "title": "Unique Perspective",
+            "type": "boolean"
           }
         },
         "required": [

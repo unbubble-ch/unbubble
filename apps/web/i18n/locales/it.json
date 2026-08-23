@@ -198,7 +198,9 @@
     "for_the_rightHint": "Coperto solo dal centro e dalla sinistra.",
     "contestedHint": "Le testate che ne parlano sono molto distanti sulla scala fög.",
     "all_languagesHint": "Coperto in tutte le tre regioni linguistiche.",
-    "public_onlyHint": "Coperto solo da redazioni della SSR."
+    "public_onlyHint": "Coperto solo da redazioni della SSR.",
+    "unique_perspective": "Prospettiva unica",
+    "unique_perspectiveHint": "Nessun'altra redazione che seguiamo ne ha parlato. Questa testata condivide quasi mai i suoi temi con i quotidiani, quindi il pezzo sta da solo."
   },
   "ownership": {
     "public_broadcaster": "Servizio pubblico",

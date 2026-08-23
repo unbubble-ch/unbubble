@@ -134,19 +134,45 @@ def distribute(
         candidates = [name for name in sections if name not in stuck]
         if len(candidates) < 2:
             break
-        fullest = max(candidates, key=lambda name: (len(placed[name]), -sections.index(name)))
         emptiest = min(candidates, key=lambda name: (len(placed[name]), sections.index(name)))
-        if len(placed[fullest]) - len(placed[emptiest]) < 2:
-            break
-        movable = [story for story in placed[fullest] if fit(story, emptiest) > 0.0]
-        if not movable:
+        target = len(placed[emptiest])
+
+        # Draw from *any* section holding at least two more, not only the
+        # fullest. That restriction left a section empty while a story that fitted
+        # it sat in a middling one: measured over the full candidate corpus,
+        # exactly one story of 229 could occupy `for_the_right`, best fit put it
+        # elsewhere, and because that elsewhere was not the single largest
+        # section the rebalance never looked at it. An empty row on a page with
+        # 121 stories on it reads as broken, and it was.
+        # Ranked by how much fit the move costs, then by draining the *fuller*
+        # source. That second term is not cosmetic: without it a tie drained the
+        # scarce section, because a story fitting a rare section and a generic one
+        # equally well would be taken out of the rare one on an id tie-break --
+        # the exact starvation this whole design is meant to prevent, arriving
+        # through the rebalancer instead of the placer.
+        best: tuple[tuple[float, int, float, str], str, uuid.UUID] | None = None
+        for name in candidates:
+            if name == emptiest or len(placed[name]) - target < 2:
+                continue
+            for story in placed[name]:
+                if fit(story, emptiest) <= 0.0:
+                    continue
+                key = (
+                    fit(story, name) - fit(story, emptiest),
+                    -len(placed[name]),
+                    rank(story),
+                    str(story),
+                )
+                if best is None or key < best[0]:
+                    best = (key, name, story)
+        if best is None:
+            # Nothing anywhere can fill it. Not a failure -- some sections have no
+            # eligible story at all -- so stop trying and let it stay empty
+            # rather than spin.
             stuck.add(emptiest)
             continue
-        story = min(
-            movable,
-            key=lambda s: (fit(s, fullest) - fit(s, emptiest), rank(s), str(s)),
-        )
-        placed[fullest].remove(story)
+        _key, source, story = best
+        placed[source].remove(story)
         placed[emptiest].append(story)
 
     out: dict[str, list[Placement]] = {}

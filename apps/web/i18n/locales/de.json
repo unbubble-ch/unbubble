@@ -198,7 +198,9 @@
     "for_the_rightHint": "Nur von der Mitte und von links berichtet.",
     "contestedHint": "Die berichtenden Medien liegen auf der fög-Skala weit auseinander.",
     "all_languagesHint": "In allen drei Sprachregionen berichtet.",
-    "public_onlyHint": "Nur von SRG-Redaktionen berichtet."
+    "public_onlyHint": "Nur von SRG-Redaktionen berichtet.",
+    "unique_perspective": "Einzigartige Perspektive",
+    "unique_perspectiveHint": "Keine andere von uns verfolgte Redaktion hat darüber berichtet. Dieses Medium teilt seine Themen fast nie mit den Tageszeitungen, deshalb steht der Beitrag für sich."
   },
   "ownership": {
     "public_broadcaster": "Öffentlich-rechtlich",

@@ -23,9 +23,20 @@ const age = computed(() => relativeAge(props.story.first_published_at, locale.va
 
 /** Only the flags worth a badge, in priority order, capped at two. */
 const BADGES = ['for_the_left', 'for_the_right', 'contested', 'public_only']
-const badges = computed(() =>
-  BADGES.filter(flag => (props.story.coverage?.flags ?? []).includes(flag)).slice(0, 2)
-)
+
+/**
+ * `unique_perspective` leads, and it is the one badge that is not a coverage
+ * flag. It says something the others cannot: that no other newsroom we track
+ * reported this at all. On a product about reading across bubbles that is the
+ * most interesting thing a card can say, so it takes the first slot rather than
+ * competing for the two that are left.
+ */
+const badges = computed(() => {
+  const flags = BADGES.filter(flag => (props.story.coverage?.flags ?? []).includes(flag))
+  return props.story.unique_perspective
+    ? ['unique_perspective', ...flags.slice(0, 1)]
+    : flags.slice(0, 2)
+})
 </script>
 
 <template>

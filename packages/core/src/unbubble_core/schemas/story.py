@@ -191,6 +191,14 @@ class StorySummary(DisplaySchema):
     first_published_at: datetime | None = None
     outlets: list[OutletRead] = []
     coverage: Coverage = Coverage()
+    #: A story carried by one newsroom and nobody else, promoted deliberately.
+    #:
+    #: Served rather than inferred from `newsroom_count == 1` in the browser: the
+    #: reason the story exists is a pipeline decision -- this outlet's articles
+    #: almost never share an event with anyone, so a solitary piece is the only
+    #: form its perspective can take -- and a client re-deriving that from a count
+    #: would be guessing at the same conclusion from thinner evidence.
+    unique_perspective: bool = False
     #: Two or three sentences of what the sources agree on, in the reader's
     #: language, taken from the approved synthesis. A tile with only a headline
     #: tells a reader less than the headline alone would in a newspaper, where

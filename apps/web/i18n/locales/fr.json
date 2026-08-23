@@ -198,7 +198,9 @@
     "for_the_rightHint": "Couvert seulement par le centre et la gauche.",
     "contestedHint": "Les médias qui en parlent sont très éloignés sur l'échelle fög.",
     "all_languagesHint": "Couvert dans les trois régions linguistiques.",
-    "public_onlyHint": "Couvert uniquement par des rédactions de la SSR."
+    "public_onlyHint": "Couvert uniquement par des rédactions de la SSR.",
+    "unique_perspective": "Perspective unique",
+    "unique_perspectiveHint": "Aucune autre rédaction que nous suivons n'en a parlé. Ce média partage presque jamais ses sujets avec les quotidiens, ce texte tient donc seul."
   },
   "ownership": {
     "public_broadcaster": "Service public",

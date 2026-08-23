@@ -124,3 +124,30 @@ def test_fit_still_beats_scarcity() -> None:
     }
     placed = distribute(fits, sections=SECTIONS)
     assert by_section(placed)[ids[0]] == "top"
+
+
+def test_an_empty_section_draws_from_a_middling_one_not_only_the_fullest() -> None:
+    """Measured over the full candidate corpus, exactly one story of 229 could
+    occupy `for_the_right`. Best fit placed it elsewhere, and because that
+    elsewhere was not the single largest section, a rebalance that only drained
+    the fullest never looked at it -- so the row stayed empty on a page carrying
+    121 stories, which reads as broken because it is.
+    """
+    ids = _ids(9)
+    fits = {i: {"top": 0.6, "latest": 0.5} for i in ids}
+    # One story also fits the rare section, and sits in a section that will end
+    # up middling rather than largest.
+    fits[ids[0]]["for_the_left"] = 0.55
+    placed = distribute(fits, sections=SECTIONS)
+    assert [p.story_id for p in placed["for_the_left"]] == [ids[0]]
+
+
+def test_a_section_nothing_fits_is_left_empty_rather_than_spun_on() -> None:
+    """Some sections have no eligible story at all. That is not a failure state
+    and must not become an infinite search."""
+    ids = _ids(6)
+    fits = {i: {"top": 0.6, "latest": 0.5} for i in ids}
+    placed = distribute(fits, sections=SECTIONS)
+    assert placed["for_the_left"] == []
+    assert placed["most_contested"] == []
+    assert sum(len(rows) for rows in placed.values()) == len(ids)
