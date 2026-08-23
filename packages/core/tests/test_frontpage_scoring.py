@@ -243,3 +243,26 @@ def test_loudness_counts_the_other_side_not_the_centre() -> None:
         "for_the_left"
     ]
     assert two_right > one_right_plus_centre
+
+
+def test_a_single_source_story_is_a_blind_spot_on_the_other_side() -> None:
+    """The contradiction this fixes, stated directly.
+
+    Single-source stories exist to surface what one side reported alone. They have
+    one covering newsroom by definition, so a floor of two rated newsrooms
+    excluded every one of them from `for_the_right` -- the only section built to
+    show them. The floor guards against *inferring* a blind spot from one data
+    point; here nothing is inferred, because the pipeline promoted the story
+    precisely on the observation that exactly one newsroom covered it.
+    """
+    lone = _story(left=2)  # one newsroom, left-rated
+    lone = lone.model_copy(update={"unique_perspective": True, "newsroom_count": 1})
+    assert fits(lone, now=NOW, settings=SETTINGS)["for_the_right"] > 0.0
+
+
+def test_the_floor_still_applies_to_ordinary_stories() -> None:
+    """The exception is for observed single-source coverage, not a general
+    relaxation: one left newsroom beside no one else, on a story the pipeline did
+    not mark as single-source, is still too thin to claim a blind spot from."""
+    thin = _story(left=1)
+    assert fits(thin, now=NOW, settings=SETTINGS)["for_the_right"] == 0.0

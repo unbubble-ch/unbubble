@@ -430,7 +430,21 @@ def _blind_spot(summary: StorySummary, side: str) -> float:
     # A blind spot is only worth a heading when somebody identifiable is in it.
     if opposite < 1:
         return 0.0
-    if opposite + centre < MIN_RATED_FOR_LEAN_CLAIM:
+    # Two rated newsrooms, unless the story is a deliberate single-source one.
+    #
+    # The floor exists so "the right is not covering this" is never *inferred*
+    # from one data point. A unique-perspective story is not an inference: the
+    # pipeline promoted it precisely because exactly one newsroom covered it and
+    # nobody else did, so "only a left-rated newsroom carried this" is the whole
+    # observation rather than an extrapolation from part of it.
+    #
+    # Without this exception the two features contradict each other. Single-source
+    # stories exist to surface what one side reported alone, and by definition
+    # they have one covering newsroom -- so a floor of two silently excluded every
+    # one of them from the only section built to show them. The gate had the same
+    # unreachable bar and was fixed the same way: a threshold nothing can meet is
+    # not a standard, it is an exclusion.
+    if not summary.unique_perspective and opposite + centre < MIN_RATED_FOR_LEAN_CLAIM:
         return 0.0
     # Loudness counts the other *side* only. Centre newsrooms make the claim
     # sayable -- they are rated coverage -- but they are not what makes it
