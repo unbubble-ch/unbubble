@@ -41,6 +41,10 @@ stack-logs: ## Follow the pipeline logs of the local stack
 ingest-status: ## Feed health and article counts
 	uv run python -m unbubble_pipeline.status
 
+.PHONY: prune
+prune: ## Drop story members the clustering disagrees with (ARGS="<slug> --apply")
+	uv run python -m unbubble_pipeline.prune $(ARGS)
+
 .PHONY: quality
 quality: ## Weekly quality report (ARGS="--days 30")
 	uv run python -m unbubble_pipeline.quality $(ARGS)
