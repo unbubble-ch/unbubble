@@ -18,19 +18,30 @@ Italian-language title. So the region and ownership sections are always sound,
 and the political ones say how many newsrooms they rest on.
 """
 
-import uuid
-from typing import Annotated
+from datetime import UTC, datetime
+from typing import Annotated, Literal
 
+import structlog
 from fastapi import APIRouter, Query
-from pydantic import Field
 from sqlalchemy.orm import selectinload
 
 from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_api.routers.stories import _headlines, _published_stories, _summary
-from unbubble_core.enums import ALL_LANGUAGES
+from unbubble_core.frontpage import (
+    BALANCE_CLASSES,
+    SECTIONS,
+    balance_class,
+    distribute,
+    fits,
+    relevance,
+    select,
+    unplaced,
+)
 from unbubble_core.models import Article, Newsroom, Outlet, Story, StoryArticle
 from unbubble_core.schemas import DisplaySchema, StorySummary
+
+log = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/home", tags=["home"])
 
@@ -44,30 +55,44 @@ class Section(DisplaySchema):
 
     key: str
     stories: list[StorySummary] = []
-    #: Populated only for sections that depend on fög ratings, so the UI can
-    #: say what the claim rests on instead of implying completeness.
+    #: Populated only for sections that depend on fög ratings, so the UI can say
+    #: what the claim rests on instead of implying completeness.
     rated_newsrooms: int | None = None
+    #: How many stories were placed here before the display cap. The UI shows
+    #: it beside "alle anzeigen", so a capped row says so rather than looking
+    #: like the whole answer.
+    total: int = 0
+    #: How the row is rendered. Horizontal rows scroll with arrows; the vertical
+    #: one paginates. A layout hint rather than a component name, because the
+    #: decision is editorial -- a blind-spot row is meant to be scanned, the
+    #: newest list to be read down.
+    layout: Literal["carousel", "list"] = "carousel"
 
 
 class HomePage(DisplaySchema):
-    #: The single most-covered story. Null when nothing is published yet.
+    """The front page as a uniform list, not a fixed set of named slots.
+
+    It used to be one field per section, each a different shape -- `Section` here,
+    a bare list there, a dict of lists for the regions. That forced the frontend
+    to know every section by name and hard-code its own copy of the ordering, and
+    it made "add a section" a change in three files. A list the page loops over
+    also means every row gets the same carousel, cap and "show all" behaviour for
+    free.
+    """
+
+    #: The single most relevant story, rendered as the hero and excluded from
+    #: every section below so it is never shown twice.
     lead: StorySummary | None = None
-    #: The next few by newsroom count.
-    breaking: list[StorySummary] = []
-    #: Covered across the centre and right, but not by the left.
-    for_the_left: Section = Field(default_factory=lambda: Section(key="for_the_left"))
-    #: The mirror image.
-    for_the_right: Section = Field(default_factory=lambda: Section(key="for_the_right"))
-    #: Widest measured disagreement between covering outlets.
-    most_contested: Section = Field(default_factory=lambda: Section(key="most_contested"))
-    #: Newest, regardless of how many newsrooms covered it.
-    latest: list[StorySummary] = []
-    #: Keyed by language code: what each region is covering.
-    by_region: dict[str, list[StorySummary]] = {}
-    #: Carried in all three language regions -- the thing only unbubble sees.
-    all_three_languages: list[StorySummary] = []
-    #: Covered by the public broadcaster and by no private publisher.
-    public_only: Section = Field(default_factory=lambda: Section(key="public_only"))
+    sections: list[Section] = []
+    #: How many of each balance class the page is showing. Surfaced rather than
+    #: kept internal: the whole reason `select` round-robins is that publication
+    #: volume must not become editorial weighting, and a number the reader can
+    #: see is a stronger claim than a promise in a methodology page.
+    balance: dict[str, int] = {}
+
+
+#: Which rows read vertically. Everything else is a horizontal carousel.
+_VERTICAL: frozenset[str] = frozenset({"latest"})
 
 
 @router.get("", summary="Front page")
@@ -101,104 +126,75 @@ def home(
         _summary(story, headlines.get(story.id), language, settings, tracked) for story in stories
     ]
 
-    by_coverage = sorted(
-        summaries, key=lambda s: (-s.newsroom_count, -s.article_count, _age_key(s))
-    )
-    newest = sorted(summaries, key=_age_key)
+    now = datetime.now(UTC)
+    cap = min(per_section, settings.frontpage_section_cap)
 
-    # A story appears once on the front page. Sections are filled in priority
-    # order and later ones skip what earlier ones already took, because eight
-    # copies of the same headline is not a front page -- it is the same story
-    # with eight labels on it.
-    placed: set[uuid.UUID] = set()
-
-    # Also deduped by headline. Clustering leans towards splitting, so one
-    # event can legitimately produce two story records; if both are published
-    # the front page would otherwise carry the same headline twice, which reads
-    # as a bug whatever the data says. Merging them is a human decision
-    # (story_merge), so the front page simply declines to print it twice.
-    seen_titles: set[str] = set()
-
-    def take(candidates: list[StorySummary], count: int) -> list[StorySummary]:
-        chosen: list[StorySummary] = []
-        for summary in candidates:
-            title = " ".join(summary.title.casefold().split())
-            if summary.id in placed or title in seen_titles:
-                continue
-            chosen.append(summary)
-            placed.add(summary.id)
-            seen_titles.add(title)
-            if len(chosen) >= count:
-                break
-        return chosen
-
-    # Every section claims exclusively, and the order below *is* the rule: a
-    # story is shown once, in the section that says the most specific true thing
-    # about it.
+    # Step one: which stories reach the page at all. Balanced across left-only,
+    # right-only, mixed and unrated coverage, and within each class ranked by
+    # relevance -- recency, the best quality score among its outlets, and how
+    # broadly it was covered.
     #
-    # This replaced a deliberate split between "rankings", which deduped against
-    # each other, and "facets" -- "which stories crossed all three languages",
-    # "what is Romandie reading" -- which deduped only within themselves. The
-    # reasoning was that a facet excluding a story merely because a ranking had
-    # used it answers its own question wrongly, and in the abstract that holds.
-    # In practice it put one story on the page three times: 21 slots holding 13
-    # distinct stories, the lead reappearing under both "latest" and "all three
-    # languages". A reader scrolling past the same headline three times does not
-    # read it as a thorough facet; they read it as a page that cannot count.
-    #
-    # The facets are therefore entry points rather than exhaustive lists, and
-    # the cost is worth stating plainly: "all three languages" no longer shows
-    # every trilingual story, only the trilingual ones no more specific section
-    # claimed. On a small corpus the later sections run empty, which is the
-    # better failure -- an empty section says "nothing more to show", a repeated
-    # story says the page cannot count.
-    lead = take(by_coverage, 1)
-
-    # Blind spots first among the rest. "The left is not covering this" is the
-    # least replaceable claim on the page and the rarest, so anything generic
-    # placed above it would starve it.
-    for_the_left = _section("for_the_left", take(_missing_side(summaries, "left"), per_section))
-    for_the_right = _section("for_the_right", take(_missing_side(summaries, "right"), per_section))
-    # Widest measured gap between two covering outlets: specific, and sourced.
-    most_contested = _section("most_contested", take(_contested(summaries), per_section))
-    # The cross-language dimension is the one no competitor offers (CLAUDE.md
-    # 1.1), so it outranks every recency-based section below it.
-    all_three = take([s for s in by_coverage if len(s.language_coverage) == 3], per_section)
-    public_only = _section(
-        "public_only",
-        take(
-            [
-                s
-                for s in by_coverage
-                if s.coverage.public_newsrooms and not s.coverage.private_newsrooms
-            ],
-            per_section,
-        ),
+    # The balancing is the point. The Weltwoche publishes on all seven weekdays
+    # and the WOZ on one, so ranking purely by relevance fills the page with
+    # right-only stories -- not because they matter more, but because there are
+    # more of them. A product about media bias cannot let the highest-volume
+    # outlet set its agenda by volume.
+    pool = select(
+        summaries,
+        limit=len(SECTIONS) * cap + 1,  # +1 for the hero
+        now=now,
+        settings=settings,
     )
-    # Ranked by how much of the coverage comes from that region, not by whether
-    # the region covered it at all. Presence alone made all three columns
-    # identical, because a big Swiss story is carried everywhere -- which
-    # answers "what is Romandie reading" with "the same as everyone".
-    by_region = {
-        code.value: take(_regional(summaries, code.value), per_section) for code in ALL_LANGUAGES
-    }
-    # Best-covered of whatever is left.
-    breaking = take(by_coverage, per_section)
-    # The overflow, deliberately last: "newest" becomes true of every story
-    # eventually, so it earns a slot only when nothing more specific applies.
-    latest = take(newest, per_section)
 
-    return HomePage(
-        lead=lead[0] if lead else None,
-        breaking=breaking,
-        for_the_left=for_the_left,
-        for_the_right=for_the_right,
-        most_contested=most_contested,
-        latest=latest,
-        by_region=by_region,
-        all_three_languages=all_three,
-        public_only=public_only,
-    )
+    # The hero is the most relevant story in the balanced pool, and it is removed
+    # before placement so it cannot also appear inside a row.
+    ranked = sorted(pool, key=lambda s: (-relevance(s, now=now, settings=settings), str(s.id)))
+    lead = ranked[0] if ranked else None
+    rest = ranked[1:]
+
+    # Step two: where each story goes. Fit scores per section, then an even
+    # distribution that keeps stories in sections they score well for.
+    by_id = {summary.id: summary for summary in rest}
+    matrix = {summary.id: fits(summary, now=now, settings=settings) for summary in rest}
+    freshness = {summary.id: -relevance(summary, now=now, settings=settings) for summary in rest}
+    placed = distribute(matrix, order=lambda story_id: freshness.get(story_id, 0.0))
+
+    stranded = unplaced(matrix, placed)
+    if stranded:
+        # `latest` scores every story above zero, so this cannot happen unless a
+        # scorer regressed. Logged rather than swallowed: a silent drop is how a
+        # scoring gap stays invisible.
+        log.warning("frontpage.unplaced", count=len(stranded))
+
+    sections = [
+        Section(
+            key=key,
+            stories=[by_id[row.story_id] for row in rows[:cap]],
+            total=len(rows),
+            layout="list" if key in _VERTICAL else "carousel",
+            rated_newsrooms=(
+                sum(
+                    1
+                    for summary in (by_id[row.story_id] for row in rows[:cap])
+                    if summary.coverage.lean_spread is not None
+                )
+                if key in _RATED_SECTIONS
+                else None
+            ),
+        )
+        for key, rows in ((name, placed.get(name, [])) for name in SECTIONS)
+    ]
+
+    counts: dict[str, int] = dict.fromkeys(BALANCE_CLASSES, 0)
+    for summary in pool:
+        counts[balance_class(summary)] += 1
+
+    return HomePage(lead=lead, sections=sections, balance=counts)
+
+
+#: Sections whose heading rests on a fög rating, so the UI can say how many
+#: rated newsrooms the claim covers rather than implying completeness.
+_RATED_SECTIONS: frozenset[str] = frozenset({"for_the_left", "for_the_right", "most_contested"})
 
 
 def _section(key: str, stories: list[StorySummary]) -> Section:

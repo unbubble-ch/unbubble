@@ -30,6 +30,17 @@ import uuid
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
+
+from unbubble_core.config import Settings
+from unbubble_core.enums import RatingDimension
+from unbubble_core.schemas.story import StorySummary
+
+#: Top of each quality study's own scale, so an outlet measured out of 10 is
+#: comparable with one measured out of 100. The studies are never blended into a
+#: single published number (CLAUDE.md 3.2); this is display normalisation, used
+#: only for ranking.
+QUALITY_SCALE_MAX: dict[str, float] = {"mqr_0_100": 100.0, "foeg_qualitaetsscore_0_10": 10.0}
 
 #: Sections, in the order they appear on the page. Order no longer decides
 #: placement -- the fit scores do -- but it still decides reading order, and a
@@ -37,7 +48,6 @@ from dataclasses import dataclass
 SECTIONS: tuple[str, ...] = (
     "for_the_left",
     "for_the_right",
-    "one_sided",
     "most_contested",
     "all_three_languages",
     "public_only",
@@ -188,10 +198,287 @@ def by_section(
 
 
 __all__ = [
+    "BALANCE_CLASSES",
+    "MIN_RATED_FOR_LEAN_CLAIM",
+    "QUALITY_SCALE_MAX",
     "SECTIONS",
     "Placement",
+    "balance_class",
     "by_section",
     "distribute",
+    "fits",
     "loads",
+    "prestige",
+    "reach",
+    "recency",
+    "relevance",
+    "select",
     "unplaced",
 ]
+
+
+# ---------------------------------------------------------------------------
+# Relevance, and why the front page cannot simply take the top N
+# ---------------------------------------------------------------------------
+
+
+def recency(published: datetime | None, *, now: datetime, half_life_hours: float) -> float:
+    """Exponential decay, 1.0 for something published this instant.
+
+    Decay rather than a cut-off so the page can change every hour without
+    discarding a strong story the moment a weaker newer one arrives: at a 36-hour
+    half-life yesterday's news is still worth half of today's, and something
+    genuinely broad can outrank a fresh thin story for a day or two.
+    """
+    if published is None:
+        return 0.0
+    hours = max(0.0, (now - published).total_seconds() / 3600.0)
+    return float(0.5 ** (hours / half_life_hours))
+
+
+def prestige(summary: StorySummary, settings: Settings) -> float:
+    """The best quality score among the outlets that covered this, 0-1.
+
+    The *maximum*, not the mean, and that is deliberate: one deeply reported
+    piece is what makes a story worth a reader's click, and averaging lets a
+    swarm of commodity coverage drag down a story the NZZ and Le Temps also
+    carried. It reads "was this taken seriously by anyone good", which is the
+    question CLAUDE.md 1.3 says to reward.
+
+    Normalised by each study's own scale, so an outlet measured out of 10 is
+    comparable with one measured out of 100 -- and an outlet no study rated
+    contributes a neutral value rather than a zero.
+    """
+    best = 0.0
+    for outlet in summary.outlets:
+        share = None
+        for rating in outlet.ratings:
+            if rating.dimension == RatingDimension.QUALITY:
+                top = QUALITY_SCALE_MAX.get(rating.scale, 10.0)
+                share = min(1.0, max(0.0, rating.value / top))
+        best = max(best, settings.frontpage_quality_when_unrated if share is None else share)
+    return best
+
+
+def reach(summary: StorySummary, settings: Settings) -> float:
+    """How broadly this was covered, 0-1, saturating at `frontpage_reach_full`.
+
+    Saturating rather than linear: the difference between one newsroom and four
+    is the difference between a niche item and a national story, while the
+    difference between eight and eleven is noise.
+    """
+    full = max(1, settings.frontpage_reach_full)
+    return min(1.0, summary.newsroom_count / full)
+
+
+def relevance(summary: StorySummary, *, now: datetime, settings: Settings) -> float:
+    """Recency, prestige and breadth in one number.
+
+    Used to decide *which* stories reach the front page, never where they go --
+    section placement is the fit scores' job. Keeping the two apart is what lets
+    a one-sided story with modest reach still hold its blind-spot slot: it
+    competes for entry against other one-sided stories, not against the day's
+    biggest event.
+    """
+    return (
+        settings.frontpage_weight_recency
+        * recency(
+            summary.first_published_at,
+            now=now,
+            half_life_hours=settings.frontpage_recency_half_life_hours,
+        )
+        + settings.frontpage_weight_quality * prestige(summary, settings)
+        + settings.frontpage_weight_reach * reach(summary, settings)
+    )
+
+
+#: The classes the front page balances across.
+BALANCE_CLASSES: tuple[str, ...] = ("left_only", "right_only", "mixed", "unrated")
+
+
+def balance_class(summary: StorySummary) -> str:
+    """Which side of the spectrum covered this, as a class to balance across.
+
+    This exists because publication volume would otherwise become editorial
+    weighting, silently. The Weltwoche publishes on all seven weekdays and the
+    WOZ on one; ranking stories purely by relevance therefore fills the page
+    with right-only stories not because the right-only ones matter more but
+    because there are more of them. A media-criticism product cannot let the
+    loudest outlet set its agenda by volume -- that is the thing it exists to
+    point out.
+
+    Same boundary as the lower story gate: centre coverage makes a story mixed,
+    and unrated coverage neither establishes nor breaks a side.
+    """
+    left = summary.coverage.left.newsrooms
+    right = summary.coverage.right.newsrooms
+    centre = summary.coverage.centre.newsrooms
+    if centre or (left and right):
+        return "mixed"
+    if left:
+        return "left_only"
+    if right:
+        return "right_only"
+    return "unrated"
+
+
+def select(
+    summaries: Sequence[StorySummary],
+    *,
+    limit: int,
+    now: datetime,
+    settings: Settings,
+) -> list[StorySummary]:
+    """The stories that reach the front page: round-robin across balance classes.
+
+    Each round takes the most relevant unpicked story from every class that
+    still has one. So the classes are represented as equally as the corpus
+    allows, and within a class the ranking is pure relevance -- volume decides
+    *which* right-only story appears, never *how many* do.
+
+    A class that runs dry simply stops contributing; its slots go to the others
+    rather than being held empty. Balance is a target, not a quota to enforce
+    against reality.
+    """
+    pools: dict[str, list[StorySummary]] = {name: [] for name in BALANCE_CLASSES}
+    for summary in summaries:
+        pools[balance_class(summary)].append(summary)
+    for rows in pools.values():
+        rows.sort(key=lambda s: (-relevance(s, now=now, settings=settings), str(s.id)))
+
+    chosen: list[StorySummary] = []
+    cursors = dict.fromkeys(BALANCE_CLASSES, 0)
+    while len(chosen) < limit:
+        progressed = False
+        for name in BALANCE_CLASSES:
+            if len(chosen) >= limit:
+                break
+            index = cursors[name]
+            if index < len(pools[name]):
+                chosen.append(pools[name][index])
+                cursors[name] = index + 1
+                progressed = True
+        if not progressed:
+            break
+    return chosen
+
+
+# ---------------------------------------------------------------------------
+# Fit: how good an example of each section a story is
+# ---------------------------------------------------------------------------
+
+#: Rated newsrooms required on the other side before "this side is not covering
+#: it" is sayable. One measured outlet is not a pattern, and asserting a blind
+#: spot from it would be the unsourced claim CLAUDE.md 1.3 forbids.
+MIN_RATED_FOR_LEAN_CLAIM = 2
+
+
+def _blind_spot(summary: StorySummary, side: str) -> float:
+    """Score for "the `side` of the spectrum is not covering this".
+
+    Zero unless that side has *no* covering newsroom and the other side has at
+    least two rated ones -- a hard exclusion, because a story the left did cover
+    appearing under "the left is not covering this" would make the section's own
+    heading false.
+
+    Above that floor the score rises with how loudly the other side covered it,
+    and one-sided coverage scores highest of all. That ordering is the point: a
+    story two right-rated titles carried and nobody else is the strongest form
+    of the claim this section makes, and it is exactly what the ordinary
+    three-newsroom gate used to suppress.
+    """
+    coverage = summary.coverage
+    other = "right" if side == "left" else "left"
+    if getattr(coverage, side).newsrooms:
+        return 0.0
+    opposite = getattr(coverage, other).newsrooms
+    centre = coverage.centre.newsrooms
+    if opposite + centre < MIN_RATED_FOR_LEAN_CLAIM:
+        return 0.0
+    # Saturates at four newsrooms on the other side: beyond that the claim is
+    # not getting stronger, it is just a bigger story.
+    loudness = min(1.0, (opposite + centre) / 4.0)
+    # One-sided coverage is the sharpest version of this section's claim, so it
+    # outranks a story the centre also carried at equal volume.
+    purity = 1.0 if opposite and not centre else 0.6
+    return float(round(0.4 + 0.6 * loudness * purity, 4))
+
+
+def fits(
+    summary: StorySummary,
+    *,
+    now: datetime,
+    settings: Settings,
+    languages: Sequence[str] = ("de", "fr", "it"),
+) -> dict[str, float]:
+    """How good an example of each section this story is, 0 meaning "not one".
+
+    Zero is a hard exclusion everywhere, never a low score: a section's heading
+    is a claim about its contents, and an empty section is a smaller failure
+    than a false one.
+
+    `latest` scores every story above zero, which is what guarantees the
+    distribution can always place everything -- and is why `unplaced()` returning
+    anything is a bug worth asserting on rather than a state to handle.
+    """
+    coverage = summary.coverage
+    scores: dict[str, float] = {
+        "for_the_left": _blind_spot(summary, "left"),
+        "for_the_right": _blind_spot(summary, "right"),
+        # Widest measured gap between two covering outlets, normalised over the
+        # study's full -100..+100 range. Not "most controversial": we measure the
+        # spread of measured positions, not the tone of the coverage.
+        "most_contested": (
+            round(min(1.0, (coverage.lean_spread or 0.0) / 140.0), 4)
+            if coverage.lean_spread is not None
+            else 0.0
+        ),
+        # The cross-language dimension, weighted by how evenly the languages
+        # share it: a story with one token French article is trilingual on a
+        # technicality, and the section is about coverage crossing the border.
+        "all_three_languages": (
+            round(
+                min(
+                    1.0,
+                    min(coverage.by_language.get(code, 0) for code in languages)
+                    / max(1, max(coverage.by_language.values() or [1])),
+                )
+                * 0.5
+                + 0.5,
+                4,
+            )
+            if len(summary.language_coverage) == len(languages)
+            else 0.0
+        ),
+        # Only the licence-funded broadcasters covered it, which is a fact about
+        # who thinks a story is worth staffing.
+        "public_only": (
+            round(min(1.0, coverage.public_newsrooms / 3.0), 4)
+            if coverage.public_newsrooms and not coverage.private_newsrooms
+            else 0.0
+        ),
+        # Mainstream and well-reported: prestige and breadth, no recency, because
+        # "latest" already answers that question.
+        "top": round(0.5 * prestige(summary, settings) + 0.5 * reach(summary, settings), 4),
+        # The catch-all, and the reason nothing is ever unplaceable.
+        "latest": round(
+            max(
+                0.01,
+                recency(
+                    summary.first_published_at,
+                    now=now,
+                    half_life_hours=settings.frontpage_recency_half_life_hours,
+                ),
+            ),
+            4,
+        ),
+    }
+    # Regional sections score by the *share* of covering newsrooms from that
+    # region, not by presence. Presence alone made all three identical, because
+    # a big Swiss story is carried everywhere -- which answers "what is Romandie
+    # reading" with "the same as everyone else".
+    total = sum(coverage.by_language.values()) or 1
+    for code in languages:
+        here = coverage.by_language.get(code, 0)
+        scores[f"region_{code}"] = round(here / total, 4) if here else 0.0
+    return scores

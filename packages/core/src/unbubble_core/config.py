@@ -227,6 +227,29 @@ class Settings(BaseSettings):
     #: "only the Weltwoche reported this" says as much about the Weltwoche as
     #: about the story. Two independent newsrooms on the same side is a pattern.
     story_gate_one_sided_min_newsrooms: int = 2
+
+    # --- front page ---------------------------------------------------------
+    #: Stories shown per section. Ten sections, so at most 120 on the page.
+    frontpage_section_cap: int = 12
+    #: Hours for a story's recency term to halve. Roughly a day and a half, so
+    #: yesterday's news is still worth half of today's and last week's is
+    #: negligible -- which is what keeps the page changing hourly without
+    #: throwing away a good story the moment something newer arrives.
+    frontpage_recency_half_life_hours: float = 36.0
+    #: Newsrooms at which the "how mainstream is this" term saturates. Eight of
+    #: eleven tracked newsrooms covering one event is as broad as Swiss
+    #: coverage realistically gets.
+    frontpage_reach_full: int = 8
+    #: Weights for the relevance score: recency, quality, reach. They need not
+    #: sum to 1; only their ratios matter.
+    frontpage_weight_recency: float = 1.0
+    frontpage_weight_quality: float = 0.7
+    frontpage_weight_reach: float = 0.8
+    #: What an unrated outlet contributes to the quality term. Neutral, not
+    #: zero: SRF, RTS and RSI carry no quality score, and scoring them zero
+    #: would push the public broadcasters off the front page on a number nobody
+    #: published about them -- the same rule the sort and the filter follow.
+    frontpage_quality_when_unrated: float = 0.5
     #: Where the fög scale is cut into left / centre / right for display.
     #: Swiss mainstream titles cluster tightly -- measured, eight of our outlets
     #: sit between -79 and +59 with six inside -14..+17 -- so a wider cut would
