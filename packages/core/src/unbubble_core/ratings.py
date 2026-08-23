@@ -8,14 +8,12 @@ would eventually let the prompt group an outlet one way while the coverage bar
 beside it says another.
 """
 
+from collections.abc import Iterable
+
 from unbubble_core.config import Settings
 from unbubble_core.enums import RatingDimension
 from unbubble_core.models import Outlet
 from unbubble_core.schemas.media import LeanSide
-
-#: Rated outlets required on one side before "only this side covered it" is
-#: sayable. One measured title is a data point, not a pattern.
-MIN_RATED_FOR_ONE_SIDED = 2
 
 
 def lean_of(outlet: Outlet) -> float | None:
@@ -86,16 +84,60 @@ def one_sided(outlets: list[Outlet], settings: Settings) -> LeanSide | None:
     side = sides.pop()
     if side not in ("left", "right"):
         return None
-    # At least two *rated* outlets on that side, not two outlets of which one
-    # happens to be rated. Without this the claim rests on a single measured
-    # title, which is the unsourced assertion CLAUDE.md 1.3 forbids and which the
-    # front page's own blind-spot scorer already refuses to make.
-    #
-    # It was not hypothetical. The first live run promoted 53 two-newsroom
-    # stories, almost all of them football transfers carried by Blick and watson
-    # -- Blick rated left, watson rated by nobody -- and called each one a
-    # left-only story. Two mainstream free outlets covering a transfer rumour is
-    # not a blind spot on the left.
-    if sum(1 for bucket in buckets if bucket == side) < MIN_RATED_FOR_ONE_SIDED:
-        return None
     return side
+
+
+def rated_on_side(outlets: Iterable[Outlet], side: LeanSide, settings: Settings) -> int:
+    """How many distinct newsrooms on `side` are among these outlets.
+
+    Newsrooms, not outlets: the caller passes one outlet per *article*, so an
+    outlet publishing three pieces would otherwise count three times. That is
+    not hypothetical -- it is how Blick, filing repeatedly, once satisfied a
+    two-newsroom rule by itself and promoted 53 football-transfer clusters as
+    left-only findings.
+    """
+    seen: dict[object, Outlet] = {}
+    for outlet in outlets:
+        key = getattr(outlet, "newsroom_id", None) or getattr(outlet, "id", None) or id(outlet)
+        seen.setdefault(key, outlet)
+    return sum(1 for outlet in seen.values() if bucket_of(outlet, settings) == side)
+
+
+def one_sided_floor(tracked_on_side: int, settings: Settings) -> int:
+    """How many newsrooms a one-sided story needs, given how many we track there.
+
+    Normally two: one measured title is a data point, not a pattern, and
+    asserting a blind spot from it is the unsourced claim CLAUDE.md 1.3 forbids.
+
+    But the bar has to be reachable, or it is not a quality standard, it is an
+    exclusion. Under the +/-15 cut exactly one tracked title sits left of centre
+    -- the WOZ at -80 -- and SonntagsBlick, the only other measured title left of
+    the cut, cannot be ingested at all: sonntagsblick.ch redirects to blick.ch,
+    its articles carry no distinguishing URL, and every entry in Blick's news
+    sitemap declares `<news:name>BLICK</news:name>`. So "two left newsrooms" is
+    not a standard this corpus can ever meet, and holding to it would silently
+    delete the entire left of the spectrum from the product.
+
+    So the floor is two, or the number we actually track on that side if that is
+    fewer. Where a side has several titles the pattern requirement stands; where
+    it has one, that one speaks for it. It is also self-correcting: track a
+    second left-of-cut title and the floor returns to two by itself.
+    """
+    return max(1, min(settings.story_gate_one_sided_min_newsrooms, tracked_on_side))
+
+
+def title_head(title: str) -> str:
+    """The recurring part of a headline: everything before the first colon.
+
+    Swiss papers name their standing columns this way -- "Politour",
+    "Leser:innenbriefe", "Auf allen Kanälen: ...", "Interessante Welt: ...",
+    "Kommentar: ..." -- so the head repeats week after week while the tail
+    changes. That makes recurrence detectable without a per-outlet list of
+    column names, which would rot the moment a paper renamed one.
+
+    Length does not work as a substitute, which is why this exists: measured over
+    the WOZ corpus, Politour runs 963 to 2629 characters and a real Kommentar
+    3098, so any length floor either admits the listings or cuts the commentary.
+    """
+    head, _, _ = title.partition(":")
+    return " ".join(head.split()).casefold()

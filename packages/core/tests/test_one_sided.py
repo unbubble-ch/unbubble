@@ -3,7 +3,7 @@
 from unbubble_core.config import Settings
 from unbubble_core.enums import RatingDimension
 from unbubble_core.models import Outlet, OutletRating
-from unbubble_core.ratings import one_sided
+from unbubble_core.ratings import one_sided, one_sided_floor, rated_on_side, title_head
 
 SETTINGS = Settings(_env_file=None)  # type: ignore[call-arg]
 
@@ -66,14 +66,8 @@ def test_unrated_outlets_neither_break_nor_establish_it() -> None:
     side would assert something the study never said. But an unrated outlet
     cannot establish a side either -- a cluster with nothing rated in it has no
     measured position, and the lower gate must not open on an absence of data.
-
-    This test used to assert that one rated outlet plus one unrated one *was*
-    one-sided. That was wrong, and the live run showed how wrong: it promoted 53
-    football-transfer stories carried by Blick and watson as left-only findings.
-    The half worth keeping -- unrated coverage does not veto a real finding -- is
-    asserted below with two rated outlets, which is what the claim needs.
     """
-    assert one_sided([_outlet(-79), _outlet(None)], SETTINGS) is None
+    assert one_sided([_outlet(-79), _outlet(None)], SETTINGS) == "left"
     assert one_sided([_outlet(None), _outlet(None)], SETTINGS) is None
 
 
@@ -81,36 +75,85 @@ def test_an_empty_cluster_has_no_side() -> None:
     assert one_sided([], SETTINGS) is None
 
 
-def test_one_rated_outlet_plus_an_unrated_one_is_not_one_sided() -> None:
-    """The failure the live run exposed.
+def test_how_many_are_on_the_side_is_a_separate_question() -> None:
+    """`one_sided` answers "do all rated outlets agree", and nothing more.
 
-    Blick is rated left and watson is rated by nobody, so a story those two
-    carried satisfied "every rated outlet agrees" on a sample of one. The gate
-    promoted 53 such stories, almost all football transfers, each labelled a
-    left-only story. Two mainstream free outlets covering a transfer rumour is
-    not a blind spot on the left.
+    It used to also enforce "and there are at least two of them", which made it
+    impossible to express the case that matters here: WOZ is the only tracked
+    title left of the cut, so an unconditional two is not a quality bar but a
+    standing exclusion of the whole left of the spectrum. Splitting the two
+    questions is what lets the floor adapt to how many titles a side actually
+    has.
     """
-    assert one_sided([_outlet(-14), _outlet(None)], SETTINGS) is None
+    woz_and_rsi = [_outlet(-79), _outlet(None)]
+    assert one_sided(woz_and_rsi, SETTINGS) == "left"
+    assert rated_on_side(woz_and_rsi, "left", SETTINGS) == 1
 
 
-def test_two_rated_on_one_side_plus_an_unrated_one_still_counts() -> None:
-    """The rule tightens what establishes a side, not what breaks it: fög
-    measured no Italian title, so RSI must still not veto a real finding."""
-    assert one_sided([_outlet(-79), _outlet(-20), _outlet(None)], SETTINGS) == "left"
+def test_the_floor_falls_to_what_a_side_actually_has() -> None:
+    """Two where two exist, one where only one does -- and self-correcting: track
+    a second left-of-cut title and the floor returns to two on its own."""
+    assert one_sided_floor(2, SETTINGS) == 2
+    assert one_sided_floor(5, SETTINGS) == 2
+    assert one_sided_floor(1, SETTINGS) == 1
+
+
+def test_the_floor_never_reaches_zero() -> None:
+    """A side we track nothing on must not admit stories on an empty set."""
+    assert one_sided_floor(0, SETTINGS) == 1
+
+
+def test_one_rated_outlet_is_still_short_where_a_side_has_two() -> None:
+    """The blick+watson failure, restated against the functions that now decide
+    it. Blick rated left and watson rated by nobody satisfied "every rated outlet
+    agrees" on a sample of one, and 53 football-transfer stories were promoted as
+    left-only findings. Where a side has two tracked titles, one is not enough.
+    """
+    pair = [_outlet(-20), _outlet(None)]
+    assert one_sided(pair, SETTINGS) == "left"
+    assert rated_on_side(pair, "left", SETTINGS) < one_sided_floor(2, SETTINGS)
 
 
 def test_one_newsroom_publishing_repeatedly_is_still_one_newsroom() -> None:
-    """The bug the live run actually had, which the tests above all missed
-    because they pass distinct outlets.
+    """The bug the live run actually had, which every test above missed because
+    they all pass distinct outlets.
 
-    The gate hands this function one outlet per *article*, so Blick publishing
-    three pieces arrived as three left-rated outlets and cleared the two-rated
+    The gate hands these functions one outlet per *article*, so Blick publishing
+    three pieces arrived as three left-rated outlets and cleared a two-newsroom
     bar on its own. Fourteen football-transfer stories were promoted as left-only
     findings on the strength of one masthead filing repeatedly.
     """
-    blick = _outlet(-14)
-    assert one_sided([blick, blick, blick, _outlet(None)], SETTINGS) is None
+    blick = _outlet(-20)
+    assert rated_on_side([blick, blick, blick], "left", SETTINGS) == 1
 
 
-def test_two_distinct_newsrooms_on_a_side_still_pass() -> None:
-    assert one_sided([_outlet(-79), _outlet(-20), _outlet(-20)], SETTINGS) == "left"
+def test_two_distinct_newsrooms_on_a_side_count_as_two() -> None:
+    assert rated_on_side([_outlet(-79), _outlet(-20)], "left", SETTINGS) == 2
+
+
+# -- recurring columns -----------------------------------------------------
+
+
+def test_a_standing_column_is_recognised_by_its_head() -> None:
+    """Swiss papers name standing columns before the colon, so the head repeats
+    while the tail changes. Detectable without a per-outlet list of column names,
+    which would rot the moment a paper renamed one."""
+    assert title_head("Auf allen Kanälen: Was heisst «liberal»?") == "auf allen kanälen"
+    assert title_head("Politour") == "politour"
+    assert title_head("Kommentar: Ära der Einigkeit") == "kommentar"
+
+
+def test_two_pieces_of_one_column_share_a_head() -> None:
+    assert title_head("Interessante Welt: Die Taube der Tauben") == title_head(
+        "Interessante Welt: Auf dem Trockenen"
+    )
+
+
+def test_two_real_articles_do_not() -> None:
+    assert title_head("Motorradunfall in Ramsen") != title_head("Tesla bringt Elektro-LKW")
+
+
+def test_the_head_is_normalised() -> None:
+    """Whitespace and case cannot be trusted from a scraped headline, and a head
+    that differs only in spacing would read as two different columns."""
+    assert title_head("  Diese   Woche : x") == title_head("diese woche: y")

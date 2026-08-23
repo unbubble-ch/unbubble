@@ -23,11 +23,12 @@ from unbubble_core.models import (
     ArticleContent,
     Cluster,
     ClusterMember,
+    Outlet,
     Story,
     StoryArticle,
     StoryMerge,
 )
-from unbubble_core.ratings import one_sided
+from unbubble_core.ratings import bucket_of, one_sided, one_sided_floor, rated_on_side, title_head
 from unbubble_core.rerank import Reranker, RerankerUnavailableError
 from unbubble_core.sources import distinct_newsrooms
 from unbubble_core.vectors import ArticlePoint, VectorStore
@@ -530,6 +531,20 @@ def story_gate(
             store, [m.article_id for cluster in clusters for m in cluster.members]
         )
 
+        # How many newsrooms we track on each side of the cut, so the one-sided
+        # floor can be "two, or all of them if we track fewer than two".
+        tracked_on_side: dict[str, int] = defaultdict(int)
+        for outlet in session.scalars(select(Outlet).options(selectinload(Outlet.ratings))):
+            bucket = bucket_of(outlet, settings)
+            if bucket in ("left", "right"):
+                tracked_on_side[bucket] += 1
+        context.log.info("tracked newsrooms per side: %s", dict(tracked_on_side))
+
+        # Which (outlet, headline-head) pairs recur, for the single-newsroom check.
+        recurring: dict[tuple[uuid.UUID, str], int] = defaultdict(int)
+        for outlet_id, title in session.execute(select(Article.outlet_id, Article.title)):
+            recurring[(outlet_id, title_head(title))] += 1
+
         for cluster in clusters:
             articles = [m.article for m in cluster.members]
             newsrooms = distinct_newsrooms(articles)
@@ -540,17 +555,40 @@ def story_gate(
             # spot, and the standard gate suppressed exactly those -- a bubble is
             # by definition where fewer newsrooms went.
             side = one_sided([a.outlet for a in articles], settings)
-            floor = (
-                settings.story_gate_one_sided_min_newsrooms
-                if side
-                else settings.story_gate_min_newsrooms
-            )
+            if side is None:
+                floor = settings.story_gate_min_newsrooms
+            else:
+                # Two newsrooms on the side, or as many as we track there if that
+                # is fewer. Under the +/-15 cut exactly one tracked title is left
+                # of centre, so an unconditional two would not be a quality bar
+                # but a standing exclusion of the entire left of the spectrum.
+                floor = one_sided_floor(tracked_on_side.get(side, 0), settings)
+                if rated_on_side([a.outlet for a in articles], side, settings) < floor:
+                    skipped += 1
+                    continue
             if len(newsrooms) < floor:
+                skipped += 1
+                continue
+            # A story resting on a single newsroom is admitted only when it is not
+            # one of that outlet's standing columns. Half the WOZ's output is a
+            # recurring format -- Politour, Leser:innenbriefe, Diese Woche, Auf
+            # allen Kanälen -- and promoting those would fill the left of the
+            # spectrum with event listings and letters pages while spending review
+            # attention and model calls on them. Only single-newsroom stories are
+            # checked: an event two newsrooms independently covered is news
+            # whatever either of them called it.
+            if (
+                len(newsrooms) == 1
+                and recurring.get((articles[0].outlet_id, title_head(articles[0].title)), 0) > 1
+            ):
                 skipped += 1
                 continue
             if side:
                 context.log.info(
-                    "one-sided story promoted: %d newsrooms, all rated %s", len(newsrooms), side
+                    "one-sided story promoted: %d newsrooms, all rated %s (floor %d)",
+                    len(newsrooms),
+                    side,
+                    floor,
                 )
 
             article_ids = {a.id for a in articles}
