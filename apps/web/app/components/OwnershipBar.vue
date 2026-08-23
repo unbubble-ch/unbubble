@@ -31,7 +31,20 @@ const known = computed(() =>
 )
 const unknown = computed(() => props.holders.filter(h => typeof h.percent !== 'number'))
 const accounted = computed(() => known.value.reduce((n, h) => n + (h.percent ?? 0), 0))
-const remainder = computed(() => Math.max(0, 100 - accounted.value))
+
+/**
+ * What nobody published, rounded to the precision the disclosures use.
+ *
+ * Rounded rather than raw because subtracting notified stakes from 100 in binary
+ * floating point produced "10.797000000000011% nicht offengelegt" -- three
+ * decimals of real disclosure followed by twelve digits of arithmetic noise,
+ * which reads as a data-quality problem in a section whose whole job is to look
+ * trustworthy. Three decimals is what SIX notifications carry (75.973%), so
+ * nothing real is lost.
+ */
+const remainder = computed(() =>
+  Math.max(0, Math.round((100 - accounted.value) * 1000) / 1000)
+)
 </script>
 
 <template>
