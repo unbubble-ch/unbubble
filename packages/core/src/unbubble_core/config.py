@@ -154,6 +154,30 @@ class Settings(BaseSettings):
 
     # --- Clustering & story gate ------------------------------------------
     cluster_window_days: int = 7
+
+    # --- commentary links ---------------------------------------------------
+    #: How far outside a story's own date span to look for commentary about it.
+    #: A piece published a month later is a different conversation; one a month
+    #: earlier cannot be about an event that had not happened yet.
+    commentary_window_days: int = 3
+    #: Cosine floor for "same subject". Measured: a WOZ commentary on the
+    #: Neutralitätsinitiative scored 0.63 against the story about the poll, and
+    #: 0.13 against an unrelated story, so the band is wide and 0.55 sits in it
+    #: without being generous.
+    commentary_topic_min: float = 0.55
+    #: Reranker floor, confirming the shared subject is real and not shared
+    #: vocabulary. The unrelated control scored 0.000.
+    commentary_event_min: float = 0.05
+    #: Never more than this per story. A story is about an event; a page listing
+    #: nine opinion pieces beside five reports has changed what it is.
+    commentary_per_story: int = 3
+    #: Nearest neighbours to pull per story member, and how many of the pooled
+    #: results to spend a reranker call on. A neighbour cap drops only things
+    #: that were already far away; the first version capped a *date-ordered*
+    #: scan instead, which silently dropped close matches -- including the WOZ
+    #: commentary this whole feature exists for.
+    commentary_neighbours: int = 20
+    commentary_rerank_max: int = 12
     cluster_similarity_threshold: float = 0.52
     syndication_similarity_threshold: float = 0.95
     story_gate_min_newsrooms: int = 3

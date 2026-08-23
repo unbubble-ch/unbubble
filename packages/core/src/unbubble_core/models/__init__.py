@@ -7,6 +7,7 @@ from unbubble_core.models.clustering import (
     PairScore,
     Story,
     StoryArticle,
+    StoryCommentary,
     StoryMerge,
 )
 from unbubble_core.models.content import Article, ArticleContent
@@ -30,6 +31,7 @@ __all__ = [
     "PairScore",
     "Story",
     "StoryArticle",
+    "StoryCommentary",
     "StoryMerge",
     "Synthesis",
     "SynthesisReview",

@@ -3,6 +3,7 @@
 from unbubble_pipeline.assets.clustering import (
     cluster_stories,
     embed,
+    link_commentary,
     story_gate,
     syndication_detect,
 )
@@ -25,6 +26,7 @@ ALL_ASSETS = [
     embed,
     syndication_detect,
     cluster_stories,
+    link_commentary,
     story_gate,
     extract_article,
     translate_headlines,
@@ -38,6 +40,7 @@ __all__ = [
     "embed",
     "extract_article",
     "fetch_fulltext",
+    "link_commentary",
     "retention_purge",
     "rss_poll",
     "sitemap_poll",

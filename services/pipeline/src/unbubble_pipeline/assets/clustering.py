@@ -27,7 +27,7 @@ from unbubble_core.models import (
     StoryArticle,
     StoryMerge,
 )
-from unbubble_core.rerank import Reranker
+from unbubble_core.rerank import Reranker, RerankerUnavailableError
 from unbubble_core.sources import distinct_newsrooms
 from unbubble_core.vectors import ArticlePoint, VectorStore
 from unbubble_pipeline.assets.ingestion import fetch_fulltext
@@ -40,6 +40,9 @@ from unbubble_pipeline.clustering import (
     score_pairs,
     syndication_groups,
 )
+from unbubble_pipeline.clustering.commentary import candidates as commentary_candidates
+from unbubble_pipeline.clustering.commentary import link_commentary as link_story_commentary
+from unbubble_pipeline.clustering.commentary import published_stories
 from unbubble_pipeline.resources import LlmResource, PostgresResource
 from unbubble_pipeline.slugs import neutral_slug
 
@@ -740,3 +743,65 @@ __all__ = [
     "story_gate",
     "syndication_detect",
 ]
+
+
+@asset(group_name=GROUP, compute_kind="qdrant", deps=[story_gate], retry_policy=RETRY)
+def link_commentary(context: AssetExecutionContext, db: PostgresResource) -> Output[int]:
+    """Attach topically-related commentary to published stories.
+
+    Runs after the gate on purpose: it links to *stories*, and a cluster that
+    never passed the gate has no page to add context to.
+
+    This exists because of a measured asymmetry, not a hunch. Over the first real
+    corpus the Weltwoche (+59 on the fög scale) appeared in 46 stories and the
+    WOZ (-79) in one. Neither cadence -- both are weeklies -- nor ingestion
+    explains it; the WOZ publishes commentary where the dailies publish event
+    reports, and event clustering has nothing to attach that to. So the "Links"
+    column on every story page was filled by Blick (-14) and Le Temps (-10)
+    while the left edge of the measured scale never appeared, which understates
+    precisely the range this product exists to show (CLAUDE.md 1.1).
+
+    Nothing here counts. Links live in `story_commentary`, no gate or newsroom
+    total reads that table, and the page gives them their own heading. A
+    commentary is context, not coverage.
+    """
+    settings = get_settings()
+    store = VectorStore(settings)
+    reranker = Reranker(settings)
+    if not reranker.health():
+        # Same rule as clustering: fail rather than degrade. Cosine alone cannot
+        # tell "comments on this event" from "shares this vocabulary", and a
+        # wrong link under a heading that lends it our credibility is worse than
+        # no link at all.
+        raise RerankerUnavailableError(settings.reranker_api_base)
+
+    linked = 0
+    with db.session() as session:
+        stories = published_stories(session)
+        for story in stories:
+            pool = commentary_candidates(
+                session,
+                story,
+                store,
+                window_days=settings.commentary_window_days,
+                per_member=settings.commentary_neighbours,
+                topic_min=settings.commentary_topic_min,
+            )
+            texts = {
+                member.article_id: embeddable_text(member.article)
+                for member in story.story_articles
+            }
+            texts.update({article.id: embeddable_text(article) for article, _ in pool})
+            linked += link_story_commentary(
+                session,
+                story,
+                store=store,
+                texts=texts,
+                reranker=reranker,
+                settings=settings,
+            )
+        context.log.info("linked %d commentary articles across %d stories", linked, len(stories))
+    return Output(
+        linked,
+        metadata={"linked": linked, "stories": len(stories)},
+    )

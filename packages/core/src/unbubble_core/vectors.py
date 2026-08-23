@@ -145,6 +145,22 @@ class VectorStore:
         )
         return len(points)
 
+    def vector_of(self, article_id: uuid.UUID) -> list[float] | None:
+        """One article's stored vector, or None if it was never embedded.
+
+        Returning None rather than raising: an article missing from Qdrant is a
+        normal state -- it may have arrived since the last `embed` run -- and a
+        caller looking for neighbours can simply skip it.
+        """
+        found = self.client.retrieve(
+            collection_name=self.collection,
+            ids=[str(article_id)],
+            with_vectors=True,
+        )
+        if not found or found[0].vector is None:
+            return None
+        return list(found[0].vector)  # type: ignore[arg-type]
+
     def neighbours(
         self,
         vector: list[float],
