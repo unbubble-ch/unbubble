@@ -33,7 +33,6 @@ from unbubble_core.ratings import (
     one_sided,
     one_sided_floor,
     rated_on_side,
-    sole_voice_sides,
     title_head,
 )
 from unbubble_core.rerank import Reranker, RerankerUnavailableError
@@ -52,6 +51,7 @@ from unbubble_pipeline.clustering import (
 from unbubble_pipeline.clustering.commentary import candidates as commentary_candidates
 from unbubble_pipeline.clustering.commentary import link_commentary as link_story_commentary
 from unbubble_pipeline.clustering.commentary import published_stories
+from unbubble_pipeline.clustering.singletons import choose as choose_singletons
 from unbubble_pipeline.resources import LlmResource, PostgresResource
 from unbubble_pipeline.slugs import neutral_slug
 
@@ -354,38 +354,44 @@ def cluster_stories(
         )
         session.flush()
 
-        # A single unmatched article becomes a cluster of its own, but only from
-        # an outlet that is the sole tracked newsroom on its side of the cut.
-        #
-        # Normally a lone article is not a story: this product compares how
-        # newsrooms framed the same event, and one article is not a comparison.
-        # But that is only half of what it is for. Getting a reader out of a
-        # bubble also means showing them what one side reported and the others
-        # did not -- and the WOZ, the only left-rated newsroom we can ingest, is
-        # 83% exotic by measurement: nothing else in the corpus reports the same
-        # events. Requiring a second source there does not raise the standard,
-        # it deletes the left of the spectrum in the name of rigour.
-        #
-        # Narrow on purpose, and self-cancelling: it applies only to a side with
-        # exactly one tracked newsroom, so it stops applying the moment a second
-        # left-of-cut title is added. Standing columns are excluded downstream by
-        # `story_gate`, which is where the corpus-wide headline counts already
-        # live.
-        alone = sole_voice_sides(
-            session.scalars(select(Outlet).options(selectinload(Outlet.ratings))), settings
-        )
-        singletons: list[list[uuid.UUID]] = []
-        if alone:
-            grouped_ids = {article_id for members in grouping.clusters for article_id in members}
-            for article_id, article in by_id.items():
-                if article_id in grouped_ids:
-                    continue
-                if bucket_of(article.outlet, settings) in alone:
-                    singletons.append([article_id])
+        # Unmatched articles that earn a story on their own. The rule and the
+        # numbers behind it live in `clustering.singletons`; in short, two of our
+        # newsrooms cluster at 1.0% and 4.6% against 19.5% for the next lowest,
+        # so for them a solitary piece is the only form their perspective can
+        # take. Keyed on that measured behaviour rather than on the fög bucket,
+        # which is what lets an unrated outlet qualify without unbubble inventing
+        # a political rating for it.
+        clustered_ids = {article_id for members in grouping.clusters for article_id in members}
+        recurring_heads: dict[tuple[uuid.UUID, str], int] = defaultdict(int)
+        for outlet_id, title in session.execute(select(Article.outlet_id, Article.title)):
+            recurring_heads[(outlet_id, title_head(title))] += 1
+
+        # Cluster rate per outlet over the *whole* corpus, not the window: a
+        # weekly holds one issue in seven days, so a window-scoped rate rejected
+        # exactly the outlets this rule exists for. An article counts as having
+        # clustered if it is in a cluster now or has ever been in a story, since
+        # story membership is stable while clusters are rebuilt each run.
+        rates: dict[uuid.UUID, tuple[int, int]] = {}
+        for outlet_id, total, joined in session.execute(
+            select(
+                Article.outlet_id,
+                func.count(Article.id),
+                func.count(ClusterMember.article_id) + func.count(StoryArticle.article_id),
+            )
+            .outerjoin(ClusterMember, ClusterMember.article_id == Article.id)
+            .outerjoin(StoryArticle, StoryArticle.article_id == Article.id)
+            .group_by(Article.outlet_id)
+        ):
+            rates[outlet_id] = (int(total), int(joined))
+
+        picked = choose_singletons(by_id, clustered_ids, vectors, recurring_heads, rates, settings)
+        singletons = [[candidate.article_id] for candidate in picked]
+        for candidate in picked:
             context.log.info(
-                "sole-voice sides %s contributed %d singleton clusters",
-                sorted(alone),
-                len(singletons),
+                "singleton story: %.3f connectedness  [%s] %s",
+                candidate.connectedness,
+                candidate.outlet_slug,
+                candidate.title[:60],
             )
 
         created = 0
@@ -596,7 +602,19 @@ def story_gate(
             # spot, and the standard gate suppressed exactly those -- a bubble is
             # by definition where fewer newsrooms went.
             side = one_sided([a.outlet for a in articles], settings)
-            if side is None:
+            if len(cluster.members) == 1:
+                # A deliberate singleton. `group()` never emits a one-member
+                # cluster, so anything of this size was chosen by
+                # `clustering.singletons` -- which already applied the column,
+                # readability and connectedness filters and a hard cap. Re-testing
+                # it against a newsroom count here would silently discard the
+                # unrated ones: Republik has no fög rating, so `one_sided` returns
+                # None for it and the ordinary floor of three would reject every
+                # one of its stories, which is precisely the outcome keying
+                # eligibility on clustering behaviour rather than on a rating was
+                # meant to avoid.
+                floor = 1
+            elif side is None:
                 floor = settings.story_gate_min_newsrooms
             else:
                 # Two newsrooms on the side, or as many as we track there if that

@@ -141,38 +141,3 @@ def title_head(title: str) -> str:
     """
     head, _, _ = title.partition(":")
     return " ".join(head.split()).casefold()
-
-
-def sole_voice_sides(outlets: Iterable[Outlet], settings: Settings) -> set[LeanSide]:
-    """Sides of the cut represented by exactly one tracked newsroom.
-
-    Under the current +/-15 cut this is `{"left"}`: the WOZ is the only tracked
-    title left of centre, and SonntagsBlick -- the only other measured title
-    there -- cannot be ingested, because sonntagsblick.ch redirects to blick.ch
-    and every entry in Blick's news sitemap declares `<news:name>BLICK</news:name>`.
-
-    An outlet alone on its side gets treated differently in two places, and both
-    follow from the same fact rather than from a special case for one masthead:
-    the one-sided story gate lowers its floor to one newsroom, and clustering will
-    keep a single unmatched article as a story of its own. Where a side has
-    several titles neither applies, and both revert automatically the moment a
-    second title is tracked there.
-
-    The reasoning is the product's, not a workaround. unbubble exists to get a
-    reader out of a bubble, not only to compare accounts of one event -- and if
-    the only left-rated newsroom we can ingest never shares an event with the
-    dailies, its solitary pieces are the entire left-hand perspective available.
-    Suppressing them for want of a second source deletes that side of the
-    spectrum in the name of rigour.
-    """
-    counts: dict[LeanSide, int] = {}
-    seen: set[object] = set()
-    for outlet in outlets:
-        key = getattr(outlet, "newsroom_id", None) or getattr(outlet, "id", None) or id(outlet)
-        if key in seen:
-            continue
-        seen.add(key)
-        bucket = bucket_of(outlet, settings)
-        if bucket in ("left", "right"):
-            counts[bucket] = counts.get(bucket, 0) + 1
-    return {side for side, n in counts.items() if n == 1}

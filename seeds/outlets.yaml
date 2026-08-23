@@ -604,3 +604,28 @@
           Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
           Einordnungsleistung und Professionalität. Rohwerte in
           seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
+
+- slug: republik
+  name: Republik
+  newsroom: republik
+  url: https://www.republik.ch
+  favicon_url: https://www.republik.ch/apple-touch-icon.png
+  language: de
+  region: national
+  # Membership-funded. An article probed on 2026-08-23 returned 200 with ~13800
+  # extractable characters, so full text is reachable for at least part of the
+  # output; 'metered' rather than 'hard' records that without overstating it.
+  paywall_model: metered
+  feeds:
+    - url: https://www.republik.ch/feed.xml
+      kind: rss
+      verified: true
+      probe: { date: 2026-08-23, status: 200, entries: 100 }
+  # No left_right rating. Republik is not among the 24 titles fög's positioning
+  # study measures, so there is no number to cite -- and unbubble does not
+  # classify an outlet in its own voice (CLAUDE.md 1.3). A -50 was entered here
+  # briefly and then removed: it existed only to make the outlet eligible for
+  # single-article stories, and that eligibility is now keyed on measured
+  # clustering behaviour instead, which needs no rating at all. The badge reads
+  # "nicht eingestuft", which is the truth.
+  ratings: []

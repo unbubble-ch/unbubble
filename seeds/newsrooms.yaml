@@ -105,3 +105,14 @@
   source_url: https://www.cdt.ch/contatti
   name: Redazione Corriere del Ticino
   owner: fondazione-cdt
+
+- slug: republik
+  city: Zürich
+  source_url: https://www.republik.ch/feed.xml
+  name: Republik Redaktion
+  owner: republik-ag
+  # No editor_in_chief: the Impressum is not reachable for our crawler, and a
+  # name from anywhere else would not meet the standard the other ten carry.
+  notes_md: |
+    Werbefreies, mitgliederfinanziertes Onlinemagazin. Schwerpunkt auf langen
+    Recherchen, Essays und Kolumnen.

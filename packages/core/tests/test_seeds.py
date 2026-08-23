@@ -224,7 +224,11 @@ def test_only_rsi_lacks_a_quality_score(outlets) -> None:  # type: ignore[no-unt
     between them only RSI is unrated -- and it carries nothing rather than an
     invented middling number."""
     unrated = [o["slug"] for o in outlets if quality_of(o) is None]
-    assert unrated == ["rsi-news"], unrated
+    # Republik joins RSI here, for a different reason worth keeping apart: MQR
+    # and the fög Jahrbuch both rate a fixed set of established brands, and a
+    # membership-funded online magazine is in neither. RSI is unrated because
+    # neither study covers Italian-language broadcasters.
+    assert unrated == ["rsi-news", "republik"], unrated
 
 
 def test_a_quality_rating_states_which_scale_it_is_on(outlets) -> None:  # type: ignore[no-untyped-def]

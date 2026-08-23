@@ -228,6 +228,32 @@ class Settings(BaseSettings):
     #: about the story. Two independent newsrooms on the same side is a pattern.
     story_gate_one_sided_min_newsrooms: int = 2
 
+    # --- single-article stories --------------------------------------------
+    #: Share of an outlet's articles that must *fail* to cluster before its
+    #: unmatched pieces can stand alone. Measured: Republik 1.0% and the WOZ 4.6%
+    #: against Weltwoche 19.5% and watson 62.6%, so the gap this sits in is wide.
+    #:
+    #: Keyed on clustering behaviour rather than on the fög bucket, which is what
+    #: lets Republik qualify without unbubble inventing a political rating for it
+    #: (CLAUDE.md 1.3), keeps the news outlets out because they cluster normally,
+    #: and stops the left/right cut from switching clustering behaviour on or off
+    #: as a side effect.
+    singleton_cluster_rate_max: float = 0.10
+    #: Articles an outlet needs before that share means anything. A rate on four
+    #: articles is noise, and a feed that first arrives between two clustering
+    #: runs would otherwise read as 0% and qualify.
+    singleton_min_articles: int = 20
+    #: How strongly a lone article must connect to what non-essayistic outlets are
+    #: covering. An essay on the Neutralitätsinitiative, which 87 articles touch,
+    #: adds a perspective to a live debate; one on a subject nobody else went near
+    #: answers no question the front page is asking. At 0.70 the first corpus
+    #: yields 7 from 28 eligible.
+    singleton_connectedness_min: float = 0.70
+    #: Hard cap per run, so a burst cannot flood a review queue whose only
+    #: bottleneck is human attention. Ranked by connectedness, so the cap drops
+    #: the least relevant.
+    singleton_max_per_run: int = 3
+
     # --- front page ---------------------------------------------------------
     #: Stories shown per section. Ten sections, so at most 120 on the page.
     frontpage_section_cap: int = 12

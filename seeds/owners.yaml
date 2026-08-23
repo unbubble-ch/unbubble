@@ -672,3 +672,25 @@
     im Juni 2026 wurde Paolo Tacconi zum Übergangs-CEO der Gruppe ernannt, und
     eine Nachfolge für die Redaktionsleitung ist nicht bekannt.
 
+- slug: republik-ag
+  ownership_type: private_company
+  for_profit: true
+  publicly_traded: false
+  # Name from the publication's own copyright line in its RSS feed
+  # ("(c) 2017-2026 Republik AG"). The Impressum returns 403 to UnbubbleBot, so
+  # the ownership structure is NOT researched to the standard of the other nine
+  # houses -- no share split, no named organs, no Zefix extract. Recorded as
+  # unresearched rather than filled in from a search engine.
+  source_url: https://www.republik.ch/feed.xml
+  name: Republik AG
+  legal_form: Aktiengesellschaft
+  shareholders: []
+  key_people: []
+  ties: []
+  notes_md: |
+    Die Republik ist ein 2018 gestartetes, werbefreies Onlinemagazin aus Zürich,
+    das sich über Mitgliedschaften finanziert. Zu Eigentumsverhältnissen und
+    Organen liegt unbubble bislang keine eigene Recherche vor: das Impressum ist
+    für unseren Crawler nicht erreichbar, und die Angaben anderer Häuser in
+    diesem Verzeichnis stammen aus Handelsregister und
+    Investor-Relations-Quellen. Diese Lücke ist bewusst als Lücke ausgewiesen.

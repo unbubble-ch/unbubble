@@ -1,0 +1,181 @@
+"""Choosing which unmatched articles become stories on their own.
+
+Normally a lone article is not a story: this product compares how newsrooms
+framed the same event, and one article is no comparison. But that is only half of
+what it is for. Getting a reader out of a bubble also means showing them what one
+side reported and the others did not -- and two of our newsrooms almost never
+share an event with anybody.
+
+Measured over the corpus, the share of each outlet's articles that ends up in any
+cluster at all:
+
+    republik     1.0%      weltwoche   19.5%      blick        42.2%
+    woz          4.6%      rts-info    24.5%      watson       62.6%
+
+The gap between 4.6% and 19.5% is the whole rule. It is a fact about genre, not
+about politics, and keying on it rather than on a fög bucket has three
+consequences worth having: Republik qualifies without unbubble inventing a
+political rating for it (CLAUDE.md 1.3), the news outlets never qualify because
+they cluster normally, and moving the left/right cut can no longer switch
+clustering behaviour on or off as a side effect.
+
+Selection then has to be ruthless, because eligibility alone leaves far too many:
+157 unclustered articles from those two outlets over the first corpus. Three
+filters, in order of how much they remove:
+
+1. **A standing column is not a story.** Recurrence is read off the headline
+   before the first colon, which is how Swiss papers name their columns.
+2. **It has to be readable.** With one article there is nothing else to write the
+   story from, so a teaser or a purged body leaves a page that can never say more
+   than its own headline.
+3. **It has to connect to what the rest of the press is covering.** An essay on
+   the Neutralitätsinitiative, which 87 articles in the corpus touch, adds a
+   perspective to a debate the reader is already following. An essay on a subject
+   nobody else went near is a good read that answers no question the front page
+   is asking. Measured as the best cosine to any article from an outlet that is
+   *not* one of these -- which is also why it cannot be gamed by the two of them
+   writing about each other.
+
+157 becomes 28 after the first two and 7 at a connectedness floor of 0.70, with a
+hard cap on top so a burst cannot flood a review queue whose only bottleneck is
+human attention.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+
+import numpy as np
+import structlog
+
+from unbubble_core.config import Settings
+from unbubble_core.enums import FulltextStatus
+from unbubble_core.models import Article
+from unbubble_core.ratings import title_head
+
+log = structlog.get_logger(__name__)
+
+
+@dataclass(frozen=True)
+class Candidate:
+    """One article that could stand alone, and how well it connects."""
+
+    article_id: uuid.UUID
+    outlet_slug: str
+    title: str
+    connectedness: float
+
+
+def essayistic_outlets(
+    rates: Mapping[uuid.UUID, tuple[int, int]],
+    settings: Settings,
+) -> set[uuid.UUID]:
+    """Outlet ids whose articles almost never join a cluster.
+
+    `rates` maps outlet id to (articles, ever-clustered) counted over the whole
+    corpus, not over the current window. That distinction was a bug first: the
+    rate was computed from the articles in the seven-day clustering window, and a
+    weekly holds one issue there -- about fifteen articles against Blick's
+    eleven hundred. So the minimum-sample guard rejected precisely the outlets
+    the rule exists for, and the first live run produced nothing.
+
+    Measuring over the full corpus is also the more honest question. How often an
+    outlet shares an event with the rest of the press is a property of what it
+    publishes, not of which seven days you sampled.
+
+    Outlets below `singleton_min_articles` are still excluded. A share is
+    meaningless on four articles, and a feed that first arrives between two runs
+    would otherwise read as 0% and qualify at once.
+    """
+    # If nothing anywhere has ever clustered, this is not an essayistic corpus --
+    # it is a broken pipeline, and promoting every article as its own story would
+    # be the worst possible response to it.
+    if not any(clustered for _total, clustered in rates.values()):
+        return set()
+
+    return {
+        outlet_id
+        for outlet_id, (total, clustered) in rates.items()
+        if total >= settings.singleton_min_articles
+        and clustered / total <= settings.singleton_cluster_rate_max
+    }
+
+
+def connectedness(
+    candidates: Sequence[uuid.UUID],
+    vectors: Mapping[uuid.UUID, list[float]],
+    reference: Sequence[uuid.UUID],
+) -> dict[uuid.UUID, float]:
+    """Best cosine from each candidate to anything in `reference`.
+
+    `reference` is deliberately every article from an outlet that is *not*
+    essayistic. Comparing against the whole corpus would let the two of them
+    validate each other -- two essays about the same untouched subject would each
+    look well connected -- and the question being asked is whether the wider press
+    is covering this, not whether a fellow magazine is.
+
+    One matrix product rather than a loop: 28 candidates against ~4000 vectors is
+    instant in numpy and a minute in Python.
+    """
+    usable = [a for a in reference if a in vectors]
+    wanted = [a for a in candidates if a in vectors]
+    if not usable or not wanted:
+        return {}
+    matrix = np.array([vectors[a] for a in usable], dtype=np.float32)
+    matrix /= np.linalg.norm(matrix, axis=1, keepdims=True) + 1e-12
+    probe = np.array([vectors[a] for a in wanted], dtype=np.float32)
+    probe /= np.linalg.norm(probe, axis=1, keepdims=True) + 1e-12
+    best = (probe @ matrix.T).max(axis=1)
+    return {article_id: float(score) for article_id, score in zip(wanted, best, strict=True)}
+
+
+def choose(
+    articles: Mapping[uuid.UUID, Article],
+    clustered: set[uuid.UUID],
+    vectors: Mapping[uuid.UUID, list[float]],
+    recurring: Mapping[tuple[uuid.UUID, str], int],
+    rates: Mapping[uuid.UUID, tuple[int, int]],
+    settings: Settings,
+) -> list[Candidate]:
+    """The unmatched articles that earn a story of their own, best first."""
+    essayists = essayistic_outlets(rates, settings)
+    if not essayists:
+        return []
+
+    eligible: list[uuid.UUID] = []
+    for article_id, article in articles.items():
+        if article_id in clustered or article.outlet_id not in essayists:
+            continue
+        if article.fulltext_status != FulltextStatus.FETCHED:
+            continue
+        if recurring.get((article.outlet_id, title_head(article.title)), 0) > 1:
+            continue
+        eligible.append(article_id)
+
+    reference = [a for a, art in articles.items() if art.outlet_id not in essayists]
+    scores = connectedness(eligible, vectors, reference)
+
+    chosen = [
+        Candidate(
+            article_id=article_id,
+            outlet_slug=articles[article_id].outlet.slug,
+            title=articles[article_id].title,
+            connectedness=score,
+        )
+        for article_id, score in scores.items()
+        if score >= settings.singleton_connectedness_min
+    ]
+    chosen.sort(key=lambda c: (-c.connectedness, str(c.article_id)))
+    if len(chosen) > settings.singleton_max_per_run:
+        log.info(
+            "singleton.capped",
+            eligible=len(eligible),
+            above_floor=len(chosen),
+            cap=settings.singleton_max_per_run,
+        )
+    return chosen[: settings.singleton_max_per_run]
+
+
+__all__ = ["Candidate", "choose", "connectedness", "essayistic_outlets"]
