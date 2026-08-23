@@ -85,7 +85,13 @@ def embed(context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
     store.ensure_collection()
     client = llm.client()
 
-    window_start = datetime.now(UTC) - timedelta(days=settings.cluster_window_days)
+    # Not `cluster_window_days`. That window answers "is this recent enough to
+    # be the same event"; this one answers "have we indexed it yet", and using
+    # one for both orphaned every late arrival: the filter is on `published_at`,
+    # so it moves away from an article discovered after the fact rather than
+    # towards it, and an article with no vector can never be a clustering
+    # candidate. It cost the WOZ 54% of its corpus and RTS 44%.
+    window_start = datetime.now(UTC) - timedelta(days=settings.embed_backfill_days)
     embedded = 0
 
     with db.session() as session:

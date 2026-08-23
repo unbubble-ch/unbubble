@@ -154,6 +154,28 @@ class Settings(BaseSettings):
 
     # --- Clustering & story gate ------------------------------------------
     cluster_window_days: int = 7
+    #: How far back to look for articles that still have no vector.
+    #:
+    #: Deliberately much wider than `cluster_window_days`, and the two are not
+    #: the same question. Clustering asks "what is recent enough to be the same
+    #: event"; embedding asks "what have we not indexed yet". Keying the second
+    #: on the first meant an article discovered more than seven days after
+    #: publication was never embedded *and never would be*: the window is on
+    #: `published_at`, so it moves away from a late arrival rather than towards
+    #: it. Anything not embedded before the window passed it was orphaned
+    #: permanently, and an article with no vector cannot be retrieved, so it can
+    #: never be a clustering candidate.
+    #:
+    #: Measured across the first corpus: 54% of WOZ articles and 44% of RTS
+    #: articles arrived already older than seven days, against 0% for Blick and
+    #: NZZ. It reads as a weekly problem and is really a back-issue problem --
+    #: WOZ's feed carries several weeks at once. Any gap in pipeline execution
+    #: does the same thing to any outlet.
+    #:
+    #: Matched to the retention window: there is no point embedding an article
+    #: whose text is about to be purged, and no reason to stop short of it.
+    #: Embeddings are served locally, so the cost of a wider net is negligible.
+    embed_backfill_days: int = 30
 
     # --- commentary links ---------------------------------------------------
     #: How far outside a story's own date span to look for commentary about it.
