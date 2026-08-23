@@ -119,20 +119,6 @@ def home(
     # (story_merge), so the front page simply declines to print it twice.
     seen_titles: set[str] = set()
 
-    def facet(candidates: list[StorySummary], count: int) -> list[StorySummary]:
-        """Pick for a facet: dedupe by headline within this list only."""
-        chosen: list[StorySummary] = []
-        titles: set[str] = set()
-        for summary in candidates:
-            title = " ".join(summary.title.casefold().split())
-            if title in titles:
-                continue
-            chosen.append(summary)
-            titles.add(title)
-            if len(chosen) >= count:
-                break
-        return chosen
-
     def take(candidates: list[StorySummary], count: int) -> list[StorySummary]:
         chosen: list[StorySummary] = []
         for summary in candidates:
@@ -146,31 +132,41 @@ def home(
                 break
         return chosen
 
+    # Every section claims exclusively, and the order below *is* the rule: a
+    # story is shown once, in the section that says the most specific true thing
+    # about it.
+    #
+    # This replaced a deliberate split between "rankings", which deduped against
+    # each other, and "facets" -- "which stories crossed all three languages",
+    # "what is Romandie reading" -- which deduped only within themselves. The
+    # reasoning was that a facet excluding a story merely because a ranking had
+    # used it answers its own question wrongly, and in the abstract that holds.
+    # In practice it put one story on the page three times: 21 slots holding 13
+    # distinct stories, the lead reappearing under both "latest" and "all three
+    # languages". A reader scrolling past the same headline three times does not
+    # read it as a thorough facet; they read it as a page that cannot count.
+    #
+    # The facets are therefore entry points rather than exhaustive lists, and
+    # the cost is worth stating plainly: "all three languages" no longer shows
+    # every trilingual story, only the trilingual ones no more specific section
+    # claimed. On a small corpus the later sections run empty, which is the
+    # better failure -- an empty section says "nothing more to show", a repeated
+    # story says the page cannot count.
     lead = take(by_coverage, 1)
-    breaking = take(by_coverage, per_section)
 
-    # The blind-spot sections come before the generic ones: a story the left is
-    # not covering is more worth the slot than the same story under "latest".
+    # Blind spots first among the rest. "The left is not covering this" is the
+    # least replaceable claim on the page and the rarest, so anything generic
+    # placed above it would starve it.
     for_the_left = _section("for_the_left", take(_missing_side(summaries, "left"), per_section))
     for_the_right = _section("for_the_right", take(_missing_side(summaries, "right"), per_section))
+    # Widest measured gap between two covering outlets: specific, and sourced.
     most_contested = _section("most_contested", take(_contested(summaries), per_section))
-    # The sections above are a ranking: each story earns one slot, so they
-    # dedupe against each other. What follows is a set of *facets* -- "what is
-    # Romandie reading", "which stories crossed all three languages" -- and a
-    # facet that excluded a story merely because a ranking already used it
-    # would answer its own question wrongly. So facets dedupe only within
-    # themselves.
-    all_three = facet([s for s in by_coverage if len(s.language_coverage) == 3], per_section)
-    # Ranked by how much of the coverage comes from that region, not by whether
-    # the region covered it at all. Presence alone made all three columns
-    # identical, because a big Swiss story is carried everywhere -- which
-    # answers "what is Romandie reading" with "the same as everyone".
-    by_region = {
-        code.value: facet(_regional(summaries, code.value), per_section) for code in ALL_LANGUAGES
-    }
+    # The cross-language dimension is the one no competitor offers (CLAUDE.md
+    # 1.1), so it outranks every recency-based section below it.
+    all_three = take([s for s in by_coverage if len(s.language_coverage) == 3], per_section)
     public_only = _section(
         "public_only",
-        facet(
+        take(
             [
                 s
                 for s in by_coverage
@@ -179,10 +175,18 @@ def home(
             per_section,
         ),
     )
-    # Latest is a facet, not a ranking: "newest, regardless of how many
-    # newsrooms covered it" is a different question, and competing for slots
-    # with the themed sections left it empty on a small corpus.
-    latest = facet(newest, per_section)
+    # Ranked by how much of the coverage comes from that region, not by whether
+    # the region covered it at all. Presence alone made all three columns
+    # identical, because a big Swiss story is carried everywhere -- which
+    # answers "what is Romandie reading" with "the same as everyone".
+    by_region = {
+        code.value: take(_regional(summaries, code.value), per_section) for code in ALL_LANGUAGES
+    }
+    # Best-covered of whatever is left.
+    breaking = take(by_coverage, per_section)
+    # The overflow, deliberately last: "newest" becomes true of every story
+    # eventually, so it earns a slot only when nothing more specific applies.
+    latest = take(newest, per_section)
 
     return HomePage(
         lead=lead[0] if lead else None,
