@@ -205,11 +205,21 @@ const description = computed(() => {
                 v-if="rating.dimension === 'quality'"
                 :rating="rating"
               />
-              <LeanBadge
-                v-else
-                :rating="rating"
-              />
+              <!-- Left-right gets the axis below, not a badge here: the number
+                   alone says nothing about the range or where the middle is. -->
+              <UBadge
+                v-else-if="outlet.lean"
+                color="neutral"
+                variant="subtle"
+                size="sm"
+              >
+                {{ $t(`coverage.${outlet.lean === 'centre' ? 'centre' : outlet.lean}`) }}
+              </UBadge>
             </div>
+            <LeanScale
+              v-if="rating.dimension === 'left_right'"
+              :rating="rating"
+            />
             <p class="text-xs text-muted">
               {{ rating.citation.study }} ({{ rating.citation.year }}) ·
               {{ $t('outlet.measuredTitle', { title: rating.citation.measured_title }) }}
