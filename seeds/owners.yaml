@@ -64,25 +64,111 @@
     the title's editorial independence.
 
 - slug: woz-genossenschaft
-  # No wikidata_qid: Wikidata has the paper (Q684726) but not the Genossenschaft that publishes it.
   ownership_type: cooperative
+  # The registered Zweck is "gemeinsame Selbsthilfe", not return on capital, and
+  # there are no external owners -- so `false`. Recorded as a judgement rather
+  # than a fact: the statutes are not published (the register shows only a
+  # Statutendatum), so what may happen to a surplus is undocumented, and the
+  # 2024 accounts do show a Jahresgewinn of CHF 65,030.
   for_profit: false
   publicly_traded: false
-  name: WOZ Die Wochenzeitung, Genossenschaft
+  controlled_by: Die Mitarbeiter:innen selbst (Plenum, ein Kopf eine Stimme)
+  source_url: https://www.woz.ch/info/betrieb
+  # Genossenschaft infolink, not "WOZ Genossenschaft" -- the name we had was a
+  # description rather than the registered entity. Zefix has no entity called
+  # "Wochenzeitung" at all; infolink is the only vehicle for the paper.
+  name: Genossenschaft infolink
   legal_form: Genossenschaft
+  shareholders: []
+  key_people:
+    # The three elected Redaktionsleitung members hold, in the WOZ's own words,
+    # "keine die Zeitungsinhalte betreffenden Weisungsbefugnisse" -- content
+    # decisions rest with the Redaktionskonferenz. That is why the newsroom
+    # below has no `editor_in_chief`: there is no such role to name.
+    - name: Renato Beck
+      role: Redaktionsleitung (ohne inhaltliche Weisungsbefugnis)
+    - name: Daniela Janser
+      role: Redaktionsleitung (ohne inhaltliche Weisungsbefugnis)
+      wikidata_qid: Q132943624
+    - name: Florian Keller
+      role: Redaktionsleitung (ohne inhaltliche Weisungsbefugnis)
+    - name: Camille Stéphane Roseau
+      role: Verlagsleitung und Verwaltung
+  ties: []
   notes_md: |
-    Journalist-owned cooperative, no external investors.
+    Herausgeberin von WOZ Die Wochenzeitung ist die Genossenschaft infolink mit
+    Sitz in Zürich, eingetragen am 15. Juni 1981. Nach ihrem im Handelsregister
+    eingetragenen Zweck soll sie den Mitgliedern ermöglichen, «zu wirtschaftlich
+    tragbaren Bedingungen in gemeinsamer Selbsthilfe kritische Informationen zu
+    verbreiten». Mitglied werden kann nach Angaben der WOZ, wer zu mindestens
+    fünfzig Prozent im Betrieb angestellt ist; unabhängig vom Pensum gilt «ein
+    Kopf, eine Stimme», und Beschlüsse von grösserer Tragweite fasst das Plenum.
+    Die WOZ gibt an, zu über neunzig Prozent von ihren Leser:innen finanziert zu
+    werden; 2024 erzielte die Genossenschaft einen Ertrag ohne Spenden von 5,59
+    Millionen Franken, davon 4,54 Millionen aus Abonnementen und Einzelverkauf.
+    Die Redaktion hat keine Chefredaktion, sondern eine gewählte
+    Redaktionsleitung ohne inhaltliche Weisungsbefugnis; über inhaltliche Fragen
+    entscheidet laut Impressum die Redaktionskonferenz. Alle Angestellten
+    erhalten laut WOZ einen Einheitslohn von derzeit 6000 Franken brutto. Neben
+    der Zeitung ist die Genossenschaft nach eigenen Angaben Mehrheitsaktionärin
+    der WoZ – Internationale Medienerzeugnisse AG, die die deutschsprachige
+    Schweizer Ausgabe von Le Monde diplomatique herausgibt.
 
 - slug: weltwoche-verlag
-  wikidata_qid: Q62484279
   ownership_type: private_company
   for_profit: true
   publicly_traded: false
   controlled_by: Roger Köppel
+  # Not the company's own statement. The Impressum declares no namhafte
+  # Beteiligungen at all, so the only published figure is a third party's.
+  source_url: https://www.medienmonitor-schweiz.ch/beteiligungen/uebrige-beteiligungen/
+  wikidata_qid: Q62484279
   name: Weltwoche Verlags AG
   legal_form: Aktiengesellschaft
+  shareholders:
+    - name: Roger Köppel
+      percent: 100
+      # Published by Medienmonitor and consistent with the 2006 record: Köppel
+      # bought 60% on the carve-out from Jean Frey AG and the remaining 40%
+      # later the same year. But no share register is public, so nothing
+      # confirms he still holds all of it -- the note says so rather than the
+      # bar implying a certainty the sources do not carry.
+      note: Kein Aktienbuch ist öffentlich; Angabe des Medienmonitor Schweiz
+  key_people:
+    # Owner and editorial leadership are the same person -- the Impressum names
+    # him in one line as "Verleger und Chefredaktor". The register sharpens it
+    # further: he holds Einzelunterschrift and the other two board members only
+    # Kollektivunterschrift zu zweien, so he can bind the company alone and they
+    # cannot. That is a more concrete statement about control than any
+    # percentage on this page.
+    - name: Roger Köppel
+      role: Verleger, Chefredaktor und Präsident des Verwaltungsrates
+      wikidata_qid: Q1486902
+      note: Einzelunterschrift; Nationalrat (SVP, ZH) 2015–2023
+    - name: Erik Ebneter
+      role: Chefredaktion
+    - name: Beat Gygi
+      role: Mitglied des Verwaltungsrates
+    - name: Leonhard Fischer
+      role: Mitglied des Verwaltungsrates
+      wikidata_qid: Q1819206
+  ties: []
   notes_md: |
-    Controlled by Roger Köppel, who is both publisher and editor-in-chief.
+    Die «Weltwoche» erscheint donnerstags als Wochenzeitung; Herausgeberin ist
+    die Weltwoche Verlags AG mit Sitz in Zollikon (ZH). Nach Angaben des
+    Medienmonitor Schweiz hält Roger Köppel 100 Prozent des Unternehmens; ein
+    Aktienbuch wird nicht veröffentlicht, und das Impressum erklärt keine
+    namhaften Beteiligungen. Eigentum und redaktionelle Leitung fallen in einer
+    Person zusammen: das Impressum nennt Roger Köppel in einer Zeile als
+    «Verleger und Chefredaktor», das Handelsregister führt ihn als Präsidenten
+    des Verwaltungsrates mit Einzelunterschrift, während die übrigen
+    Verwaltungsratsmitglieder nur kollektiv zu zweien zeichnen. Die Gesellschaft
+    entstand 2006, als der Geschäftsbereich «Weltwoche» aus der Jean Frey AG
+    ausgegliedert wurde; Köppel erwarb zunächst 60 Prozent und noch im selben
+    Jahr die restlichen 40 Prozent. Roger Köppel war von 2015 bis 2023
+    Nationalrat für den Kanton Zürich, Fraktion der Schweizerischen Volkspartei.
+    Unter derselben Marke erscheinen neben der Wochenzeitung eine
+    Deutschland-Ausgabe, ein tägliches Online- und Video-Angebot sowie Apps.
 
 - slug: ch-media
   wikidata_qid: Q57015954

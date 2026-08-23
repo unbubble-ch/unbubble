@@ -29,10 +29,19 @@
   owner: fondation-aventinus
 
 - slug: woz
+  city: Zürich
+  # No `editor_in_chief` on purpose. The WOZ has no Chefredaktion: three elected
+  # Redaktionsleitung members hold no editorial directive power and content
+  # decisions rest with the Redaktionskonferenz. A name here would be invented.
+  source_url: https://www.woz.ch/impressum
   name: WOZ Redaktion
   owner: woz-genossenschaft
 
 - slug: weltwoche
+  # Zollikon, not Zürich: the seat moved in 2022 and Wikidata still says Zürich.
+  city: Zollikon
+  editor_in_chief: Roger Köppel
+  source_url: https://weltwoche.ch/impressum/
   name: Weltwoche Redaktion
   owner: weltwoche-verlag
 
