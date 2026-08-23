@@ -88,17 +88,20 @@
       probe: { date: 2026-08-18, status: 200, entries: 83 }
   ratings:
     - dimension: left_right
-      value: -1
+      value: 0
       scale: foeg_-100_100
-      valid_from: 2023-01-01
+      valid_from: 2026-02-03
       citation:
-        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
+        study: fög – Rolle der SRG SSR im Mediensystem der Schweiz (Factsheet)
         measured_title: SRF
-        year: 2023
-        url: https://www.foeg.uzh.ch/
+        year: 2026
+        url: https://www.foeg.uzh.ch/dam/jcr:33f99533-ff1a-4594-9d10-5fe0b3afb8f0/SRG_Rolle_2026_2.pdf
         note: >-
-          Manual content analysis of 44 federal votes, 2018–2023, 23 German- and
-          French-language titles. Scale -100 (left) to +100 (right).
+          Abbildung 11, S. 14. Ersetzt den Wert aus der Studie III des
+          Jahrbuchs 2023; die Werte verschieben sich um wenige Punkte, die
+          Rangfolge bleibt. Für WOZ nennt die Abbildung den Titel
+          «WochenZeitung», das Lesebeispiel derselben Seite «die
+          WochenZeitung (WOZ)».
     - dimension: quality
       value: 70
       scale: mqr_0_100
@@ -153,14 +156,20 @@
     - { url: "https://www.rts.ch/info/regions/berne/?flux=rss", kind: rss, verified: true }
   ratings:
     - dimension: left_right
-      value: -3
+      value: -2
       scale: foeg_-100_100
-      valid_from: 2023-01-01
+      valid_from: 2026-02-03
       citation:
-        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
+        study: fög – Rolle der SRG SSR im Mediensystem der Schweiz (Factsheet)
         measured_title: RTS
-        year: 2023
-        url: https://www.foeg.uzh.ch/
+        year: 2026
+        url: https://www.foeg.uzh.ch/dam/jcr:33f99533-ff1a-4594-9d10-5fe0b3afb8f0/SRG_Rolle_2026_2.pdf
+        note: >-
+          Abbildung 11, S. 14. Ersetzt den Wert aus der Studie III des
+          Jahrbuchs 2023; die Werte verschieben sich um wenige Punkte, die
+          Rangfolge bleibt. Für WOZ nennt die Abbildung den Titel
+          «WochenZeitung», das Lesebeispiel derselben Seite «die
+          WochenZeitung (WOZ)».
     - dimension: quality
       value: 68
       scale: mqr_0_100
@@ -221,17 +230,20 @@
       probe: { date: 2026-08-18, status: 200, entries: 16 }
   ratings:
     - dimension: left_right
-      value: 17
+      value: 20
       scale: foeg_-100_100
-      valid_from: 2023-01-01
+      valid_from: 2026-02-03
       citation:
-        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
+        study: fög – Rolle der SRG SSR im Mediensystem der Schweiz (Factsheet)
         measured_title: nzz.ch
-        year: 2023
-        url: https://www.foeg.uzh.ch/
+        year: 2026
+        url: https://www.foeg.uzh.ch/dam/jcr:33f99533-ff1a-4594-9d10-5fe0b3afb8f0/SRG_Rolle_2026_2.pdf
         note: >-
-          Measured for nzz.ch only. This score must not be transferred to
-          NZZ am Sonntag or any other NZZ-branded title.
+          Abbildung 11, S. 14. Ersetzt den Wert aus der Studie III des
+          Jahrbuchs 2023; die Werte verschieben sich um wenige Punkte, die
+          Rangfolge bleibt. Für WOZ nennt die Abbildung den Titel
+          «WochenZeitung», das Lesebeispiel derselben Seite «die
+          WochenZeitung (WOZ)».
 
     - dimension: quality
       value: 79
@@ -265,18 +277,20 @@
       probe: { date: 2026-08-18, status: 200, entries: 50 }
   ratings:
     - dimension: left_right
-      value: -9
+      value: -8
       scale: foeg_-100_100
-      valid_from: 2023-01-01
+      valid_from: 2026-02-03
       citation:
-        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
-        year: 2023
-        url: https://www.foeg.uzh.ch/
+        study: fög – Rolle der SRG SSR im Mediensystem der Schweiz (Factsheet)
         measured_title: tagesanzeiger.ch
+        year: 2026
+        url: https://www.foeg.uzh.ch/dam/jcr:33f99533-ff1a-4594-9d10-5fe0b3afb8f0/SRG_Rolle_2026_2.pdf
         note: >-
-          Read off the study's left-right chart. The measured title is the
-          website, not the print edition: SonntagsZeitung is measured
-          separately at -11 and that value must not be used here.
+          Abbildung 11, S. 14. Ersetzt den Wert aus der Studie III des
+          Jahrbuchs 2023; die Werte verschieben sich um wenige Punkte, die
+          Rangfolge bleibt. Für WOZ nennt die Abbildung den Titel
+          «WochenZeitung», das Lesebeispiel derselben Seite «die
+          WochenZeitung (WOZ)».
 
     - dimension: quality
       value: 71
@@ -287,6 +301,11 @@
         measured_title: Tages-Anzeiger
         year: 2024
         url: https://www.foeg.uzh.ch/
+        note: >-
+          Studie III, Abbildung auf S. 14. Die Zitation zeigte vorher nur
+          foeg.uzh.ch, also die Startseite des Instituts statt der Studie --
+          für ein Angebot, dessen ganzes Versprechen "die Studie sagt es, mit
+          Quelle" ist, war das die schwächste Stelle der ganzen Kette.
         note: >-
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
@@ -309,18 +328,20 @@
       # exactly what we do -- but raise it in the pre-launch legal session.
   ratings:
     - dimension: left_right
-      value: -10
+      value: -6
       scale: foeg_-100_100
-      valid_from: 2023-01-01
+      valid_from: 2026-02-03
       citation:
-        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
-        year: 2023
-        url: https://www.foeg.uzh.ch/
+        study: fög – Rolle der SRG SSR im Mediensystem der Schweiz (Factsheet)
         measured_title: letemps.ch
+        year: 2026
+        url: https://www.foeg.uzh.ch/dam/jcr:33f99533-ff1a-4594-9d10-5fe0b3afb8f0/SRG_Rolle_2026_2.pdf
         note: >-
-          Read off the study's left-right chart. Le Matin Dimanche (-12),
-          lematin.ch (-8) and tdg.ch (-9) are separate measured titles and
-          their values must not be used here.
+          Abbildung 11, S. 14. Ersetzt den Wert aus der Studie III des
+          Jahrbuchs 2023; die Werte verschieben sich um wenige Punkte, die
+          Rangfolge bleibt. Für WOZ nennt die Abbildung den Titel
+          «WochenZeitung», das Lesebeispiel derselben Seite «die
+          WochenZeitung (WOZ)».
 
     - dimension: quality
       value: 74
@@ -331,6 +352,11 @@
         measured_title: Le Temps
         year: 2024
         url: https://www.foeg.uzh.ch/
+        note: >-
+          Studie III, Abbildung auf S. 14. Die Zitation zeigte vorher nur
+          foeg.uzh.ch, also die Startseite des Instituts statt der Studie --
+          für ein Angebot, dessen ganzes Versprechen "die Studie sagt es, mit
+          Quelle" ist, war das die schwächste Stelle der ganzen Kette.
         note: >-
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
@@ -358,15 +384,20 @@
       probe: { date: 2026-08-18, status: 200, entries: 50 }
   ratings:
     - dimension: left_right
-      value: -79
+      value: -80
       scale: foeg_-100_100
-      valid_from: 2023-01-01
+      valid_from: 2026-02-03
       citation:
-        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
-        measured_title: WOZ
-        year: 2023
-        url: https://www.foeg.uzh.ch/
-        note: Left pole of the measured spectrum.
+        study: fög – Rolle der SRG SSR im Mediensystem der Schweiz (Factsheet)
+        measured_title: WochenZeitung
+        year: 2026
+        url: https://www.foeg.uzh.ch/dam/jcr:33f99533-ff1a-4594-9d10-5fe0b3afb8f0/SRG_Rolle_2026_2.pdf
+        note: >-
+          Abbildung 11, S. 14. Ersetzt den Wert aus der Studie III des
+          Jahrbuchs 2023; die Werte verschieben sich um wenige Punkte, die
+          Rangfolge bleibt. Für WOZ nennt die Abbildung den Titel
+          «WochenZeitung», das Lesebeispiel derselben Seite «die
+          WochenZeitung (WOZ)».
 
     - dimension: quality
       value: 78
@@ -410,17 +441,20 @@
       probe: { date: 2026-08-18, status: 200, entries: 646 }
   ratings:
     - dimension: left_right
-      value: 59
+      value: 56
       scale: foeg_-100_100
-      valid_from: 2023-01-01
+      valid_from: 2026-02-03
       citation:
-        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
+        study: fög – Rolle der SRG SSR im Mediensystem der Schweiz (Factsheet)
         measured_title: Weltwoche
-        year: 2023
-        url: https://www.foeg.uzh.ch/
+        year: 2026
+        url: https://www.foeg.uzh.ch/dam/jcr:33f99533-ff1a-4594-9d10-5fe0b3afb8f0/SRG_Rolle_2026_2.pdf
         note: >-
-          Right pole of the measured spectrum. Excluding it would undermine the
-          credibility of the whole scale.
+          Abbildung 11, S. 14. Ersetzt den Wert aus der Studie III des
+          Jahrbuchs 2023; die Werte verschieben sich um wenige Punkte, die
+          Rangfolge bleibt. Für WOZ nennt die Abbildung den Titel
+          «WochenZeitung», das Lesebeispiel derselben Seite «die
+          WochenZeitung (WOZ)».
 
     - dimension: quality
       value: 74
@@ -483,15 +517,42 @@
       verified: true
       probe: { date: 2026-08-18, status: 200, entries: 50 }
   ratings:
+    # The same study measures **SonntagsBlick at -33**, which is left of our
+    # +/-15 cut and would be the only tracked title there besides the WOZ. It is
+    # deliberately *not* a rating on this row and not an outlet of its own, for
+    # two independent reasons:
+    #
+    # 1. **It is a different measured title.** Attaching -34 here would give one
+    #    outlet two left_right values, and "the rating" would become whichever
+    #    row the query returned first -- exactly the failure recorded in
+    #    CLAUDE.md 3.2 when every outlet briefly held two quality scores on two
+    #    scales.
+    # 2. **It is not separately ingestible, and not a separate newsroom.**
+    #    sonntagsblick.ch redirects to blick.ch, /sonntagsblick/ is a 404, and
+    #    article URLs carry no marker distinguishing it -- they are all topic
+    #    sections, and every entry in the Google News sitemap declares
+    #    <news:name>BLICK</news:name> -- all 314 of them -- so there is no
+    #    machine-readable way to tell a SonntagsBlick article from a Blick one.
+    #    And the Impressum puts "Chefredaktor SonntagsBlick" inside the
+    #    *Leitungsteam Blick* under Rolf Cavalli, alongside the Chefredaktoren of
+    #    the print edition and of Blick Romandie -- both of which we already
+    #    treat as this one newsroom. Declaring it separate to make a section fill
+    #    would be gaming our own gate.
     - dimension: left_right
-      value: -14
+      value: -12
       scale: foeg_-100_100
-      valid_from: 2023-01-01
+      valid_from: 2026-02-03
       citation:
-        study: fög – Politische Positionierung journalistischer Medien in Volksabstimmungen
+        study: fög – Rolle der SRG SSR im Mediensystem der Schweiz (Factsheet)
         measured_title: blick.ch
-        year: 2023
-        url: https://www.foeg.uzh.ch/
+        year: 2026
+        url: https://www.foeg.uzh.ch/dam/jcr:33f99533-ff1a-4594-9d10-5fe0b3afb8f0/SRG_Rolle_2026_2.pdf
+        note: >-
+          Abbildung 11, S. 14. Ersetzt den Wert aus der Studie III des
+          Jahrbuchs 2023; die Werte verschieben sich um wenige Punkte, die
+          Rangfolge bleibt. Für WOZ nennt die Abbildung den Titel
+          «WochenZeitung», das Lesebeispiel derselben Seite «die
+          WochenZeitung (WOZ)».
 
     - dimension: quality
       value: 50
