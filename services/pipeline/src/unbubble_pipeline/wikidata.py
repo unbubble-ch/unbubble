@@ -32,10 +32,12 @@ from __future__ import annotations
 import json
 import re
 import time
+import urllib.parse
 from pathlib import Path
 from typing import Any
 
 import httpx
+import structlog
 import yaml
 
 from unbubble_core.paths import find_repo_data_root
@@ -44,6 +46,8 @@ WIKIDATA = "https://www.wikidata.org/w/api.php"
 COMMONS = "https://commons.wikimedia.org/w/api.php"
 USER_AGENT = "UnbubbleBot/1.0 (https://unbubble.ch; kontakt@souverana.ch)"
 
+log = structlog.get_logger(__name__)
+
 #: Licences whose conditions we can actually satisfy on a web page: public
 #: domain, and the Creative Commons families that ask only for credit. Anything
 #: else -- non-free, fair use, "permission granted for Wikipedia only" -- is
@@ -51,6 +55,12 @@ USER_AGENT = "UnbubbleBot/1.0 (https://unbubble.ch; kontakt@souverana.ch)"
 ALLOWED_LICENCES = ("cc0", "public domain", "cc by", "cc-by", "pd-")
 
 LANGUAGES = ("de", "fr", "it")
+
+#: Wikidata's language-neutral label, used for names that are spelled the same
+#: everywhere. Newer items -- especially the authority-control stubs imported
+#: from GND -- carry only this and no per-language label, so a lookup restricted
+#: to LANGUAGES reports them as unresolved when the name is right there.
+ANY_LANGUAGE = "mul"
 
 
 def seeds_sources() -> Path:
@@ -104,6 +114,13 @@ def portrait(client: httpx.Client, filename: str) -> dict[str, str] | None:
     }
 
 
+def _any_label(record: dict[str, Any]) -> str:
+    """A label in any of our languages. Le Temps and RTS have no German one."""
+    labels = record.get("label", {})
+    codes = (*LANGUAGES, ANY_LANGUAGE)
+    return next((labels[code] for code in codes if code in labels), "?")
+
+
 def fetch(qids: list[str]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     headers = {"User-Agent": USER_AGENT}
@@ -128,7 +145,7 @@ def fetch(qids: list[str]) -> dict[str, Any]:
                 "qid": qid,
                 "label": {
                     code: entity["labels"][code]["value"]
-                    for code in LANGUAGES
+                    for code in (*LANGUAGES, ANY_LANGUAGE)
                     if code in entity.get("labels", {})
                 },
                 "description": {
@@ -145,10 +162,7 @@ def fetch(qids: list[str]) -> dict[str, Any]:
                 if found:
                     record["image"] = found
             out[qid] = record
-            print(
-                f"  {qid}: {record['label'].get('de', '?')}"
-                f"{' + portrait' if 'image' in record else ''}"
-            )
+            print(f"  {qid}: {_any_label(record)}{' + portrait' if 'image' in record else ''}")
             # Wikimedia asks for courtesy on automated access, and this runs
             # by hand a handful of times.
             time.sleep(0.5)
@@ -182,7 +196,7 @@ def organisation(client: httpx.Client, qid: str) -> dict[str, Any] | None:
         {
             "action": "wbgetentities",
             "ids": qid,
-            "props": "labels|descriptions|claims",
+            "props": "labels|descriptions|claims|sitelinks",
             "languages": "|".join(LANGUAGES),
         },
     )
@@ -195,7 +209,7 @@ def organisation(client: httpx.Client, qid: str) -> dict[str, Any] | None:
         "url": f"https://www.wikidata.org/wiki/{qid}",
         "label": {
             code: entity["labels"][code]["value"]
-            for code in LANGUAGES
+            for code in (*LANGUAGES, ANY_LANGUAGE)
             if code in entity.get("labels", {})
         },
         "description": {
@@ -212,6 +226,8 @@ def organisation(client: httpx.Client, qid: str) -> dict[str, Any] | None:
         if found:
             record["logo"] = found
 
+    record["summary"] = _summaries(client, entity.get("sitelinks", {}))
+
     watched: dict[str, list[str]] = {}
     for pid, name in WATCHED.items():
         values = []
@@ -224,7 +240,94 @@ def organisation(client: httpx.Client, qid: str) -> dict[str, Any] | None:
             watched[name] = values
     if watched:
         record["watched"] = watched
+        # Resolved in place. The file is committed and read by a human when the
+        # diff flags something; "Q72" tells that human nothing, "Zürich" tells
+        # them whether the change matters.
+        record["watched_labels"] = _resolve(client, watched)
     return record
+
+
+def _summaries(client: httpx.Client, sitelinks: dict[str, Any]) -> dict[str, Any]:
+    """The opening paragraph of the Wikipedia article, in each of our languages.
+
+    Wikipedia text is CC BY-SA, exactly like a Commons photograph: reusable, and
+    only with attribution and a link back. So each summary is stored with the
+    article URL it came from and the page renders that credit -- the same rule
+    the portraits follow, for the same reason.
+
+    Only the intro, and plain text: the lead paragraph is a definition of the
+    subject, which is what an outlet page needs, and taking more would drift
+    from "a short description" towards republishing an encyclopaedia article.
+    """
+    out: dict[str, Any] = {}
+    for code in LANGUAGES:
+        link = sitelinks.get(f"{code}wiki")
+        if not link:
+            continue
+        title = link["title"]
+        try:
+            data = _get(
+                client,
+                f"https://{code}.wikipedia.org/w/api.php",
+                {
+                    "action": "query",
+                    "prop": "extracts",
+                    "exintro": "1",
+                    "explaintext": "1",
+                    "redirects": "1",
+                    "titles": title,
+                },
+            )
+        except Exception as exc:
+            # One language missing its article is normal -- WOZ and watson have
+            # no Italian page -- and must not cost the other two.
+            log.warning(
+                "wikipedia.extract_failed", language=code, title=title, error=str(exc)[:120]
+            )
+            continue
+        pages = list(data.get("query", {}).get("pages", {}).values())
+        text = (pages[0].get("extract") or "").strip() if pages else ""
+        if not text:
+            continue
+        # One paragraph. The intro can run to four on a big subject, and this is
+        # a card on an outlet page, not an article.
+        first = text.split("\n\n")[0].strip()
+        slug = urllib.parse.quote(title.replace(" ", "_"))
+        out[code] = {
+            "text": first,
+            "title": title,
+            "url": f"https://{code}.wikipedia.org/wiki/{slug}",
+        }
+        time.sleep(0.2)
+    return out
+
+
+def _resolve(client: httpx.Client, watched: dict[str, list[str]]) -> dict[str, list[str]]:
+    """The same watched values with any entity id replaced by its label."""
+    ids = sorted({v for values in watched.values() for v in values if re.fullmatch(r"Q\d+", v)})
+    if not ids:
+        return {}
+    labels: dict[str, str] = {}
+    for start in range(0, len(ids), 50):
+        data = _get(
+            client,
+            WIKIDATA,
+            {
+                "action": "wbgetentities",
+                "ids": "|".join(ids[start : start + 50]),
+                "props": "labels",
+                "languages": "de|fr|it|en",
+            },
+        )
+        for qid, entity in data.get("entities", {}).items():
+            names = entity.get("labels", {})
+            for code in ("de", "fr", "it", "en"):
+                if code in names:
+                    labels[qid] = names[code]["value"]
+                    break
+    return {
+        name: [labels.get(value, value) for value in values] for name, values in watched.items()
+    }
 
 
 def _seeds(name: str) -> list[dict[str, Any]]:
@@ -267,7 +370,7 @@ def fetch_organisations(qids: list[str]) -> dict[str, Any]:
             out[qid] = record
             watched = len(record.get("watched", {}))
             print(
-                f"  {qid}: {record['label'].get('de', '?')}"
+                f"  {qid}: {_any_label(record)}"
                 f"{' + logo' if 'logo' in record else ''}  [{watched} watched]"
             )
             time.sleep(0.5)

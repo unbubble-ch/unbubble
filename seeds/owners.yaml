@@ -19,49 +19,325 @@
   ownership_type: public_broadcaster
   for_profit: false
   publicly_traded: false
-  source_url: https://www.medienmonitor-schweiz.ch/beteiligungen/
-  name: SRG SSR
-  legal_form: Verein / öffentlich-rechtliche Konzession
+  controlled_by: >-
+    Niemand als Eigentümerin: Konzession und Abgabe beim Bundesrat, oberstes
+    Organ die Delegiertenversammlung des Vereins, zwei der neun
+    Verwaltungsratssitze wählt der Bundesrat.
+  source_url: https://www.srgssr.ch/de/wer-wir-sind/organisation/verein
+  name: Schweizerische Radio- und Fernsehgesellschaft
+  legal_form: Verein mit Konzession des Bundesrates
+  # Empty on purpose, and not for lack of research: a Verein has members, not
+  # shareholders. Roughly 24'000 natürliche Personen are members through the
+  # four regional societies. `controlled_by` carries what a share split would
+  # have carried elsewhere.
+  shareholders: []
+  key_people:
+    - name: Susanne Wille
+      role: Generaldirektorin
+      wikidata_qid: Q2369578
+    - name: Jean-Michel Cina
+      role: Präsident des Verwaltungsrates
+      wikidata_qid: Q119850
+    - name: Giovanna Masoni Brenni
+      role: Vizepräsidentin des Verwaltungsrates und Präsidentin der CORSI
+    - name: Roger Elsener
+      role: Direktor Schweizer Radio und Fernsehen (SRF)
+      wikidata_qid: Q139620783
+    - name: Pascal Crittin
+      role: Directeur Radio Télévision Suisse (RTS)
+      wikidata_qid: Q3367353
+    - name: Mario Timbal
+      role: Direttore Radiotelevisione svizzera (RSI)
+  ties:
+    # Percentages here are medienmonitor's, not the companies' own: neither SMD
+    # nor SRG publishes them, and SRG's participations page lists its seven
+    # holdings with no figures at all. Stated as one source's claim.
+    - publisher: ringier
+      via: >-
+        SMD Schweizer Mediendatenbank AG, 1996 von Ringier, Tamedia und der SRG
+        gegründet; Medienmonitor nennt je 33.3 % für SRG und Ringier
+    - publisher: tx-group
+      via: >-
+        SMD Schweizer Mediendatenbank AG; die SMD nennt die TX Group als eine
+        der drei Gründerinnen, ihr Anteil ist nicht publiziert
   notes_md: |
-    Swiss public broadcaster. Operates separate editorial units per language
-    region. Financed by Serafe fees and limited advertising.
+    Die SRG SSR hat keine Eigentümer. Sie ist ein Verein mit Sitz in Bern, dem
+    rund 24'000 Mitglieder über vier Regionalgesellschaften angehören; ihr im
+    Handelsregister eingetragener Zweck schliesst eine Gewinnabsicht
+    ausdrücklich aus. Finanziert wird sie zu über achtzig Prozent aus der
+    Radio- und Fernsehabgabe, deren Höhe der Bundesrat in einer Verordnung
+    festlegt.
+
+    Den publizistischen Auftrag umschreibt die Konzession des Bundesrates, die
+    seit 2019 in Kraft ist und bis Ende 2028 verlängert wurde; sie verpflichtet
+    die SRG zu gleichwertigen Angeboten in Deutsch, Französisch und Italienisch
+    und dazu, in ihren reichweitenstarken Eigenproduktionen über die jeweils
+    anderen Sprachregionen zu berichten. UVEK und BAKOM beaufsichtigen die
+    Einhaltung, wobei die Aufsicht über konkrete publizistische Inhalte
+    ausdrücklich ausgenommen ist.
+
+    Die drei Redaktionen, die unbubble verfolgt, sind organisatorisch getrennt
+    und nicht Ausgaben derselben Redaktion. Die SRG führt eine Reihe von
+    Bereichen national — Sport, Fiktion, Play+, Operationen —, die Information
+    gehört nicht dazu: SRF, RTS und RSI haben je eine eigene
+    Informationsleitung, einen eigenen Direktor in der Geschäftsleitung und je
+    eine eigene Ombudsstelle in ihrer Sprachregion. Eine Einschränkung gehört
+    dazu: das Studio Bundeshaus in Bern ist ein gemeinsames Kompetenzzentrum,
+    in dem die Bundeshauskorrespondentinnen und -korrespondenten aller
+    Regionaleinheiten arbeiten. Bei bundespolitischen Themen ist eine
+    Überschneidung zwischen SRF, RTS und RSI deshalb wahrscheinlicher als
+    sonst.
 
 - slug: nzz-ag
   wikidata_qid: Q19903503
   ownership_type: private_company
   for_profit: true
   publicly_traded: false
-  source_url: https://www.medienmonitor-schweiz.ch/beteiligungen/
-  name: NZZ AG
+  # Deliberately no `controlled_by`. There is no nameable controlling set: 3313
+  # registered voting shareholders, and the articles cap any single acquirer at
+  # 1 % of the shares. "Die Aktionäre" would tell a reader nothing, which is
+  # exactly the case the field's docstring says to leave empty.
+  #
+  # The company's own investor-relations pages, not medienmonitor and not the
+  # Impressum. This is the one house where Impressum-first fails outright: the
+  # Art. 322 declaration on nzz.ch lists two German GmbHs, because the declaring
+  # party is the operating subsidiary and the group's holdings sit above it.
+  source_url: https://unternehmen.nzz.ch/aktionariat/aktien/
+  name: Aktiengesellschaft für die Neue Zürcher Zeitung
   legal_form: Aktiengesellschaft
+  shareholders:
+    # One collective row rather than a hatched "not disclosed". Nothing is being
+    # withheld here -- the dispersion is the published fact, and the company
+    # discloses a governance chapter voluntarily despite not being listed.
+    - name: 3313 private Aktionärinnen und Aktionäre
+      percent: 100
+      note: >-
+        Stand 31.12.2025; Eintrag ins Aktienbuch auf 1 % pro Erwerber begrenzt,
+        nur natürliche Personen
+  key_people:
+    - name: Isabelle Welton
+      role: Präsidentin des Verwaltungsrates
+      wikidata_qid: Q115558806
+    - name: Matthias Reinhart
+      role: Vizepräsident des Verwaltungsrates
+      wikidata_qid: Q113470230
+    - name: Felix Graf
+      role: Chief Executive Officer
+      wikidata_qid: Q110988580
+    - name: Eric Gujer
+      role: Chefredaktor «Neue Zürcher Zeitung»
+      wikidata_qid: Q19840751
+    - name: Beat Balzli
+      role: Chefredaktor «NZZ am Sonntag»
+      wikidata_qid: Q813052
+    - name: Florian Harms
+      role: Mitglied des Verwaltungsrates
+      wikidata_qid: Q19279652
+  ties:
+    # Both confirmed from the holder's own published list. The CH Media tie this
+    # entry used to imply is gone rather than reduced: NZZ sold its 35 % to the
+    # Wanner family on 1 April 2026, and both sides say so.
+    - publisher: ringier
+      via: >-
+        OneLog AG (gemeinsames Login der Schweizer Verlage), NZZ 17 %; Ringier
+        führt die Gesellschaft in seiner Bekanntgabe nach Art. 322 StGB
+    - publisher: ringier
+      via: Ringier Areal AG, Zofingen (Immobilien, vormals Swissprinters), NZZ 30 %
+    - publisher: tx-group
+      via: >-
+        Presse TV AG, Zürich, NZZ 38 % und TX Group 20 % — von beiden Seiten aus
+        der jeweils eigenen Beteiligungsliste belegt
   notes_md: |
-    Broadly held Aktiengesellschaft with a Vinkulierung limiting single
-    shareholdings. Owns NZZ plus, jointly with Ringier, CH Media.
+    Die NZZ verlegt die «Neue Zürcher Zeitung», die 1780 gegründet wurde, und
+    die «NZZ am Sonntag». Holding der Gruppe ist die Aktiengesellschaft für die
+    Neue Zürcher Zeitung mit Sitz an der Falkenstrasse 11 in Zürich; die
+    Zeitungen erscheinen bei der zu hundert Prozent gehaltenen Neue Zürcher
+    Zeitung AG.
+
+    Das Unternehmen ist nicht börsenkotiert, und es hat keine
+    kontrollierende Aktionärsgruppe: Ende 2025 trugen es 3313 stimmberechtigte
+    Aktionärinnen und Aktionäre, das Aktienkapital von vier Millionen Franken
+    besteht aus 40'000 vinkulierten Namenaktien, und die Statuten begrenzen den
+    Eintrag ins Aktienbuch auf ein Prozent der Aktien pro Erwerber, wobei
+    koordiniert handelnde Personen als ein Erwerber gelten. Als Aktionäre
+    zugelassen sind nur natürliche Personen.
+
+    Die Gesellschaft nennt für den Eintrag ins Aktienbuch eine weitere
+    Voraussetzung: Mitgliedschaft in der FDP.Die Liberalen oder eine
+    anderweitig dokumentierte freisinnig-demokratische Grundhaltung ohne
+    Zugehörigkeit zu einer anderen Partei, dazu Volljährigkeit und Schweizer
+    Bürgerrecht. Die Vinkulierung beschreibt die NZZ selbst als Schutz vor
+    publizistischer Einflussnahme. unbubble gibt diese Angabe wieder, weil sie
+    die Gesellschaft über ihre eigenen Statuten macht, und verbindet damit
+    keine Aussage über die Berichterstattung der Redaktion.
+
+    Ihre 35-prozentige Beteiligung an CH Media hat die NZZ per 1. April 2026 an
+    die AZ Medien der Familie Wanner verkauft. Parallel baute sie ihren Anteil
+    am Aussenwerber APG|SGA von 25 auf 45 Prozent aus.
 
 - slug: tx-group
   wikidata_qid: Q685596
   ownership_type: listed_company
   for_profit: true
   publicly_traded: true
-  source_url: https://www.medienmonitor-schweiz.ch/beteiligungen/
+  controlled_by: Gründerfamilie Coninx/Supino, gebunden durch einen unbefristeten Aktionärsbindungsvertrag
+  # The SIX disclosure office, which is also where the company's own annual
+  # report points. Every row below comes from this one source so the bar is
+  # internally consistent: the annual report's table is dated 31.12.2025 and
+  # gives different numbers, and mixing the two would produce a chart no source
+  # published.
+  source_url: https://www.ser-ag.com/en/resources/notifications-market-participants/significant-shareholders.html
   name: TX Group AG
-  legal_form: Aktiengesellschaft (SIX-listed)
+  legal_form: Aktiengesellschaft (kotiert an der SIX Swiss Exchange)
+  shareholders:
+    - name: Aktionärsbindungsvertrag der Gründerfamilie Coninx/Supino (32 Beteiligte)
+      percent: 75.973
+      note: >-
+        Meldung vom 13.3.2026; der Geschäftsbericht nennt für den 31.12.2025
+        66.84 %, der Grund der Erhöhung ist nicht publiziert
+    - name: Regula Hauser-Coninx
+      percent: 4.63
+      note: einzige Aktionärin der Gründerfamilie ausserhalb des Poolvertrags
+    - name: Tweedy, Browne Company LLC
+      percent: 4.52
+      note: >-
+        Meldung von 2017; Offenlegungsmeldungen werden nur bei
+        Schwellenüberschreitung aktualisiert, der Geschäftsbericht nennt für
+        Ende 2025 3.56 %
+    - name: Tweedy, Browne Fund Inc.
+      percent: 4.08
+      note: Meldung von 2017
+  key_people:
+    - name: Pietro Supino
+      role: Präsident des Verwaltungsrates und Verleger
+      wikidata_qid: Q2094497
+    - name: Miriam Meckel
+      role: Mitglied des Verwaltungsrates
+      wikidata_qid: Q105111
+    - name: Claudia Isabella Coninx-Kaczynski
+      role: Mitglied des Verwaltungsrates und Poolmitglied
+    - name: Jessica Peppel-Schulz
+      role: CEO Tamedia
+    - name: Raphaela Birrer
+      role: Chefredaktorin «Tages-Anzeiger»
+    - name: Simon Bärtschi
+      role: Publizistischer Leiter Tamedia Deutschschweiz
+  ties:
+    - publisher: ringier
+      via: >-
+        JobCloud AG (jobs.ch), je 50 %; TX Group hält laut eigenem
+        Geschäftsbericht eine vereinbarte Kontrolloption und konsolidiert die
+        Gesellschaft
+    - publisher: ringier
+      via: >-
+        SMG Swiss Marketplace Group, TX Group 31.14 %. Eine Offenlegungsmeldung
+        vom 24.3.2026 weist Michael Ringier, Evelyn Lingg-Ringier, die
+        Schweizerische Mobiliar und den gesamten Pool der Familie Coninx/Supino
+        als eine gemeldete Aktionärsgruppe mit 70.25 % aus
+    - publisher: nzz-ag
+      via: Presse TV AG, Zürich, TX Group 20 % und NZZ 38 %
+    # Keystone-SDA (TX Group 24.4 %) and SMD (33.3 %) are deliberately absent.
+    # Both are plausible cross-publisher vehicles, but neither company publishes
+    # its shareholders and no counterparty's own list names them, so a tie would
+    # be an inference dressed as a fact.
   notes_md: |
-    Parent of Tamedia. Largest private Swiss publisher by reach. Tamedia
-    operates a shared central newsroom ("Mantelredaktion") that syndicates
-    across many of its dailies -- the single biggest driver of the syndication
-    counts unbubble surfaces.
+    Die TX Group AG mit Sitz in Zürich ist seit dem 2. Oktober 2000 an der SIX
+    Swiss Exchange kotiert und hiess zuvor Tamedia AG. Sie ist als Holding
+    organisiert und hält Tamedia, 20 Minuten und Goldbach zu hundert Prozent.
+
+    Trotz Börsenkotierung liegt die Kontrolle bei der Gründerfamilie: die
+    Coninx/Supino sind über einen unbefristeten Aktionärsbindungsvertrag
+    zusammengeschlossen, der das Stimmverhalten zur Vertretung im
+    Verwaltungsrat und zur Dividende koordiniert und den Poolmitgliedern ein
+    Vorkaufsrecht zum Marktpreis abzüglich zwanzig Prozent einräumt. Möglich
+    macht das eine Ausnahme von der statutarischen Fünf-Prozent-Grenze für
+    Stimmrechte: wer am 14. September 2000 im Aktienbuch stand, ist mitsamt
+    seinen Familienangehörigen davon befreit. Der Verleger Pietro Supino
+    präsidiert den Verwaltungsrat und ist selbst Poolmitglied. Einen CEO der
+    Gruppe gibt es nicht; nur die operativen Gesellschaften haben einen.
+
+    Für unbubble ist die Mantelredaktion die wichtigste Eigenschaft dieses
+    Hauses, und sie ist in den Impressen selbst dokumentiert. Das Impressum der
+    «Berner Zeitung» führt unter dem Titel «Mantelredaktion Tages-Anzeiger» die
+    vollständige Redaktion des Tages-Anzeigers auf, von der Chefredaktion über
+    das Bundeshaus-Team bis zum Korrespondentennetz, und darüber eine mit «Der
+    Bund» geteilte Gesamtredaktion Bern. Der Tages-Anzeiger führt zudem eine
+    eigene Abteilung «Syndikation/Übersetzung» und besetzt die Leitung des
+    Print Desk für die Deutschschweiz und die Romandie mit derselben Person.
+    Derselbe national und international berichtende Text erscheint damit in
+    mehreren Titeln — der Grund, weshalb unbubble bei Tamedia-Mastheads
+    deutlich mehr Artikel als Redaktionen zählt.
 
 - slug: fondation-aventinus
   wikidata_qid: Q101109183
   ownership_type: foundation
   for_profit: false
   publicly_traded: false
+  controlled_by: >-
+    Conseil de fondation mit drei Mitgliedern, der sich durch Kooptation selbst
+    ergänzt; Aufsicht durch die Genfer Stiftungsaufsicht.
+  source_url: https://aventinusfondation.ch/conseil/
   name: Fondation Aventinus
-  legal_form: Stiftung
+  legal_form: Fondation (Stiftung nach Art. 80 ff. ZGB)
+  # A foundation has no owners, so the bar would have to say it owns itself. The
+  # holdings it *has* -- 99.55 % of Le Temps SA, beside the newsroom's own staff
+  # association and Groupe Le Monde -- are a fact about Le Temps, and they are in
+  # notes_md and on the outlet page rather than mislabelled as shareholders here.
+  shareholders: []
+  key_people:
+    - name: Henry Peter
+      role: Président du Conseil de fondation
+      wikidata_qid: Q83274868
+    - name: Bernard Nicolas Rappaz
+      role: Membre du Conseil de fondation
+      wikidata_qid: Q2898501
+    - name: Ulrich Lehner
+      role: Membre du Conseil de fondation
+    - name: Patricia Legler
+      role: Operative Leitung der Stiftung
+  ties:
+    - publisher: nzz-ag
+      via: >-
+        Keine Beteiligung, aber eine kommerzielle Abhängigkeit: die
+        NZZ-Mediengruppe verkauft die Werbung von Le Temps — den nationalen
+        Printteil über NZZone, den digitalen über die zu 80 % von der NZZ
+        gehaltene audienzz AG
+    - publisher: ringier
+      via: >-
+        Früherer Eigentümer ohne heutige Beteiligung: Ringier Axel Springer
+        Suisse verkaufte die Le Temps SA per 1. Januar 2021 an die Stiftung
   notes_md: |
-    Foundation holding the majority of Le Temps since 2021, created to secure
-    the title's editorial independence.
+    Die Fondation Aventinus ist eine gemeinnützige, steuerbefreite Stiftung mit
+    Sitz in Genf, gegründet am 7. Oktober 2019. Sie hält seit dem 1. Januar
+    2021 die Le Temps SA, seit Dezember 2022 zu 99,55 Prozent; die übrigen
+    Anteile liegen bei der Redaktionsgesellschaft SRP (0,24 Prozent) und der
+    Groupe Le Monde (0,21 Prozent). Es war die erste Übernahme einer
+    schweizerischen Zeitung durch eine Stiftung. Zweck ist es, die Existenz
+    einer autonomen, vielfältigen und qualitativ hochwertigen Presse vor allem
+    in Genf, der Genferseeregion und der Westschweiz zu unterstützen; seit 2019
+    hat die Stiftung dafür über dreissig Millionen Franken aufgewendet.
+
+    Die Statuten sind zeitlich unbefristet, die Finanzierung ist es nicht: das
+    Anfangskapital betrug 50'000 Franken, und die Mittel stammen laut Statuten
+    aus Zuwendungen privater und öffentlicher Geldgeber, konkret aus den drei
+    Westschweizer Stiftungen Leenaards, Jan Michalski und Hans Wilsdorf. Ein
+    Stiftungsvermögen, das die Zeitung tragen würde, gibt es also nicht, und
+    weder eine zugesagte Gesamtsumme noch eine Laufzeit ist publiziert. Eine
+    unbefristete Stiftungsurkunde über erneuerbaren Zuwendungen ist eine
+    schwächere Garantie als ein Kapitalstock gleicher Höhe.
+
+    Redaktionelle Unabhängigkeit sichert die Urkunde nicht mit diesem Wort,
+    sondern strukturell: Artikel 11.3 schirmt in beide Richtungen ab. Weder
+    Organmitglieder von Stiftungen, die Aventinus wesentlich mitfinanzieren,
+    noch Organmitglieder der Unternehmen, an denen die Stiftung beteiligt ist
+    oder die sie unterstützt, dürfen im Stiftungsrat sitzen; höchstens eine
+    Person darf das Bindeglied bilden. Die Geldgeber haben damit keinen Sitz am
+    Tisch. Der Stiftungsrat ergänzt sich allerdings selbst durch Kooptation, es
+    gibt keinen Sitz für die Redaktion und keine externe Wahlbehörde; die
+    Rechenschaft läuft über die kantonale Stiftungsaufsicht und den
+    Zweckartikel. Eine eigene, publizierte Redaktionscharta zum Verhältnis
+    zwischen Stiftung und Redaktion, die die Redaktionsgesellschaft SRP 2020
+    ausdrücklich verlangt hatte, hat Le Temps bis heute nicht veröffentlicht.
 
 - slug: woz-genossenschaft
   ownership_type: cooperative
@@ -175,13 +451,74 @@
   ownership_type: private_company
   for_profit: true
   publicly_traded: false
-  controlled_by: NZZ AG und Ringier (Joint Venture)
-  source_url: https://www.medienmonitor-schweiz.ch/beteiligungen/
-  name: CH Media AG
-  legal_form: Aktiengesellschaft (Joint Venture)
+  controlled_by: Familie Wanner (100 %, Stimmenmehrheit bei Michael Wanner)
+  # The company's own Art. 322 declaration, not a third party's map. Preferred
+  # over medienmonitor here for a concrete reason: medienmonitor still opens
+  # with "entstand 2018 als Joint Venture", still lists Fixxpunkt AG at 77.92 %
+  # (a company deleted from the register in June 2023), and still carries
+  # TeleBärn as a pending sale that closed in February 2026.
+  source_url: https://chmedia.ch/beteiligungen
+  name: CH Media Holding AG
+  legal_form: Aktiengesellschaft
+  shareholders:
+    # One holder rather than three, and that is the accurate shape. The family
+    # holding 100 % is published; the split between the three siblings is
+    # explicitly not ("über den Verkaufspreis wurde Stillschweigen
+    # vereinbart"). Three hatched "nicht offengelegt" segments would say we
+    # know nothing, when in fact we know the total and who controls the votes.
+    - name: Familie Wanner (Michael, Florian und Anna Wanner)
+      percent: 100
+      note: >-
+        seit 1.4.2026; Michael Wanner hält die Stimmenmehrheit, die Aufteilung
+        unter den Geschwistern ist nicht publiziert
+  key_people:
+    - name: Peter Wanner
+      role: Verleger und Präsident des Verwaltungsrates
+      # Q136639642 deliberately not linked. The item is almost certainly him --
+      # human, occupation Verleger, born 1944, GND 1272373800 -- but it is a bare
+      # authority-control stub imported from GND: no description, no employer, no
+      # statement tying it to CH Media or to Switzerland, and no image. Linking it
+      # would hand a reader a dead end and stake our identification on an
+      # inference. Same rule that kept Lucy Küng and Jessica Peppel-Schulz
+      # unlinked.
+    - name: Michael Wanner
+      role: CEO und Miteigentümer mit Stimmenmehrheit
+    - name: Florian Wanner
+      role: Miteigentümer
+    - name: Anna Wanner
+      role: Miteigentümerin und Mitglied des Verwaltungsrates
+    - name: Kaspar Hemmeler
+      role: Vizepräsident des Verwaltungsrates
+    - name: Patrik Müller
+      role: Chefredaktor CH Media und publizistischer Leiter
+      wikidata_qid: Q1728461
+  # Nothing to declare, and this is a checked emptiness rather than an
+  # unresearched one: the published Art. 322 lists of CH Media, Ringier and NZZ
+  # have zero overlap in 2026. The only documented entanglement with a publisher
+  # we track is the NZZ stake, which ended, and which notes_md records.
+  ties: []
   notes_md: |
-    Joint venture of NZZ AG and Ringier. Owns regional dailies, radio and TV
-    stations, and the digital title Watson.
+    Die CH Media Holding AG mit Sitz in Aarau ist das drittgrösste private
+    Medienunternehmen der Schweiz und gehört seit dem 1. April 2026
+    vollständig der Verlegerfamilie Wanner. Zu ihr gehören nach eigenen
+    Angaben rund 70 Marken, darunter 18 regionale Tageszeitungen, die
+    «Schweiz am Wochenende», Radio- und TV-Sender sowie das Newsportal
+    watson.
+
+    Das Unternehmen entstand 2018 als Gemeinschaftsunternehmen der
+    NZZ-Mediengruppe und der AZ Medien der Familie Wanner, zunächst je zur
+    Hälfte. Im ersten Quartal 2023 stieg der Anteil der AZ Medien auf 65
+    Prozent, und Ende März 2026 übernahm die Familie Wanner auch die
+    verbleibenden 35 Prozent der NZZ. Ende 2025 kauften Michael, Florian und
+    Anna Wanner der fünften Generation die Beteiligung ihres Vaters Peter
+    Wanner; eine vierte Tochter, Caroline Wanner, verzichtete auf eine
+    Beteiligung. Verleger und Verwaltungsratspräsident bleibt Peter Wanner,
+    CEO ist Michael Wanner.
+
+    Im Juni 2026 wurde die frühere CH Media Holding AG mit der AZ Medien AG
+    fusioniert; die aufnehmende Gesellschaft führt seither den Namen CH Media
+    Holding AG und die UID CHE-409.973.833. Das eigene Impressum des
+    Unternehmens nennt weiterhin die UID der weggefallenen Gesellschaft.
 
 - slug: ringier
   wikidata_qid: Q687721
@@ -261,13 +598,77 @@
     Online-Marktplätzen statt aus dem Journalismus.
 
 - slug: fondazione-cdt
-  # No wikidata_qid: Wikidata has the newspaper (Q1135346) but not the foundation behind it.
+  # No wikidata_qid: Wikidata has the newspaper (Q1135346) but not the
+  # foundation behind it, and the foundation has no web presence at all.
   ownership_type: foundation
   for_profit: false
   publicly_traded: false
-  source_url: https://www.medienmonitor-schweiz.ch/beteiligungen/
-  name: Fondazione Corriere del Ticino
-  legal_form: Fondazione
+  controlled_by: >-
+    Consiglio di fondazione mit sechs Mitgliedern unter dem Präsidium von Fabio
+    Soldati, einem Nachfahren des Gründers; Aufsicht durch die
+    Stiftungsaufsicht ATIOZ.
+  # The Ticino commercial register, because there is nothing else: cdt.ch serves
+  # no Impressum at all -- /impressum, /redazione and /chi-siamo all 404 -- and
+  # medienmonitor's chart omits the foundation entirely, starting the tree one
+  # level below it at the holding company.
+  source_url: https://ti.chregister.ch/cr-portal/auszug/auszug.xhtml?uid=CHE-105.955.697
+  name: Fondazione per il Corriere del Ticino
+  legal_form: Fondazione (Stiftung)
+  shareholders: []
+  key_people:
+    - name: Fabio Soldati
+      role: Presidente del Consiglio di fondazione
+    - name: Francesco Giovanni Guasti
+      role: Vicepresidente del Consiglio di fondazione
+    - name: Matteo Soldati
+      role: Membro del Consiglio di fondazione
+    - name: Francisco Guillermo Soldati
+      role: Membro del Consiglio di fondazione
+    - name: Gian Luca Bonetti
+      role: Membro del Consiglio di fondazione
+    - name: Federico Foglia
+      role: Membro del Consiglio di fondazione
+    - name: Paride Pelli
+      role: Direttore responsabile «Corriere del Ticino»
+  ties:
+    - publisher: tx-group
+      via: >-
+        TicinOnline SA (tio.ch, 20minuti.ch), an der die Gruppe Corriere del
+        Ticino 44.6 % hält; für den Anteil der TX Group nennen die Quellen
+        zwischen 27.8 % und 33.8 %
+    - publisher: ringier
+      via: >-
+        Indirekt über die Rezzonico Editore SA, an der die Gruppe 45 % hält und
+        die mit Ringier die Sonntagszeitung «il Caffè» verlegt; zwischen Ringier
+        und dem Corriere del Ticino selbst besteht keine Beteiligung
   notes_md: |
-    Foundation ownership securing the independence of the largest Ticinese
-    daily.
+    Der Corriere del Ticino gehört keiner Familienholding, sondern steht unter
+    einer Stiftung: der 1941 gegründeten Fondazione per il Corriere del Ticino
+    mit Sitz in Neggio. Unter ihr liegen die Corriere del Ticino Holding SA und,
+    als operative Verlagsgesellschaft, die Società Editrice del Corriere del
+    Ticino SA.
+
+    Der eingetragene Zweck ist es, Wachstum und Verbreitung der Zeitung zu
+    fördern und dabei «la costanza di indirizzo» zu sichern, also die
+    Beständigkeit der Blattlinie. Das ist bemerkenswerterweise keine zugesagte
+    redaktionelle Unabhängigkeit: anders als die Fondation Aventinus für Le
+    Temps hat diese Stiftung keine Bestimmung publiziert, die die Redaktion
+    gegenüber der Eigentümerin abschirmt. Publizierte Rechnungen, eine
+    Vermögensangabe oder eine eigene Website gibt es ebenfalls nicht.
+
+    Geführt wird die Stiftung von einem sechsköpfigen Consiglio di fondazione,
+    in dem die Familie des Gründers Agostino Soldati die Mehrheit stellt und
+    das auch die Präsidien der beiden Gesellschaften besetzt. Matilde Bonetti
+    Soldati leitete die Stiftung 57 Jahre lang, bis etwa 2010, bevor sie an
+    ihren Neffen Fabio Soldati überging.
+
+    Für eine kleine Sprachregion ist die Bündelung ausgeprägt: dieselbe
+    Stiftung steht über der wichtigsten Tageszeitung des Tessins, dem einzigen
+    privaten Fernsehsender TeleTicino, dem meistgehörten Privatradio 3i, dem
+    Nachrichtenportal ticinonews.ch, der einzigen Zeitungsdruckerei des Kantons
+    und einem Anteil von 44,6 Prozent an der TicinOnline SA, der tio.ch und
+    20minuti.ch gehören. Die Führung ist zurzeit im Umbau: der Stiftungsrat gab
+    im März 2026 den Rücktritt von Direktor Paride Pelli auf Ende Jahr bekannt,
+    im Juni 2026 wurde Paolo Tacconi zum Übergangs-CEO der Gruppe ernannt, und
+    eine Nachfolge für die Redaktionsleitung ist nicht bekannt.
+

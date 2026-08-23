@@ -1,4 +1,116 @@
 {
+  "Q105111": {
+    "description": {
+      "de": "deutsche Kommunikationswissenschaftlerin",
+      "fr": "professeure"
+    },
+    "image": {
+      "author": "re:publica 2011, Daniel Seiffert",
+      "licence": "CC BY 2.0",
+      "licence_url": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Meckel_republica_2010.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Meckel_republica_2010.jpg/330px-Meckel_republica_2010.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "label": {
+      "de": "Miriam Meckel",
+      "fr": "Miriam Meckel",
+      "it": "Miriam Meckel"
+    },
+    "qid": "Q105111",
+    "url": "https://www.wikidata.org/wiki/Q105111"
+  },
+  "Q110988580": {
+    "description": {
+      "de": "Schweizer Verlagsmanager"
+    },
+    "label": {
+      "de": "Felix Graf",
+      "fr": "Felix Graf",
+      "it": "Felix Graf"
+    },
+    "qid": "Q110988580",
+    "url": "https://www.wikidata.org/wiki/Q110988580"
+  },
+  "Q113470230": {
+    "description": {
+      "de": "Schweizer Unternehmer"
+    },
+    "label": {
+      "de": "Matthias Reinhart",
+      "fr": "Matthias Reinhart",
+      "it": "Matthias Reinhart"
+    },
+    "qid": "Q113470230",
+    "url": "https://www.wikidata.org/wiki/Q113470230"
+  },
+  "Q115558806": {
+    "description": {
+      "de": "Schweizer Managerin und Unternehmerin"
+    },
+    "label": {
+      "de": "Isabelle Welton"
+    },
+    "qid": "Q115558806",
+    "url": "https://www.wikidata.org/wiki/Q115558806"
+  },
+  "Q119850": {
+    "description": {
+      "de": "Schweizer Politiker, Präsident SRG",
+      "fr": "politicien suisse",
+      "it": "politico svizzero"
+    },
+    "image": {
+      "author": "SRG SSR IPE",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Jean-Michel_Cina_.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Jean-Michel_Cina_.jpg/330px-Jean-Michel_Cina_.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "label": {
+      "de": "Jean-Michel Cina",
+      "fr": "Jean-Michel Cina",
+      "it": "Jean-Michel Cina"
+    },
+    "qid": "Q119850",
+    "url": "https://www.wikidata.org/wiki/Q119850"
+  },
+  "Q132943624": {
+    "description": {
+      "de": "Schweizer Journalistin",
+      "fr": "journaliste suisse"
+    },
+    "label": {
+      "de": "Daniela Janser",
+      "fr": "Daniela Janser",
+      "it": "Daniela Janser"
+    },
+    "qid": "Q132943624",
+    "url": "https://www.wikidata.org/wiki/Q132943624"
+  },
+  "Q139620783": {
+    "description": {
+      "de": "Schweizer Medienmanager"
+    },
+    "label": {
+      "de": "Roger Elsener"
+    },
+    "qid": "Q139620783",
+    "url": "https://www.wikidata.org/wiki/Q139620783"
+  },
+  "Q1486902": {
+    "description": {
+      "de": "Schweizer Journalist, Medienunternehmer, Publizist und Politiker (SVP)",
+      "fr": "journaliste suisse, entrepreneur dans les médias, publiciste et homme politique",
+      "it": "giornalista, editore e politico svizzero"
+    },
+    "label": {
+      "de": "Roger Köppel",
+      "fr": "Roger Köppel",
+      "it": "Roger Köppel"
+    },
+    "qid": "Q1486902",
+    "url": "https://www.wikidata.org/wiki/Q1486902"
+  },
   "Q1575640": {
     "description": {
       "de": "Schweizer Journalist, Medienmanager und früherer Tennisspieler",
@@ -40,6 +152,58 @@
     "qid": "Q17124202",
     "url": "https://www.wikidata.org/wiki/Q17124202"
   },
+  "Q1728461": {
+    "description": {
+      "de": "Schweizer Journalist und Moderator",
+      "fr": "journaliste suisse",
+      "it": "giornalista svizzero"
+    },
+    "label": {
+      "de": "Patrik Müller",
+      "fr": "Patrik Müller",
+      "it": "Patrik Müller"
+    },
+    "qid": "Q1728461",
+    "url": "https://www.wikidata.org/wiki/Q1728461"
+  },
+  "Q1819206": {
+    "description": {
+      "de": "deutscher Manager"
+    },
+    "image": {
+      "author": "St. Gallen Symposium",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:39._St.Gallen_Symposium-Leonhard_H._Fischer-HSGN_028-01936.JPG",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/39._St.Gallen_Symposium-Leonhard_H._Fischer-HSGN_028-01936.JPG/330px-39._St.Gallen_Symposium-Leonhard_H._Fischer-HSGN_028-01936.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "label": {
+      "de": "Leonhard Fischer",
+      "fr": "Leonhard Fischer",
+      "it": "Leonhard Fischer"
+    },
+    "qid": "Q1819206",
+    "url": "https://www.wikidata.org/wiki/Q1819206"
+  },
+  "Q19279652": {
+    "description": {
+      "de": "deutscher Sachbuchautor, Journalist und Chefredakteur von t-online.de"
+    },
+    "image": {
+      "author": "Leonhard Lenz",
+      "licence": "CC BY 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Florian_Harms_at_Republica26_2026-05-18_01_(cropped).jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Florian_Harms_at_Republica26_2026-05-18_01_%28cropped%29.jpg/330px-Florian_Harms_at_Republica26_2026-05-18_01_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "label": {
+      "de": "Florian Harms",
+      "fr": "Florian Harms",
+      "it": "Florian Harms"
+    },
+    "qid": "Q19279652",
+    "url": "https://www.wikidata.org/wiki/Q19279652"
+  },
   "Q1929034": {
     "description": {
       "de": "Schweizer Verleger",
@@ -61,6 +225,66 @@
     "qid": "Q1929034",
     "url": "https://www.wikidata.org/wiki/Q1929034"
   },
+  "Q19840751": {
+    "description": {
+      "de": "Chefredaktor der NZZ",
+      "fr": "journaliste suisse, rédacteur en chef de la NZZ",
+      "it": "giornalista svizzero"
+    },
+    "image": {
+      "author": "Asurnipal",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Hohenems-International_journalist_congress-Eric_Gujer-02ASD.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Hohenems-International_journalist_congress-Eric_Gujer-02ASD.jpg/330px-Hohenems-International_journalist_congress-Eric_Gujer-02ASD.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "label": {
+      "de": "Eric Gujer",
+      "fr": "Eric Gujer",
+      "it": "Eric Gujer"
+    },
+    "qid": "Q19840751",
+    "url": "https://www.wikidata.org/wiki/Q19840751"
+  },
+  "Q2094497": {
+    "description": {
+      "de": "Schweizer Jurist und Verleger",
+      "fr": "juriste suisse"
+    },
+    "label": {
+      "de": "Pietro Supino",
+      "fr": "Pietro Supino",
+      "it": "Pietro Supino"
+    },
+    "qid": "Q2094497",
+    "url": "https://www.wikidata.org/wiki/Q2094497"
+  },
+  "Q2369578": {
+    "description": {
+      "de": "Schweizer Journalistin, Moderatorin und Generaldirektorin SRG",
+      "fr": "journaliste suisse"
+    },
+    "label": {
+      "de": "Susanne Wille",
+      "fr": "Susanne Wille",
+      "it": "Susanne Wille"
+    },
+    "qid": "Q2369578",
+    "url": "https://www.wikidata.org/wiki/Q2369578"
+  },
+  "Q2898501": {
+    "description": {
+      "fr": "journaliste suisse",
+      "it": "giornalista svizzero"
+    },
+    "label": {
+      "de": "Bernard Rappaz",
+      "fr": "Bernard Rappaz",
+      "it": "Bernard Rappaz"
+    },
+    "qid": "Q2898501",
+    "url": "https://www.wikidata.org/wiki/Q2898501"
+  },
   "Q30345499": {
     "description": {
       "de": "Schweizer Versicherungsmanager und ehemaliger Handballspieler"
@@ -79,5 +303,51 @@
     },
     "qid": "Q30345499",
     "url": "https://www.wikidata.org/wiki/Q30345499"
+  },
+  "Q3367353": {
+    "description": {
+      "fr": "musicologue et directeur radio-télévision suisse"
+    },
+    "label": {
+      "de": "Pascal Crittin",
+      "fr": "Pascal Crittin",
+      "it": "Pascal Crittin"
+    },
+    "qid": "Q3367353",
+    "url": "https://www.wikidata.org/wiki/Q3367353"
+  },
+  "Q813052": {
+    "description": {
+      "de": "Schweizer Journalist",
+      "fr": "journaliste suisse",
+      "it": "giornalista svizzero"
+    },
+    "label": {
+      "de": "Beat Balzli",
+      "fr": "Beat Balzli",
+      "it": "Beat Balzli"
+    },
+    "qid": "Q813052",
+    "url": "https://www.wikidata.org/wiki/Q813052"
+  },
+  "Q83274868": {
+    "description": {
+      "de": "französisch-schweizerischer Anwalt und Rechtsprofessor",
+      "fr": "professeur de droit et avocat franco-suisse"
+    },
+    "image": {
+      "author": "Jacques Erard",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Henry_Peter.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Henry_Peter.jpg/330px-Henry_Peter.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "label": {
+      "de": "Henry Peter",
+      "fr": "Henry Peter",
+      "it": "Henry Peter"
+    },
+    "qid": "Q83274868",
+    "url": "https://www.wikidata.org/wiki/Q83274868"
   }
 }

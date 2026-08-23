@@ -2,22 +2,44 @@
 # The three SRG portals share an owner but are genuinely separate Redaktionen,
 # so they count as three newsrooms (CLAUDE.md 3.2).
 - slug: srf
+  city: Zürich
+  # SRF publishes no Chefredaktion title; the Co-Leitung Information is the news
+  # leadership, and both names are given because the role genuinely is shared.
+  # Not from the Impressum -- none of the three SRG portals names an editorial
+  # person in its Art. 322 declaration.
+  editor_in_chief: Ursula Gabathuler und Beat Soltermann (Co-Leitung Information)
+  source_url: https://www.srf.ch/unternehmen/organisation-1
   name: SRF Nachrichtenredaktion
   owner: srg-ssr
 
 - slug: rts
+  # Ecublens, not Genève: the Actualité and Sports desks moved to the new
+  # Lausanne-Ecublens site in 2025. Genève keeps magazines, fiction and archives.
+  city: Ecublens
+  editor_in_chief: Christophe Chaudet (Chef du département Information)
+  source_url: https://www.rts.ch/entreprise/a-propos/9064673-sites-de-production.html
   name: RTS Rédaction de l'actualité
   owner: srg-ssr
 
 - slug: rsi
+  # Comano is the address in the Impressum; RSI's own profile page says Lugano.
+  city: Comano
+  editor_in_chief: Reto Ceschi (responsabile del Dipartimento Informazione)
+  source_url: https://www.rsi.ch/la-rsi/l-azienda/Impressum--1246466.html
   name: RSI Redazione informazione
   owner: srg-ssr
 
 - slug: nzz
+  city: Zürich
+  editor_in_chief: Eric Gujer
+  source_url: https://www.nzz.ch/information/impressum-ld.148422
   name: NZZ Redaktion
   owner: nzz-ag
 
 - slug: tamedia
+  city: Zürich
+  editor_in_chief: Raphaela Birrer
+  source_url: https://www.tagesanzeiger.ch/impressum-tages-anzeiger-876605432348
   name: Tamedia Redaktion (Tages-Anzeiger)
   owner: tx-group
   notes_md: |
@@ -25,6 +47,11 @@
     under many mastheads; near-duplicate detection collapses them to one.
 
 - slug: le-temps
+  # The desk moved from Lausanne to Genève with the 2021 transfer to the
+  # foundation; Lausanne is now one of four secondary bureaux.
+  city: Genève
+  editor_in_chief: Madeleine von Holzen
+  source_url: https://www.letemps.ch/impressum
   name: Rédaction Le Temps
   owner: fondation-aventinus
 
@@ -46,6 +73,15 @@
   owner: weltwoche-verlag
 
 - slug: watson
+  city: Zürich
+  editor_in_chief: Nadine Sommerhalder
+  # Its own Impressum names neither Patrik Müller nor a Zentralredaktion, which
+  # is what makes watson a newsroom distinct from CH Media's regional-daily pool
+  # rather than another masthead over the same desk -- the same reasoning that
+  # separates the three SRG portals. Sourced from watson's author page: the
+  # Impressum's Chefredaktion widget renders its role labels with empty person
+  # slots.
+  source_url: https://www.watson.ch/u/impressum
   name: Watson Redaktion
   owner: ch-media
 
@@ -62,5 +98,10 @@
     Produces both the German and the French (Blick Romandie) edition.
 
 - slug: corriere-del-ticino
+  city: Muzzano
+  # Leaving the post at the end of 2026, successor not announced. Sourced from
+  # news coverage and the register: cdt.ch serves no Impressum at all.
+  editor_in_chief: Paride Pelli
+  source_url: https://www.cdt.ch/contatti
   name: Redazione Corriere del Ticino
   owner: fondazione-cdt

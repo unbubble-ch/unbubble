@@ -444,6 +444,28 @@
       },
       "NewsroomRead": {
         "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "editor_in_chief": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editor In Chief"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -459,6 +481,17 @@
           "slug": {
             "title": "Slug",
             "type": "string"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
           }
         },
         "required": [
@@ -501,6 +534,28 @@
             ],
             "title": "Favicon Url"
           },
+          "founded_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Founded Year"
+          },
+          "headquarters": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headquarters"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -525,6 +580,18 @@
             ],
             "title": "Lean"
           },
+          "logo": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -534,6 +601,28 @@
           },
           "paywall_model": {
             "$ref": "#/components/schemas/PaywallModel"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublisherDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quality_detail": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Detail"
           },
           "ratings": {
             "default": [],
@@ -558,9 +647,32 @@
             "title": "Slug",
             "type": "string"
           },
+          "summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
           "url": {
             "title": "Url",
             "type": "string"
+          },
+          "wikidata_qid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wikidata Qid"
           }
         },
         "required": [
@@ -592,6 +704,28 @@
             ],
             "title": "Favicon Url"
           },
+          "founded_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Founded Year"
+          },
+          "headquarters": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headquarters"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -616,6 +750,18 @@
             ],
             "title": "Lean"
           },
+          "logo": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -625,6 +771,18 @@
           },
           "paywall_model": {
             "$ref": "#/components/schemas/PaywallModel"
+          },
+          "quality_detail": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Detail"
           },
           "ratings": {
             "default": [],
@@ -649,9 +807,32 @@
             "title": "Slug",
             "type": "string"
           },
+          "summary": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
           "url": {
             "title": "Url",
             "type": "string"
+          },
+          "wikidata_qid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wikidata Qid"
           }
         },
         "required": [
@@ -876,6 +1057,18 @@
               }
             ],
             "title": "Legal Form"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
           },
           "name": {
             "title": "Name",
