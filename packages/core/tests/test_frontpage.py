@@ -1,0 +1,126 @@
+"""The front-page distribution: every story once, sections evenly, fits honoured."""
+
+import uuid
+
+from unbubble_core.frontpage import by_section, distribute, loads, unplaced
+
+SECTIONS = ("for_the_left", "most_contested", "top", "latest")
+
+
+def _ids(n: int) -> list[uuid.UUID]:
+    # Fixed ids so a tie-break bug shows as a stable failure rather than a flake.
+    return [uuid.UUID(int=i) for i in range(1, n + 1)]
+
+
+def test_every_story_is_placed_exactly_once() -> None:
+    ids = _ids(12)
+    fits = {i: {"top": 0.5, "latest": 0.4} for i in ids}
+    placed = distribute(fits, sections=SECTIONS)
+    assert by_section(placed).keys() == set(ids)
+    assert not unplaced(fits, placed)
+
+
+def test_a_zero_is_an_exclusion_not_a_low_score() -> None:
+    """A story the left *did* cover must never appear under "the left is not
+    covering this", however empty that section is. Zero has to be a hard
+    boundary or the section's own claim becomes false."""
+    ids = _ids(4)
+    fits = {i: {"for_the_left": 0.0, "latest": 0.3} for i in ids}
+    placed = distribute(fits, sections=SECTIONS)
+    assert placed["for_the_left"] == []
+    assert len(placed["latest"]) == 4
+
+
+def test_sections_fill_evenly_when_fits_allow() -> None:
+    """The whole point of least-loaded-first: with everything fitting
+    everywhere, twelve stories across four sections is three each, not twelve in
+    whichever section came first."""
+    ids = _ids(12)
+    fits = {i: dict.fromkeys(SECTIONS, 0.5) for i in ids}
+    placed = distribute(fits, sections=SECTIONS)
+    assert sorted(loads(placed).values()) == [3, 3, 3, 3]
+
+
+def test_rare_sections_are_not_starved() -> None:
+    """A blind spot is rare by construction, and emptiness-first is what saves
+    it without a special case: a section at zero is picked before a generic one
+    at three, so its two candidates reach it rather than being absorbed by
+    whichever generic section happened to be emptier."""
+    ids = _ids(10)
+    fits = {i: {"top": 0.6, "latest": 0.5} for i in ids}
+    # Only two stories are blind spots at all.
+    fits[ids[0]]["for_the_left"] = 0.9
+    fits[ids[1]]["for_the_left"] = 0.8
+    placed = distribute(fits, sections=SECTIONS)
+    assert [p.story_id for p in placed["for_the_left"]] == [ids[0], ids[1]]
+
+
+def test_a_story_lands_where_it_fits_best_when_that_is_free() -> None:
+    ids = _ids(2)
+    fits = {
+        ids[0]: {"top": 0.2, "latest": 0.9},
+        ids[1]: {"top": 0.9, "latest": 0.2},
+    }
+    placed = distribute(fits, sections=SECTIONS)
+    assert by_section(placed)[ids[0]] == "latest"
+    assert by_section(placed)[ids[1]] == "top"
+
+
+def test_within_a_section_the_best_fit_leads() -> None:
+    ids = _ids(3)
+    fits = {
+        ids[0]: {"top": 0.3},
+        ids[1]: {"top": 0.9},
+        ids[2]: {"top": 0.6},
+    }
+    placed = distribute(fits, sections=("top",))
+    assert [p.story_id for p in placed["top"]] == [ids[1], ids[2], ids[0]]
+
+
+def test_the_result_does_not_depend_on_dict_order() -> None:
+    """Ties are broken on the caller's ordering and then the id, never on
+    iteration order -- otherwise the front page reshuffles between identical
+    requests and nothing about it is reproducible."""
+    ids = _ids(8)
+    fits = {i: dict.fromkeys(SECTIONS, 0.5) for i in ids}
+    first = distribute(fits, sections=SECTIONS)
+    shuffled = {i: fits[i] for i in reversed(ids)}
+    second = distribute(shuffled, sections=SECTIONS)
+    assert by_section(first) == by_section(second)
+
+
+def test_nothing_fits_nothing_placed() -> None:
+    ids = _ids(3)
+    fits = {i: dict.fromkeys(SECTIONS, 0.0) for i in ids}
+    placed = distribute(fits, sections=SECTIONS)
+    assert loads(placed) == dict.fromkeys(SECTIONS, 0)
+
+
+def test_a_scarce_story_is_not_taken_by_a_generic_section_on_a_tie() -> None:
+    """The failure the flexibility tie-break exists for, stated directly.
+
+    Ten stories all fit "top" equally well. Two of them are also the only
+    candidates for a blind-spot section. Without the tie-break, "top" takes
+    whichever won the id ordering, and if that is one of the two, the blind spot
+    ends up with one story instead of two -- content decided by a coin flip.
+    """
+    ids = _ids(10)
+    fits = {i: {"top": 0.6, "latest": 0.5} for i in ids}
+    for scarce in ids[:2]:
+        fits[scarce]["for_the_left"] = 0.6  # deliberately *tied* with "top"
+    placed = distribute(fits, sections=SECTIONS)
+    assert {p.story_id for p in placed["for_the_left"]} == set(ids[:2])
+
+
+def test_fit_still_beats_scarcity() -> None:
+    """The tie-break must stay a tie-break. A story that is genuinely the best
+    example of a section belongs there even when a rarer section also wants it;
+    placing it badly to fill a niche is the failure this design replaced."""
+    ids = _ids(3)
+    fits = {
+        ids[0]: {"top": 0.95, "for_the_left": 0.3},
+        ids[1]: {"top": 0.2, "for_the_left": 0.2},
+        ids[2]: {"top": 0.2, "for_the_left": 0.2},
+    }
+    placed = distribute(fits, sections=SECTIONS)
+    assert by_section(placed)[ids[0]] == "top"
