@@ -94,13 +94,39 @@
   ownership_type: private_company
   for_profit: true
   publicly_traded: false
-  controlled_by: Familie Ringier
-  source_url: https://www.medienmonitor-schweiz.ch/beteiligungen/
+  # 75% is the sourced figure and the family's own share is not published; the
+  # arithmetic "75 minus Walder's 10" would be ours, not anyone's, so the pair
+  # is named as the sources name it.
+  controlled_by: Familie Ringier und CEO Marc Walder (75%), Die Mobiliar (25%)
+  # Zefix for the legal facts -- form, seat, share structure, board -- because
+  # it is the register itself. Medienmonitor is the map of who is entangled with
+  # whom, but it is demonstrably stale on specifics (it still lists Ringier
+  # Print Holding, merged 2026, and Swissprinters, closed 2024).
+  source_url: https://www.zefix.ch/de/search/entity/list/firm/1412378
   name: Ringier AG
-  legal_form: Aktiengesellschaft (Familienbesitz)
+  # As registered. The family-ownership fact lives in `controlled_by`, not in a
+  # parenthesis here: this field is the legal term, and Zefix says
+  # "Aktiengesellschaft" full stop.
+  legal_form: Aktiengesellschaft
   notes_md: |
-    Family-controlled, with Mobiliar holding a minority stake in the Swiss
-    media business.
+    Ringier AG mit Sitz in Zofingen ist das älteste der grossen Schweizer
+    Medienhäuser und bis heute ein Familienunternehmen: Die Familie Ringier
+    hält zusammen mit CEO Marc Walder 75 Prozent der Aktien, die
+    Versicherungsgruppe Die Mobiliar seit 2020 die übrigen 25 Prozent; Walder
+    übernahm 2018 zehn Prozent zu gleichen Teilen aus den drei Familienstämmen.
+    Die Aktien sind vinkuliert, das Unternehmen ist nicht börsenkotiert, und
+    Verwaltungsratspräsident ist Michael Ringier in fünfter Generation. Zur
+    Schweizer Publizistik gehören Blick, SonntagsBlick und Blick Romandie sowie
+    – seit der vollständigen Übernahme der Ringier Axel Springer Schweiz AG im
+    Jahr 2023 – Titel wie Beobachter, Handelszeitung, Bilanz, cash, Schweizer
+    Illustrierte und L'illustré, die alle unter der Einheit Ringier Medien
+    Schweiz geführt werden. Daneben ist Ringier über Minderheitsbeteiligungen
+    mit anderen Häusern verflochten, unter anderem mit CH Media (ZT Medien,
+    Radio 32), mit der TX Group und der SRG SSR (SMD Schweizer Mediendatenbank)
+    sowie mit der NZZ-Mediengruppe (Audienzz, Presse TV). Nur rund zwei Drittel
+    des Konzernumsatzes stammen aus der Schweiz; der Rest wird vor allem in
+    Osteuropa erwirtschaftet, und ein wachsender Teil des Gewinns kommt aus
+    Online-Marktplätzen statt aus dem Journalismus.
 
 - slug: fondazione-cdt
   ownership_type: foundation
