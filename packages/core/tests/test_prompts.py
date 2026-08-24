@@ -86,3 +86,65 @@ def test_the_lean_check_ignores_ordinary_words_that_contain_a_side() -> None:
         assert not _misstated_leans(innocent, Language.DE, {"nzz": "NZZ"}, {"nzz": "right"}), (
             innocent
         )
+
+
+def test_a_contrasting_sentence_is_not_a_misstatement() -> None:
+    """Naming both sides in one sentence is the correct way to write this.
+
+    Each claim's reach stops at the next one. Without that the first claim's
+    window swallowed the outlets belonging to the second, and the check rejected
+    a sentence for saying exactly the right thing -- the same narrowing the
+    region check needed after it fired on "keine Sprachregion ist ohne
+    Berichterstattung".
+    """
+    from unbubble_core.enums import Language
+    from unbubble_core.llm.validation import _misstated_leans
+
+    assert not _misstated_leans(
+        "Links eingestufte Redaktionen wie die WOZ betonen die Kosten, "
+        "während rechts eingestufte wie die Weltwoche die Sicherheit betonen.",
+        Language.DE,
+        {"woz": "WOZ", "weltwoche": "Die Weltwoche"},
+        {"woz": "left", "weltwoche": "right"},
+    )
+
+
+def test_an_outlet_with_no_measurement_on_record_is_skipped() -> None:
+    """Absent is not the same as unrated.
+
+    Input snapshots written before the bucket was recorded carry no lean at all,
+    and reading that as "fög measured no side" turned an audit of published text
+    into a false-positive machine -- it flagged the NZZ, measured at +20.
+    """
+    from unbubble_core.enums import Language
+    from unbubble_core.llm.validation import _misstated_leans
+
+    assert not _misstated_leans(
+        "Rechts eingestufte Redaktionen wie Watson betonen die Kosten.",
+        Language.DE,
+        {"watson": "Watson"},
+        {"watson": None},
+    )
+
+
+def test_a_centre_clause_ends_the_previous_claim() -> None:
+    """The real sentence that exposed it, from a live French draft.
+
+    "classées à droite comme Blick" is a genuine fault -- Blick is centre. The
+    rest of the sentence places SRF and the Tages-Anzeiger correctly, and the
+    droite claim used to reach across the contrast and convict both of them.
+    One real fault, two invented ones, which is how a guardrail loses a
+    reviewer's trust.
+    """
+    from unbubble_core.enums import Language
+    from unbubble_core.llm.validation import _misstated_leans
+
+    problems = _misstated_leans(
+        "Les rédactions classées à droite comme Blick insistent sur les montants, "
+        "tandis que les rédactions situées au centre comme SRF News et le "
+        "Tages-Anzeiger privilégient un ton factuel.",
+        Language.FR,
+        {"blick": "Blick", "srf-news": "SRF News", "tages-anzeiger": "Tages-Anzeiger"},
+        {"blick": "centre", "srf-news": "centre", "tages-anzeiger": "centre"},
+    )
+    assert problems == ["calls 'Blick' droite where fög measures it centre"], problems

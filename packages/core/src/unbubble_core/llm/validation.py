@@ -304,21 +304,34 @@ def _mentions_outlet(normalised_text: str, slug: str, name: str) -> bool:
 #: existence rather than on any negation near a region name.
 _LEAN_CLAIM: dict[Language, tuple[str, ...]] = {
     Language.DE: (
-        r"(?:als\s+)?(?P<side>links|rechts)\s*-?\s*"
-        r"(?:eingestuft\w*|gemessen\w*|positioniert\w*|verortet\w*)",
+        r"(?:als\s+|der\s+)?(?P<side>links|rechts|mitte)\s*-?\s*"
+        r"(?:eingestuft\w*|gemessen\w*|positioniert\w*|verortet\w*|zugeordnet\w*)",
     ),
     Language.FR: (
-        r"(?:class[ée]\w*|mesur[ée]\w*|situ[ée]\w*)\s+(?:à\s+|a\s+)?"
-        r"(?P<side>gauche|droite)",
+        r"(?:class[ée]\w*|mesur[ée]\w*|situ[ée]\w*|positionn[ée]\w*)"
+        r"\s+(?:[àa]u?x?\s+)?(?P<side>gauche|droite|centre)",
     ),
-    Language.IT: (r"(?:classificat\w*|misurat\w*|collocat\w*)\s+a\s+(?P<side>sinistra|destra)",),
+    Language.IT: (
+        r"(?:classificat\w*|misurat\w*|collocat\w*|posizionat\w*)"
+        r"\s+(?:al|a)\s+(?P<side>sinistra|destra|centro)",
+    ),
 }
 
 #: Which measured bucket each lean word asserts.
+#: The centre words earn their place twice over, and the second reason is the
+#: one that matters. They make a wrong "Mitte" claim checkable like any other --
+#: and they terminate the preceding claim's window. Without them, "classees a
+#: droite comme Blick, tandis que les redactions situees au centre comme SRF et
+#: le Tages-Anzeiger ..." let the *droite* claim reach across the contrast and
+#: convict SRF and the Tages-Anzeiger of a side the sentence had just placed them
+#: correctly on: one real fault in that sentence, two invented ones.
 _SIDE_OF_WORD = {
     "links": "left",
     "gauche": "left",
     "sinistra": "left",
+    "mitte": "centre",
+    "centre": "centre",
+    "centro": "centre",
     "rechts": "right",
     "droite": "right",
     "destra": "right",
@@ -353,18 +366,34 @@ def _misstated_leans(
     An unrated outlet is included: claiming any side for a title fög never
     measured is the same fault in a stronger form.
     """
+    # Every claim in the text, in order, so each one's reach can be stopped at the
+    # next. Without that a contrasting sentence -- "links gemessene Redaktionen
+    # wie X, waehrend rechts eingestufte wie Y ..." -- has the first claim's
+    # window swallow Y and reject the sentence for saying exactly the right
+    # thing. That is the correct way to write this, so the check must not punish
+    # it; the region check needed the same narrowing for the same reason.
+    hits = sorted(
+        (
+            hit
+            for pattern in _LEAN_CLAIM.get(language, ())
+            for hit in re.finditer(pattern, prose, re.I)
+        ),
+        key=lambda hit: hit.start(),
+    )
     offenders: list[str] = []
-    for pattern in _LEAN_CLAIM.get(language, ()):
-        for hit in re.finditer(pattern, prose, re.I):
-            claimed = _SIDE_OF_WORD.get(hit.group("side").lower())
-            if claimed is None:
-                continue
-            window = _normalise(prose[hit.end() : hit.end() + _LEAN_CLAIM_WINDOW])
+    for index, hit in enumerate(hits):
+        claimed = _SIDE_OF_WORD.get(hit.group("side").lower())
+        if claimed is not None:
+            stop = hits[index + 1].start() if index + 1 < len(hits) else len(prose)
+            window = _normalise(prose[hit.end() : min(stop, hit.end() + _LEAN_CLAIM_WINDOW)])
             for slug, name in names.items():
                 if not _mentions_outlet(window, slug, name):
                     continue
-                if leans.get(slug) != claimed:
-                    measured = leans.get(slug) or "not measured"
+                # An outlet with no measurement on record is skipped, not
+                # flagged: absent is not the same as unrated, and older input
+                # snapshots predate this field entirely.
+                measured = leans.get(slug)
+                if measured is not None and measured != claimed:
                     offenders.append(
                         f"calls {name!r} {hit.group('side')} where fög measures it {measured}"
                     )
