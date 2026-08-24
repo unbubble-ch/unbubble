@@ -434,16 +434,52 @@ def cluster_stories(
         member_texts = {m.id: embeddable_text(m) for m in story_members}
         member_vectors = _fetch_vectors(store, [m.id for m in story_members if m.id not in vectors])
 
+        # Standing alone gets its own, wider window. `cluster_window_days` is
+        # the right answer to "same event as that?" and the wrong one to "is
+        # this a perspective nobody else offered?", which carries no same-event
+        # requirement -- and reusing it left the WOZ a pool of exactly two
+        # eligible articles, both of which were already promoted. The numbers
+        # are in `singleton_window_days`.
+        #
+        # It widens the reference set too, not just the candidates: a
+        # three-week-old essay's subject was covered by the dailies three weeks
+        # ago, so scoring its connectedness against only the last seven days
+        # would measure the wrong week and understate every older candidate.
+        pool = dict(by_id)
+        if settings.singleton_window_days > settings.cluster_window_days:
+            singleton_start = datetime.now(UTC) - timedelta(days=settings.singleton_window_days)
+            older = session.scalars(
+                select(Article)
+                .where(
+                    Article.published_at >= singleton_start,
+                    Article.published_at < window_start,
+                    Article.title != "",
+                )
+                .order_by(Article.published_at.desc())
+            ).all()
+            pool.update({a.id: a for a in older})
+        pool_vectors = _fetch_vectors(store, [a_id for a_id in pool if a_id not in vectors])
+        context.log.info(
+            "singleton pool: %d articles over %d days (%d in the clustering window)",
+            len(pool),
+            settings.singleton_window_days,
+            len(by_id),
+        )
+
         picked = choose_singletons(
-            by_id,
-            clustered_ids,
-            {**vectors, **member_vectors},
+            pool,
+            # Membership in *any* story counts as clustered, not just this run's
+            # grouping. Outside the seven-day window `clustered_ids` is silent by
+            # construction, so without this an older article already published as
+            # part of a story could be promoted a second time on its own.
+            clustered_ids | in_a_story,
+            {**vectors, **pool_vectors, **member_vectors},
             recurring_heads,
             rates,
             settings,
             reranker=Reranker(settings),
             member_texts=member_texts,
-            candidate_texts={a_id: embeddable_text(a) for a_id, a in by_id.items()},
+            candidate_texts={a_id: embeddable_text(a) for a_id, a in pool.items()},
         )
         singletons = [[candidate.article_id] for candidate in picked]
         for candidate in picked:

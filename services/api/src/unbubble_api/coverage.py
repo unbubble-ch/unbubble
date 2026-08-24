@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
 from unbubble_core.models import Article, Outlet
-from unbubble_core.ratings import bucket_of, lean_of
+from unbubble_core.ratings import bucket_of, is_blind_spot, lean_of
 from unbubble_core.schemas import Coverage, LeanBucket, OutletRead
 from unbubble_core.sources import group_sources
 
@@ -54,6 +54,8 @@ def describe(
     articles: list[Article],
     settings: Settings,
     tracked: Mapping[str, int] | None = None,
+    *,
+    unique_perspective: bool = False,
 ) -> Coverage:
     """Summarise coverage by newsroom, not by article.
 
@@ -87,7 +89,6 @@ def describe(
         slugs = sorted(buckets.get(name, []))
         return LeanBucket(newsrooms=len(slugs), outlets=slugs)
 
-    rated = sum(len(buckets.get(name, [])) for name in ("left", "centre", "right"))
     shares = _shares(
         len(buckets.get("left", [])),
         len(buckets.get("centre", [])),
@@ -96,19 +97,21 @@ def describe(
     spread = (max(leans) - min(leans)) if len(leans) >= 2 else None
 
     flags: list[str] = []
-    # A blind-spot claim needs at least two rated newsrooms on the other side;
-    # inferring "the left is ignoring this" from one measured outlet would be
-    # an unsourced assertion, which is the one thing this product must not make.
-    if (
-        rated >= 2
-        and not buckets.get("left")
-        and (len(buckets.get("right", [])) + len(buckets.get("centre", [])) >= 2)
+    # The same predicate the front page places sections with. It was reimplemented
+    # here and drifted: this copy checked only the two-rated floor, so the badge
+    # fired whenever the left was absent, which on the live page meant "Für
+    # Linksleser" on all nine cards of the big-stories row -- several of them
+    # carried by five centrist newsrooms and one right-rated one. The heading was
+    # disproved by the byline list printed directly beneath it.
+    left_n = len(buckets.get("left", []))
+    centre_n = len(buckets.get("centre", []))
+    right_n = len(buckets.get("right", []))
+    if is_blind_spot(
+        side=left_n, opposite=right_n, centre=centre_n, unique_perspective=unique_perspective
     ):
         flags.append("for_the_left")
-    if (
-        rated >= 2
-        and not buckets.get("right")
-        and (len(buckets.get("left", [])) + len(buckets.get("centre", [])) >= 2)
+    if is_blind_spot(
+        side=right_n, opposite=left_n, centre=centre_n, unique_perspective=unique_perspective
     ):
         flags.append("for_the_right")
     if spread is not None and spread >= settings.lean_contested_spread:

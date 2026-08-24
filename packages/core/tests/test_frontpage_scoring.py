@@ -291,10 +291,28 @@ def test_centre_only_coverage_is_not_a_blind_spot_on_either_side() -> None:
     assert scores["for_the_right"] == 0.0
 
 
-def test_the_other_side_must_actually_be_present() -> None:
-    """One right-rated newsroom plus centre coverage is a real blind spot on the
-    left; centre coverage on its own is not."""
-    assert fits(_story(right=1, centre=2), now=NOW, settings=SETTINGS)["for_the_left"] > 0.0
+def test_the_other_side_must_be_at_least_as_present_as_the_centre() -> None:
+    """A centre-dominated story is not a blind spot on either wing.
+
+    This used to pass at right=1, centre=2, and that shape is what filled the
+    section with broadly-covered international stories captioned "the left is
+    not covering this" above a byline list naming eight rated newsrooms. At the
+    +/-15 cut, five of eight rated titles are centre, so 77 stories qualified and
+    41 published on a claim a reader falsifies in one glance.
+
+    The rule is the weakest one that still states something true: the side making
+    the claim has to be at least as present as the centre.
+    """
+    outnumbered = fits(_story(right=1, centre=2), now=NOW, settings=SETTINGS)
+    assert outnumbered["for_the_left"] == 0.0, "centre-dominated is not a blind spot"
+
+    level = fits(_story(right=2, centre=2), now=NOW, settings=SETTINGS)
+    assert level["for_the_left"] > 0.0, "as present as the centre is enough"
+
+    dominant = fits(_story(right=3, centre=1), now=NOW, settings=SETTINGS)
+    assert dominant["for_the_left"] > level["for_the_left"], (
+        "and louder one-sided coverage still ranks higher"
+    )
 
 
 def test_loudness_counts_the_other_side_not_the_centre() -> None:

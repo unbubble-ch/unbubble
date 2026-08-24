@@ -34,6 +34,7 @@ from datetime import datetime
 
 from unbubble_core.config import Settings
 from unbubble_core.enums import RatingDimension
+from unbubble_core.ratings import MIN_RATED_FOR_LEAN_CLAIM, is_blind_spot
 from unbubble_core.schemas.story import StorySummary
 
 #: Top of each quality study's own scale, so an outlet measured out of 10 is
@@ -426,11 +427,6 @@ def balance_shortfall(
 # Fit: how good an example of each section a story is
 # ---------------------------------------------------------------------------
 
-#: Rated newsrooms required on the other side before "this side is not covering
-#: it" is sayable. One measured outlet is not a pattern, and asserting a blind
-#: spot from it would be the unsourced claim CLAUDE.md 1.3 forbids.
-MIN_RATED_FOR_LEAN_CLAIM = 2
-
 
 def _blind_spot(summary: StorySummary, side: str) -> float:
     """Score for "the `side` of the spectrum is not covering this".
@@ -448,36 +444,16 @@ def _blind_spot(summary: StorySummary, side: str) -> float:
     """
     coverage = summary.coverage
     other = "right" if side == "left" else "left"
-    if getattr(coverage, side).newsrooms:
-        return 0.0
     opposite = getattr(coverage, other).newsrooms
     centre = coverage.centre.newsrooms
-    # The other side must actually be there. Centre coverage alone used to
-    # qualify, and moving the cut to +/-15 showed why that is useless: six of the
-    # eight rated titles are now centre, so most stories are centre-only, and
-    # centre-only satisfied "the left is not covering this" *and* "the right is
-    # not covering this" at once. Both sections filled with the same stories,
-    # each captioned as a blind spot on a different side, when the honest
-    # description was "only centrist outlets covered this".
-    #
-    # A blind spot is only worth a heading when somebody identifiable is in it.
-    if opposite < 1:
-        return 0.0
-    # Two rated newsrooms, unless the story is a deliberate single-source one.
-    #
-    # The floor exists so "the right is not covering this" is never *inferred*
-    # from one data point. A unique-perspective story is not an inference: the
-    # pipeline promoted it precisely because exactly one newsroom covered it and
-    # nobody else did, so "only a left-rated newsroom carried this" is the whole
-    # observation rather than an extrapolation from part of it.
-    #
-    # Without this exception the two features contradict each other. Single-source
-    # stories exist to surface what one side reported alone, and by definition
-    # they have one covering newsroom -- so a floor of two silently excluded every
-    # one of them from the only section built to show them. The gate had the same
-    # unreachable bar and was fixed the same way: a threshold nothing can meet is
-    # not a standard, it is an exclusion.
-    if not summary.unique_perspective and opposite + centre < MIN_RATED_FOR_LEAN_CLAIM:
+    # One rule, one place. The API's card badge derived this independently and
+    # drifted -- see `ratings.is_blind_spot`.
+    if not is_blind_spot(
+        side=getattr(coverage, side).newsrooms,
+        opposite=opposite,
+        centre=centre,
+        unique_perspective=bool(summary.unique_perspective),
+    ):
         return 0.0
     # Loudness counts the other *side* only. Centre newsrooms make the claim
     # sayable -- they are rated coverage -- but they are not what makes it

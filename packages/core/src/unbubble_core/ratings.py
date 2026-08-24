@@ -141,3 +141,53 @@ def title_head(title: str) -> str:
     """
     head, _, _ = title.partition(":")
     return " ".join(head.split()).casefold()
+
+
+#: Rated newsrooms a blind-spot claim needs behind it. Inferring "the left is
+#: ignoring this" from a single measured outlet would be an unsourced assertion,
+#: which is the one thing this product must not make (CLAUDE.md 1.3).
+MIN_RATED_FOR_LEAN_CLAIM = 2
+
+
+def is_blind_spot(
+    *,
+    side: int,
+    opposite: int,
+    centre: int,
+    unique_perspective: bool = False,
+) -> bool:
+    """Whether "`side` is not covering this" is a claim we can actually make.
+
+    Counts are *newsrooms*, syndication already collapsed. Lives here, beside
+    the bucketing it depends on, because it was implemented twice and the copies
+    disagreed -- the same drift `lean_of` and `bucket_of` exist to prevent, and
+    the front-page section rule and the card badge were the two places.
+
+    The API's copy had only the last of these four conditions, so the badge fired
+    whenever the left was absent and any two rated newsrooms were present. On the
+    live page that put "Für Linksleser" on all nine cards of the big-stories row,
+    including stories carried by five centrist newsrooms and one right-rated one
+    -- a claim the byline list printed underneath it disproves.
+
+    Four conditions, each earned:
+
+    * The side really is absent. Anything else makes the heading false outright.
+    * Somebody identifiable is on the other side. Centre-only coverage used to
+      qualify, and at the +/-15 cut, where five of eight rated titles are centre,
+      that made most stories satisfy "the left is not covering this" *and* "the
+      right is not covering this" at once -- both sections filling with the same
+      stories under opposite captions.
+    * The other side is at least as present as the centre. Without it the section
+      fills with broadly-covered international stories that are really centre
+      stories; measured, 77 stories qualified where 23 do now.
+    * Two rated newsrooms behind the claim, unless the story is a deliberate
+      single-source one -- there the single newsroom *is* the whole observation
+      rather than an extrapolation from part of it.
+    """
+    if side:
+        return False
+    if opposite < 1:
+        return False
+    if opposite < centre:
+        return False
+    return unique_perspective or opposite + centre >= MIN_RATED_FOR_LEAN_CLAIM

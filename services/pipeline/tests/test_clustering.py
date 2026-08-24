@@ -160,3 +160,41 @@ def test_digest_headlines_do_not_name_a_story() -> None:
         "Twint lanciert Direktlastschrift",
     ):
         assert not _DIGEST_HEADLINE.search(real), real
+
+
+def test_an_oversized_neighbour_does_not_shred_a_coherent_story() -> None:
+    """Stage 3 tightens the oversized part only, not the whole blob.
+
+    The bound stage used to lower the cut until the blob's *largest* part fitted
+    `max_cluster_size`, so a well-formed story sharing a blob with a sprawling
+    one was re-cut far below the threshold it had legitimately passed -- and the
+    fragments, being size one, were then dropped by `group` without a trace.
+    Measured on a real window this cost 144 articles.
+    """
+    from unbubble_pipeline.clustering.grouping import pair_distances
+
+    everything = ids(34)
+    story, sprawl = everything[:4], everything[4:]
+    members = list(everything)
+
+    scores: dict[tuple[uuid.UUID, uuid.UUID], float] = {}
+    for i in range(len(story)):
+        for j in range(i + 1, len(story)):
+            scores[(story[i], story[j])] = 0.70
+    rng = np.random.default_rng(0)
+    for i in range(len(sprawl)):
+        for j in range(i + 1, len(sprawl)):
+            scores[(sprawl[i], sprawl[j])] = float(rng.uniform(0.55, 0.75))
+    # One weak thread is enough for union-find to put them in one blob.
+    scores[(story[0], sprawl[0])] = 0.30
+
+    parts = split_blob(
+        members,
+        pair_distances(members, scores),
+        distance_cut=0.45,
+        max_cluster_size=5,
+    )
+    assert all(len(part) <= 5 for part in parts), "the bound is still enforced"
+    assert sorted(story) in [sorted(part) for part in parts], (
+        "the coherent story must survive its neighbour being oversized"
+    )

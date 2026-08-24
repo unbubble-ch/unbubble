@@ -262,6 +262,29 @@ class Settings(BaseSettings):
     story_gate_one_sided_min_newsrooms: int = 2
 
     # --- single-article stories --------------------------------------------
+    #: How far back to look for an article that could stand alone.
+    #:
+    #: Its own window, because it is its own question. `cluster_window_days`
+    #: asks "is this recent enough to be the same event as that" -- seven days,
+    #: and correct for clustering. Standing alone has no same-event requirement
+    #: at all: a WOZ essay from three weeks ago is still a perspective nobody
+    #: else offered, and it is not competing to be the same event as anything.
+    #:
+    #: Reusing the clustering window is the same mistake `embed_backfill_days`
+    #: was created to fix, one question further on, and it cost the same outlet
+    #: the same way. Eligible articles, after the fulltext, column and
+    #: already-in-a-story filters:
+    #:
+    #:     window   7d   10d   14d   21d   30d
+    #:     WOZ       2     2     9    16    16
+    #:     Republik  5     9    21    37    47
+    #:
+    #: The WOZ pool *is* two at seven days, and both were promoted -- selection
+    #: was never the constraint, the window was. 21 days reaches the WOZ maximum
+    #: while leaving nine days before `fulltext_retention_days` purges the body,
+    #: so a promoted article always still has text to synthesise from. 30 adds
+    #: nothing for the WOZ except that risk.
+    singleton_window_days: int = 21
     #: Share of an outlet's articles that must *fail* to cluster before its
     #: unmatched pieces can stand alone. Measured: Republik 1.0% and the WOZ 4.6%
     #: against Weltwoche 19.5% and watson 62.6%, so the gap this sits in is wide.
@@ -327,20 +350,31 @@ class Settings(BaseSettings):
     #: negligible -- which is what keeps the page changing hourly without
     #: throwing away a good story the moment something newer arrives.
     frontpage_recency_half_life_hours: float = 36.0
-    #: Newsrooms at which the "how mainstream is this" term saturates. Eight of
-    #: eleven tracked newsrooms covering one event is as broad as Swiss
-    #: coverage realistically gets.
+    #: Newsrooms at which the "how mainstream is this" term saturates.
+    #:
+    #: Verified against the distribution rather than assumed: 93.7% of stories
+    #: reach at most 7 newsrooms and 97.7% at most 8, so the curve genuinely
+    #: flattens here and the term stops discriminating beyond it. One newsroom
+    #: against four is niche against national; eight against eleven is noise.
     frontpage_reach_full: int = 8
     #: Weights for the relevance score: recency, quality, reach. They need not
     #: sum to 1; only their ratios matter.
     frontpage_weight_recency: float = 1.0
     frontpage_weight_quality: float = 0.7
     frontpage_weight_reach: float = 0.8
-    #: What an unrated outlet contributes to the quality term. Neutral, not
-    #: zero: SRF, RTS and RSI carry no quality score, and scoring them zero
-    #: would push the public broadcasters off the front page on a number nobody
-    #: published about them -- the same rule the sort and the filter follow.
-    frontpage_quality_when_unrated: float = 0.5
+    #: What an unrated outlet contributes to the quality term.
+    #:
+    #: The median of the rated population, which is what "neutral" has to mean
+    #: for the word to be doing any work. Measured over the ten rated outlets:
+    #: range 0.500 to 0.790, median 0.705, mean 0.676.
+    #:
+    #: It was 0.5, which is not neutral -- it is the *minimum*, exactly the score
+    #: of the lowest-rated outlet we track. So SRF, RTS and RSI were being ranked
+    #: as poorly as the weakest rated title, which is the penalty this setting
+    #: exists to prevent and which its own comment claimed to avoid. Found by
+    #: asking whether the number was derivable rather than by reading the
+    #: comment, which was confident and wrong.
+    frontpage_quality_when_unrated: float = 0.705
     #: Where the fög scale is cut into left / centre / right for display.
     #:
     #: A presentation choice, not a finding, and stated as such on the

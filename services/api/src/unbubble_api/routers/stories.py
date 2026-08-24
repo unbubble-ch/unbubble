@@ -228,12 +228,12 @@ def _summary(
         # One newsroom and one article, which the gate only ever promotes on
         # purpose: `group()` never emits a single-member cluster, so this shape
         # exists because `clustering.singletons` chose it.
-        unique_perspective=story.newsroom_count == 1 and story.article_count == 1,
+        unique_perspective=(alone := story.newsroom_count == 1 and story.article_count == 1),
         language_coverage=list(story.language_coverage),
         topic_tags=list(story.topic_tags),
         first_published_at=story.first_published_at,
         outlets=[outlet_read(outlet, settings) for outlet in outlets.values()],
-        coverage=describe(articles, settings, tracked),
+        coverage=describe(articles, settings, tracked, unique_perspective=alone),
         preview_image_url=_preview(articles, settings),
     )
 
