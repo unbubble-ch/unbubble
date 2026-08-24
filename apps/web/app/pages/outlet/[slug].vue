@@ -221,6 +221,8 @@ const description = computed(() => {
               :rating="rating"
               :left-max="outlet.lean_left_max"
               :right-min="outlet.lean_right_min"
+              :moderate-left-max="outlet.lean_moderate_left_max"
+              :moderate-right-min="outlet.lean_moderate_right_min"
             />
             <p class="text-xs text-muted">
               {{ rating.citation.study }} ({{ rating.citation.year }}) ·

@@ -31,6 +31,8 @@ def outlet_read(outlet: Outlet, settings: Settings) -> OutletRead:
         update={
             "lean": band_of(outlet, settings),
             "lean_left_max": settings.lean_left_max,
+            "lean_moderate_left_max": settings.lean_moderate_left_max,
+            "lean_moderate_right_min": settings.lean_moderate_right_min,
             "lean_right_min": settings.lean_right_min,
         }
     )

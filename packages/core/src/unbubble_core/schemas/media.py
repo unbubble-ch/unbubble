@@ -140,6 +140,11 @@ class OutletRead(DisplaySchema):
     #: second place.
     lean_left_max: float = -15.0
     lean_right_min: float = 15.0
+    #: The inner boundaries, so the axis can draw all five bands rather than one
+    #: wide middle. Without them an outlet badged "Links" sat inside a stripe
+    #: drawn as the centre -- the same drift one field over.
+    lean_moderate_left_max: float = -10.0
+    lean_moderate_right_min: float = 10.0
     #: The publisher's own icon, hotlinked (CLAUDE.md 8.2). Absent for an
     #: outlet with none on record -- the UI falls back to a monogram rather
     #: than a generic newspaper glyph, which would misrepresent the source.

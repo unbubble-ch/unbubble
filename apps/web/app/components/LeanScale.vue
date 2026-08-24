@@ -23,9 +23,11 @@ import type { RatingRead } from '~/client'
  */
 const props = defineProps<{
   rating: RatingRead
-  /** Where the site's own left/centre/right cut falls, for the band edges. */
+  /** Where the site cuts the scale, for the band edges. Served, never assumed. */
   leftMax?: number
   rightMin?: number
+  moderateLeftMax?: number
+  moderateRightMin?: number
 }>()
 
 const MIN = -100
@@ -37,12 +39,30 @@ const MAX = 100
  * band drawn as "links". When the boundaries are not supplied the bands are not
  * drawn at all -- the axis and the marker still tell the truth, and an absent
  * band is better than one in the wrong place.
+ *
+ * Five zones rather than one shaded middle, matching the bands every other
+ * surface now uses (CLAUDE.md 1.4): with one wide centre stripe an outlet badged
+ * "Links" sat inside the part of the axis drawn as the centre.
  */
-const bands = computed(() =>
-  props.leftMax === undefined || props.rightMin === undefined
-    ? null
-    : { start: pct(props.leftMax), end: pct(props.rightMin) }
-)
+const bands = computed(() => {
+  const { leftMax, rightMin, moderateLeftMax, moderateRightMin } = props
+  if (leftMax === undefined || rightMin === undefined) return null
+  if (moderateLeftMax === undefined || moderateRightMin === undefined) return null
+  const edges = [MIN, leftMax, moderateLeftMax, moderateRightMin, rightMin, MAX]
+  const tones = [
+    '--color-lean-very-left',
+    '--color-lean-left',
+    '--color-lean-centre',
+    '--color-lean-right',
+    '--color-lean-very-right'
+  ]
+  return tones.map((token, i) => ({
+    key: token,
+    start: pct(edges[i]!),
+    width: pct(edges[i + 1]!) - pct(edges[i]!),
+    colour: `var(${token})`
+  }))
+})
 
 /** Percent along the axis, clamped so a stray value cannot escape the track. */
 const pct = (value: number) =>
@@ -63,9 +83,10 @@ const shown = computed(() =>
            it. -->
       <div class="absolute inset-x-0 top-3 h-2 overflow-hidden rounded-full bg-[var(--color-hairline)]">
         <div
-          v-if="bands"
-          class="absolute inset-y-0 bg-[var(--color-pine-200)]"
-          :style="{ left: `${bands.start}%`, width: `${bands.end - bands.start}%` }"
+          v-for="band in bands ?? []"
+          :key="band.key"
+          class="absolute inset-y-0 opacity-70"
+          :style="{ left: `${band.start}%`, width: `${band.width}%`, background: band.colour }"
         />
       </div>
       <!-- Zero, so "the middle" is a place on the axis and not an impression. -->

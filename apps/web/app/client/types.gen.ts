@@ -352,6 +352,14 @@ export type OutletDetail = {
      */
     lean_left_max?: number;
     /**
+     * Lean Moderate Left Max
+     */
+    lean_moderate_left_max?: number;
+    /**
+     * Lean Moderate Right Min
+     */
+    lean_moderate_right_min?: number;
+    /**
      * Lean Right Min
      */
     lean_right_min?: number;
@@ -432,6 +440,14 @@ export type OutletRead = {
      * Lean Left Max
      */
     lean_left_max?: number;
+    /**
+     * Lean Moderate Left Max
+     */
+    lean_moderate_left_max?: number;
+    /**
+     * Lean Moderate Right Min
+     */
+    lean_moderate_right_min?: number;
     /**
      * Lean Right Min
      */

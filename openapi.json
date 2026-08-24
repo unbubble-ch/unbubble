@@ -581,6 +581,16 @@
             "title": "Lean Left Max",
             "type": "number"
           },
+          "lean_moderate_left_max": {
+            "default": -10.0,
+            "title": "Lean Moderate Left Max",
+            "type": "number"
+          },
+          "lean_moderate_right_min": {
+            "default": 10.0,
+            "title": "Lean Moderate Right Min",
+            "type": "number"
+          },
           "lean_right_min": {
             "default": 15.0,
             "title": "Lean Right Min",
@@ -761,6 +771,16 @@
           "lean_left_max": {
             "default": -15.0,
             "title": "Lean Left Max",
+            "type": "number"
+          },
+          "lean_moderate_left_max": {
+            "default": -10.0,
+            "title": "Lean Moderate Left Max",
+            "type": "number"
+          },
+          "lean_moderate_right_min": {
+            "default": 10.0,
+            "title": "Lean Moderate Right Min",
             "type": "number"
           },
           "lean_right_min": {

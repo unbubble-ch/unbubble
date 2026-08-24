@@ -301,6 +301,8 @@ def _source(group: SourceGroup, language: Language, settings: Settings) -> Story
         outlet=outlet_read(group.outlet, settings),
         lean=band_of(group.outlet, settings),
         lean_left_max=settings.lean_left_max,
+        lean_moderate_left_max=settings.lean_moderate_left_max,
+        lean_moderate_right_min=settings.lean_moderate_right_min,
         lean_right_min=settings.lean_right_min,
         article=_teaser(group.article, language, settings, reruns=group.republished),
         more_from_newsroom=[

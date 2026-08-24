@@ -51,6 +51,8 @@ def get_outlet(slug: str, db: DbSession, settings: AppSettings) -> OutletDetail:
             "lean": band_of(outlet, settings),
             "publisher": publisher,
             "lean_left_max": settings.lean_left_max,
+            "lean_moderate_left_max": settings.lean_moderate_left_max,
+            "lean_moderate_right_min": settings.lean_moderate_right_min,
             "lean_right_min": settings.lean_right_min,
         }
     )
