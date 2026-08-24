@@ -69,6 +69,18 @@ stay at **exactly 3** at every width. Widening it is nearly free and nearly
 pointless; what keeps those outlets out is the absence of an opinion gate and the
 topic floor, not the calendar (4.4).
 
+**The two moderate bands are thin, and the titles that would fill them cannot be
+ingested.** The fög chart's rows divide cleanly: entries carrying `.ch` are
+websites, entries without are print editions. `Le Matin Dimanche` (−11) and
+`Schweiz am Wochenende` (+14) are print, measured separately from `lematin.ch`
+(−9) and `aargauerzeitung.ch` (+1) — and checked, `lematindimanche.ch` redirects
+to an **e-paper** and `schweizamwochenende.ch` to a **subscription page**. Taking
+either would mean going through a paywall, which is a hard no (2.1), and
+attaching a print title's score to a website that carries its own measured value
+is exactly the transfer 3.1 forbids. So of the titles the study measured, only
+`blick.ch` (−12) sits in a moderate band and the right moderate band is empty —
+the same shape as the SonntagsBlick problem in open item 9.
+
 **Five bands, not three, for the visualisation.** Cutting only at the extremes
 makes far too many stories look like "centre and right only". So display
 distinguishes very left (≤ −15), left (−15, −10], centre (−10, 10), right
