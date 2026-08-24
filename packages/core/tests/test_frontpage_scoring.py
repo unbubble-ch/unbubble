@@ -199,13 +199,29 @@ def test_a_dry_class_donates_its_slots() -> None:
     assert [balance_class(s) for s in chosen].count("right_only") == 4
 
 
-def test_a_single_source_story_is_its_own_class() -> None:
-    """ "Only the WOZ covered this" is not a claim that the left dominates a
-    contested story -- it is a claim that nobody else covered it. Filing it as
-    `left_only` dragged it under a left/right rule it has no business being
-    under."""
-    lone = _story(left=2).model_copy(update={"unique_perspective": True, "newsroom_count": 1})
-    assert balance_class(lone) == "unique"
+def test_standing_alone_is_a_separate_axis_from_politics() -> None:
+    """A WOZ essay nobody else carried is *both* niche and left-only coverage.
+
+    Making "unique" a balance class forced a choice between those two facts, and
+    the choice it made emptied the left-only pool -- the pool that needs filling
+    for `for_the_right` to have anything in it. Balance classes are political;
+    the `unique_perspective` row is where isolation is expressed.
+    """
+    woz = _story(left=2).model_copy(update={"unique_perspective": True, "newsroom_count": 1})
+    assert balance_class(woz) == "left_only"
+    assert fits(woz, now=NOW, settings=SETTINGS)["unique_perspective"] > 0.0
+
+
+def test_any_outlet_can_stand_alone() -> None:
+    """Niche is a property of the article, not of the masthead. A centrist or
+    public broadcaster piece that lands far from every story is eligible for the
+    same row."""
+    srf = _story(centre=1).model_copy(update={"unique_perspective": True, "newsroom_count": 1})
+    unrated = _story(unrated=1).model_copy(update={"unique_perspective": True, "newsroom_count": 1})
+    assert fits(srf, now=NOW, settings=SETTINGS)["unique_perspective"] > 0.0
+    assert fits(unrated, now=NOW, settings=SETTINGS)["unique_perspective"] > 0.0
+    assert balance_class(srf) == "mixed"
+    assert balance_class(unrated) == "unrated"
 
 
 def test_the_shortfall_reports_what_was_available() -> None:

@@ -322,11 +322,12 @@ def relevance(summary: StorySummary, *, now: datetime, settings: Settings) -> fl
 
 #: The classes the front page balances across.
 #:
-#: `unique` sits apart from the political ones deliberately. "Only the WOZ covered
-#: this" is not a claim that the left dominates a contested story -- it is a claim
-#: that nobody else covered it at all -- and filing it as `left_only` dragged it
-#: under a left/right symmetry rule it has no business being under.
-BALANCE_CLASSES: tuple[str, ...] = ("left_only", "right_only", "mixed", "unrated", "unique")
+#: Deliberately political only. Standing alone is a different axis: any outlet
+#: can publish a piece that lands far from every established story, and a WOZ
+#: essay nobody else carried is *both* niche and left-only coverage. Making
+#: "unique" a balance class forced a choice between those two facts and emptied
+#: the left-only pool, which is the pool that needs filling.
+BALANCE_CLASSES: tuple[str, ...] = ("left_only", "right_only", "mixed", "unrated")
 
 
 def balance_class(summary: StorySummary) -> str:
@@ -343,8 +344,6 @@ def balance_class(summary: StorySummary) -> str:
     Same boundary as the lower story gate: centre coverage makes a story mixed,
     and unrated coverage neither establishes nor breaks a side.
     """
-    if summary.unique_perspective:
-        return "unique"
     left = summary.coverage.left.newsrooms
     right = summary.coverage.right.newsrooms
     centre = summary.coverage.centre.newsrooms
