@@ -33,6 +33,8 @@ from unbubble_core.ratings import (
     one_sided,
     one_sided_floor,
     rated_on_side,
+    reachable_floor,
+    single_region,
     title_head,
 )
 from unbubble_core.rerank import Reranker, RerankerUnavailableError
@@ -683,6 +685,15 @@ def story_gate(
                 tracked_on_side[bucket] += 1
         context.log.info("tracked newsrooms per side: %s", dict(tracked_on_side))
 
+        # And how many we track per language region, for the linguistic mirror of
+        # the same floor. Counted as distinct newsrooms rather than outlets,
+        # because Blick publishes in two languages from one newsroom.
+        tracked_in_region: dict[str, set[uuid.UUID]] = defaultdict(set)
+        for outlet in session.scalars(select(Outlet)):
+            tracked_in_region[outlet.language.value].add(outlet.newsroom_id)
+        region_counts = {code: len(rooms) for code, rooms in tracked_in_region.items()}
+        context.log.info("tracked newsrooms per region: %s", region_counts)
+
         # Which (outlet, headline-head) pairs recur, for the single-newsroom check.
         recurring: dict[tuple[uuid.UUID, str], int] = defaultdict(int)
         for outlet_id, title in session.execute(select(Article.outlet_id, Article.title)):
@@ -698,6 +709,7 @@ def story_gate(
             # spot, and the standard gate suppressed exactly those -- a bubble is
             # by definition where fewer newsrooms went.
             side = one_sided([a.outlet for a in articles], settings)
+            region = single_region(a.language.value for a in articles)
             if len(cluster.members) == 1:
                 # A deliberate singleton. `group()` never emits a one-member
                 # cluster, so anything of this size was chosen by
@@ -710,17 +722,34 @@ def story_gate(
                 # eligibility on clustering behaviour rather than on a rating was
                 # meant to avoid.
                 floor = 1
-            elif side is None:
-                floor = settings.story_gate_min_newsrooms
             else:
-                # Two newsrooms on the side, or as many as we track there if that
-                # is fewer. Under the +/-15 cut exactly one tracked title is left
-                # of centre, so an unconditional two would not be a quality bar
-                # but a standing exclusion of the entire left of the spectrum.
-                floor = one_sided_floor(tracked_on_side.get(side, 0), settings)
-                if rated_on_side([a.outlet for a in articles], side, settings) < floor:
-                    skipped += 1
-                    continue
+                # The ordinary bar, then every reachable relaxation that applies,
+                # and the lowest of them wins. Each relaxation is a case where the
+                # ordinary bar is not a standard but an exclusion.
+                floors = [settings.story_gate_min_newsrooms]
+                if side is not None:
+                    # Two newsrooms on the side, or as many as we track there if
+                    # that is fewer. Under the +/-15 cut exactly one tracked title
+                    # is left of centre, so an unconditional two would not be a
+                    # quality bar but a standing exclusion of the entire left.
+                    side_floor = one_sided_floor(tracked_on_side.get(side, 0), settings)
+                    if rated_on_side([a.outlet for a in articles], side, settings) < side_floor:
+                        skipped += 1
+                        continue
+                    floors.append(side_floor)
+                if region is not None:
+                    # A story that surfaced in one language region only is the same
+                    # kind of finding as a one-sided one (CLAUDE.md 1.4), and the
+                    # ordinary three-newsroom bar is unreachable in two of the
+                    # three regions: we track seven German-language newsrooms
+                    # against two French and two Italian. German-only clusters are
+                    # unaffected, because German can reach three.
+                    floors.append(
+                        reachable_floor(
+                            settings.story_gate_min_newsrooms, region_counts.get(region, 0)
+                        )
+                    )
+                floor = min(floors)
             if len(newsrooms) < floor:
                 skipped += 1
                 continue

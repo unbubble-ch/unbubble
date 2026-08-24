@@ -103,27 +103,59 @@ def rated_on_side(outlets: Iterable[Outlet], side: LeanSide, settings: Settings)
     return sum(1 for outlet in seen.values() if bucket_of(outlet, settings) == side)
 
 
+def reachable_floor(desired: int, tracked: int) -> int:
+    """`desired` newsrooms, or all the ones we track if we track fewer.
+
+    A bar nothing can meet is not a quality standard, it is a standing exclusion,
+    and this codebase has now found the same mistake twice in two different
+    dimensions:
+
+    * **Political.** Under the +/-15 cut exactly one tracked title sits left of
+      centre -- the WOZ at -80 -- and SonntagsBlick, the only other measured title
+      left of the cut, cannot be ingested at all: sonntagsblick.ch redirects to
+      blick.ch, its articles carry no distinguishing URL, and every entry in
+      Blick's news sitemap declares `<news:name>BLICK</news:name>`. So "two left
+      newsrooms" would silently delete the entire left of the spectrum.
+    * **Linguistic.** The ordinary gate wants three newsrooms, and we track seven
+      German-language newsrooms against two French and two Italian. So a
+      French-only or Italian-only story could never exist -- measured, 19
+      French-only and 14 Italian-only clusters sat at exactly two newsrooms and
+      were held back, while every one of the 103 single-region stories that did
+      promote was German. The cross-language dimension CLAUDE.md 1.1 calls the
+      differentiator no competitor offers was unreachable in two of its three
+      directions.
+
+    Both are the same shape, so they share one function. It is self-correcting in
+    both: track a second left-of-cut title, or a third Romandie newsroom, and the
+    floor rises back to the desired value on its own.
+    """
+    return max(1, min(desired, tracked))
+
+
 def one_sided_floor(tracked_on_side: int, settings: Settings) -> int:
     """How many newsrooms a one-sided story needs, given how many we track there.
 
     Normally two: one measured title is a data point, not a pattern, and
     asserting a blind spot from it is the unsourced claim CLAUDE.md 1.3 forbids.
-
-    But the bar has to be reachable, or it is not a quality standard, it is an
-    exclusion. Under the +/-15 cut exactly one tracked title sits left of centre
-    -- the WOZ at -80 -- and SonntagsBlick, the only other measured title left of
-    the cut, cannot be ingested at all: sonntagsblick.ch redirects to blick.ch,
-    its articles carry no distinguishing URL, and every entry in Blick's news
-    sitemap declares `<news:name>BLICK</news:name>`. So "two left newsrooms" is
-    not a standard this corpus can ever meet, and holding to it would silently
-    delete the entire left of the spectrum from the product.
-
-    So the floor is two, or the number we actually track on that side if that is
-    fewer. Where a side has several titles the pattern requirement stands; where
-    it has one, that one speaks for it. It is also self-correcting: track a
-    second left-of-cut title and the floor returns to two by itself.
+    Bounded by what is reachable -- see `reachable_floor` for why that matters.
     """
-    return max(1, min(settings.story_gate_one_sided_min_newsrooms, tracked_on_side))
+    return reachable_floor(settings.story_gate_one_sided_min_newsrooms, tracked_on_side)
+
+
+def single_region(languages: Iterable[str]) -> str | None:
+    """The one language region all of this coverage sits in, or None.
+
+    The linguistic mirror of `one_sided`, and it exists for the same reason: a
+    story that surfaced in only one language region is a bubble in exactly the
+    sense this product is named after (CLAUDE.md 1.4), and the ordinary gate
+    suppressed those hardest in the two regions where we track fewest newsrooms.
+
+    Unlike `one_sided` there is nothing to abstain on. Every article has a
+    language, so a single-region cluster is a fact rather than an inference, and
+    no equivalent of the unrated-outlet caveat is needed.
+    """
+    seen = set(languages)
+    return seen.pop() if len(seen) == 1 else None
 
 
 def title_head(title: str) -> str:

@@ -7,6 +7,8 @@ from unbubble_core.ratings import (
     one_sided,
     one_sided_floor,
     rated_on_side,
+    reachable_floor,
+    single_region,
     title_head,
 )
 
@@ -162,3 +164,36 @@ def test_the_head_is_normalised() -> None:
     """Whitespace and case cannot be trusted from a scraped headline, and a head
     that differs only in spacing would read as two different columns."""
     assert title_head("  Diese   Woche : x") == title_head("diese woche: y")
+
+
+# -- the linguistic mirror of the same floor ---------------------------------
+
+
+def test_a_region_we_track_fewer_newsrooms_in_gets_a_reachable_floor() -> None:
+    """We track seven German-language newsrooms against two French and two
+    Italian, so the ordinary three-newsroom gate was not a standard in the
+    Romandie or the Svizzera italiana -- it was a standing exclusion. Measured
+    before the fix: 19 French-only and 14 Italian-only clusters sat at exactly
+    two newsrooms and were held back, and every one of the 103 single-region
+    stories that did promote was German.
+    """
+    assert reachable_floor(3, 8) == 3, "German can reach three, so nothing changes there"
+    assert reachable_floor(3, 2) == 2, "the Romandie and the Ticino cannot"
+    assert reachable_floor(3, 0) == 1, "and a floor never reaches zero"
+
+
+def test_single_region_is_a_fact_not_an_inference() -> None:
+    """Unlike `one_sided`, which has to abstain when nothing is rated, every
+    article carries a language -- so there is no third answer to abstain with."""
+    assert single_region(["fr", "fr"]) == "fr"
+    assert single_region(["it"]) == "it"
+    assert single_region(["de", "fr"]) is None
+    assert single_region([]) is None
+
+
+def test_one_sided_floor_is_expressed_through_the_shared_rule() -> None:
+    """The political and the linguistic floor are the same shape, and keeping
+    them as one function is what stops the next dimension re-deriving it."""
+    assert one_sided_floor(1, SETTINGS) == reachable_floor(
+        SETTINGS.story_gate_one_sided_min_newsrooms, 1
+    )

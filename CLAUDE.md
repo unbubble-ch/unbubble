@@ -62,6 +62,13 @@ is what `story_commentary` is for. It follows that the window for a
 subject-related essay should be **wider** than the window for same-event
 coverage: an essay responding to last week's news is still a perspective on it.
 
+*Measured, and the window turns out not to be the lever.* Sweeping
+`commentary_window_days` over the live corpus: 3d → 78 links on 40 stories, 7d →
+79, 14d → 80, 21d → 80, and the three magazine outlets (WOZ, Weltwoche, Republik)
+stay at **exactly 3** at every width. Widening it is nearly free and nearly
+pointless; what keeps those outlets out is the absence of an opinion gate and the
+topic floor, not the calendar (4.4).
+
 **Five bands, not three, for the visualisation.** Cutting only at the extremes
 makes far too many stories look like "centre and right only". So display
 distinguishes very left (≤ −15), left (−15, −10], centre (−10, 10), right
