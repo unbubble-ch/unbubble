@@ -13,7 +13,7 @@ from collections.abc import Iterable
 from unbubble_core.config import Settings
 from unbubble_core.enums import RatingDimension
 from unbubble_core.models import Outlet
-from unbubble_core.schemas.media import LeanBand, LeanSide
+from unbubble_core.schemas.media import LeanSide
 
 
 def lean_of(outlet: Outlet) -> float | None:
@@ -45,47 +45,6 @@ def bucket_of(outlet: Outlet, settings: Settings) -> LeanSide | None:
     if lean >= settings.lean_right_min:
         return "right"
     return "centre"
-
-
-def band_of(outlet: Outlet, settings: Settings) -> LeanBand | None:
-    """Which of the five *display* bands an outlet sits in, or None if unmeasured.
-
-    Five rather than three because cutting only at the extremes made most
-    coverage read as "centre and right only" -- eight of eleven tracked outlets
-    landed in one middle bucket, flattening the bar exactly where Swiss media
-    actually differ (CLAUDE.md 1.4).
-
-    Deliberately *not* the same question as `bucket_of`. That one asks whether
-    there is a measured **side** here, for the story gate, and answers at a
-    stricter cut: a one-sided story is a claim about the spectrum and should rest
-    on the poles rather than on a title twelve points from zero. So Blick is
-    `left` as a band and `centre` as a side, and both are correct answers to
-    different questions. They are derived from one function so the boundaries can
-    never drift apart, and typed differently so neither can be passed where the
-    other is meant.
-    """
-    lean = lean_of(outlet)
-    if lean is None:
-        return None
-    if lean <= settings.lean_left_max:
-        return "very_left"
-    if lean <= settings.lean_moderate_left_max:
-        return "left"
-    if lean >= settings.lean_right_min:
-        return "very_right"
-    if lean >= settings.lean_moderate_right_min:
-        return "right"
-    return "centre"
-
-
-#: Which display bands make up each side of the spectrum. The blind-spot
-#: sections ask "is *any* of this side here", and a reader who sees Blick in the
-#: byline list will not accept "the left is not covering this" whichever band we
-#: filed it under.
-BANDS_BY_SIDE: dict[str, tuple[LeanBand, ...]] = {
-    "left": ("very_left", "left"),
-    "right": ("right", "very_right"),
-}
 
 
 def one_sided(outlets: list[Outlet], settings: Settings) -> LeanSide | None:
@@ -250,13 +209,9 @@ def is_blind_spot(
       that made most stories satisfy "the left is not covering this" *and* "the
       right is not covering this" at once -- both sections filling with the same
       stories under opposite captions.
-    * `side` and `opposite` are counted over **both** bands of each side, not just
-      the extreme one. That is what carries the honesty the removed centre rule
-      used to buy: a reader who sees Blick in the byline list will not accept
-      "the left is not covering this" whichever band we filed it under, so Blick
-      coverage disqualifies the claim outright. Measured over 234 stories, the
-      three candidate rules gave 77 / 36 / 19 qualifying stories -- the middle one
-      is this, and it is the one CLAUDE.md 1.4 asks for.
+    * The other side is at least as present as the centre. Without it the section
+      fills with broadly-covered international stories that are really centre
+      stories; measured, 77 stories qualified where 23 do now.
     * Two rated newsrooms behind the claim, unless the story is a deliberate
       single-source one -- there the single newsroom *is* the whole observation
       rather than an extrapolation from part of it.
@@ -264,5 +219,7 @@ def is_blind_spot(
     if side:
         return False
     if opposite < 1:
+        return False
+    if opposite < centre:
         return False
     return unique_perspective or opposite + centre >= MIN_RATED_FOR_LEAN_CLAIM

@@ -9,11 +9,10 @@ no source for.
 
 import uuid
 
-from unbubble_api.coverage import band_of, describe, outlet_read
+from unbubble_api.coverage import bucket_of, describe, outlet_read
 from unbubble_core.config import Settings
 from unbubble_core.enums import Cadence, Language, PaywallModel, RatingDimension
 from unbubble_core.models import Article, Newsroom, Outlet, OutletRating, Owner
-from unbubble_core.ratings import bucket_of
 
 SETTINGS = Settings()
 
@@ -112,25 +111,9 @@ def test_bucket_of_agrees_with_the_buckets_describe_builds() -> None:
     coverage = describe([make_article(outlet) for outlet in outlets], SETTINGS)
 
     for outlet in outlets:
-        band = band_of(outlet, SETTINGS)
-        bucket = getattr(coverage, band or "unrated")
-        assert outlet.slug in bucket.outlets, f"{outlet.slug} placed inconsistently"
-
-    # And the coarser question the gate asks still agrees with the finer one it
-    # is derived from. Blick is `left` as a band and `centre` as a side, which is
-    # deliberate -- a one-sided story should rest on the poles -- so the check is
-    # that a side never contradicts its band, not that the two are equal.
-    for outlet in outlets:
         side = bucket_of(outlet, SETTINGS)
-        band = band_of(outlet, SETTINGS)
-        if side == "left":
-            assert band == "very_left"
-        elif side == "right":
-            assert band == "very_right"
-        elif side == "centre":
-            assert band in ("left", "centre", "right")
-        else:
-            assert band is None
+        bucket = getattr(coverage, side or "unrated")
+        assert outlet.slug in bucket.outlets, f"{outlet.slug} placed inconsistently"
 
 
 def test_syndicated_copies_count_as_one_newsroom() -> None:
@@ -160,13 +143,7 @@ def test_shares_are_taken_over_the_rated_subset_and_sum_to_100() -> None:
 
     assert coverage.rated_newsrooms == 3
     assert coverage.unrated.newsrooms == 1
-    assert (
-        coverage.very_left_share
-        + coverage.left_share
-        + coverage.centre_share
-        + coverage.right_share
-        + coverage.very_right_share
-    ) == 100
+    assert coverage.left_share + coverage.centre_share + coverage.right_share == 100
 
 
 def test_a_blind_spot_claim_needs_two_rated_newsrooms_on_the_other_side() -> None:
@@ -208,20 +185,11 @@ def test_public_only_flag_tracks_the_owner_not_the_outlet_count() -> None:
     assert "public_only" not in coverage.flags
 
 
-def test_outlet_read_carries_the_display_band() -> None:
-    """The frontend must never hold a copy of the thresholds.
-
-    And what it is handed is the *display* band, not the gate's coarser side.
-    Every place a reader meets a lean -- the outlet badge, the column heading,
-    the coverage panel -- has to say the same word about the same outlet, and
-    serving the side here put Blick under "Mitte" in a column while the panel
-    beside it listed Blick under "Links" (CLAUDE.md 1.4).
-    """
-    assert outlet_read(make_outlet("woz", lean=-80.0), SETTINGS).lean == "very_left"
-    assert outlet_read(make_outlet("blick", lean=-12.0), SETTINGS).lean == "left"
-    assert outlet_read(make_outlet("srf", lean=0.0), SETTINGS).lean == "centre"
-    assert outlet_read(make_outlet("saw", lean=14.0), SETTINGS).lean == "right"
-    assert outlet_read(make_outlet("weltwoche", lean=56.0), SETTINGS).lean == "very_right"
+def test_outlet_read_carries_the_lean_bucket() -> None:
+    """The frontend must never hold a copy of the thresholds."""
+    assert outlet_read(make_outlet("woz", lean=-79.0), SETTINGS).lean == "left"
+    assert outlet_read(make_outlet("srf", lean=-1.0), SETTINGS).lean == "centre"
+    assert outlet_read(make_outlet("weltwoche", lean=59.0), SETTINGS).lean == "right"
     assert outlet_read(make_outlet("rsi", lean=None), SETTINGS).lean is None
 
 

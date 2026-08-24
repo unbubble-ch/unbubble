@@ -397,27 +397,6 @@ class Settings(BaseSettings):
     #: broken one, but it is a product decision, not a rounding detail.
     lean_left_max: float = -15.0
     lean_right_min: float = 15.0
-    #: The inner boundary of the five display bands.
-    #:
-    #: Cutting the scale only at the extremes made far too much coverage read as
-    #: "centre and right only": eight of eleven tracked outlets fell into one
-    #: middle bucket, so the bar flattened exactly where Swiss media actually
-    #: differ. Display therefore distinguishes five bands -- very left, left,
-    #: centre, right, very right -- which is a smoother and more honest gradient
-    #: (CLAUDE.md 1.4):
-    #:
-    #:     very left   WOZ -80
-    #:     left        blick.ch -12
-    #:     centre      tagesanzeiger.ch -8, letemps.ch -6, RTS -2, SRF 0
-    #:     right       (nothing tracked yet)
-    #:     very right  nzz.ch +20, Weltwoche +56
-    #:
-    #: These are *display* bands. `lean_left_max` and `lean_right_min` stay the
-    #: cut that decides a measured **side** for the story gate, and they are
-    #: deliberately stricter: a one-sided story is a claim about the spectrum and
-    #: should rest on the poles, not on a title twelve points from zero.
-    lean_moderate_left_max: float = -10.0
-    lean_moderate_right_min: float = 10.0
     #: fög-scale gap at which a story is marked contested. Big Swiss stories
     #: measured around 31 (blick -14 to nzz +17), so 40 requires one of the
     #: actual poles -- WOZ at -79 or Weltwoche at +59 -- to be involved.

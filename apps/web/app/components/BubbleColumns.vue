@@ -201,14 +201,7 @@ const firstId = computed(() => {
   return dated.length ? dated[0]!.article.id : null
 })
 
-/**
- * Five bands, left to right (CLAUDE.md 1.4). Three put eight of eleven tracked
- * outlets in the middle column, which flattened the lens exactly where Swiss
- * media differ. Unrated outlets keep their own strip below rather than becoming
- * a sixth column: folding them into the middle would invent a position fög never
- * measured.
- */
-const POSITION_ORDER = ['very_left', 'left', 'centre', 'right', 'very_right'] as const
+const POSITION_ORDER = ['left', 'centre', 'right'] as const
 const positionColumns = computed(() =>
   POSITION_ORDER.map(key => ({
     key,
@@ -229,11 +222,9 @@ const regionColumns = computed(() =>
 )
 
 const POSITION_TONE: Record<string, string> = {
-  very_left: 'var(--color-lean-very-left)',
   left: 'var(--color-lean-left)',
   centre: 'var(--color-lean-centre)',
-  right: 'var(--color-lean-right)',
-  very_right: 'var(--color-lean-very-right)'
+  right: 'var(--color-lean-right)'
 }
 </script>
 
@@ -259,7 +250,7 @@ const POSITION_TONE: Record<string, string> = {
 
     <div
       v-if="lens === 'position'"
-      class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+      class="grid grid-cols-1 gap-3 md:grid-cols-3"
     >
       <div
         v-for="column in positionColumns"

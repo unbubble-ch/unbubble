@@ -21,12 +21,6 @@ from unbubble_core.schemas.common import Citation, DisplaySchema, I18nString
 #: coverage bar beside it.
 LeanSide = Literal["left", "centre", "right"]
 
-#: The five *display* bands (CLAUDE.md 1.4). Distinct from `LeanSide`, which is
-#: the coarser question the story gate asks -- "is there a measured side here" --
-#: and answers at a stricter cut. Keeping them as separate types is what stops
-#: one being passed where the other is meant.
-LeanBand = Literal["very_left", "left", "centre", "right", "very_right"]
-
 
 class OwnerRead(DisplaySchema):
     id: uuid.UUID
@@ -129,7 +123,7 @@ class OutletRead(DisplaySchema):
     #: measured this title. Derived, but served rather than computed in the
     #: browser: the thresholds are configuration, and a frontend copy of them
     #: would drift.
-    lean: LeanBand | None = None
+    lean: LeanSide | None = None
     #: Where the scale is cut for display, served rather than assumed.
     #:
     #: `LeanScale` drew its bands from its own hard-coded default, so moving the
@@ -140,11 +134,6 @@ class OutletRead(DisplaySchema):
     #: second place.
     lean_left_max: float = -15.0
     lean_right_min: float = 15.0
-    #: The inner boundaries, so the axis can draw all five bands rather than one
-    #: wide middle. Without them an outlet badged "Links" sat inside a stripe
-    #: drawn as the centre -- the same drift one field over.
-    lean_moderate_left_max: float = -10.0
-    lean_moderate_right_min: float = 10.0
     #: The publisher's own icon, hotlinked (CLAUDE.md 8.2). Absent for an
     #: outlet with none on record -- the UI falls back to a monogram rather
     #: than a generic newspaper glyph, which would misrepresent the source.

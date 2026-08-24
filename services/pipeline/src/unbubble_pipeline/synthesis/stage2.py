@@ -29,7 +29,7 @@ from unbubble_core.llm.schemas import (
 )
 from unbubble_core.llm.validation import ValidationReport, validate_synthesis
 from unbubble_core.models import Article, Story, StoryArticle, Synthesis
-from unbubble_core.ratings import band_of
+from unbubble_core.ratings import bucket_of
 from unbubble_core.sources import distinct_newsrooms, group_sources
 from unbubble_pipeline.synthesis.ledger import dead_letter, record
 
@@ -248,12 +248,7 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
                 # The measured bucket, spelled out so the prompt can write
                 # "rechts eingestufte Medien wie X" without having to work it
                 # out from a raw score and a threshold it cannot see.
-                # The *display* band, not the gate's coarser side. The model is
-                # asked to write "rechts eingestufte Medien wie X", and the page
-                # labels X from the same five bands -- feeding it the three-band
-                # answer had it call Blick "Mitte" in a paragraph printed directly
-                # above a bar labelling Blick "Links" (CLAUDE.md 1.4).
-                "lean_bucket": band_of(article.outlet, settings),
+                "lean_bucket": bucket_of(article.outlet, settings),
                 "title": article.title,
                 "extraction": article.extraction,
                 "ratings": [
@@ -376,13 +371,7 @@ REGION_NAMES = {"de": "Deutschschweiz", "fr": "Romandie", "it": "italienischspra
 
 #: How a measured position is named to the model, so it can group outlets by
 #: it in prose without inventing a label of its own.
-BUCKET_LABELS = {
-    "very_left": "stark links",
-    "left": "links",
-    "centre": "Mitte",
-    "right": "rechts",
-    "very_right": "stark rechts",
-}
+BUCKET_LABELS = {"left": "links", "centre": "Mitte", "right": "rechts"}
 REGION_LABELS = REGION_NAMES
 
 

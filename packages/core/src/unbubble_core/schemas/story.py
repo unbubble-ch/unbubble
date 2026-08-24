@@ -13,7 +13,7 @@ from pydantic import Field
 
 from unbubble_core.enums import Language, StoryStatus
 from unbubble_core.schemas.common import DisplaySchema
-from unbubble_core.schemas.media import LeanBand, NewsroomRead, OutletRead
+from unbubble_core.schemas.media import LeanSide, NewsroomRead, OutletRead
 
 
 class ArticleTeaser(DisplaySchema):
@@ -129,14 +129,9 @@ class Coverage(DisplaySchema):
     that away would turn an honest gap into an implied claim.
     """
 
-    #: The five display bands (CLAUDE.md 1.4). `left` and `right` are the
-    #: *moderate* bands only -- use `left_side` / `right_side` for the question
-    #: "is this side present at all", which is what the blind-spot sections ask.
-    very_left: LeanBucket = LeanBucket()
     left: LeanBucket = LeanBucket()
     centre: LeanBucket = LeanBucket()
     right: LeanBucket = LeanBucket()
-    very_right: LeanBucket = LeanBucket()
     unrated: LeanBucket = LeanBucket()
 
     #: Newsrooms per language region that covered this story.
@@ -158,11 +153,9 @@ class Coverage(DisplaySchema):
     #: 100. Computed over the rated subset on purpose: a percentage that
     #: silently included unmeasured outlets in its denominator would understate
     #: every position. The unrated count is displayed separately instead.
-    very_left_share: int = 0
     left_share: int = 0
     centre_share: int = 0
     right_share: int = 0
-    very_right_share: int = 0
 
     #: Widest gap between two covering outlets on the fög scale, or None when
     #: fewer than two are rated. High values mark contested stories.
@@ -177,17 +170,8 @@ class Coverage(DisplaySchema):
     flags: list[str] = []
 
     @property
-    def left_side(self) -> int:
-        """Newsrooms anywhere on the left, both bands. What a blind spot asks."""
-        return self.very_left.newsrooms + self.left.newsrooms
-
-    @property
-    def right_side(self) -> int:
-        return self.right.newsrooms + self.very_right.newsrooms
-
-    @property
     def rated_newsrooms(self) -> int:
-        return self.left_side + self.centre.newsrooms + self.right_side
+        return self.left.newsrooms + self.centre.newsrooms + self.right.newsrooms
 
 
 class StorySummary(DisplaySchema):
@@ -237,7 +221,7 @@ class StorySource(DisplaySchema):
     newsroom: NewsroomRead
     #: The masthead representing this newsroom here, with its lean bucket.
     outlet: OutletRead
-    lean: LeanBand | None = None
+    lean: LeanSide | None = None
     #: Its earliest article: what the row shows, and who reported first.
     article: ArticleTeaser
     #: Follow-ups and later pieces from the same newsroom. Additional
@@ -270,7 +254,7 @@ class StoryCommentaryRead(DisplaySchema):
 
     newsroom: NewsroomRead
     outlet: OutletRead
-    lean: LeanBand | None = None
+    lean: LeanSide | None = None
     article: ArticleTeaser
     #: Bi-encoder subject similarity. Served so the page can say *why* this is
     #: attached, and so a weak link is visible rather than silently equal to a

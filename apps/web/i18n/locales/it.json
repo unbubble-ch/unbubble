@@ -147,11 +147,9 @@
     "retry": "Riprova"
   },
   "coverage": {
-    "very_left": "Molto a sinistra",
     "left": "Sinistra",
     "centre": "Centro",
     "right": "Destra",
-    "very_right": "Molto a destra",
     "unrated": "Senza classificazione fög",
     "summary": "{rated} redazione su {total} classificata dal fög | {rated} redazioni su {total} classificate dal fög",
     "spread": "Divario di {spread} sulla scala fög",

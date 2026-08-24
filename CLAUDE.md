@@ -69,8 +69,9 @@ stay at **exactly 3** at every width. Widening it is nearly free and nearly
 pointless; what keeps those outlets out is the absence of an opinion gate and the
 topic floor, not the calendar (4.4).
 
-**The two moderate bands are thin, and the titles that would fill them cannot be
-ingested — checked, not assumed.** The fög chart's rows divide cleanly: entries
+**Why the moderate bands would have stayed empty, checked rather than assumed.**
+This is the measurement that decided the rollback above, and it outlives it: it
+is the general rule for judging any future addition to the source list. The fög chart's rows divide cleanly: entries
 carrying `.ch` are websites, entries without are print editions. `Le Matin
 Dimanche` (−11) and `Schweiz am Wochenende` (+14) are print, measured separately
 from `lematin.ch` (−9) and `aargauerzeitung.ch` (+1). Four things were checked,
@@ -97,12 +98,27 @@ measured value is the transfer 3.1 forbids. So of the titles the study measured,
 only `blick.ch` (−12) sits in a moderate band and the right moderate band is
 empty — the same shape as open item 9.
 
-**Five bands, not three, for the visualisation.** Cutting only at the extremes
-makes far too many stories look like "centre and right only". So display
-distinguishes very left (≤ −15), left (−15, −10], centre (−10, 10), right
-[10, 15), very right (≥ 15) — a smoother, more honest gradient — **while the
-blind-spot sections keep focusing on the extremes**. On the story page that means
-the source selection goes full width with five columns instead of four.
+**Five bands were tried for the visualisation, and rolled back.** Cutting only at
+the extremes does make many stories look like "centre and right only", so display
+was split into very left (≤ −15), left (−15, −10], centre (−10, 10), right
+[10, 15) and very right (≥ 15), with five columns on the story page. It was built,
+measured and reverted, and the reason is the table below: **of the titles the
+study measured, exactly one — `blick.ch` at −12 — falls in either moderate band,
+and the right moderate band is empty.** Two new categories carrying one outlet
+between them is not a smoother gradient, it is two mostly-empty columns and a
+second vocabulary to keep in step with the first.
+
+The cost of keeping it was not hypothetical either: the same fact has to be
+spelled the same way on the outlet badge, the column heading, the coverage panel,
+the axis and inside the Stage 2 prompt, and the first implementation got three of
+those five wrong in a way a reader could see. Revisit only if the moderate bands
+become populated.
+
+**The blind-spot sections therefore keep the centre rule** (8.2b): the side making
+the claim has to be at least as present as the centre. The bands were the
+alternative way to buy that honesty — with Blick in a *left* band, Blick coverage
+disqualifies "the left is not covering this" on its own — and with the bands gone
+the centre rule is what stands between the section and 41 falsifiable headings.
 
 **The risk this whole approach runs is washing out the niche.** Anything that
 rewards breadth suppresses subjects only one outlet went near. So a niche subject
@@ -592,17 +608,26 @@ Layout: hero (most relevant **and at most 24 hours old**, because prestige and b
 - **Only one tracked title is left of the cut**, so no left-only story can exist under the two-rated rule and the section showing them stays honestly empty until a second is tracked.
 - **Centre coverage alone is not a blind spot.** It used to qualify, which was harmless when two titles were centre and useless once five were: most stories became centre-only, and centre-only satisfied "the left is not covering this" *and* "the right is not covering this" at the same time. Both sections filled with identical stories under opposite captions. A blind spot now requires the other side to actually be present.
 - **And the other side must be at least as present as the centre.** Requiring it merely to be *present* was not enough. With five of eight rated titles in the centre, "the left is not covering this" stayed true of nearly everything: **77 stories qualified and 41 published**, headed by Trump/Iran and Nord Stream pieces carried by eight rated newsrooms — a claim the byline list printed directly beneath it disproves. The alternatives were measured rather than argued (qualifying / published): centre allowed 77/41, centre ≤ 1 18/1, **other side ≥ centre 23/4**, other side > centre 5/1, no centre at all 2/0. The chosen rule is the weakest one that still states something true — *this is more a right-side story than a centre one, and the left is absent* — and it balances best against the mirror section's 11.
-- **Assessed against 1.4, the centre rule is a stopgap, and it must not be lifted first.** The vision wants a story covered by the centre *and* the right to surface for a left reader, excluding only centre-only — which is looser than "the right must be at least as present as the centre". Measured over 234 stories under the five-band split (published / all):
+- **The centre rule stands, and the alternative to it was measured and rejected.** 1.4 wants a story covered by the centre *and* the right to surface for a left reader, excluding only centre-only, which is looser than what ships. Measured over 234 stories (published / all):
 
   | rule for `for_the_left` | `for_the_left` | `for_the_right` |
   |---|---|---|
-  | very left absent, some right present | 43 / 77 | 34 / 103 |
-  | **both left bands absent, some right present** | **12 / 36** | **34 / 103** |
-  | plus right ≥ centre (shipped today) | 3 / 19 | 12 / 49 |
+  | left absent, some right present | 43 / 77 | 34 / 103 |
+  | left absent counting a *moderate*-left band too | 12 / 36 | 34 / 103 |
+  | **plus right ≥ centre — what ships** | **3 / 19** | **12 / 49** |
 
-  The middle row is the vision's rule, and it fills both sections properly — `for_the_right` reaches 103 because a very-right reader misses everything Blick and the broadcasters carried without NZZ or Weltwoche, which is exactly the point.
+  The middle row needs Blick in a **left** band rather than the centre, which is
+  the five-band display that 1.4 records as built and rolled back: one outlet in
+  either moderate band did not justify two more categories. Without the bands the
+  middle row and the first are the same expression, so the centre rule is what
+  keeps the section honest — drop it and the section is back to 41 published
+  stories headed "von links nicht berichtet" over a byline list naming Blick,
+  Tages-Anzeiger and Le Temps.
 
-  **But the order matters and is easy to get wrong.** "Both left bands absent" only differs from "no left coverage" once Blick sits in a **left** band rather than the centre. Under today's three-band split at ±15 the two are the same expression, so relaxing the centre rule *before* the bands exist lands straight back on 41 published stories headed "von links nicht berichtet" above a byline list that names Blick, Tages-Anzeiger and Le Temps. The five-band display is what makes the claim legible and therefore what makes the looser rule safe. Bands first, then the rule.
+  Worth knowing if this is revisited: the two rules are not both available. Either
+  Blick counts as left — and then Blick coverage alone disproves the heading, no
+  centre rule needed — or it counts as centre and the centre rule is required. The
+  failure mode is taking the looser rule while Blick is still centre.
 
 - **That rule existed in two places and they disagreed.** The card badge derived it in the API from bucket counts alone, keeping only the two-rated floor, so "Für Linksleser" rendered on **all nine cards of the big-stories row**, several of them carried by five centrist newsrooms and one right-rated one. Same drift `LeanScale` produced with the threshold, and the same fix: one predicate, `ratings.is_blind_spot`, called by both the section fit and the badge.
 

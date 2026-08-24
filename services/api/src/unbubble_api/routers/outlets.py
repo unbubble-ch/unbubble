@@ -9,7 +9,7 @@ from unbubble_api.coverage import outlet_read
 from unbubble_api.deps import AppSettings, DbSession
 from unbubble_api.routers.publishers import publisher_detail
 from unbubble_core.models import Newsroom, Outlet
-from unbubble_core.ratings import band_of
+from unbubble_core.ratings import bucket_of
 from unbubble_core.schemas import OutletDetail, OutletRead
 
 router = APIRouter(prefix="/outlets", tags=["outlets"])
@@ -48,11 +48,9 @@ def get_outlet(slug: str, db: DbSession, settings: AppSettings) -> OutletDetail:
     publisher = publisher_detail(db, outlet.newsroom.owner, settings)
     return OutletDetail.model_validate(outlet).model_copy(
         update={
-            "lean": band_of(outlet, settings),
+            "lean": bucket_of(outlet, settings),
             "publisher": publisher,
             "lean_left_max": settings.lean_left_max,
-            "lean_moderate_left_max": settings.lean_moderate_left_max,
-            "lean_moderate_right_min": settings.lean_moderate_right_min,
             "lean_right_min": settings.lean_right_min,
         }
     )

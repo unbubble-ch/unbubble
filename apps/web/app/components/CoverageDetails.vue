@@ -28,16 +28,10 @@ function named(slugs: string[] | undefined) {
 const buckets = computed(() => {
   const c = props.coverage
   if (!c) return []
-  // The five display bands, left to right, then the unrated strip
-  // (CLAUDE.md 1.4). Three rows collapsed Blick and the NZZ into one "Links"
-  // and one "Rechts" with the poles, which is the flattening the bands exist to
-  // undo -- and it disagreed with the bar directly above it.
   const rows = [
-    { key: 'very_left', bucket: c.very_left, colour: 'var(--color-lean-very-left)' },
     { key: 'left', bucket: c.left, colour: 'var(--color-lean-left)' },
     { key: 'centre', bucket: c.centre, colour: 'var(--color-lean-centre)' },
     { key: 'right', bucket: c.right, colour: 'var(--color-lean-right)' },
-    { key: 'very_right', bucket: c.very_right, colour: 'var(--color-lean-very-right)' },
     { key: 'unrated', bucket: c.unrated, colour: 'var(--color-hairline)' }
   ]
   // flatMap rather than filter so the bucket is narrowed to a value: every

@@ -289,30 +289,6 @@
               "newsrooms": 0,
               "outlets": []
             }
-          },
-          "very_left": {
-            "$ref": "#/components/schemas/LeanBucket",
-            "default": {
-              "newsrooms": 0,
-              "outlets": []
-            }
-          },
-          "very_left_share": {
-            "default": 0,
-            "title": "Very Left Share",
-            "type": "integer"
-          },
-          "very_right": {
-            "$ref": "#/components/schemas/LeanBucket",
-            "default": {
-              "newsrooms": 0,
-              "outlets": []
-            }
-          },
-          "very_right_share": {
-            "default": 0,
-            "title": "Very Right Share",
-            "type": "integer"
           }
         },
         "title": "Coverage",
@@ -562,11 +538,9 @@
             "anyOf": [
               {
                 "enum": [
-                  "very_left",
                   "left",
                   "centre",
-                  "right",
-                  "very_right"
+                  "right"
                 ],
                 "type": "string"
               },
@@ -579,16 +553,6 @@
           "lean_left_max": {
             "default": -15.0,
             "title": "Lean Left Max",
-            "type": "number"
-          },
-          "lean_moderate_left_max": {
-            "default": -10.0,
-            "title": "Lean Moderate Left Max",
-            "type": "number"
-          },
-          "lean_moderate_right_min": {
-            "default": 10.0,
-            "title": "Lean Moderate Right Min",
             "type": "number"
           },
           "lean_right_min": {
@@ -754,11 +718,9 @@
             "anyOf": [
               {
                 "enum": [
-                  "very_left",
                   "left",
                   "centre",
-                  "right",
-                  "very_right"
+                  "right"
                 ],
                 "type": "string"
               },
@@ -771,16 +733,6 @@
           "lean_left_max": {
             "default": -15.0,
             "title": "Lean Left Max",
-            "type": "number"
-          },
-          "lean_moderate_left_max": {
-            "default": -10.0,
-            "title": "Lean Moderate Left Max",
-            "type": "number"
-          },
-          "lean_moderate_right_min": {
-            "default": 10.0,
-            "title": "Lean Moderate Right Min",
             "type": "number"
           },
           "lean_right_min": {
@@ -1321,11 +1273,9 @@
             "anyOf": [
               {
                 "enum": [
-                  "very_left",
                   "left",
                   "centre",
-                  "right",
-                  "very_right"
+                  "right"
                 ],
                 "type": "string"
               },
@@ -1401,17 +1351,7 @@
               "unrated": {
                 "newsrooms": 0,
                 "outlets": []
-              },
-              "very_left": {
-                "newsrooms": 0,
-                "outlets": []
-              },
-              "very_left_share": 0,
-              "very_right": {
-                "newsrooms": 0,
-                "outlets": []
-              },
-              "very_right_share": 0
+              }
             }
           },
           "first_published_at": {
@@ -1537,11 +1477,9 @@
             "anyOf": [
               {
                 "enum": [
-                  "very_left",
                   "left",
                   "centre",
-                  "right",
-                  "very_right"
+                  "right"
                 ],
                 "type": "string"
               },
@@ -1633,17 +1571,7 @@
               "unrated": {
                 "newsrooms": 0,
                 "outlets": []
-              },
-              "very_left": {
-                "newsrooms": 0,
-                "outlets": []
-              },
-              "very_left_share": 0,
-              "very_right": {
-                "newsrooms": 0,
-                "outlets": []
-              },
-              "very_right_share": 0
+              }
             }
           },
           "first_published_at": {

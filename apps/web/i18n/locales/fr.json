@@ -147,11 +147,9 @@
     "retry": "Réessayer"
   },
   "coverage": {
-    "very_left": "Très à gauche",
     "left": "Gauche",
     "centre": "Centre",
     "right": "Droite",
-    "very_right": "Très à droite",
     "unrated": "Sans classification fög",
     "summary": "{rated} rédaction sur {total} classée par le fög | {rated} rédactions sur {total} classées par le fög",
     "spread": "Écart de {spread} sur l'échelle fög",

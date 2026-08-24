@@ -22,7 +22,7 @@ from unbubble_core.models import (
     StoryCommentary,
     Synthesis,
 )
-from unbubble_core.ratings import band_of
+from unbubble_core.ratings import bucket_of
 from unbubble_core.schemas import (
     ArticleTeaser,
     NewsroomRead,
@@ -299,10 +299,8 @@ def _source(group: SourceGroup, language: Language, settings: Settings) -> Story
     return StorySource(
         newsroom=NewsroomRead.model_validate(group.outlet.newsroom),
         outlet=outlet_read(group.outlet, settings),
-        lean=band_of(group.outlet, settings),
+        lean=bucket_of(group.outlet, settings),
         lean_left_max=settings.lean_left_max,
-        lean_moderate_left_max=settings.lean_moderate_left_max,
-        lean_moderate_right_min=settings.lean_moderate_right_min,
         lean_right_min=settings.lean_right_min,
         article=_teaser(group.article, language, settings, reruns=group.republished),
         more_from_newsroom=[
@@ -325,7 +323,7 @@ def _commentary(
     return StoryCommentaryRead(
         newsroom=NewsroomRead.model_validate(link.article.outlet.newsroom),
         outlet=outlet_read(link.article.outlet, settings),
-        lean=band_of(link.article.outlet, settings),
+        lean=bucket_of(link.article.outlet, settings),
         article=_teaser(link.article, language, settings),
         topic_similarity=link.topic_similarity,
     )

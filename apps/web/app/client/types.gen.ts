@@ -180,16 +180,6 @@ export type Coverage = {
      */
     right_share?: number;
     unrated?: LeanBucket;
-    very_left?: LeanBucket;
-    /**
-     * Very Left Share
-     */
-    very_left_share?: number;
-    very_right?: LeanBucket;
-    /**
-     * Very Right Share
-     */
-    very_right_share?: number;
 };
 
 /**
@@ -346,19 +336,11 @@ export type OutletDetail = {
     /**
      * Lean
      */
-    lean?: 'very_left' | 'left' | 'centre' | 'right' | 'very_right' | null;
+    lean?: 'left' | 'centre' | 'right' | null;
     /**
      * Lean Left Max
      */
     lean_left_max?: number;
-    /**
-     * Lean Moderate Left Max
-     */
-    lean_moderate_left_max?: number;
-    /**
-     * Lean Moderate Right Min
-     */
-    lean_moderate_right_min?: number;
     /**
      * Lean Right Min
      */
@@ -435,19 +417,11 @@ export type OutletRead = {
     /**
      * Lean
      */
-    lean?: 'very_left' | 'left' | 'centre' | 'right' | 'very_right' | null;
+    lean?: 'left' | 'centre' | 'right' | null;
     /**
      * Lean Left Max
      */
     lean_left_max?: number;
-    /**
-     * Lean Moderate Left Max
-     */
-    lean_moderate_left_max?: number;
-    /**
-     * Lean Moderate Right Min
-     */
-    lean_moderate_right_min?: number;
     /**
      * Lean Right Min
      */
@@ -786,7 +760,7 @@ export type StoryCommentaryRead = {
     /**
      * Lean
      */
-    lean?: 'very_left' | 'left' | 'centre' | 'right' | 'very_right' | null;
+    lean?: 'left' | 'centre' | 'right' | null;
     newsroom: NewsroomRead;
     outlet: OutletRead;
     /**
@@ -876,7 +850,7 @@ export type StorySource = {
     /**
      * Lean
      */
-    lean?: 'very_left' | 'left' | 'centre' | 'right' | 'very_right' | null;
+    lean?: 'left' | 'centre' | 'right' | null;
     /**
      * More From Newsroom
      */

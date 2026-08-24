@@ -10,14 +10,14 @@ displayed is traceable to a citation or to ownership research.
 """
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
 from unbubble_core.models import Article, Outlet
-from unbubble_core.ratings import band_of, is_blind_spot, lean_of
+from unbubble_core.ratings import bucket_of, is_blind_spot, lean_of
 from unbubble_core.schemas import Coverage, LeanBucket, OutletRead
 from unbubble_core.sources import group_sources
 
@@ -29,10 +29,8 @@ def outlet_read(outlet: Outlet, settings: Settings) -> OutletRead:
     """An outlet as served, with its lean bucket filled in."""
     return OutletRead.model_validate(outlet).model_copy(
         update={
-            "lean": band_of(outlet, settings),
+            "lean": bucket_of(outlet, settings),
             "lean_left_max": settings.lean_left_max,
-            "lean_moderate_left_max": settings.lean_moderate_left_max,
-            "lean_moderate_right_min": settings.lean_moderate_right_min,
             "lean_right_min": settings.lean_right_min,
         }
     )
@@ -78,7 +76,7 @@ def describe(
         else:
             private += 1
 
-        side = band_of(outlet, settings)
+        side = bucket_of(outlet, settings)
         if side is None:
             buckets["unrated"].append(outlet.slug)
             continue
@@ -91,8 +89,11 @@ def describe(
         slugs = sorted(buckets.get(name, []))
         return LeanBucket(newsrooms=len(slugs), outlets=slugs)
 
-    band_order = ("very_left", "left", "centre", "right", "very_right")
-    shares = _shares([len(buckets.get(name, [])) for name in band_order])
+    shares = _shares(
+        len(buckets.get("left", [])),
+        len(buckets.get("centre", [])),
+        len(buckets.get("right", [])),
+    )
     spread = (max(leans) - min(leans)) if len(leans) >= 2 else None
 
     flags: list[str] = []
@@ -102,9 +103,9 @@ def describe(
     # Linksleser" on all nine cards of the big-stories row -- several of them
     # carried by five centrist newsrooms and one right-rated one. The heading was
     # disproved by the byline list printed directly beneath it.
-    left_n = len(buckets.get("very_left", [])) + len(buckets.get("left", []))
+    left_n = len(buckets.get("left", []))
     centre_n = len(buckets.get("centre", []))
-    right_n = len(buckets.get("right", [])) + len(buckets.get("very_right", []))
+    right_n = len(buckets.get("right", []))
     if is_blind_spot(
         side=left_n, opposite=right_n, centre=centre_n, unique_perspective=unique_perspective
     ):
@@ -121,11 +122,9 @@ def describe(
         flags.append("public_only")
 
     return Coverage(
-        very_left=bucket("very_left"),
         left=bucket("left"),
         centre=bucket("centre"),
         right=bucket("right"),
-        very_right=bucket("very_right"),
         unrated=bucket("unrated"),
         by_language=dict(sorted(by_language.items())),
         newsrooms_tracked=dict(sorted((tracked or {}).items())),
@@ -133,30 +132,27 @@ def describe(
         private_newsrooms=private,
         # None rather than 0.0 when only one outlet is rated: a spread needs two
         # points, and 0.0 would read as "no disagreement".
-        very_left_share=shares[0],
-        left_share=shares[1],
-        centre_share=shares[2],
-        right_share=shares[3],
-        very_right_share=shares[4],
+        left_share=shares[0],
+        centre_share=shares[1],
+        right_share=shares[2],
         lean_spread=spread,
         lean_mean=(sum(leans) / len(leans)) if leans else None,
         flags=flags,
     )
 
 
-def _shares(counts: Sequence[int]) -> list[int]:
+def _shares(left: int, centre: int, right: int) -> tuple[int, int, int]:
     """Whole percents of the rated newsrooms, summing to exactly 100.
 
     Rounding is corrected on the largest bucket so the printed numbers always
-    add up; numbers on a bar that sum to 99 look like a bug. Five buckets now
-    rather than three, which makes the correction matter more, not less.
+    add up; three numbers on a bar that sum to 99 look like a bug.
     """
-    total = sum(counts)
+    total = left + centre + right
     if not total:
-        return [0] * len(counts)
-    raw = [value / total * 100 for value in counts]
+        return (0, 0, 0)
+    raw = [left / total * 100, centre / total * 100, right / total * 100]
     rounded = [round(value) for value in raw]
     drift = 100 - sum(rounded)
     if drift:
         rounded[raw.index(max(raw))] += drift
-    return rounded
+    return (rounded[0], rounded[1], rounded[2])
