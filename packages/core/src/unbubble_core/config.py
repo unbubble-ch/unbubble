@@ -249,9 +249,25 @@ class Settings(BaseSettings):
     #: answers no question the front page is asking. At 0.70 the first corpus
     #: yields 7 from 28 eligible.
     singleton_connectedness_min: float = 0.70
-    #: Hard cap per run, so a burst cannot flood a review queue whose only
-    #: bottleneck is human attention. Ranked by connectedness, so the cap drops
-    #: the least relevant.
+    #: How many single-article stories a run may create.
+    #:
+    #: Sized so the front page always has more candidates than it can show, which
+    #: is the point of splitting production from selection: the pipeline offers,
+    #: the front page chooses, and a producer-side quota must not decide what a
+    #: section can hold. At 3 it did exactly that -- `for_the_right` held one
+    #: story out of a possible twelve because only three singletons existed that
+    #: run, not because selection rejected them.
+    #:
+    #: Still a cap, because the other end matters too. Each story costs about
+    #: CHF 0.04 in model calls -- cheaper than a multi-newsroom story, since
+    #: perspectives scale with newsrooms and a singleton has one -- so money is
+    #: not the constraint; the review queue is. 30 drains the current eligible
+    #: backlog in one run and then idles, because a promoted singleton stays the
+    #: same story and only genuinely new articles qualify: measured publication
+    #: rates put the steady state at roughly five to seven a week.
+    #: HELD AT 3 pending a decision on where single-source stories are displayed.
+    #: Raising it produces stories the front page cannot show -- see the note
+    #: above about reach -- so the cap stays low until they have a home.
     singleton_max_per_run: int = 3
 
     # --- front page ---------------------------------------------------------

@@ -32,6 +32,7 @@ from unbubble_core.frontpage import (
     BALANCE_CLASSES,
     SECTIONS,
     balance_class,
+    balance_shortfall,
     distribute,
     fits,
     relevance,
@@ -201,6 +202,18 @@ def home(
     counts: dict[str, int] = dict.fromkeys(BALANCE_CLASSES, 0)
     for summary in pool:
         counts[balance_class(summary)] += 1
+
+    # What was available before the symmetric cap, so an operator can tell "we
+    # showed two left-only stories" from "two was all there was". Only the second
+    # says whether to source another left-of-cut title.
+    available = balance_shortfall(summaries)
+    withheld = {
+        name: available[name] - counts[name]
+        for name in ("left_only", "right_only")
+        if available[name] > counts[name]
+    }
+    if withheld:
+        log.info("frontpage.balance_withheld", available=available, shown=counts, withheld=withheld)
 
     return HomePage(lead=lead, sections=sections, balance=counts)
 

@@ -230,6 +230,7 @@ __all__ = [
     "SECTIONS",
     "Placement",
     "balance_class",
+    "balance_shortfall",
     "by_section",
     "distribute",
     "fits",
@@ -355,22 +356,44 @@ def select(
     now: datetime,
     settings: Settings,
 ) -> list[StorySummary]:
-    """The stories that reach the front page: round-robin across balance classes.
+    """The stories that reach the front page, balanced across coverage classes.
 
-    Each round takes the most relevant unpicked story from every class that
-    still has one. So the classes are represented as equally as the corpus
-    allows, and within a class the ranking is pure relevance -- volume decides
-    *which* right-only story appears, never *how many* do.
+    Round-robin across the four classes, most relevant unpicked story from each
+    in turn, so within a class the ranking is pure relevance and volume decides
+    *which* story appears rather than how many.
 
-    A class that runs dry simply stops contributing; its slots go to the others
-    rather than being held empty. Balance is a target, not a quota to enforce
-    against reality.
+    **The two polarised classes are capped at the size of the smaller one.** That
+    is the part which makes "no selection bias" true rather than aspirational.
+    Round-robin alone skips a class once it runs dry and keeps drawing from the
+    others, so a corpus holding fifty left-only stories and two right-only ones
+    produces a conspicuously left-leaning page -- and the reader cannot tell
+    whether that reflects Swiss media or our own sourcing. Here it would be
+    sourcing: only one tracked title is rated left, and single-source stories are
+    available on the left because the WOZ and Republik almost never cluster while
+    the Weltwoche does. Showing every left-only story we can manufacture beside
+    the two right-only ones the corpus genuinely yields would misrepresent the
+    landscape in the name of filling a row.
+
+    So the ceiling for both is `min(left_only, right_only)`, and the surplus is
+    left unshown. The page prints its own balance counts, so the resulting number
+    is visible rather than asserted.
+
+    Mixed and unrated classes are not capped against each other: neither makes a
+    claim about a side, so there is no symmetry to preserve.
     """
     pools: dict[str, list[StorySummary]] = {name: [] for name in BALANCE_CLASSES}
     for summary in summaries:
         pools[balance_class(summary)].append(summary)
     for rows in pools.values():
         rows.sort(key=lambda s: (-relevance(s, now=now, settings=settings), str(s.id)))
+
+    symmetric = min(len(pools["left_only"]), len(pools["right_only"]))
+    ceilings = {
+        "left_only": symmetric,
+        "right_only": symmetric,
+        "mixed": len(pools["mixed"]),
+        "unrated": len(pools["unrated"]),
+    }
 
     chosen: list[StorySummary] = []
     cursors = dict.fromkeys(BALANCE_CLASSES, 0)
@@ -380,13 +403,28 @@ def select(
             if len(chosen) >= limit:
                 break
             index = cursors[name]
-            if index < len(pools[name]):
+            if index < min(len(pools[name]), ceilings[name]):
                 chosen.append(pools[name][index])
                 cursors[name] = index + 1
                 progressed = True
         if not progressed:
             break
     return chosen
+
+
+def balance_shortfall(
+    summaries: Sequence[StorySummary],
+) -> dict[str, int]:
+    """How many stories each class had available, before the symmetric cap.
+
+    Logged rather than inferred from the result: "we showed two left-only
+    stories" and "two were all there were" are different facts, and only the
+    second one tells an operator whether to source another left-of-cut title.
+    """
+    counts = dict.fromkeys(BALANCE_CLASSES, 0)
+    for summary in summaries:
+        counts[balance_class(summary)] += 1
+    return counts
 
 
 # ---------------------------------------------------------------------------

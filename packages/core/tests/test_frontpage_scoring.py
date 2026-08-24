@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from unbubble_core.config import Settings
 from unbubble_core.frontpage import (
     balance_class,
+    balance_shortfall,
     fits,
     prestige,
     reach,
@@ -163,11 +164,53 @@ def test_volume_does_not_become_editorial_weighting() -> None:
     assert classes.count("right_only") <= 6
 
 
-def test_a_dry_class_donates_its_slots() -> None:
-    """Balance is a target, not a quota enforced against reality: if nothing is
-    left-only today the page does not hold slots empty waiting."""
-    chosen = select([_story(right=2) for _ in range(6)], limit=4, now=NOW, settings=SETTINGS)
+def test_an_unpolarised_class_donates_its_slots() -> None:
+    """Mixed and unrated are not capped against each other: neither makes a claim
+    about a side, so there is no symmetry to preserve and a dry one simply gives
+    its slots away."""
+    chosen = select([_story(centre=2) for _ in range(6)], limit=4, now=NOW, settings=SETTINGS)
     assert len(chosen) == 4
+
+
+def test_the_polarised_classes_are_capped_at_the_smaller_one() -> None:
+    """The rule that makes "no selection bias" true rather than aspirational.
+
+    Round-robin alone skips a dry class and keeps drawing from the others, so a
+    corpus holding many left-only stories and two right-only ones yields a
+    conspicuously left-leaning page -- and here that would be our sourcing, not
+    Swiss media: one tracked title is rated left, and single-source stories are
+    available on the left because the WOZ and Republik barely cluster while the
+    Weltwoche does.
+    """
+    corpus = [_story(left=2) for _ in range(9)] + [_story(right=2) for _ in range(2)]
+    chosen = select(corpus, limit=12, now=NOW, settings=SETTINGS)
+    classes = [balance_class(s) for s in chosen]
+    assert classes.count("left_only") == 2
+    assert classes.count("right_only") == 2
+
+
+def test_one_side_empty_suppresses_the_other() -> None:
+    """The deliberate and uncomfortable consequence of strict symmetry: with
+    nothing left-only, no right-only story is shown either.
+
+    Recorded as a decision rather than left to be discovered. The alternative --
+    showing whatever one side yields -- makes the page assert that one wing has
+    blind spots and the other does not, on a corpus where that asymmetry is an
+    artefact of which titles we track. Since the surplus is real content being
+    withheld, `balance_shortfall` reports what was available so the cost is
+    visible to an operator.
+    """
+    chosen = select([_story(right=2) for _ in range(6)], limit=4, now=NOW, settings=SETTINGS)
+    assert [balance_class(s) for s in chosen].count("right_only") == 0
+
+
+def test_the_shortfall_reports_what_was_available() -> None:
+    """ "We showed two left-only stories" and "two were all there were" are
+    different facts, and only the second tells an operator whether to source
+    another left-of-cut title."""
+    corpus = [_story(left=2) for _ in range(9)] + [_story(right=2) for _ in range(2)]
+    assert balance_shortfall(corpus)["left_only"] == 9
+    assert balance_shortfall(corpus)["right_only"] == 2
 
 
 # -- fit -------------------------------------------------------------------
