@@ -20,7 +20,10 @@ const localePath = useLocalePath()
       <!-- Syndication transparency: several mastheads often carry one text. -->
       <UTooltip :text="$t('story.syndicationHint')">
         <span>
-          {{ $t('story.counts', { articles: story.article_count, newsrooms: story.newsroom_count }) }}
+          {{ $t('story.counts', {
+            articles: $t('story.articleCount', { n: story.article_count }, story.article_count),
+            newsrooms: $t('story.newsroomCount', { n: story.newsroom_count }, story.newsroom_count)
+          }) }}
         </span>
       </UTooltip>
       <span aria-hidden="true">·</span>

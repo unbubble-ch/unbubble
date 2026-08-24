@@ -5,9 +5,11 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from unbubble_core.config import get_settings
 from unbubble_core.enums import Cadence, Language, PaywallModel
 from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
 from unbubble_core.models import Article, Newsroom, Outlet, Owner, Story, StoryArticle
+from unbubble_pipeline.synthesis import stage2
 from unbubble_pipeline.synthesis.stage2 import (
     _as_markdown,
     coverage_breakdown,
@@ -444,3 +446,60 @@ def test_a_real_blind_spot_section_still_prints() -> None:
         claims=[],
     )
     assert "Was fehlt" in _as_markdown(output)
+
+
+class TestSingleSourceInput:
+    """A deliberate single-article story must be synthesisable.
+
+    `build_input` returned None for anything with fewer than two outlets, which
+    silently disabled the whole single-article feature downstream: the gate
+    promotes a unique perspective at a floor of one newsroom, the front page has
+    two sections built to show them, and every one of them was refused here with
+    "fewer than two outlets". They were clustered, selected, reranked, gated --
+    and then never synthesised, never approvable, and never displayed.
+    """
+
+    @staticmethod
+    def _extracted(outlet: Outlet) -> StoryArticle:
+        member = _member(outlet)
+        member.article.extraction = {
+            "key_claims": ["a claim"],
+            "frame": "costs",
+            "tone": "neutral",
+            "notable_quote": "a verbatim sentence",
+            "is_opinion": True,
+        }
+        return member
+
+    def test_one_outlet_is_enough_when_the_story_has_one_member(self) -> None:
+        woz = _outlet("woz", newsroom="woz", language=Language.DE)
+        story = Story(id=uuid.uuid4(), slug="a-woz-essay", story_articles=[self._extracted(woz)])
+
+        built = stage2.build_input(story, get_settings())
+
+        assert built is not None, "a deliberate single-source story must be synthesisable"
+        snapshot, quotable = built
+        assert list(snapshot["outlets"]) == ["woz"]
+        assert quotable["woz"] == "a verbatim sentence"
+
+    def test_a_multi_member_story_with_one_extraction_is_still_refused(self) -> None:
+        """The distinction is deliberate against incomplete.
+
+        Writing a five-article story up as one newsroom's view would misdescribe
+        it, so only genuinely single-member stories get the exception.
+        """
+        woz = _outlet("woz", newsroom="woz", language=Language.DE)
+        nzz = _outlet("nzz", newsroom="nzz", language=Language.DE)
+        story = Story(
+            id=uuid.uuid4(),
+            slug="half-extracted",
+            story_articles=[self._extracted(woz), _member(nzz)],
+        )
+
+        assert stage2.build_input(story, get_settings()) is None
+
+    def test_a_single_member_with_no_extraction_is_refused(self) -> None:
+        woz = _outlet("woz", newsroom="woz", language=Language.DE)
+        story = Story(id=uuid.uuid4(), slug="nothing-to-write", story_articles=[_member(woz)])
+
+        assert stage2.build_input(story, get_settings()) is None

@@ -263,8 +263,29 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
                 ],
             }
         )
-    if len(per_outlet) < 2:
+    # One outlet is enough *only* when the story genuinely has one member.
+    #
+    # This guard was the reason the whole single-article feature never reached a
+    # page. The gate promotes a unique perspective at a floor of one newsroom and
+    # the front page has a section built to show them, but Stage 2 refused every
+    # one of them with "fewer than two outlets" -- so they were clustered,
+    # selected, reranked, gated and then never synthesised, never approvable, and
+    # both sections that display them were permanently empty.
+    #
+    # Nothing downstream actually needed two: `validate_synthesis` already gates
+    # its "name at least two newsrooms" rule on there being two to name, and
+    # `coverage_breakdown` reporting two regions with zero coverage is not a
+    # degenerate case for a single-source story -- it is the most interesting
+    # thing such a page can say.
+    #
+    # The distinction that matters is *deliberate* against *incomplete*: a
+    # five-article story whose other four extractions failed must still be
+    # refused, because writing it up as one newsroom's view would misdescribe it.
+    deliberate = len(story.story_articles) == 1
+    if len(per_outlet) < 2 and not deliberate:
         return None  # nothing to compare
+    if not per_outlet:
+        return None  # nothing to write from at all
 
     # Quote validation runs against verbatim material *only*: an outlet's
     # notable_quote. key_claims are Stage 1's own paraphrase, so presenting one

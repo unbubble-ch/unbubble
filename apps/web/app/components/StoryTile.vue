@@ -62,7 +62,10 @@ const badges = computed(() => {
       <div class="flex items-baseline justify-between gap-2 text-[11px] text-muted">
         <UTooltip :text="$t('story.syndicationHint')">
           <span class="underline decoration-dotted whitespace-nowrap">
-            {{ $t('story.counts', { articles: story.article_count, newsrooms: story.newsroom_count }) }}
+            {{ $t('story.counts', {
+              articles: $t('story.articleCount', { n: story.article_count }, story.article_count),
+              newsrooms: $t('story.newsroomCount', { n: story.newsroom_count }, story.newsroom_count)
+            }) }}
           </span>
         </UTooltip>
         <span

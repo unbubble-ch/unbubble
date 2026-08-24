@@ -139,8 +139,8 @@ const tabs = computed(() => [
           <UTooltip :text="$t('story.syndicationHint')">
             <span class="eyebrow underline decoration-dotted">
               {{ $t('story.counts', {
-                articles: story.article_count,
-                newsrooms: story.newsroom_count
+                articles: $t('story.articleCount', { n: story.article_count }, story.article_count),
+                newsrooms: $t('story.newsroomCount', { n: story.newsroom_count }, story.newsroom_count)
               }) }}
             </span>
           </UTooltip>
