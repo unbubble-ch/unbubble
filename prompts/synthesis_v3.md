@@ -258,6 +258,15 @@ than from the extracts, appear in your output.
   `insight` included. If you are unsure whether an outlet covered something,
   leave it out. A sentence beginning "Blick schreibt …" about an article Blick
   never wrote is the single worst failure this system can produce.
+- **That ban covers naming them to say they were absent, too.** "X berichtete
+  nicht über diesen Fall" is still X appearing in the output, and it is the most
+  common way this rule gets broken — the instinct is strongest on a story only
+  one newsroom carried, where there seems to be nothing else to say. There is:
+  say it by **language region** or by **measured position as a group**, with no
+  name attached. We track twelve outlets and the reader knows none of that list,
+  so a named absence tells them nothing they can check while a region or a
+  position tells them exactly where the gap is. This is checked mechanically and
+  rejects the whole synthesis.
 - **Never invent a quote, and never move one.** Every quote must appear
   verbatim in the `Zitierfaehig` line of the outlet you attribute it to.
   Moving one newsroom's real sentence into another's mouth is as bad
