@@ -26,14 +26,89 @@ unbubble.ch is a Swiss news perspective platform. It ingests articles from a han
 4. **Trilingual natively.** UI, syntheses, and methodology pages exist in DE, FR, and IT for every story, regardless of which languages covered it.
 5. **Swiss sovereign stack.** Apertus (Swiss open LLM, Apache 2.0) for all generation, Infomaniak for hosting and inference, data stays in Switzerland. This is a trust argument for a media-criticism product: the whole pipeline is inspectable.
 
-### 1.4 Competition (as of mid-2026)
+### 1.4 What "out of the bubble" means concretely (the owner's framing, and the tie-breaker for later decisions)
+
+Stated once, in the owner's words, so that every later argument about a threshold
+or a section can be settled against it rather than re-derived.
+
+**The job is to elevate stories you would probably not have read if you only read
+your own bubble.** That splits into two axes, and both matter:
+
+1. **Which stories you see at all** — the front page.
+2. **Which outlet you end up reading for a given story** — the story page.
+
+**The blind-spot sections are about who is *not* talking, not who is.** If you
+read only very left media, the stories worth surfacing to you are the ones
+covered by the centre and the right — *excluding* centre-only, which is nobody's
+bubble in particular. `for_the_left` and `for_the_right` exist for exactly that,
+and they stay keyed on the **extremes**.
+
+**The same argument applies to language regions.** A story that surfaced in only
+one language region is a bubble in precisely the same sense, and should be
+surfaced the same way. The catch is that it only works if the headline is
+translated — otherwise a reader who does not read French gets nothing from a
+French headline and stays inside the bubble this product exists to open (8.2).
+
+**Broadly covered stories are still valuable, for the other axis.** When almost
+everybody reports something, the interesting question moves to the story page:
+*how* the newsrooms differ. That is what the bubble tabs and per-outlet cards are
+for.
+
+**A story is multiple outlets writing about the same thing, so grouping is by
+event — and that is structurally unfair to weeklies and magazines**, which write
+about topics and subjects rather than events. Those pieces must still reach the
+story they belong to, matched on **subject** where the event does not match, which
+is what `story_commentary` is for. It follows that the window for a
+subject-related essay should be **wider** than the window for same-event
+coverage: an essay responding to last week's news is still a perspective on it.
+
+**Five bands, not three, for the visualisation.** Cutting only at the extremes
+makes far too many stories look like "centre and right only". So display
+distinguishes very left (≤ −15), left (−15, −10], centre (−10, 10), right
+[10, 15), very right (≥ 15) — a smoother, more honest gradient — **while the
+blind-spot sections keep focusing on the extremes**. On the story page that means
+the source selection goes full width with five columns instead of four.
+
+**The risk this whole approach runs is washing out the niche.** Anything that
+rewards breadth suppresses subjects only one outlet went near. So a niche subject
+that is also left or right must still surface, as a single-source story in those
+sections — and because unrated or centrist outlets can equally hold a perspective
+nobody else offers, single-source stories from them get their own section rather
+than being discarded.
+
+**Consequences that are features, not defects.** No two outlets sit on the very
+left, so the very left can *only* ever appear as single-source stories, selected
+on other metrics. The mirror of that is what makes the right side easy to fill:
+one newspaper is enough.
+
+**Placement order follows scarcity.** Sections that are hard to fill —
+`for_the_left`, `for_the_right` — choose their candidates first; sections that are
+trivial to fill, like the single-source outliers, are not the constraint. The rest
+are scored (language region, big news, and so on). The aim is to fill every
+category and then sort by recency. See 8.2b for the two placement designs that
+were tried and measured before this, because "scarce sections first" is only safe
+where the scarce section's own fit is a **hard exclusion** rather than a low
+score — otherwise protection turns back into priority, which is one of the two
+recorded failures.
+
+**Commentary belongs on the story page, marked as such.** The wish is that a good
+share of stories carry a linked commentary piece, listed among the other articles
+but labelled *commentary*, so the reader can see that this particular choice is
+less about getting informed and more about getting a perspective on the wider
+subject.
+
+**In one sentence:** a broad spectrum of stories, and for each story a broad
+spectrum of opinions where they exist, while still making sure the niche subject
+and the niche opinion get seen.
+
+### 1.5 Competition (as of mid-2026)
 
 - Ground News: covers Swiss outlets poorly, no Swiss ratings, no cross-language features. Not a real competitor in this market.
 - fög Jahrbuch Qualität der Medien and Medienqualitätsrating (MQR): annual academic reports, not products. They are data sources and potential partners, not competitors.
 - SRF/SWI Einordnung formats, Republik, Heidi.news: quality journalism, not comparative aggregation.
 - The space is open. The hard parts are economics, legal design, and credibility, not competition.
 
-### 1.5 The "Swiss twist" roadmap feature (post-MVP, but shapes the design)
+### 1.6 The "Swiss twist" roadmap feature (post-MVP, but shapes the design)
 
 Abstimmungs-Mode: for every federal Volksabstimmung, a dedicated page showing how each outlet across the language regions frames the Vorlage, tied to the fög methodology. Recurring, high-stakes, uniquely Swiss, with a built-in marketing calendar. The data model must not preclude a future `vote` entity linked to stories.
 
@@ -476,6 +551,18 @@ Layout: hero (most relevant **and at most 24 hours old**, because prestige and b
 - **Only one tracked title is left of the cut**, so no left-only story can exist under the two-rated rule and the section showing them stays honestly empty until a second is tracked.
 - **Centre coverage alone is not a blind spot.** It used to qualify, which was harmless when two titles were centre and useless once five were: most stories became centre-only, and centre-only satisfied "the left is not covering this" *and* "the right is not covering this" at the same time. Both sections filled with identical stories under opposite captions. A blind spot now requires the other side to actually be present.
 - **And the other side must be at least as present as the centre.** Requiring it merely to be *present* was not enough. With five of eight rated titles in the centre, "the left is not covering this" stayed true of nearly everything: **77 stories qualified and 41 published**, headed by Trump/Iran and Nord Stream pieces carried by eight rated newsrooms — a claim the byline list printed directly beneath it disproves. The alternatives were measured rather than argued (qualifying / published): centre allowed 77/41, centre ≤ 1 18/1, **other side ≥ centre 23/4**, other side > centre 5/1, no centre at all 2/0. The chosen rule is the weakest one that still states something true — *this is more a right-side story than a centre one, and the left is absent* — and it balances best against the mirror section's 11.
+- **Assessed against 1.4, the centre rule is a stopgap, and it must not be lifted first.** The vision wants a story covered by the centre *and* the right to surface for a left reader, excluding only centre-only — which is looser than "the right must be at least as present as the centre". Measured over 234 stories under the five-band split (published / all):
+
+  | rule for `for_the_left` | `for_the_left` | `for_the_right` |
+  |---|---|---|
+  | very left absent, some right present | 43 / 77 | 34 / 103 |
+  | **both left bands absent, some right present** | **12 / 36** | **34 / 103** |
+  | plus right ≥ centre (shipped today) | 3 / 19 | 12 / 49 |
+
+  The middle row is the vision's rule, and it fills both sections properly — `for_the_right` reaches 103 because a very-right reader misses everything Blick and the broadcasters carried without NZZ or Weltwoche, which is exactly the point.
+
+  **But the order matters and is easy to get wrong.** "Both left bands absent" only differs from "no left coverage" once Blick sits in a **left** band rather than the centre. Under today's three-band split at ±15 the two are the same expression, so relaxing the centre rule *before* the bands exist lands straight back on 41 published stories headed "von links nicht berichtet" above a byline list that names Blick, Tages-Anzeiger and Le Temps. The five-band display is what makes the claim legible and therefore what makes the looser rule safe. Bands first, then the rule.
+
 - **That rule existed in two places and they disagreed.** The card badge derived it in the API from bucket counts alone, keeping only the two-rated floor, so "Für Linksleser" rendered on **all nine cards of the big-stories row**, several of them carried by five centrist newsrooms and one right-rated one. Same drift `LeanScale` produced with the threshold, and the same fix: one predicate, `ratings.is_blind_spot`, called by both the section fit and the badge.
 
 **The threshold is served, never assumed by the client.** `LeanScale` kept its own ±10 default, so moving the cut left every badge reading "Mitte" inside an axis still shaded as "links". Deriving the same boundary in two places is the drift `unbubble_core.ratings` exists to prevent, and the frontend was the second place.
