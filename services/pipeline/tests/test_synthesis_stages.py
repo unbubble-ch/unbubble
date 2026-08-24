@@ -513,3 +513,43 @@ class TestSingleSourceInput:
         story = Story(id=uuid.uuid4(), slug="nothing-to-write", story_articles=[_member(woz)])
 
         assert stage2.build_input(story, get_settings()) is None
+
+
+class TestPromptVersions:
+    """The prompt files are observable source assets, so Dagster can see a
+    prompt edit as what it is: a change to an *input* of the synthesis assets.
+
+    `synthesis.prompt_version` already made a prompt change cause re-synthesis
+    on the next run; what was missing was any way to see that it was pending.
+    """
+
+    def test_each_stage_watches_the_prompts_it_actually_loads(self) -> None:
+        """Read from the stage modules, never written out again here.
+
+        A second copy of "synthesis_v3" in the asset would keep watching that
+        file after the pipeline moved to v4 -- the asset would look healthy and
+        report a version nothing reads, which is worse than not watching at all.
+        """
+        from unbubble_core.llm.prompts import load_prompt
+        from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
+        from unbubble_pipeline.synthesis import stage1, stage2
+
+        assert extract_prompt.observe_fn is not None
+        extract = extract_prompt.observe_fn()
+        assert extract.value == load_prompt(stage1.PROMPT)[1]
+
+        assert synthesis_prompt.observe_fn is not None
+        synthesis = synthesis_prompt.observe_fn()
+        parts = synthesis.value.split("+")
+        assert parts == [
+            load_prompt(stage2.PROMPT)[1],
+            load_prompt(stage2.PERSPECTIVE_PROMPT)[1],
+        ], "both Stage 2 prompts, in order"
+
+    def test_the_two_stages_are_separate_assets(self) -> None:
+        """Stage 1 runs a model call per *article*, so marking it stale whenever
+        the synthesis prompt changes would be an expensive lie -- and a false
+        staleness signal teaches you to ignore the real one."""
+        from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
+
+        assert extract_prompt.key != synthesis_prompt.key

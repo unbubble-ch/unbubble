@@ -14,6 +14,7 @@ from unbubble_core.enums import ALL_LANGUAGES, SynthesisStatus
 from unbubble_core.llm.prompts import load_prompt
 from unbubble_core.models import Article, Synthesis
 from unbubble_pipeline.assets.clustering import story_gate
+from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 from unbubble_pipeline.resources import LlmResource, PostgresResource
 from unbubble_pipeline.synthesis import stage1, stage2
 
@@ -45,7 +46,12 @@ def _fail_if_nothing_worked(*, asset: str, done: int, failed: int) -> None:
         )
 
 
-@asset(group_name=GROUP, compute_kind="apertus", deps=[story_gate], retry_policy=RETRY)
+@asset(
+    group_name=GROUP,
+    compute_kind="apertus",
+    deps=[story_gate, extract_prompt],
+    retry_policy=RETRY,
+)
 def extract_article(
     context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
 ) -> Output[int]:
@@ -151,7 +157,7 @@ def translate_headlines(
 @asset(
     group_name=GROUP,
     compute_kind="apertus",
-    deps=[story_gate, extract_article],
+    deps=[story_gate, extract_article, synthesis_prompt],
     retry_policy=RETRY,
 )
 def synthesize(

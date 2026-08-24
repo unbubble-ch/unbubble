@@ -1,5 +1,7 @@
 """All Dagster assets, grouped by pipeline stage."""
 
+from dagster import AssetsDefinition, SourceAsset
+
 from unbubble_pipeline.assets.clustering import (
     cluster_stories,
     embed,
@@ -13,13 +15,19 @@ from unbubble_pipeline.assets.ingestion import (
     rss_poll,
     sitemap_poll,
 )
+from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 from unbubble_pipeline.assets.synthesis import (
     extract_article,
     synthesize,
     translate_headlines,
 )
 
-ALL_ASSETS = [
+#: Annotated because the list is heterogeneous: the prompt files are observable
+#: *source* assets, and without this the inferred element type collapses to the
+#: nearest shared protocol and `Definitions(assets=...)` stops type-checking.
+ALL_ASSETS: list[AssetsDefinition | SourceAsset] = [
+    extract_prompt,
+    synthesis_prompt,
     rss_poll,
     sitemap_poll,
     fetch_fulltext,
@@ -39,6 +47,7 @@ __all__ = [
     "cluster_stories",
     "embed",
     "extract_article",
+    "extract_prompt",
     "fetch_fulltext",
     "link_commentary",
     "retention_purge",
@@ -46,6 +55,7 @@ __all__ = [
     "sitemap_poll",
     "story_gate",
     "syndication_detect",
+    "synthesis_prompt",
     "synthesize",
     "translate_headlines",
 ]
