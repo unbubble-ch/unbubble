@@ -402,23 +402,25 @@ def cluster_stories(
         for outlet_id, title in session.execute(select(Article.outlet_id, Article.title)):
             recurring_heads[(outlet_id, title_head(title))] += 1
 
-        # Cluster rate per outlet over the *whole* corpus, not the window: a
-        # weekly holds one issue in seven days, so a window-scoped rate rejected
-        # exactly the outlets this rule exists for. An article counts as having
-        # clustered if it is in a cluster now or has ever been in a story, since
-        # story membership is stable while clusters are rebuilt each run.
+        # Cluster rate per outlet, over the whole corpus and from data that
+        # actually exists at this point in the run.
+        #
+        # Two ways to get this wrong, and I found both. Scoping it to the
+        # seven-day window rejects the outlets the rule exists for, because a
+        # weekly holds one issue there against a daily's eleven hundred articles.
+        # And reading it from `cluster_member` reads an empty table: this asset
+        # deletes and rebuilds that table a few lines above, so every outlet
+        # looked essayistic and the run promoted a Blick tennis report as a unique
+        # perspective.
+        #
+        # So: this run's own grouping for the window, plus story membership for
+        # everything older, which is the stable record of what has ever clustered.
+        in_a_story = {row[0] for row in session.execute(select(StoryArticle.article_id).distinct())}
         rates: dict[uuid.UUID, tuple[int, int]] = {}
-        for outlet_id, total, joined in session.execute(
-            select(
-                Article.outlet_id,
-                func.count(Article.id),
-                func.count(ClusterMember.article_id) + func.count(StoryArticle.article_id),
-            )
-            .outerjoin(ClusterMember, ClusterMember.article_id == Article.id)
-            .outerjoin(StoryArticle, StoryArticle.article_id == Article.id)
-            .group_by(Article.outlet_id)
-        ):
-            rates[outlet_id] = (int(total), int(joined))
+        for article_id, outlet_id in session.execute(select(Article.id, Article.outlet_id)):
+            total, joined = rates.get(outlet_id, (0, 0))
+            has_cluster = article_id in clustered_ids or article_id in in_a_story
+            rates[outlet_id] = (total + 1, joined + (1 if has_cluster else 0))
 
         # Story members and their text, so the reranker can be asked whether a
         # candidate is actually the same event as established coverage. A
@@ -431,6 +433,7 @@ def cluster_stories(
         ).all()
         member_texts = {m.id: embeddable_text(m) for m in story_members}
         member_vectors = _fetch_vectors(store, [m.id for m in story_members if m.id not in vectors])
+
         picked = choose_singletons(
             by_id,
             clustered_ids,
