@@ -179,7 +179,11 @@ Two findings from the benchmark are worth carrying forward:
 
 Infomaniak's own embedding offering was not benchmarked: it needs an API key we do not have. litellm fronts the call, so switching is config plus one re-embedding backfill.
 
-Open question: mpnet truncates at 128 tokens, which does not bind for title+teaser (median 49, max 97 measured) but forecloses embedding article bodies. Since title+teaser turned out to be too weak a signal for cluster precision, re-run the benchmark on body text before treating this as settled.
+**Re-run and answered (2026-08-24), and the answer reverses the choice.** With 3440 of 5005 articles now carrying a body, `bge-m3` on title+teaser+body beats mpnet on title+teaser at every measure — best F1 0.929 against 0.854 on the harder 72-pair labelled set. Body text helps both models, so the input matters more than the architecture; the decisive combination is body text *and* a window that can read it.
+
+The sharper finding is about a feature that did not exist when the benchmark was first run. Ranking boilerplate against reported pieces by cosine, mpnet on title+teaser puts substance above boilerplate in **3 of 12** comparisons — the ordering is inverted, with a free-tickets notice scoring 0.863 above every real article — while bge-m3 with bodies gets **12 of 12**. That is what put junk at the top of every singleton-selection experiment, and it corrupts `connectedness` and `commentary_topic_min` rather than any same-event threshold.
+
+**Not yet switched, deliberately.** It invalidates every threshold tuned against mpnet (`cluster_similarity_threshold`, `cluster_blob_threshold`, `syndication_similarity_threshold`, `commentary_topic_min`, `singleton_connectedness_min`), so it is a retune plus a backfill rather than a config swap. Details and the numbers in `docs/decisions/0002`.
 
 ### 4.4 Clustering
 

@@ -168,6 +168,64 @@ dismissal was correct for what is embedded today and wrong as a permanent
 judgement. If body text enters the embedding input, bge-m3's 8192-token window
 stops being theoretical and becomes the deciding feature.
 
+## Answered, 2026-08-24: body text reverses the decision
+
+The re-run this record asked for is now possible -- 3440 of 5005 articles carry a
+body, averaging about 790 tokens -- and it was run four ways so that model and
+input are separated rather than confounded. Scored on the 72 hand-labelled pairs
+in `threshold_labelled.json`, which are sampled across the score bands and are
+therefore a harder set than the curated `benchmark.json` used above; the absolute
+numbers are not comparable to the table above, the ordering is.
+
+| combination | separation | usable band | best F1 | threshold |
+|---|---|---|---|---|
+| mpnet, title+teaser (in production) | 0.095 | −0.218 | 0.854 | 0.560 |
+| mpnet, +body (truncated at 128) | 0.135 | −0.185 | 0.887 | 0.565 |
+| bge-m3, title+teaser | 0.113 | −0.147 | 0.860 | 0.470 |
+| **bge-m3, +body** | **0.169** | **−0.109** | **0.929** | **0.610** |
+
+Two things follow, and the second is the larger one.
+
+**Body text helps both models**, so the dominant factor is the input rather than
+the architecture: mpnet gains 0.854 → 0.887 even while truncating at 128 tokens,
+which says the first paragraph alone carries real signal. On identical input
+bge-m3's edge is modest (0.860 vs 0.854). The decisive combination is body text
+*and* a window able to read it.
+
+**And it fixes the specific inversion this record warned about.** The concern
+recorded above -- that a headline plus a 200-character teaser cannot tell three
+short briefs from three articles about one event -- turned out to matter most for
+something that did not exist when this was written: the `connectedness` ranking
+that selects single-article stories, and the topic score behind `story_commentary`.
+Ranking four boilerplate items (a free-tickets notice, WOZ house announcements, a
+photo column, an events listing) against three reported pieces, by best cosine to
+a 400-article haystack:
+
+    mpnet, title+teaser    substance above boilerplate in  3 of 12   margin -0.126
+    bge-m3, +body          substance above boilerplate in 12 of 12   margin +0.158
+
+Under mpnet the ordering is *inverted*: "Aktuelles Angebot - Freikarten" scores
+0.863, above every substantive article. That is not a threshold that needs
+moving, it is a ranking that is upside down, and it explains junk appearing at
+the top of every singleton-selection experiment.
+
+**Status: mpnet remains in production.** Switching is a config change plus a
+re-embedding backfill, but it also invalidates every threshold tuned against
+mpnet -- `cluster_similarity_threshold` 0.52, `cluster_blob_threshold` 0.45,
+`syndication_similarity_threshold` 0.95, `commentary_topic_min` 0.55,
+`singleton_connectedness_min` 0.65 -- and the measured best threshold moves from
+0.560 to 0.610 on the labelled set alone. Clustering with the old numbers against
+new vectors would be worse than either configuration. The switch is therefore a
+retune, not a swap, and is tracked as such rather than done in passing.
+
+Two practical notes for whoever does it. Bodies live in `article_content`, the
+analysis store; a vector derived from one is derived data and carries no
+retrievable text, so the two-store rule in CLAUDE.md 2.2 is unaffected and the
+Qdrant payload stays as it is. And bge-m3 defaults to an 8192-token window whose
+attention exhausts a 7.6 GB card already hosting the embedding and reranker
+services -- 1024 tokens covers the corpus mean with room to spare and is what
+these numbers were measured at.
+
 **Open, and the first thing Phase 2 tuning should settle:** re-run this
 benchmark embedding `title + teaser + extracted body`, comparing mpnet
 (truncated at 128 tokens) against bge-m3 (untruncated). At the time of writing
