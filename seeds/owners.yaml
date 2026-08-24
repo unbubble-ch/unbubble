@@ -694,3 +694,26 @@
     für unseren Crawler nicht erreichbar, und die Angaben anderer Häuser in
     diesem Verzeichnis stammen aus Handelsregister und
     Investor-Relations-Quellen. Diese Lücke ist bewusst als Lücke ausgewiesen.
+
+- slug: az-verlags-ag
+  ownership_type: private_company
+  for_profit: true
+  publicly_traded: false
+  # Named from the publisher's own Datenschutzerklärung, which states the
+  # responsible party: "Verantwortlich für die Datenbearbeitung ist: AZ Verlags
+  # AG, Webergasse 39, 8200 Schaffhausen". The Impressum names only the
+  # masthead and the Verlagsleitung, so the privacy page is the primary source
+  # for the legal entity here -- the Impressum-first rule (CLAUDE.md 8.3) finds
+  # the newsroom, not always the company.
+  source_url: https://www.shaz.ch/agb-und-datenschutz/
+  name: AZ Verlags AG
+  legal_form: Aktiengesellschaft
+  # Not researched, not "none": a small Schaffhausen AG need not publish a share
+  # register, and an empty list here would claim a checked emptiness we have not
+  # checked (CLAUDE.md 6).
+  shareholders: []
+  key_people:
+    - name: Mattias Greuter
+      role: Verlagsleitung
+      note: Named in the Impressum; no Wikidata entity found, so no QID.
+  ties: []

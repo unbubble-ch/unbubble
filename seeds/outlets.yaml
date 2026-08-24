@@ -629,3 +629,38 @@
   # clustering behaviour instead, which needs no rating at all. The badge reads
   # "nicht eingestuft", which is the truth.
   ratings: []
+
+- slug: schaffhauser-az
+  name: Schaffhauser AZ
+  newsroom: schaffhauser-az
+  url: https://www.shaz.ch
+  # Declared by the site's own <link rel="icon">, hotlinked like every other
+  # (CLAUDE.md 8.2).
+  favicon_url: https://www.shaz.ch/wp-content/uploads/2018/11/cropped-AZ_logo_kompakt.icon_-1-32x32.jpg
+  language: de
+  region: SH
+  paywall_model: free
+  # Weekly, and measured rather than assumed: the feed shows Thursday
+  # publication with occasional extra days -- the same shape as the WOZ, and the
+  # opposite of the Weltwoche, whose seed label said weekly while it published on
+  # all seven weekdays.
+  cadence: weekly
+  description_md:
+    de: Linke Schaffhauser Wochenzeitung, Nachfolgerin der Schaffhauser Arbeiter-Zeitung.
+    fr: Hebdomadaire de gauche de Schaffhouse.
+    it: Settimanale di sinistra di Sciaffusa.
+  feeds:
+    # Advertised by the homepage's <link rel="alternate">, not guessed. Carries
+    # **full text** -- 7600 to 13900 characters per entry -- which makes it a far
+    # better clustering participant than a teaser-only source: body text is what
+    # made bge-m3 work (docs/decisions/0002).
+    - url: https://www.shaz.ch/feed/
+      kind: rss
+      verified: true
+      probe: { date: 2026-08-24, status: 200, entries: 10 }
+  # No fög rating, and the reason is the same as Republik's: the study measured
+  # 24 titles and this is not one of them. An unsourced badge is exactly what
+  # unbubble must never ship (CLAUDE.md 1.3), so it carries none until either a
+  # citable measurement exists or an explicitly-attributed unbubble rating is
+  # adopted as policy.
+  ratings: []

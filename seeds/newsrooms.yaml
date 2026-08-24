@@ -116,3 +116,9 @@
   notes_md: |
     Werbefreies, mitgliederfinanziertes Onlinemagazin. Schwerpunkt auf langen
     Recherchen, Essays und Kolumnen.
+
+- slug: schaffhauser-az
+  city: Schaffhausen
+  source_url: https://www.shaz.ch/impressum/
+  name: Schaffhauser AZ Redaktion
+  owner: az-verlags-ag
