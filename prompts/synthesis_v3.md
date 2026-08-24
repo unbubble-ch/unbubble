@@ -79,6 +79,21 @@ all of them:
   another block and is absent from this one. Write it as "does not mention",
   never as concealment or suppression.
 
+**When only one newsroom covered the story, there is no divide to expose.**
+Some stories are carried by a single newsroom and nobody else — that is why they
+were selected, not a defect in them. For those, part 2 is instead: what this
+newsroom does with the subject, and the plain fact that no other newsroom we
+track went near it, said by **language region or measured position**, never by
+naming the outlets that are absent.
+
+**Never write about how an outlet that did not cover this story would have
+framed it.** A conditional is still an attribution: "rechts eingestufte Medien
+wie die Weltwoche würden das anders rahmen" puts words in the mouth of a
+newsroom that published nothing, and hedging it with "die nicht zu den Quellen
+zählt" does not repair it. This is the single most common way a single-source
+insight goes wrong, because the instruction to name newsrooms pulls towards
+finding a second one somewhere. There is no second one. Say so.
+
 **`insight` is never empty, and "they broadly agree" is a real finding.** This
 is the first thing a reader sees, and on most days it is the only part of the
 comparison they will read. A story where the newsrooms converge is the common
@@ -129,6 +144,11 @@ newsrooms below, spelled as they appear in the block header — the text after
 the `—`. Never the slug, never an abbreviation or nickname you invent, never a
 shortened form. A synthesis whose insight names fewer than two is rejected
 outright and you will be asked for it again.
+
+**Unless there are not two.** When only one newsroom block is given, name that
+one and stop. Do not reach for a second name from outside the blocks to satisfy
+this rule — every name you use must belong to a newsroom that actually covered
+this story, and that check is mechanical too and vetoes the whole synthesis.
 
 Grouping without naming is the specific failure this rule exists to stop.
 Every one of these is worthless to a reader and forbidden:
