@@ -294,6 +294,83 @@ def _mentions_outlet(normalised_text: str, slug: str, name: str) -> bool:
     )
 
 
+#: The measurement idiom, per language. A lean word only counts as a *claim about
+#: a measurement* when a measuring participle governs it.
+#:
+#: Matching a bare "links" or "rechts" is not an option in German: "Menschenrechte",
+#: "Migrationsrecht", "Rechtsstaat" and "das Recht auf Abbruch" all occur in real
+#: coverage, and two of those are live story headlines. Same discipline as
+#: `_claims_zero_coverage`, which fires only on a negation governing a noun of
+#: existence rather than on any negation near a region name.
+_LEAN_CLAIM: dict[Language, tuple[str, ...]] = {
+    Language.DE: (
+        r"(?:als\s+)?(?P<side>links|rechts)\s*-?\s*"
+        r"(?:eingestuft\w*|gemessen\w*|positioniert\w*|verortet\w*)",
+    ),
+    Language.FR: (
+        r"(?:class[ée]\w*|mesur[ée]\w*|situ[ée]\w*)\s+(?:à\s+|a\s+)?"
+        r"(?P<side>gauche|droite)",
+    ),
+    Language.IT: (r"(?:classificat\w*|misurat\w*|collocat\w*)\s+a\s+(?P<side>sinistra|destra)",),
+}
+
+#: Which measured bucket each lean word asserts.
+_SIDE_OF_WORD = {
+    "links": "left",
+    "gauche": "left",
+    "sinistra": "left",
+    "rechts": "right",
+    "droite": "right",
+    "destra": "right",
+}
+
+#: How far after the claim an outlet name may sit and still be governed by it.
+#: "rechts eingestufte Medien wie die Weltwoche und die NZZ" needs room for a
+#: group noun, "wie", and two names.
+_LEAN_CLAIM_WINDOW = 170
+
+
+def _misstated_leans(
+    prose: str,
+    language: Language,
+    names: Mapping[str, str],
+    leans: Mapping[str, str | None],
+) -> list[str]:
+    """Outlets the prose files on a side the study did not measure them on.
+
+    The gap this closes is the same one a false blind spot was: the guardrails
+    checked *who* was named and never what was claimed about them. Measured on
+    a live story, the insight wrote "die als links gemessenen Redaktionen wie SRF
+    und RTS sowie die Romandie-Le Temps" about three newsrooms fög puts at 0, -2
+    and -6 -- all centre. The prompt had told it `Einstufung: Mitte` for each;
+    the model derived a side from the sign of the raw score sitting beside it.
+
+    unbubble never states an outlet's political position in its own voice -- the
+    study says it, with citation (CLAUDE.md 1.3) -- so a synthesis that misreports
+    the measurement is asserting exactly what the product refuses to assert, and
+    a reader can check it against the badge on the same page.
+
+    An unrated outlet is included: claiming any side for a title fög never
+    measured is the same fault in a stronger form.
+    """
+    offenders: list[str] = []
+    for pattern in _LEAN_CLAIM.get(language, ()):
+        for hit in re.finditer(pattern, prose, re.I):
+            claimed = _SIDE_OF_WORD.get(hit.group("side").lower())
+            if claimed is None:
+                continue
+            window = _normalise(prose[hit.end() : hit.end() + _LEAN_CLAIM_WINDOW])
+            for slug, name in names.items():
+                if not _mentions_outlet(window, slug, name):
+                    continue
+                if leans.get(slug) != claimed:
+                    measured = leans.get(slug) or "not measured"
+                    offenders.append(
+                        f"calls {name!r} {hit.group('side')} where fög measures it {measured}"
+                    )
+    return sorted(set(offenders))
+
+
 def _claims_zero_coverage(prose: str, language: Language, region: str) -> bool:
     """Whether the prose asserts *no* coverage from a region, in this language.
 
@@ -332,6 +409,7 @@ def validate_synthesis(
     sources: Mapping[str, str],
     foreign_outlet_names: Iterable[str] = (),
     covering_outlets: Mapping[str, str] | None = None,
+    outlet_leans: Mapping[str, str | None] | None = None,
     covered_languages: Iterable[str] = (),
     quote_max_words: int = 25,
 ) -> ValidationReport:
@@ -490,6 +568,28 @@ def validate_synthesis(
             continue
         if re.search(rf"(?<!\w){re.escape(needle)}(?!\w)", normalised_prose):
             report.fail(f"names {name!r}, which did not cover this story")
+
+    # 4b. And what is *claimed* about an outlet has to match what was measured.
+    #
+    #     The name checks answer "is this outlet in the story"; nothing answered
+    #     "is this true of it". Measured on a live story, a claim read "die als
+    #     links gemessenen Redaktionen wie SRF und RTS sowie die Romandie-Le
+    #     Temps", about three newsrooms fög puts at 0, -2 and -6 -- every one of
+    #     them centre, and every one of them carrying a "Mitte" badge on the same
+    #     page. The prompt had given the resolved label; the model preferred the
+    #     sign of the raw score printed beside it.
+    #
+    #     A hard failure rather than a cleared field: unbubble never states an
+    #     outlet's political position in its own voice (CLAUDE.md 1.3), so this
+    #     is the product asserting the one thing it refuses to assert, and a
+    #     document containing a falsehood cannot be part-published.
+    for problem in _misstated_leans(
+        prose,
+        requested_language,
+        {slug: name for slug, name in (covering_outlets or {}).items() if name.strip()},
+        outlet_leans or {},
+    ):
+        report.fail(problem)
 
     # 5. The blind-spots section is what makes this unbubble and not a summary.
     if not synthesis.blind_spots.strip():

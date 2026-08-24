@@ -63,12 +63,22 @@ def test_an_outlet_with_nothing_verbatim_is_told_so() -> None:
     assert "darf nicht zitiert werden" in rendered
 
 
-def test_the_rating_travels_with_its_citation() -> None:
-    """A bare number must never reach the model either."""
+def test_the_rating_reaches_the_model_as_a_label_and_never_as_a_number() -> None:
+    """The resolved bucket and the study, with the raw score left out.
+
+    The score used to sit beside the label and the model preferred it: told
+    `Einstufung: Mitte` for outlets measured at 0, -2 and -6, it wrote "die als
+    links gemessenen Redaktionen wie SRF und RTS sowie die Romandie-Le Temps" --
+    deriving a side from the sign of a number rather than reading the word next
+    to it. Nothing downstream needs the figure: the prose is meant to say
+    "rechts eingestufte", never "+56", and the page carries the exact value and
+    its citation in the badge tooltip.
+    """
     rendered = render_extracts(snapshot())
-    assert "17.0" in rendered
-    assert "foeg_-100_100" in rendered
-    assert "fög" in rendered
+    assert "Einstufung: rechts" in rendered
+    assert "fög" in rendered, "the study still travels with the label"
+    assert "17.0" not in rendered, "no raw score"
+    assert "foeg_-100_100" not in rendered, "and no scale, which is numbers too"
 
 
 def test_claims_are_offered_but_never_as_quotable() -> None:

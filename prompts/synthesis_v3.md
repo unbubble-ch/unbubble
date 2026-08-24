@@ -20,8 +20,12 @@ One block per newsroom, headed `### slug — Display Name (Redaktion: …)`.
 Inside it:
 
 - `Einstufung:` — the measured position, already resolved to **links**,
-  **Mitte**, **rechts** or **nicht eingestuft**, with the raw score and its
-  study citation. Use this label; do not derive your own from the number.
+  **Mitte**, **rechts** or **nicht eingestuft**, with the study that measured
+  it. **This label is the only statement you may make about where an outlet
+  sits.** You are given no score, on purpose: there is no number to interpret,
+  no threshold to guess at, and a title labelled *Mitte* is Mitte no matter how
+  it reads to you. Filing an outlet on a side the label does not give is checked
+  mechanically and rejects the whole synthesis.
 - `Sprachregion:` — Deutschschweiz, Romandie or italienischsprachige Schweiz.
   Together with `Einstufung` these are the two axes a reader came for, so both
   are stated on every block rather than left to be inferred.

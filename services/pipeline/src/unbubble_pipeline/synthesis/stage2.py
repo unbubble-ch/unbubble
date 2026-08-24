@@ -327,13 +327,19 @@ def extract_block(slug: str, entry: dict[str, Any]) -> str:
         first = entry["ratings"][0]
         citation = first.get("citation") or {}
         bucket = BUCKET_LABELS.get(entry.get("lean_bucket") or "", "nicht eingestuft")
-        rating = (
-            f"\nEinstufung: {bucket} "
-            f"(Links-rechts {first['value']} auf {first['scale']}, "
-            f"{citation.get('study', 'n/a')}, {citation.get('year', 'n/a')})"
-        )
+        # The resolved label and the study, and deliberately **no number**.
+        #
+        # The raw score used to sit right here beside the label, and the model
+        # preferred it: told `Einstufung: Mitte` for outlets at 0, -2 and -6, it
+        # wrote "die als links gemessenen Redaktionen wie SRF und RTS sowie die
+        # Romandie-Le Temps" -- deriving a side from the sign of a number instead
+        # of reading the word next to it. Nothing downstream needs the figure:
+        # the prose is supposed to say "rechts eingestufte", never "+56", and the
+        # page carries the exact value with its citation in the badge tooltip.
+        # Removing it removes the temptation rather than policing it afterwards.
+        rating = f"\nEinstufung: {bucket} ({citation.get('study', 'fög')})"
     else:
-        rating = "\nEinstufung: nicht eingestuft (kein Links-rechts-Wert gemessen)"
+        rating = "\nEinstufung: nicht eingestuft (von der Studie nicht gemessen)"
     region = REGION_LABELS.get(entry["language"], entry["language"])
     quote = extraction.get("notable_quote")
     quotable_line = (
@@ -524,6 +530,14 @@ def synthesise_story(
     model = f"openai/{settings.model_synthesis}"
     foreign = foreign_outlet_names(session, set(sources))
     covering = covering_outlets(snapshot)
+    # What the study actually measured for each covering outlet, so the guardrail
+    # can check a lean *claim* against it rather than only checking that the
+    # outlet exists. Language-independent, so it is built once.
+    leans = {
+        slug: entries[0].get("lean_bucket")
+        for slug, entries in snapshot["outlets"].items()
+        if entries
+    }
     counts = {"published": 0, "rejected": 0, "failed": 0}
 
     for language in ALL_LANGUAGES:
@@ -571,6 +585,7 @@ def synthesise_story(
                 sources=sources,
                 foreign_outlet_names=foreign,
                 covering_outlets=covering,
+                outlet_leans=leans,
                 covered_languages=covered_languages,
                 quote_max_words=settings.quote_max_words,
             )

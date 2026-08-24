@@ -30,3 +30,59 @@ def test_synthesis_prompt_forbids_naming_absent_outlets() -> None:
 
 def test_render_substitutes_placeholders() -> None:
     assert render("Hello {name}", name="Zürich") == "Hello Zürich"
+
+
+def test_a_lean_claim_is_checked_against_what_was_measured() -> None:
+    """The guardrails checked *who* was named and never what was claimed of them.
+
+    Taken verbatim from a published story: a claim read "die als links gemessenen
+    Redaktionen wie SRF und RTS sowie die Romandie-Le Temps", about three
+    newsrooms fög measures at 0, -2 and -6 -- every one of them centre, and every
+    one carrying a "Mitte" badge on the same page. unbubble never states an
+    outlet's political position in its own voice (CLAUDE.md 1.3), so a synthesis
+    that misreports the measurement asserts the one thing the product refuses to.
+    """
+    from unbubble_core.enums import Language
+    from unbubble_core.llm.validation import _misstated_leans
+
+    names = {"srf-news": "SRF News", "rts-info": "RTS Info", "le-temps": "Le Temps"}
+    leans = {"srf-news": "centre", "rts-info": "centre", "le-temps": "centre"}
+
+    bad = _misstated_leans(
+        "Die als links gemessenen Redaktionen wie SRF News und RTS Info sowie "
+        "Le Temps betonen die sportliche Leistung.",
+        Language.DE,
+        names,
+        leans,
+    )
+    assert len(bad) == 3, bad
+    assert all("centre" in problem for problem in bad)
+
+    # A correct claim passes.
+    assert not _misstated_leans(
+        "Rechts eingestufte Redaktionen wie die Weltwoche betonen die Kosten.",
+        Language.DE,
+        {"weltwoche": "Die Weltwoche"},
+        {"weltwoche": "right"},
+    )
+
+
+def test_the_lean_check_ignores_ordinary_words_that_contain_a_side() -> None:
+    """German makes a bare "rechts" match unusable.
+
+    "Menschenrechte", "Migrationsrecht" and "das Recht auf Abbruch" all occur in
+    real coverage and two are live story headlines here, so the check fires only
+    on a lean word a *measuring* participle governs -- the same discipline the
+    region check uses, where a negation must govern a noun of existence.
+    """
+    from unbubble_core.enums import Language
+    from unbubble_core.llm.validation import _misstated_leans
+
+    for innocent in (
+        "Die NZZ berichtet über Menschenrechte und das Migrationsrecht.",
+        "Das Recht auf Abbruch wankt, schreibt die NZZ.",
+        "Die NZZ steht links im Bild.",
+    ):
+        assert not _misstated_leans(innocent, Language.DE, {"nzz": "NZZ"}, {"nzz": "right"}), (
+            innocent
+        )
