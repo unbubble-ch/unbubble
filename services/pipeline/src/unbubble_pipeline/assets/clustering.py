@@ -384,7 +384,28 @@ def cluster_stories(
         ):
             rates[outlet_id] = (int(total), int(joined))
 
-        picked = choose_singletons(by_id, clustered_ids, vectors, recurring_heads, rates, settings)
+        # Story members and their text, so the reranker can be asked whether a
+        # candidate is actually the same event as established coverage. A
+        # near-miss published as a "unique perspective" says the opposite of the
+        # truth about it.
+        story_members = session.scalars(
+            select(Article)
+            .options(selectinload(Article.outlet))
+            .where(Article.id.in_(select(StoryArticle.article_id)))
+        ).all()
+        member_texts = {m.id: embeddable_text(m) for m in story_members}
+        member_vectors = _fetch_vectors(store, [m.id for m in story_members if m.id not in vectors])
+        picked = choose_singletons(
+            by_id,
+            clustered_ids,
+            {**vectors, **member_vectors},
+            recurring_heads,
+            rates,
+            settings,
+            reranker=Reranker(settings),
+            member_texts=member_texts,
+            candidate_texts={a_id: embeddable_text(a) for a_id, a in by_id.items()},
+        )
         singletons = [[candidate.article_id] for candidate in picked]
         for candidate in picked:
             context.log.info(

@@ -134,3 +134,69 @@ def test_the_cap_keeps_the_best_connected() -> None:
     assert len(chosen) == SETTINGS.singleton_max_per_run
     scores = [c.connectedness for c in chosen]
     assert scores == sorted(scores, reverse=True), "the cap must drop the least relevant"
+
+
+class _Reranker:
+    """Returns a fixed score, so the filter's decision is what is under test."""
+
+    def __init__(self, score: float) -> None:
+        self.score_value = score
+
+    def score(self, query: str, candidates: list[str]):  # type: ignore[no-untyped-def]
+        from unbubble_core.rerank import RerankResult
+
+        return [RerankResult(index=i, score=self.score_value) for i in range(len(candidates))]
+
+
+def _one_candidate():  # type: ignore[no-untyped-def]
+    articles, clustered, rates, essay_id, news_id = _corpus(60, 3, 200, 90)
+    lone = uuid.UUID(int=9100)
+    articles[lone] = _Article(essay_id, "Eine echte Recherche", slug="woz")
+    member = next(k for k, v in articles.items() if v.outlet_id == news_id)  # type: ignore[attr-defined]
+    vectors = {lone: [1.0, 0.0], member: [1.0, 0.0]}
+    return articles, clustered, rates, vectors, lone, member
+
+
+def test_a_clustering_near_miss_is_not_a_unique_perspective() -> None:
+    """The failure this filter exists for. "Neutralitätsinitiative: Neutral für
+    Putins Kriegskassen?" scored topic 0.790 and event 0.293 -- the top-ranked
+    candidate, while being the same event as a published story. Publishing it
+    alone asserts the opposite of the truth about it.
+    """
+    articles, clustered, rates, vectors, _lone, member = _one_candidate()
+    chosen = choose(
+        articles,
+        clustered,
+        vectors,
+        {},
+        rates,
+        SETTINGS,
+        reranker=_Reranker(0.30),  # above rerank_threshold: same event
+        member_texts={member: "the story"},
+        candidate_texts={k: "text" for k in articles},
+    )
+    assert chosen == []
+
+
+def test_the_same_subject_at_a_different_event_survives() -> None:
+    articles, clustered, rates, vectors, lone, member = _one_candidate()
+    chosen = choose(
+        articles,
+        clustered,
+        vectors,
+        {},
+        rates,
+        SETTINGS,
+        reranker=_Reranker(0.01),  # far below: a different piece on one subject
+        member_texts={member: "the story"},
+        candidate_texts={k: "text" for k in articles},
+    )
+    assert [c.article_id for c in chosen] == [lone]
+
+
+def test_without_a_reranker_the_filter_is_skipped_not_failed() -> None:
+    """The reranker is optional so the selection stays unit-testable and so a
+    caller without one degrades to the earlier behaviour rather than crashing."""
+    articles, clustered, rates, vectors, lone, _member = _one_candidate()
+    chosen = choose(articles, clustered, vectors, {}, rates, SETTINGS)
+    assert [c.article_id for c in chosen] == [lone]

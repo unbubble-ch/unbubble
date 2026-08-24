@@ -54,6 +54,7 @@ from unbubble_core.config import Settings
 from unbubble_core.enums import FulltextStatus
 from unbubble_core.models import Article
 from unbubble_core.ratings import title_head
+from unbubble_core.rerank import Reranker
 
 log = structlog.get_logger(__name__)
 
@@ -138,8 +139,31 @@ def choose(
     recurring: Mapping[tuple[uuid.UUID, str], int],
     rates: Mapping[uuid.UUID, tuple[int, int]],
     settings: Settings,
+    *,
+    reranker: Reranker | None = None,
+    member_texts: Mapping[uuid.UUID, str] | None = None,
+    candidate_texts: Mapping[uuid.UUID, str] | None = None,
 ) -> list[Candidate]:
-    """The unmatched articles that earn a story of their own, best first."""
+    """The unmatched articles that earn a story of their own, best first.
+
+    The reranker pass is the last filter and the one that separates the two
+    things a high topic score cannot tell apart:
+
+        high topic, high event   a clustering near-miss -- it *is* that story,
+                                 and publishing it alone says the opposite
+        high topic, low event    same subject, different piece: a perspective
+        low topic                unrelated
+
+    Measured on the live corpus, the difference is not marginal. "Neutralitäts-
+    initiative: Neutral für Putins Kriegskassen?" scored topic 0.790 and event
+    0.293, so it was the top-ranked singleton candidate while actually being the
+    same event as a published story -- and RTS pieces on Ebola and a drought
+    scored 0.998, i.e. certainly the same event. Without this check those are
+    promoted as unique perspectives, which is precisely backwards.
+
+    It runs only on candidates that already cleared every cheaper filter, so the
+    cost is a handful of calls: eight on the current corpus.
+    """
     essayists = essayistic_outlets(rates, settings)
     if not essayists:
         return []
@@ -157,25 +181,65 @@ def choose(
     reference = [a for a, art in articles.items() if art.outlet_id not in essayists]
     scores = connectedness(eligible, vectors, reference)
 
-    chosen = [
-        Candidate(
-            article_id=article_id,
-            outlet_slug=articles[article_id].outlet.slug,
-            title=articles[article_id].title,
-            connectedness=score,
+    ranked = sorted(
+        (
+            (score, article_id)
+            for article_id, score in scores.items()
+            if score >= settings.singleton_connectedness_min
+        ),
+        key=lambda row: (-row[0], str(row[1])),
+    )
+
+    chosen: list[Candidate] = []
+    for score, article_id in ranked:
+        if len(chosen) >= settings.singleton_max_per_run:
+            break
+        if reranker is not None and member_texts and candidate_texts:
+            text = candidate_texts.get(article_id)
+            nearest = _nearest_members(article_id, vectors, member_texts, limit=5)
+            if text and nearest:
+                results = reranker.score(text, [member_texts[m] for m in nearest])
+                event = max((r.score for r in results), default=0.0)
+                if event >= settings.rerank_threshold:
+                    log.info(
+                        "singleton.is_a_clustering_miss",
+                        title=articles[article_id].title[:70],
+                        topic=round(score, 3),
+                        event_score=round(event, 3),
+                    )
+                    continue
+        chosen.append(
+            Candidate(
+                article_id=article_id,
+                outlet_slug=articles[article_id].outlet.slug,
+                title=articles[article_id].title,
+                connectedness=score,
+            )
         )
-        for article_id, score in scores.items()
-        if score >= settings.singleton_connectedness_min
-    ]
-    chosen.sort(key=lambda c: (-c.connectedness, str(c.article_id)))
-    if len(chosen) > settings.singleton_max_per_run:
-        log.info(
-            "singleton.capped",
-            eligible=len(eligible),
-            above_floor=len(chosen),
-            cap=settings.singleton_max_per_run,
-        )
-    return chosen[: settings.singleton_max_per_run]
+    if len(ranked) > len(chosen):
+        log.info("singleton.narrowed", above_floor=len(ranked), chosen=len(chosen))
+    return chosen
+
+
+def _nearest_members(
+    article_id: uuid.UUID,
+    vectors: Mapping[uuid.UUID, list[float]],
+    member_texts: Mapping[uuid.UUID, str],
+    *,
+    limit: int,
+) -> list[uuid.UUID]:
+    """The story members closest in subject, so the reranker is asked about the
+    only candidates that could plausibly be the same event."""
+    probe = vectors.get(article_id)
+    usable = [m for m in member_texts if m in vectors]
+    if probe is None or not usable:
+        return []
+    matrix = np.array([vectors[m] for m in usable], dtype=np.float32)
+    matrix /= np.linalg.norm(matrix, axis=1, keepdims=True) + 1e-12
+    vector = np.array(probe, dtype=np.float32)
+    vector /= np.linalg.norm(vector) + 1e-12
+    order = np.argsort(-(matrix @ vector))[:limit]
+    return [usable[int(i)] for i in order]
 
 
 __all__ = ["Candidate", "choose", "connectedness", "essayistic_outlets"]
