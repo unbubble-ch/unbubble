@@ -183,50 +183,49 @@ const tabs = computed(() => [
         </div>
       </header>
 
-      <!-- Image, headline and the lead text run the full width: they are what
-           a reader arriving here reads first, and squeezing them into two
-           thirds to keep the coverage sidebar alongside made the opening of
-           the page narrower than the article list below it. The sidebar joins
-           at the bubbles, where a reader is comparing rather than reading. -->
-      <div class="space-y-8 pb-8">
-        <!-- A story page never depends on the hardest model call succeeding:
+      <!-- Two thirds for the abstract and the insight, one third for the
+           coverage detail beside it: the shape of the coverage is the second
+           thing a reader wants after what happened, and putting it here means
+           they read the two together instead of scrolling between them. The
+           source selection below keeps the full width, which is what five
+           political bands need. -->
+      <div class="grid grid-cols-1 gap-8 pb-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-10">
+        <div class="min-w-0 space-y-8">
+          <!-- A story page never depends on the hardest model call succeeding:
              with no approved synthesis in this language the page still renders
              from its member articles (CLAUDE.md 7.3). -->
-        <UAlert
-          v-if="!story.synthesis"
-          color="neutral"
-          variant="subtle"
-          icon="i-lucide-clock"
-          :title="$t('story.synthesisPending')"
-          :description="$t('story.synthesisPendingHint')"
-        />
-        <template v-else>
-          <!-- Abstract first, then the insight. A reader who has read none of
+          <UAlert
+            v-if="!story.synthesis"
+            color="neutral"
+            variant="subtle"
+            icon="i-lucide-clock"
+            :title="$t('story.synthesisPending')"
+            :description="$t('story.synthesisPendingHint')"
+          />
+          <template v-else>
+            <!-- Abstract first, then the insight. A reader who has read none of
                the articles needs to know what happened before being told who
                framed it how; leading with the analysis put the interpretation
                ahead of the facts it interprets. -->
-          <StoryOverview :synthesis="story.synthesis" />
-          <StoryInsight
-            :insight="story.synthesis.insight ?? ''"
-            :outlets="outlets"
-          />
-        </template>
-      </div>
+            <StoryOverview :synthesis="story.synthesis" />
+            <StoryInsight
+              :insight="story.synthesis.insight ?? ''"
+              :outlets="outlets"
+            />
+          </template>
+        </div>
 
-      <!-- Coverage summary above, source selection full width below.
-           The selection used to share the row with a 20rem sidebar, which was
-           fine for three columns and is not for five: the political lens now
-           runs very left / left / centre / right / very right (CLAUDE.md 1.4),
-           and five columns inside two thirds of the page leaves each one too
-           narrow to read a headline in. -->
-      <div class="space-y-8">
-        <div class="border-t border-default pt-6">
+        <aside class="lg:sticky lg:top-6 lg:h-fit">
           <CoverageDetails
             :coverage="story.coverage"
             :outlets="outlets"
           />
-        </div>
+        </aside>
+      </div>
 
+      <!-- Full width, because the political lens runs five columns now and five
+           inside two thirds leaves each too narrow to read a headline in. -->
+      <div class="space-y-8 border-t border-default pt-6">
         <main class="min-w-0 space-y-8">
           <UTabs
             :items="tabs"

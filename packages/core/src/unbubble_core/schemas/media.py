@@ -129,7 +129,7 @@ class OutletRead(DisplaySchema):
     #: measured this title. Derived, but served rather than computed in the
     #: browser: the thresholds are configuration, and a frontend copy of them
     #: would drift.
-    lean: LeanSide | None = None
+    lean: LeanBand | None = None
     #: Where the scale is cut for display, served rather than assumed.
     #:
     #: `LeanScale` drew its bands from its own hard-coded default, so moving the

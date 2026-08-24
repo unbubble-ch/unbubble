@@ -13,7 +13,7 @@ from pydantic import Field
 
 from unbubble_core.enums import Language, StoryStatus
 from unbubble_core.schemas.common import DisplaySchema
-from unbubble_core.schemas.media import LeanSide, NewsroomRead, OutletRead
+from unbubble_core.schemas.media import LeanBand, NewsroomRead, OutletRead
 
 
 class ArticleTeaser(DisplaySchema):
@@ -237,7 +237,7 @@ class StorySource(DisplaySchema):
     newsroom: NewsroomRead
     #: The masthead representing this newsroom here, with its lean bucket.
     outlet: OutletRead
-    lean: LeanSide | None = None
+    lean: LeanBand | None = None
     #: Its earliest article: what the row shows, and who reported first.
     article: ArticleTeaser
     #: Follow-ups and later pieces from the same newsroom. Additional
@@ -270,7 +270,7 @@ class StoryCommentaryRead(DisplaySchema):
 
     newsroom: NewsroomRead
     outlet: OutletRead
-    lean: LeanSide | None = None
+    lean: LeanBand | None = None
     article: ArticleTeaser
     #: Bi-encoder subject similarity. Served so the page can say *why* this is
     #: attached, and so a weak link is visible rather than silently equal to a

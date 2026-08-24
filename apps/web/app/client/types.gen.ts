@@ -346,7 +346,7 @@ export type OutletDetail = {
     /**
      * Lean
      */
-    lean?: 'left' | 'centre' | 'right' | null;
+    lean?: 'very_left' | 'left' | 'centre' | 'right' | 'very_right' | null;
     /**
      * Lean Left Max
      */
@@ -427,7 +427,7 @@ export type OutletRead = {
     /**
      * Lean
      */
-    lean?: 'left' | 'centre' | 'right' | null;
+    lean?: 'very_left' | 'left' | 'centre' | 'right' | 'very_right' | null;
     /**
      * Lean Left Max
      */
@@ -770,7 +770,7 @@ export type StoryCommentaryRead = {
     /**
      * Lean
      */
-    lean?: 'left' | 'centre' | 'right' | null;
+    lean?: 'very_left' | 'left' | 'centre' | 'right' | 'very_right' | null;
     newsroom: NewsroomRead;
     outlet: OutletRead;
     /**
@@ -860,7 +860,7 @@ export type StorySource = {
     /**
      * Lean
      */
-    lean?: 'left' | 'centre' | 'right' | null;
+    lean?: 'very_left' | 'left' | 'centre' | 'right' | 'very_right' | null;
     /**
      * More From Newsroom
      */

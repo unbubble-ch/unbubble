@@ -9,10 +9,11 @@ no source for.
 
 import uuid
 
-from unbubble_api.coverage import band_of, bucket_of, describe, outlet_read
+from unbubble_api.coverage import band_of, describe, outlet_read
 from unbubble_core.config import Settings
 from unbubble_core.enums import Cadence, Language, PaywallModel, RatingDimension
 from unbubble_core.models import Article, Newsroom, Outlet, OutletRating, Owner
+from unbubble_core.ratings import bucket_of
 
 SETTINGS = Settings()
 
@@ -207,11 +208,20 @@ def test_public_only_flag_tracks_the_owner_not_the_outlet_count() -> None:
     assert "public_only" not in coverage.flags
 
 
-def test_outlet_read_carries_the_lean_bucket() -> None:
-    """The frontend must never hold a copy of the thresholds."""
-    assert outlet_read(make_outlet("woz", lean=-79.0), SETTINGS).lean == "left"
-    assert outlet_read(make_outlet("srf", lean=-1.0), SETTINGS).lean == "centre"
-    assert outlet_read(make_outlet("weltwoche", lean=59.0), SETTINGS).lean == "right"
+def test_outlet_read_carries_the_display_band() -> None:
+    """The frontend must never hold a copy of the thresholds.
+
+    And what it is handed is the *display* band, not the gate's coarser side.
+    Every place a reader meets a lean -- the outlet badge, the column heading,
+    the coverage panel -- has to say the same word about the same outlet, and
+    serving the side here put Blick under "Mitte" in a column while the panel
+    beside it listed Blick under "Links" (CLAUDE.md 1.4).
+    """
+    assert outlet_read(make_outlet("woz", lean=-80.0), SETTINGS).lean == "very_left"
+    assert outlet_read(make_outlet("blick", lean=-12.0), SETTINGS).lean == "left"
+    assert outlet_read(make_outlet("srf", lean=0.0), SETTINGS).lean == "centre"
+    assert outlet_read(make_outlet("saw", lean=14.0), SETTINGS).lean == "right"
+    assert outlet_read(make_outlet("weltwoche", lean=56.0), SETTINGS).lean == "very_right"
     assert outlet_read(make_outlet("rsi", lean=None), SETTINGS).lean is None
 
 

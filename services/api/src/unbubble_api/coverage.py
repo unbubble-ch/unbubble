@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
 from unbubble_core.models import Article, Outlet
-from unbubble_core.ratings import band_of, bucket_of, is_blind_spot, lean_of
+from unbubble_core.ratings import band_of, is_blind_spot, lean_of
 from unbubble_core.schemas import Coverage, LeanBucket, OutletRead
 from unbubble_core.sources import group_sources
 
@@ -29,7 +29,7 @@ def outlet_read(outlet: Outlet, settings: Settings) -> OutletRead:
     """An outlet as served, with its lean bucket filled in."""
     return OutletRead.model_validate(outlet).model_copy(
         update={
-            "lean": bucket_of(outlet, settings),
+            "lean": band_of(outlet, settings),
             "lean_left_max": settings.lean_left_max,
             "lean_right_min": settings.lean_right_min,
         }

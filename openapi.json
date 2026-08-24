@@ -562,9 +562,11 @@
             "anyOf": [
               {
                 "enum": [
+                  "very_left",
                   "left",
                   "centre",
-                  "right"
+                  "right",
+                  "very_right"
                 ],
                 "type": "string"
               },
@@ -742,9 +744,11 @@
             "anyOf": [
               {
                 "enum": [
+                  "very_left",
                   "left",
                   "centre",
-                  "right"
+                  "right",
+                  "very_right"
                 ],
                 "type": "string"
               },
@@ -1297,9 +1301,11 @@
             "anyOf": [
               {
                 "enum": [
+                  "very_left",
                   "left",
                   "centre",
-                  "right"
+                  "right",
+                  "very_right"
                 ],
                 "type": "string"
               },
@@ -1511,9 +1517,11 @@
             "anyOf": [
               {
                 "enum": [
+                  "very_left",
                   "left",
                   "centre",
-                  "right"
+                  "right",
+                  "very_right"
                 ],
                 "type": "string"
               },
