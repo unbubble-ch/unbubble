@@ -33,6 +33,13 @@ const props = defineProps<{
   outlets: OutletRead[]
   /** Published before every other member of this story. */
   first?: boolean
+  /** A piece about the story's subject that is not a report of its event.
+   *
+   * Marked so the reader can tell that this choice is less about getting
+   * informed and more about getting a perspective on the wider subject
+   * (CLAUDE.md 1.4). It carries no "Unsere Einordnung" and no claim chips,
+   * because the synthesis describes the coverage and this is not part of it. */
+  commentary?: boolean
 }>()
 
 const { locale } = useI18n()
@@ -146,6 +153,15 @@ const nameOf = (slug: string) => bySlug.value[slug]?.name ?? slug
     </p>
 
     <div class="flex flex-wrap items-center gap-1">
+      <UBadge
+        v-if="commentary"
+        color="neutral"
+        variant="subtle"
+        size="sm"
+        class="rounded-full"
+      >
+        {{ $t('story.commentary') }}
+      </UBadge>
       <UBadge
         v-if="first"
         color="primary"

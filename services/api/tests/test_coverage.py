@@ -191,3 +191,25 @@ def test_outlet_read_carries_the_lean_bucket() -> None:
     assert outlet_read(make_outlet("srf", lean=-1.0), SETTINGS).lean == "centre"
     assert outlet_read(make_outlet("weltwoche", lean=59.0), SETTINGS).lean == "right"
     assert outlet_read(make_outlet("rsi", lean=None), SETTINGS).lean is None
+
+
+def test_commentary_is_a_separate_field_from_the_counted_sources() -> None:
+    """A commentary must not move either number the story page prints.
+
+    The gate counts newsrooms through `sources` and the page shows "X Artikel,
+    Y Redaktionen" as its syndication-transparency feature (CLAUDE.md 3.3), so
+    folding commentary into that list would quietly inflate both. It is a
+    separate field for that reason, and the schema is the place to assert it --
+    the browser renders the two lists together, marked, and only the structure
+    keeps the counts honest.
+    """
+    from unbubble_core.schemas import StoryCommentaryRead, StoryDetail
+
+    detail = StoryDetail.model_fields
+    assert "commentary" in detail
+    assert detail["commentary"].annotation == list[StoryCommentaryRead]
+
+    # And it carries no field that could be mistaken for coverage: no follow-ups,
+    # no syndication group, nothing that implies a second voice.
+    forbidden = {"more_from_newsroom", "syndicated_copies", "republished_as"}
+    assert not forbidden & set(StoryCommentaryRead.model_fields)

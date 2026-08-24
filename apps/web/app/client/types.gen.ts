@@ -739,6 +739,37 @@ export type Section = {
 };
 
 /**
+ * StoryCommentaryRead
+ *
+ * An article about this story's subject that is not a report of its event.
+ *
+ * A **separate field from `sources`**, and the separation is the whole point:
+ * the gate counts newsrooms through `sources` and the page prints both counts as
+ * its transparency feature, so nothing here may touch either number
+ * (CLAUDE.md 6). It renders in the same list as the other articles, marked,
+ * because the reader should be able to see that this particular choice is less
+ * about getting informed and more about getting a perspective on the wider
+ * subject (CLAUDE.md 1.4).
+ *
+ * It carries a newsroom already counted under `sources` as readily as one that
+ * is not, because a newsroom that reported the event *and* argued about it has
+ * done two different things.
+ */
+export type StoryCommentaryRead = {
+    article: ArticleTeaser;
+    /**
+     * Lean
+     */
+    lean?: 'left' | 'centre' | 'right' | null;
+    newsroom: NewsroomRead;
+    outlet: OutletRead;
+    /**
+     * Topic Similarity
+     */
+    topic_similarity?: number | null;
+};
+
+/**
  * StoryDetail
  */
 export type StoryDetail = {
@@ -746,6 +777,10 @@ export type StoryDetail = {
      * Article Count
      */
     article_count: number;
+    /**
+     * Commentary
+     */
+    commentary?: Array<StoryCommentaryRead>;
     coverage?: Coverage;
     /**
      * First Published At

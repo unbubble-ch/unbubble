@@ -31,6 +31,8 @@
     "opinion": "Meinung",
     "paywalled": "Bezahlartikel",
     "coverageDetails": "Details zur Berichterstattung",
+    "commentary": "Kommentar",
+    "commentaryHint": "Kein Bericht über das Ereignis, sondern ein Beitrag zum Thema.",
     "firstToReport": "zuerst berichtet",
     "alsoAt": "Derselbe Text auch bei",
     "languageRegions": "Sprachregionen",

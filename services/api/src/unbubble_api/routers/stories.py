@@ -13,13 +13,22 @@ from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language, StoryStatus, SynthesisStatus
 from unbubble_core.headlines import is_usable as is_usable_headline
-from unbubble_core.models import Article, Newsroom, Outlet, Story, StoryArticle, Synthesis
+from unbubble_core.models import (
+    Article,
+    Newsroom,
+    Outlet,
+    Story,
+    StoryArticle,
+    StoryCommentary,
+    Synthesis,
+)
 from unbubble_core.ratings import bucket_of
 from unbubble_core.schemas import (
     ArticleTeaser,
     NewsroomRead,
     Page,
     Perspective,
+    StoryCommentaryRead,
     StoryDetail,
     StorySource,
     StorySummary,
@@ -92,6 +101,15 @@ def get_story(
         _published_stories()
         .where(Story.slug == slug)
         .options(
+            selectinload(Story.commentary)
+            .selectinload(StoryCommentary.article)
+            .selectinload(Article.outlet)
+            .selectinload(Outlet.newsroom)
+            .selectinload(Newsroom.owner),
+            selectinload(Story.commentary)
+            .selectinload(StoryCommentary.article)
+            .selectinload(Article.outlet)
+            .selectinload(Outlet.ratings),
             selectinload(Story.story_articles)
             .selectinload(StoryArticle.article)
             .selectinload(Article.outlet)
@@ -118,6 +136,16 @@ def get_story(
         **_summary(story, published, language, settings, tracked_newsrooms(db)).model_dump(),
         synthesis=_synthesis(synthesis) if synthesis else None,
         sources=[_source(group, language, settings) for group in group_sources(articles)],
+        # Never merged into `sources`: the counts are computed from that list and
+        # a commentary must not move either of them (CLAUDE.md 6). Strongest
+        # subject match first, which is also the order the page renders.
+        commentary=[
+            _commentary(link, language, settings)
+            for link in sorted(
+                story.commentary,
+                key=lambda link: -(link.topic_similarity or 0.0),
+            )
+        ],
     )
 
 
@@ -279,6 +307,25 @@ def _source(group: SourceGroup, language: Language, settings: Settings) -> Story
             _teaser(a, language, settings, reruns=group.republished) for a in group.more
         ],
         syndicated_copies=[_teaser(a, language, settings) for a in group.syndicated],
+    )
+
+
+def _commentary(
+    link: StoryCommentary, language: Language, settings: Settings
+) -> StoryCommentaryRead:
+    """One commentary row. Deliberately shaped like `_source` minus the counts.
+
+    No `more_from_newsroom`, no syndication fields and no republication: those
+    exist to make a newsroom's *coverage* legible as one voice, and a commentary
+    is not coverage. What it needs is the same identity and lean information, so
+    the page can render it in the article list under its own marker.
+    """
+    return StoryCommentaryRead(
+        newsroom=NewsroomRead.model_validate(link.article.outlet.newsroom),
+        outlet=outlet_read(link.article.outlet, settings),
+        lean=bucket_of(link.article.outlet, settings),
+        article=_teaser(link.article, language, settings),
+        topic_similarity=link.topic_similarity,
     )
 
 

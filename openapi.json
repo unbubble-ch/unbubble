@@ -1263,11 +1263,67 @@
         "title": "Section",
         "type": "object"
       },
+      "StoryCommentaryRead": {
+        "description": "An article about this story's subject that is not a report of its event.\n\nA **separate field from `sources`**, and the separation is the whole point:\nthe gate counts newsrooms through `sources` and the page prints both counts as\nits transparency feature, so nothing here may touch either number\n(CLAUDE.md 6). It renders in the same list as the other articles, marked,\nbecause the reader should be able to see that this particular choice is less\nabout getting informed and more about getting a perspective on the wider\nsubject (CLAUDE.md 1.4).\n\nIt carries a newsroom already counted under `sources` as readily as one that\nis not, because a newsroom that reported the event *and* argued about it has\ndone two different things.",
+        "properties": {
+          "article": {
+            "$ref": "#/components/schemas/ArticleTeaser"
+          },
+          "lean": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "centre",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lean"
+          },
+          "newsroom": {
+            "$ref": "#/components/schemas/NewsroomRead"
+          },
+          "outlet": {
+            "$ref": "#/components/schemas/OutletRead"
+          },
+          "topic_similarity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Similarity"
+          }
+        },
+        "required": [
+          "newsroom",
+          "outlet",
+          "article"
+        ],
+        "title": "StoryCommentaryRead",
+        "type": "object"
+      },
       "StoryDetail": {
         "properties": {
           "article_count": {
             "title": "Article Count",
             "type": "integer"
+          },
+          "commentary": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StoryCommentaryRead"
+            },
+            "title": "Commentary",
+            "type": "array"
           },
           "coverage": {
             "$ref": "#/components/schemas/Coverage",

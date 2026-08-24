@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { OutletRead, StorySource, SynthesisRead } from '~/client'
+import type { OutletRead, StoryCommentaryRead, StorySource, SynthesisRead } from '~/client'
 
 /**
  * Every source, in three columns -- one lens per tab.
@@ -17,6 +17,8 @@ import type { OutletRead, StorySource, SynthesisRead } from '~/client'
 const props = defineProps<{
   lens: 'position' | 'region'
   sources: StorySource[]
+  /** Topically related non-coverage. Counted nowhere; see `Entry.commentary`. */
+  commentary?: StoryCommentaryRead[]
   /** Absent while the synthesis is still pending -- cards then show the
       newsroom's own reporting with no "Unsere Einordnung" section. */
   synthesis?: SynthesisRead | null
@@ -24,6 +26,34 @@ const props = defineProps<{
 }>()
 
 const sources = computed(() => props.sources ?? [])
+
+/**
+ * A commentary link, reshaped into the same `StorySource` the cards already
+ * render, so one card component serves both. The coverage-only fields are
+ * deliberately empty: `more_from_newsroom` and the syndication lists exist to
+ * make a newsroom's *reporting* legible as one voice, and this is not reporting.
+ */
+function asEntry(link: StoryCommentaryRead): Entry | null {
+  if (!link.article) return null
+  return {
+    source: {
+      newsroom: link.newsroom,
+      outlet: link.outlet,
+      lean: link.lean,
+      article: link.article,
+      more_from_newsroom: [],
+      syndicated_copies: [],
+      republished_as: []
+    } as StorySource,
+    article: link.article,
+    key: `commentary:${link.article.id}`,
+    commentary: true
+  }
+}
+
+const commentaries = computed(() =>
+  (props.commentary ?? []).map(asEntry).filter((e): e is Entry => e !== null)
+)
 
 /**
  * One entry per article, not per newsroom.
@@ -43,6 +73,17 @@ type Entry = {
   source: StorySource
   article: NonNullable<StorySource['article']>
   key: string
+  /**
+   * A piece about the story's subject that is not a report of its event.
+   *
+   * It renders in the same column as the coverage, marked, because the reader
+   * should be able to see that this choice is less about getting informed and
+   * more about getting a perspective on the wider subject (CLAUDE.md 1.4). It is
+   * deliberately excluded from the column's count: the gate counts coverage, the
+   * page prints both counts as its transparency feature, and a commentary must
+   * not move either number (CLAUDE.md 6).
+   */
+  commentary?: boolean
 }
 
 function entriesOf(source: StorySource): Entry[] {
@@ -164,16 +205,19 @@ const POSITION_ORDER = ['left', 'centre', 'right'] as const
 const positionColumns = computed(() =>
   POSITION_ORDER.map(key => ({
     key,
-    entries: entriesFor(sources.value.filter(s => s.lean === key))
+    entries: entriesFor(sources.value.filter(s => s.lean === key)),
+    commentary: commentaries.value.filter(e => e.source.lean === key)
   }))
 )
 const unrated = computed(() => entriesFor(sources.value.filter(s => !s.lean)))
+const unratedCommentary = computed(() => commentaries.value.filter(e => !e.source.lean))
 
 const REGION_ORDER = ['de', 'fr', 'it'] as const
 const regionColumns = computed(() =>
   REGION_ORDER.map(key => ({
     key,
-    entries: entriesFor(sources.value.filter(s => s.outlet.language === key))
+    entries: entriesFor(sources.value.filter(s => s.outlet.language === key)),
+    commentary: commentaries.value.filter(e => e.source.outlet.language === key)
   }))
 )
 
@@ -221,7 +265,7 @@ const POSITION_TONE: Record<string, string> = {
           <span class="tabular-nums text-xs text-muted">{{ column.entries.length }}</span>
         </div>
         <BubbleCardList
-          :entries="column.entries"
+          :entries="[...column.entries, ...column.commentary]"
           :perspective-by-slug="perspectiveBySlug"
           :claims-for="claimsFor"
           :outlets="outlets"
@@ -229,7 +273,7 @@ const POSITION_TONE: Record<string, string> = {
           :dimmed="kept"
         />
         <p
-          v-if="!column.entries.length"
+          v-if="!column.entries.length && !column.commentary.length"
           class="rounded-lg border border-dashed border-default p-3 text-xs text-muted"
         >
           {{ $t('story.noPerspectiveHere') }}
@@ -250,7 +294,7 @@ const POSITION_TONE: Record<string, string> = {
       </p>
       <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
         <BubbleCardList
-          :entries="unrated"
+          :entries="[...unrated, ...unratedCommentary]"
           :perspective-by-slug="perspectiveBySlug"
           :claims-for="claimsFor"
           :outlets="outlets"
@@ -274,7 +318,7 @@ const POSITION_TONE: Record<string, string> = {
           <span class="tabular-nums text-xs text-muted">{{ column.entries.length }}</span>
         </div>
         <BubbleCardList
-          :entries="column.entries"
+          :entries="[...column.entries, ...column.commentary]"
           :perspective-by-slug="perspectiveBySlug"
           :claims-for="claimsFor"
           :outlets="outlets"

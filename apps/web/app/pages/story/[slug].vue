@@ -226,6 +226,7 @@ const tabs = computed(() => [
               <BubbleColumns
                 lens="position"
                 :sources="story.sources ?? []"
+                :commentary="story.commentary ?? []"
                 :synthesis="story.synthesis"
                 :outlets="outlets"
               />
@@ -234,6 +235,7 @@ const tabs = computed(() => [
               <BubbleColumns
                 lens="region"
                 :sources="story.sources ?? []"
+                :commentary="story.commentary ?? []"
                 :synthesis="story.synthesis"
                 :outlets="outlets"
               />

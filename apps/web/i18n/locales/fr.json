@@ -31,6 +31,8 @@
     "opinion": "Opinion",
     "paywalled": "Article payant",
     "coverageDetails": "Détails de la couverture",
+    "commentary": "Commentaire",
+    "commentaryHint": "Pas un compte rendu de l'événement, mais une contribution sur le sujet.",
     "firstToReport": "a publié en premier",
     "alsoAt": "Le même texte aussi chez",
     "languageRegions": "Régions linguistiques",

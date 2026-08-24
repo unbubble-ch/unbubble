@@ -23,6 +23,9 @@ type Entry = {
   source: StorySource
   article: NonNullable<StorySource['article']>
   key: string
+  /** Not a report of the event: an argument about its subject. Marked, never
+      counted -- see `BubbleColumns`. */
+  commentary?: boolean
 }
 
 const props = defineProps<{
@@ -57,10 +60,25 @@ watch(() => props.entries.map(e => e.key).join(), () => {
   expanded.value = false
 })
 
+/**
+ * Commentary is never what gets collapsed.
+ *
+ * The cut exists so a column of a dozen near-identical event reports does not
+ * dominate the page. A commentary is by construction the one entry that is *not*
+ * a near-identical report -- and because it is appended after the coverage, a
+ * naive slice hid it first, which is exactly backwards for the section of the
+ * product that exists to surface a perspective on the wider subject
+ * (CLAUDE.md 1.4). So the cut applies to coverage, and commentary always shows.
+ */
+const coverage = computed(() => props.entries.filter(e => !e.commentary))
+const commentary = computed(() => props.entries.filter(e => e.commentary))
+
 const visible = computed(() =>
-  expanded.value ? props.entries : props.entries.slice(0, INITIAL)
+  expanded.value
+    ? props.entries
+    : [...coverage.value.slice(0, INITIAL), ...commentary.value]
 )
-const hidden = computed(() => Math.max(0, props.entries.length - INITIAL))
+const hidden = computed(() => Math.max(0, coverage.value.length - INITIAL))
 </script>
 
 <template>
@@ -76,10 +94,11 @@ const hidden = computed(() => Math.max(0, props.entries.length - INITIAL))
     <BubbleCard
       :source="entry.source"
       :article="entry.article"
-      :perspective="perspectiveBySlug[entry.source.outlet.slug]"
-      :claims="claimsFor(entry.source.outlet.slug)"
+      :perspective="entry.commentary ? undefined : perspectiveBySlug[entry.source.outlet.slug]"
+      :claims="entry.commentary ? [] : claimsFor(entry.source.outlet.slug)"
       :outlets="outlets"
-      :first="entry.article.id === firstId"
+      :first="!entry.commentary && entry.article.id === firstId"
+      :commentary="entry.commentary"
     />
   </div>
   <button
