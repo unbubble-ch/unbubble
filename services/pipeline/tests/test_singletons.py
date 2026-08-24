@@ -173,7 +173,7 @@ def test_a_clustering_near_miss_is_not_a_unique_perspective() -> None:
         SETTINGS,
         reranker=_Reranker(0.30),  # above rerank_threshold: same event
         member_texts={member: "the story"},
-        candidate_texts={k: "text" for k in articles},
+        candidate_texts=dict.fromkeys(articles, "text"),
     )
     assert chosen == []
 
@@ -189,7 +189,7 @@ def test_the_same_subject_at_a_different_event_survives() -> None:
         SETTINGS,
         reranker=_Reranker(0.01),  # far below: a different piece on one subject
         member_texts={member: "the story"},
-        candidate_texts={k: "text" for k in articles},
+        candidate_texts=dict.fromkeys(articles, "text"),
     )
     assert [c.article_id for c in chosen] == [lone]
 

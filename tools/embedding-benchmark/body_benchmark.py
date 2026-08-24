@@ -37,8 +37,16 @@ PAIRS = json.loads((HERE / "threshold_labelled.json").read_text())
 CORPUS = {r["title"]: r for r in json.loads((HERE / "corpus_bodies.json").read_text())}
 
 COMBOS = [
-    ("mpnet          title+teaser", "sentence-transformers/paraphrase-multilingual-mpnet-base-v2", False),
-    ("mpnet          +body (trunc)", "sentence-transformers/paraphrase-multilingual-mpnet-base-v2", True),
+    (
+        "mpnet          title+teaser",
+        "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+        False,
+    ),
+    (
+        "mpnet          +body (trunc)",
+        "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+        True,
+    ),
     ("bge-m3         title+teaser", "BAAI/bge-m3", False),
     ("bge-m3         +body        ", "BAAI/bge-m3", True),
 ]
@@ -94,9 +102,7 @@ for label, model_name, with_body in COMBOS:
         usable_pairs.append((index[ta], index[tb], bool(pair["same_event"])))
 
     model = SentenceTransformer(model_name, device=device)
-    vectors = model.encode(
-        wanted, batch_size=8, normalize_embeddings=True, show_progress_bar=False
-    )
+    vectors = model.encode(wanted, batch_size=8, normalize_embeddings=True, show_progress_bar=False)
     del model
     if device == "cuda":
         torch.cuda.empty_cache()

@@ -51,3 +51,4 @@ tools/embedding-benchmark/candidates.json
 tools/embedding-benchmark/labelled.json
 tools/embedding-benchmark/story_pairs.json
 tools/embedding-benchmark/rerank_results.json
+tools/embedding-benchmark/corpus_bodies.json

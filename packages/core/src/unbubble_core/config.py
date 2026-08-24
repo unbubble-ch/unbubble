@@ -57,9 +57,20 @@ class Settings(BaseSettings):
     llm_fallback_api_key: SecretStr | None = None
     model_synthesis: str = "swiss-ai/apertus-v1.5-70b-thinking"
     model_extraction: str = "swiss-ai/apertus-v1.5-70b-thinking"
-    model_embedding: str = "paraphrase-multilingual-mpnet-base-v2"
+    model_embedding: str = "bge-m3"
     model_reranker: str = "bge-reranker-v2-m3"
-    embedding_dim: int = 768
+    embedding_dim: int = 1024
+    #: Characters of article body added to the embedding input, on top of title
+    #: and teaser.
+    #:
+    #: The measured corpus mean is 3147 characters, so 4000 covers most articles
+    #: whole while capping the pathological ones -- one page in the corpus runs to
+    #: 56k. Roughly 1000 tokens, which is what the benchmark that chose bge-m3
+    #: was run at.
+    #:
+    #: Zero falls back to title and teaser only, which is the mpnet-era input and
+    #: the way to reproduce the old behaviour without a code change.
+    embedding_body_chars: int = 4000
 
     # --- Crawling ----------------------------------------------------------
     user_agent: str = "UnbubbleBot/0.1 (+https://unbubble.ch/bot)"
@@ -196,7 +207,11 @@ class Settings(BaseSettings):
     #: Neutralitätsinitiative scored 0.63 against the story about the poll, and
     #: 0.13 against an unrelated story, so the band is wide and 0.55 sits in it
     #: without being generous.
-    commentary_topic_min: float = 0.55
+    #: Same question as `singleton_connectedness_min` -- "is this about something
+    #: the rest of the press is covering" -- so it takes the same measured floor
+    #: rather than a separately guessed one. Was 0.55, which happened to be close;
+    #: 0.56 is the value the labels support.
+    commentary_topic_min: float = 0.56
     #: Reranker floor, confirming the shared subject is real and not shared
     #: vocabulary. The unrelated control scored 0.000.
     commentary_event_min: float = 0.05
@@ -210,8 +225,26 @@ class Settings(BaseSettings):
     #: commentary this whole feature exists for.
     commentary_neighbours: int = 20
     commentary_rerank_max: int = 12
-    cluster_similarity_threshold: float = 0.52
-    syndication_similarity_threshold: float = 0.95
+    #: Cosine above which a retrieved pair becomes an edge candidate.
+    #:
+    #: Retuned for bge-m3 on bodies by sweeping the 72 labelled pairs. F1 peaks at
+    #: 0.56, and 0.50 is chosen anyway: this is the *candidate* gate and the
+    #: reranker is the precision stage, so the costs are asymmetric. A false
+    #: candidate is one cached reranker call and a rejection; a missed candidate
+    #: is a story that never forms. At 0.50 recall on the labelled positives is
+    #: 1.000 and eight false pairs survive to be rejected downstream; at 0.56 two
+    #: genuine pairs are lost outright.
+    cluster_similarity_threshold: float = 0.50
+    #: Cosine above which two same-language articles are treated as one text.
+    #:
+    #: Raised from 0.95, which became actively dangerous under bge-m3 on bodies.
+    #: Measured over one week: genuine re-headlined duplicates from one outlet sit
+    #: at 0.988-0.994, while two *different* French articles about the same event
+    #: reached 0.953 and 0.959. At the old cut those would collapse into one
+    #: syndication group -- understating the newsroom count, which is the number
+    #: the whole product rests on ("7 Artikel, 3 Redaktionen"). 0.97 separates the
+    #: two populations with room on both sides.
+    syndication_similarity_threshold: float = 0.97
     story_gate_min_newsrooms: int = 3
     #: The gate for a cluster whose *rated* coverage sits entirely on one side
     #: of the fög scale. Lower on purpose, and the reasoning inverts the main
@@ -248,11 +281,20 @@ class Settings(BaseSettings):
     #: adds a perspective to a live debate; one on a subject nobody else went near
     #: answers no question the front page is asking. At 0.70 the first corpus
     #: yields 7 from 28 eligible.
-    #: 0.65 rather than 0.70: the floor is a quality gate, and the *cap* is what
-    #: bounds volume. At 0.70 only four candidates cleared it, which cannot fill a
-    #: twelve-slot row, so a producer-side threshold was again deciding what a
-    #: section could hold. At 0.65 the first corpus yields twelve.
-    singleton_connectedness_min: float = 0.65
+    #: Derived from labels rather than chosen, which it was not before: the first
+    #: value came from a handful of titles I had just looked at, and 0.70 then
+    #: 0.65 were adjusted by eye. `tools/embedding-benchmark/tune_connectedness.py`
+    #: scores ten hand-labelled boilerplate items against ten reported pieces
+    #: using the live vectors.
+    #:
+    #: Under bge-m3 on bodies the two populations overlap slightly -- boilerplate
+    #: tops out at 0.575, reported bottoms at 0.498 -- so no floor is both clean
+    #: and generous. 0.56 keeps 8 of 9 reported pieces and admits exactly one
+    #: boilerplate item, `Leser:innenbriefe`, which the recurring-column filter
+    #: removes anyway; every *non-recurring* boilerplate item scores below it.
+    #: Two cheap layers beat one strict one: 0.58 would be clean on its own and
+    #: throw away four reported pieces to get there.
+    singleton_connectedness_min: float = 0.56
     #: How many single-article stories a run may create.
     #:
     #: Sized so the front page always has more candidates than it can show, which

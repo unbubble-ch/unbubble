@@ -71,14 +71,26 @@ services:
           memory: 2g
 
   embeddings:
-    # Self-hosted embeddings (docs/decisions/0002). CPU is enough at MVP
-    # volume: 278M parameters, a few hundred articles a day. Generation still
-    # runs on Infomaniak; only embeddings are local, which also means article
-    # text never leaves the box to be vectorised.
+    # Self-hosted embeddings (docs/decisions/0002). Generation still runs on
+    # Infomaniak; only embeddings are local, which also means article text never
+    # leaves the box to be vectorised -- and that matters more now that the input
+    # is the article body rather than a headline.
+    #
+    # bge-m3 rather than mpnet, and bodies rather than teasers, because the two
+    # together are what the re-run measured: best F1 0.929 against 0.854, and --
+    # the finding that actually decided it -- substance ranked above boilerplate
+    # in 12 of 12 comparisons against 3 of 12. mpnet put a free-tickets notice
+    # above every reported article, which inverted the ranking that selects
+    # single-article stories.
+    #
+    # 1024 tokens, not the 8192 bge-m3 allows: the corpus averages about 790
+    # tokens, and the longer window costs quadratic attention for text almost no
+    # article has.
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
     restart: unless-stopped
     command: >-
-      --model-id sentence-transformers/paraphrase-multilingual-mpnet-base-v2
+      --model-id BAAI/bge-m3
+      --max-client-batch-size 16
       --port 8080
     volumes:
       - embeddings-cache:/data

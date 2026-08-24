@@ -1,0 +1,27 @@
+{
+  "note": "Hand-labelled for tuning `singleton_connectedness_min` and `commentary_topic_min`, which had no ground truth at all before this. Labelled by title from the live corpus, chosen before any score was computed. 'boilerplate' is institutional or listing content that must never be promoted as a story; 'reported' is a piece with a subject, an argument and a byline's worth of work behind it. Both lists deliberately span several outlets so no threshold can be tuned into favouring one.",
+  "boilerplate": [
+    "Aktuelles Angebot - Freikarten",
+    "WOZ-Hausmitteilungen",
+    "Politour",
+    "Fotokolumne: Heimspiel",
+    "Diese Woche",
+    "Leser:innenbriefe",
+    "Glossar der Gegenwart",
+    "Kultur, Natur & Genuss: 20 Tipps für Trips nach Deutschland",
+    "Wasserdiebstahl in Veltheim AG: Dorfbrunnen ab Montag abgestellt",
+    "Widmer"
+  ],
+  "reported": [
+    "Migrationsrecht: Der Normalfall im Einzelfall",
+    "Bundesverwaltungsgericht: Ein Richter macht Politik",
+    "Drogenpolitik: Seit Jahrzehnten die falschen Fragen",
+    "Rechte im Strafvollzug: Eine Brücke zur Aussenwelt",
+    "Wie stark ist Putin in der Schweiz?",
+    "Die Blochers und die Neutralität: Etwas für die ganze Familie",
+    "Neutralitätsinitiative: Neutral für Putins Kriegskassen?",
+    "Das Recht auf Abbruch wankt",
+    "Sexualisierte Gewalt: «Der Wunsch nach Dominanz ist angelernt»",
+    "Baby schreit, Vater googelt – und landet im Gefängnis"
+  ]
+}

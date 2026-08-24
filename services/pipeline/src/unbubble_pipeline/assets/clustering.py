@@ -57,7 +57,12 @@ from unbubble_pipeline.slugs import neutral_slug
 
 GROUP = "clustering"
 RETRY = RetryPolicy(max_retries=2, delay=30)
-EMBED_BATCH = 32
+#: Articles per embedding request. Must not exceed the embedding service's
+#: `--max-client-batch-size`, which rejects a larger batch with a 413 rather than
+#: splitting it -- 32 against a limit of 16 failed the whole asset. Sixteen
+#: requests of up to ~4000 characters each is also a kinder shape for a 1024-token
+#: model than thirty-two, and measured at 39 articles/s it is not the bottleneck.
+EMBED_BATCH = 16
 
 #: Rolling-digest and live-ticker headlines. They belong to a story but must
 #: not *name* it: SRF and others publish roundups that mention several events,
@@ -72,12 +77,35 @@ _DIGEST_HEADLINE = re.compile(
 
 
 def embeddable_text(article: Article) -> str:
-    """What actually gets vectorised: headline plus teaser.
+    """Headline plus teaser -- what the *reranker* is given.
 
-    Measured over the corpus this is a median of 49 tokens and never exceeded
-    97, which is why the chosen model's 128-token limit does not bind.
+    Deliberately not the embedding input, which now carries the body as well.
+    The reranker is a cross-encoder scoring one pair at a time, so doubling its
+    input doubles the cost of the most expensive stage in the pipeline, and it
+    was benchmarked and tuned on this shape (`docs/decisions/0002`). Changing
+    both inputs at once would also have made the embedding result unattributable.
     """
     return f"{article.title}. {article.teaser or ''}".strip()
+
+
+def embedding_text(article: Article, body: str | None, settings: Settings) -> str:
+    """What gets vectorised: headline, teaser, and the start of the body.
+
+    The body is the change that mattered. On title and teaser alone the
+    embedding cannot tell three short news briefs from three articles about one
+    event -- measured, it ranked a free-tickets notice above every reported
+    article, inverting the connectedness score that selects single-article
+    stories. With bodies the same comparison came out 12 of 12 the right way.
+
+    Truncated rather than whole: the corpus mean is 3147 characters and one page
+    runs to 56k, so a cap keeps a single pathological article from dominating a
+    batch. `embedding_body_chars = 0` restores the old input exactly.
+    """
+    head = f"{article.title}. {article.teaser or ''}".strip()
+    limit = settings.embedding_body_chars
+    if not body or limit <= 0:
+        return head
+    return f"{head}\n\n{body[:limit].strip()}"
 
 
 @asset(group_name=GROUP, compute_kind="qdrant", deps=[fetch_fulltext], retry_policy=RETRY)
@@ -137,7 +165,15 @@ def embed(context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
 
         for start in range(0, len(todo), EMBED_BATCH):
             batch = todo[start : start + EMBED_BATCH]
-            vectors = client.embed([embeddable_text(a) for a in batch])
+            bodies = {
+                row[0]: row[1]
+                for row in session.execute(
+                    select(ArticleContent.article_id, ArticleContent.fulltext).where(
+                        ArticleContent.article_id.in_([a.id for a in batch])
+                    )
+                )
+            }
+            vectors = client.embed([embedding_text(a, bodies.get(a.id), settings) for a in batch])
             store.upsert(
                 [
                     ArticlePoint(
