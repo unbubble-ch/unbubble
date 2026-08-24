@@ -70,16 +70,32 @@ pointless; what keeps those outlets out is the absence of an opinion gate and th
 topic floor, not the calendar (4.4).
 
 **The two moderate bands are thin, and the titles that would fill them cannot be
-ingested.** The fög chart's rows divide cleanly: entries carrying `.ch` are
-websites, entries without are print editions. `Le Matin Dimanche` (−11) and
-`Schweiz am Wochenende` (+14) are print, measured separately from `lematin.ch`
-(−9) and `aargauerzeitung.ch` (+1) — and checked, `lematindimanche.ch` redirects
-to an **e-paper** and `schweizamwochenende.ch` to a **subscription page**. Taking
-either would mean going through a paywall, which is a hard no (2.1), and
-attaching a print title's score to a website that carries its own measured value
-is exactly the transfer 3.1 forbids. So of the titles the study measured, only
-`blick.ch` (−12) sits in a moderate band and the right moderate band is empty —
-the same shape as the SonntagsBlick problem in open item 9.
+ingested — checked, not assumed.** The fög chart's rows divide cleanly: entries
+carrying `.ch` are websites, entries without are print editions. `Le Matin
+Dimanche` (−11) and `Schweiz am Wochenende` (+14) are print, measured separately
+from `lematin.ch` (−9) and `aargauerzeitung.ch` (+1). Four things were checked,
+because the last time this came up the answer took a specific test to settle:
+
+| checked | result |
+|---|---|
+| `lematindimanche.ch` | 301 → `epaper.` — an e-paper reader. robots `Allow: /`, no `Sitemap:` line, no `<link rel="alternate">` |
+| `schweizamwochenende.ch` | 301 → `abo.` — a subscription page. No robots.txt (404), no feed link |
+| `lematin.ch/sitemaps/fr/news.xml` | 50 entries, **all** `<news:name>Le Matin</news:name>` |
+| `aargauerzeitung.ch/sitemap/news.xml` | 57 entries, **all** `<news:name>Aargauer Zeitung</news:name>`, zero URLs containing `wochenende` |
+
+So neither has a feed of its own, and neither is separable from the daily's feed
+that carries its newsroom. **This is the SonntagsBlick test giving the same
+answer a third time, which makes it a rule rather than three coincidences: the
+study's print titles are systematically unreachable, because Swiss publishers
+fold the weekend and Sunday mastheads into the daily's web presence and declare
+the daily's name on every entry.** Treat a fög row without `.ch` as un-ingestible
+until a specific check says otherwise.
+
+Reaching them anyway would mean going through a paywall, which is a hard no
+(2.1), and attaching a print title's score to a website that carries its own
+measured value is the transfer 3.1 forbids. So of the titles the study measured,
+only `blick.ch` (−12) sits in a moderate band and the right moderate band is
+empty — the same shape as open item 9.
 
 **Five bands, not three, for the visualisation.** Cutting only at the extremes
 makes far too many stories look like "centre and right only". So display
