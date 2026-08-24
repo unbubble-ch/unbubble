@@ -4,8 +4,8 @@ import { type _JSONValue, defineQueryOptions } from '@pinia/colada';
 
 import { serializeQueryKeyValue } from '../client';
 import { client } from '../client.gen';
-import { getOutlet, getPublisher, getStory, health, home, listOutlets, listPublishers, listStories, type Options } from '../sdk.gen';
-import type { GetOutletData, GetOutletError, GetOutletResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetStoryData, GetStoryError, GetStoryResponse, HealthData, HealthResponse, HomeData, HomeError, HomeResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse } from '../types.gen';
+import { balance, getOutlet, getPublisher, getStory, health, home, listOutlets, listPublishers, listStories, type Options } from '../sdk.gen';
+import type { BalanceData, BalanceError, BalanceResponse, GetOutletData, GetOutletError, GetOutletResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetStoryData, GetStoryError, GetStoryResponse, HealthData, HealthResponse, HomeData, HomeError, HomeResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'path'> & {
@@ -41,6 +41,23 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
     }
     return [params];
 };
+
+export const balanceQueryKey = (options?: Options<BalanceData>) => createQueryKey('balance', options);
+
+/**
+ * How balanced the front page actually is
+ */
+export const balanceQuery = defineQueryOptions<Options<BalanceData>, BalanceResponse, BalanceError>((options?: Options<BalanceData>) => ({
+    key: balanceQueryKey(options),
+    query: async (context) => {
+        const { data } = await balance({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
 
 export const healthQueryKey = (options?: Options<HealthData>) => createQueryKey('health', options);
 

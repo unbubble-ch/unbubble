@@ -9,7 +9,8 @@
     "outlets": "Medien",
     "methodology": "Methodik",
     "imprint": "Impressum",
-    "language": "Sprache"
+    "language": "Sprache",
+    "balance": "Ausgewogenheit"
   },
   "feed": {
     "title": "Aktuelle Storys",
@@ -250,10 +251,32 @@
     "reordered": "Ihr Quellenfilter ordnet diese Seite um: Titel, die er nicht abdeckt, stehen abgeschwächt am Ende jeder Spalte. Ausgeblendet wird nichts."
   },
   "balance": {
-    "left_only": "nur von links",
-    "right_only": "nur von rechts",
-    "mixed": "über das Spektrum",
-    "unrated": "ohne fög-Einstufung",
-    "unique": "einzigartig"
+    "title": "Ausgewogenheit",
+    "lede": "unbubble behauptet, dass Berichterstattung messbar schlagseitig ist. Dann muss sich diese Seite selbst messen lassen. Hier steht ausgezählt, was die Startseite tatsächlich zeigt.",
+    "method": "Alle Einstufungen stammen aus der fög-Studie und laufen durch denselben Code wie jedes andere Label auf dieser Website. Nicht eingestufte Titel erscheinen als nicht eingestuft, nie als Mitte.",
+    "stat_stories": "Storys",
+    "stat_articles": "Verlinkte Artikel",
+    "stat_newsrooms": "Redaktionen",
+    "stat_outlets": "Titel",
+    "asymmetryTitle": "Wer hätte es verpasst?",
+    "asymmetryHint": "Storys mit linken, aber ohne rechte Stimmen – und umgekehrt. Klaffen diese beiden Zahlen auseinander, bedient unsere Auswahl eine Blase stärker als die andere.",
+    "leftNotRight": "Links, nicht rechts",
+    "rightNotLeft": "Rechts, nicht links",
+    "bothSides": "Beide Seiten",
+    "neitherSide": "Keine der beiden",
+    "presenceTitle": "Welche Positionen kommen vor?",
+    "presenceHint": "In wie vielen Storys mindestens eine Redaktion dieser Einstufung berichtet. Eine Story zählt in mehreren Zeilen, wenn sie mehrere Positionen enthält.",
+    "regionTitle": "Sprachregionen",
+    "regionHint": "Verlinkte Artikel je Sprachregion.",
+    "perNewsroom": "Artikel pro Redaktion, die wir dort verfolgen",
+    "onlyRegionTitle": "Nur eine Sprachregion",
+    "onlyRegionHint": "Storys, die ausschliesslich in einer Sprachregion erschienen sind – die Sprachblase selbst.",
+    "outletTitle": "Welche Zeitungen wir verlinken",
+    "outletHint": "Verlinkte Artikel pro Titel, eingefärbt nach fög-Einstufung. Hohe Werte heissen zunächst nur: dieser Titel publiziert viel.",
+    "vsCorpusTitle": "Startseite gegen Gesamtbestand",
+    "vsCorpusHint": "Links die Startseite, rechts alle veröffentlichten Storys. Weicht die Startseite ab, verstärkt oder korrigiert unsere Auswahl eine Schlagseite.",
+    "vsCorpusIdentical": "Zurzeit zeigt die Startseite jede veröffentlichte Story, es gibt also noch keine Auswahl zu vergleichen. Sobald der Bestand grösser ist als die Startseite, steht hier der Vergleich.",
+    "scopePage": "Startseite",
+    "scopeCorpus": "Alle Storys"
   }
 }

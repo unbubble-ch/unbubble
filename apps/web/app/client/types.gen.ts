@@ -75,6 +75,59 @@ export type ArticleTeaser = {
 };
 
 /**
+ * BalanceReport
+ *
+ * The page against the corpus it was drawn from.
+ *
+ * Two scopes rather than one, because a single set of numbers cannot answer
+ * the question that matters. "The page is 60% right-covered" means one thing
+ * if the corpus is 60% right-covered and the opposite if the corpus is 40%:
+ * the first is a faithful sample, the second is selection amplifying a skew.
+ * Only the comparison separates what Swiss media published from what unbubble
+ * chose to show.
+ */
+export type BalanceReport = {
+    /**
+     * Balance Classes
+     */
+    balance_classes?: {
+        [key: string]: number;
+    };
+    corpus?: BalanceScope;
+    /**
+     * Generated At
+     */
+    generated_at?: string | null;
+    page?: BalanceScope;
+};
+
+/**
+ * BalanceScope
+ *
+ * One population to count over.
+ */
+export type BalanceScope = {
+    /**
+     * Articles
+     */
+    articles?: number;
+    lean?: LeanBreakdown;
+    /**
+     * Newsrooms
+     */
+    newsrooms?: number;
+    /**
+     * Outlets
+     */
+    outlets?: Array<OutletTally>;
+    regions?: RegionBreakdown;
+    /**
+     * Stories
+     */
+    stories?: number;
+};
+
+/**
  * Cadence
  *
  * How often an outlet publishes.
@@ -258,6 +311,53 @@ export type I18nString = {
  * The three Swiss language regions unbubble covers. No English at launch.
  */
 export type Language = 'de' | 'fr' | 'it';
+
+/**
+ * LeanBreakdown
+ *
+ * Stories by which measured positions are present in their coverage.
+ *
+ * Presence, not counts of newsrooms: the question a reader has is "would I
+ * have seen this", and one covering newsroom on a side answers it.
+ */
+export type LeanBreakdown = {
+    /**
+     * Both Sides
+     */
+    both_sides?: number;
+    /**
+     * Left Not Right
+     */
+    left_not_right?: number;
+    /**
+     * Neither Side
+     */
+    neither_side?: number;
+    /**
+     * Right Not Left
+     */
+    right_not_left?: number;
+    /**
+     * Stories
+     */
+    stories?: number;
+    /**
+     * With Centre
+     */
+    with_centre?: number;
+    /**
+     * With Left
+     */
+    with_left?: number;
+    /**
+     * With Right
+     */
+    with_right?: number;
+    /**
+     * With Unrated
+     */
+    with_unrated?: number;
+};
 
 /**
  * LeanBucket
@@ -470,6 +570,38 @@ export type OutletRead = {
      * Wikidata Qid
      */
     wikidata_qid?: string | null;
+};
+
+/**
+ * OutletTally
+ *
+ * How much of the page one masthead accounts for.
+ */
+export type OutletTally = {
+    /**
+     * Articles
+     */
+    articles?: number;
+    /**
+     * Language
+     */
+    language: string;
+    /**
+     * Lean
+     */
+    lean?: 'left' | 'centre' | 'right' | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Stories
+     */
+    stories?: number;
 };
 
 /**
@@ -708,6 +840,44 @@ export type RatingRead = {
      * Value
      */
     value: number;
+};
+
+/**
+ * RegionBreakdown
+ *
+ * The language axis, which is complete where the political one is not.
+ *
+ * fög measured no Italian-language title, so lean has a permanent gap; every
+ * article has a language. Shares are reported against `newsrooms_tracked`
+ * because unbubble follows seven German-language newsrooms against two French
+ * and two Italian -- an absolute count would read our own source list as
+ * indifference in the Romandie (CLAUDE.md 8.2).
+ */
+export type RegionBreakdown = {
+    /**
+     * Articles
+     */
+    articles?: {
+        [key: string]: number;
+    };
+    /**
+     * Newsrooms Tracked
+     */
+    newsrooms_tracked?: {
+        [key: string]: number;
+    };
+    /**
+     * Only
+     */
+    only?: {
+        [key: string]: number;
+    };
+    /**
+     * Stories
+     */
+    stories?: {
+        [key: string]: number;
+    };
 };
 
 /**
@@ -1029,6 +1199,46 @@ export type ValidationError = {
      */
     type: string;
 };
+
+export type BalanceData = {
+    body?: never;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Per Section
+         */
+        per_section?: number;
+        /**
+         * Lang
+         */
+        lang?: string | null;
+    };
+    url: '/balance';
+};
+
+export type BalanceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type BalanceError = BalanceErrors[keyof BalanceErrors];
+
+export type BalanceResponses = {
+    /**
+     * Successful Response
+     */
+    200: BalanceReport;
+};
+
+export type BalanceResponse = BalanceResponses[keyof BalanceResponses];
 
 export type HealthData = {
     body?: never;

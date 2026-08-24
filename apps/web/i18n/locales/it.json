@@ -9,7 +9,8 @@
     "outlets": "Media",
     "methodology": "Metodologia",
     "imprint": "Impressum",
-    "language": "Lingua"
+    "language": "Lingua",
+    "balance": "Equilibrio"
   },
   "feed": {
     "title": "Storie del momento",
@@ -250,10 +251,32 @@
     "reordered": "Il filtro delle fonti riordina questa pagina: le testate che non rientrano appaiono attenuate in fondo a ogni colonna. Nulla viene nascosto."
   },
   "balance": {
-    "left_only": "solo da sinistra",
-    "right_only": "solo da destra",
-    "mixed": "tutto lo spettro",
-    "unrated": "senza classificazione fög",
-    "unique": "unica"
+    "title": "Equilibrio",
+    "lede": "unbubble sostiene che la copertura mediatica abbia una distorsione misurabile. Allora questo sito deve lasciarsi misurare. Qui c'è il conteggio di ciò che la pagina iniziale mostra davvero.",
+    "method": "Tutte le classificazioni provengono dallo studio fög e passano dallo stesso codice di ogni altra etichetta del sito. Le testate non misurate compaiono come non classificate, mai come centro.",
+    "stat_stories": "Storie",
+    "stat_articles": "Articoli collegati",
+    "stat_newsrooms": "Redazioni",
+    "stat_outlets": "Testate",
+    "asymmetryTitle": "Chi se la sarebbe persa?",
+    "asymmetryHint": "Storie con voci di sinistra ma non di destra – e viceversa. Se questi due numeri divergono, la nostra selezione alimenta una bolla più dell'altra.",
+    "leftNotRight": "Sinistra, non destra",
+    "rightNotLeft": "Destra, non sinistra",
+    "bothSides": "Entrambe",
+    "neitherSide": "Nessuna delle due",
+    "presenceTitle": "Quali posizioni compaiono?",
+    "presenceHint": "In quante storie ha pubblicato almeno una redazione di questa classificazione. Una storia conta in più righe se riunisce più posizioni.",
+    "regionTitle": "Regioni linguistiche",
+    "regionHint": "Articoli collegati per regione linguistica.",
+    "perNewsroom": "Articoli per redazione seguita nella regione",
+    "onlyRegionTitle": "Una sola regione",
+    "onlyRegionHint": "Storie uscite in una sola regione linguistica – la bolla linguistica stessa.",
+    "outletTitle": "Quali giornali colleghiamo",
+    "outletHint": "Articoli collegati per testata, colorati secondo la classificazione fög. Un valore alto significa anzitutto che quella testata pubblica molto.",
+    "vsCorpusTitle": "Pagina iniziale e corpus",
+    "vsCorpusHint": "A sinistra la pagina iniziale, a destra tutte le storie pubblicate. Uno scarto significa che la nostra selezione amplifica o corregge uno squilibrio.",
+    "vsCorpusIdentical": "Al momento la pagina iniziale mostra ogni storia pubblicata, quindi non c'è ancora una selezione da confrontare. Il confronto apparirà appena il corpus supererà la pagina.",
+    "scopePage": "Pagina iniziale",
+    "scopeCorpus": "Tutte le storie"
   }
 }

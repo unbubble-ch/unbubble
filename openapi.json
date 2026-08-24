@@ -131,6 +131,138 @@
         "title": "ArticleTeaser",
         "type": "object"
       },
+      "BalanceReport": {
+        "description": "The page against the corpus it was drawn from.\n\nTwo scopes rather than one, because a single set of numbers cannot answer\nthe question that matters. \"The page is 60% right-covered\" means one thing\nif the corpus is 60% right-covered and the opposite if the corpus is 40%:\nthe first is a faithful sample, the second is selection amplifying a skew.\nOnly the comparison separates what Swiss media published from what unbubble\nchose to show.",
+        "properties": {
+          "balance_classes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Balance Classes",
+            "type": "object"
+          },
+          "corpus": {
+            "$ref": "#/components/schemas/BalanceScope",
+            "default": {
+              "articles": 0,
+              "lean": {
+                "both_sides": 0,
+                "left_not_right": 0,
+                "neither_side": 0,
+                "right_not_left": 0,
+                "stories": 0,
+                "with_centre": 0,
+                "with_left": 0,
+                "with_right": 0,
+                "with_unrated": 0
+              },
+              "newsrooms": 0,
+              "outlets": [],
+              "regions": {
+                "articles": {},
+                "newsrooms_tracked": {},
+                "only": {},
+                "stories": {}
+              },
+              "stories": 0
+            }
+          },
+          "generated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "page": {
+            "$ref": "#/components/schemas/BalanceScope",
+            "default": {
+              "articles": 0,
+              "lean": {
+                "both_sides": 0,
+                "left_not_right": 0,
+                "neither_side": 0,
+                "right_not_left": 0,
+                "stories": 0,
+                "with_centre": 0,
+                "with_left": 0,
+                "with_right": 0,
+                "with_unrated": 0
+              },
+              "newsrooms": 0,
+              "outlets": [],
+              "regions": {
+                "articles": {},
+                "newsrooms_tracked": {},
+                "only": {},
+                "stories": {}
+              },
+              "stories": 0
+            }
+          }
+        },
+        "title": "BalanceReport",
+        "type": "object"
+      },
+      "BalanceScope": {
+        "description": "One population to count over.",
+        "properties": {
+          "articles": {
+            "default": 0,
+            "title": "Articles",
+            "type": "integer"
+          },
+          "lean": {
+            "$ref": "#/components/schemas/LeanBreakdown",
+            "default": {
+              "both_sides": 0,
+              "left_not_right": 0,
+              "neither_side": 0,
+              "right_not_left": 0,
+              "stories": 0,
+              "with_centre": 0,
+              "with_left": 0,
+              "with_right": 0,
+              "with_unrated": 0
+            }
+          },
+          "newsrooms": {
+            "default": 0,
+            "title": "Newsrooms",
+            "type": "integer"
+          },
+          "outlets": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OutletTally"
+            },
+            "title": "Outlets",
+            "type": "array"
+          },
+          "regions": {
+            "$ref": "#/components/schemas/RegionBreakdown",
+            "default": {
+              "articles": {},
+              "newsrooms_tracked": {},
+              "only": {},
+              "stories": {}
+            }
+          },
+          "stories": {
+            "default": 0,
+            "title": "Stories",
+            "type": "integer"
+          }
+        },
+        "title": "BalanceScope",
+        "type": "object"
+      },
       "Cadence": {
         "description": "How often an outlet publishes.\n\nWOZ and Weltwoche are weeklies: CLAUDE.md 3.2 notes they \"enrich stories\nrather than trigger them\". Monitoring has to expect their silence, and\nPhase 2 clustering will need the same distinction.",
         "enum": [
@@ -391,6 +523,58 @@
         ],
         "title": "Language",
         "type": "string"
+      },
+      "LeanBreakdown": {
+        "description": "Stories by which measured positions are present in their coverage.\n\nPresence, not counts of newsrooms: the question a reader has is \"would I\nhave seen this\", and one covering newsroom on a side answers it.",
+        "properties": {
+          "both_sides": {
+            "default": 0,
+            "title": "Both Sides",
+            "type": "integer"
+          },
+          "left_not_right": {
+            "default": 0,
+            "title": "Left Not Right",
+            "type": "integer"
+          },
+          "neither_side": {
+            "default": 0,
+            "title": "Neither Side",
+            "type": "integer"
+          },
+          "right_not_left": {
+            "default": 0,
+            "title": "Right Not Left",
+            "type": "integer"
+          },
+          "stories": {
+            "default": 0,
+            "title": "Stories",
+            "type": "integer"
+          },
+          "with_centre": {
+            "default": 0,
+            "title": "With Centre",
+            "type": "integer"
+          },
+          "with_left": {
+            "default": 0,
+            "title": "With Left",
+            "type": "integer"
+          },
+          "with_right": {
+            "default": 0,
+            "title": "With Right",
+            "type": "integer"
+          },
+          "with_unrated": {
+            "default": 0,
+            "title": "With Unrated",
+            "type": "integer"
+          }
+        },
+        "title": "LeanBreakdown",
+        "type": "object"
       },
       "LeanBucket": {
         "description": "How many newsrooms of one political position covered a story.",
@@ -838,6 +1022,56 @@
         "title": "OutletRead",
         "type": "object"
       },
+      "OutletTally": {
+        "description": "How much of the page one masthead accounts for.",
+        "properties": {
+          "articles": {
+            "default": 0,
+            "title": "Articles",
+            "type": "integer"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "lean": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "centre",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "stories": {
+            "default": 0,
+            "title": "Stories",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "language"
+        ],
+        "title": "OutletTally",
+        "type": "object"
+      },
       "OwnerRead": {
         "properties": {
           "controlled_by": {
@@ -1214,6 +1448,45 @@
           "citation"
         ],
         "title": "RatingRead",
+        "type": "object"
+      },
+      "RegionBreakdown": {
+        "description": "The language axis, which is complete where the political one is not.\n\nf\u00f6g measured no Italian-language title, so lean has a permanent gap; every\narticle has a language. Shares are reported against `newsrooms_tracked`\nbecause unbubble follows seven German-language newsrooms against two French\nand two Italian -- an absolute count would read our own source list as\nindifference in the Romandie (CLAUDE.md 8.2).",
+        "properties": {
+          "articles": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Articles",
+            "type": "object"
+          },
+          "newsrooms_tracked": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Newsrooms Tracked",
+            "type": "object"
+          },
+          "only": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Only",
+            "type": "object"
+          },
+          "stories": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Stories",
+            "type": "object"
+          }
+        },
+        "title": "RegionBreakdown",
         "type": "object"
       },
       "Section": {
@@ -1826,6 +2099,83 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/balance": {
+      "get": {
+        "operationId": "balance",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "per_section",
+            "required": false,
+            "schema": {
+              "default": 12,
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Per Section",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "How balanced the front page actually is",
+        "tags": [
+          "balance"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health",

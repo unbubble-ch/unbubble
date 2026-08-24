@@ -101,6 +101,12 @@ const year = new Date().getFullYear()
               >
                 {{ $t('nav.outlets') }}
               </NuxtLink>
+              <NuxtLink
+                :to="localePath('/balance')"
+                class="block text-sm text-white/80 hover:text-white"
+              >
+                {{ $t('nav.balance') }}
+              </NuxtLink>
             </div>
 
             <div class="space-y-3">

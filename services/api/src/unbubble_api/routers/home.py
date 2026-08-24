@@ -18,16 +18,19 @@ Italian-language title. So the region and ownership sections are always sound,
 and the political ones say how many newsrooms they rest on.
 """
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 import structlog
 from fastapi import APIRouter, Query
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_api.routers.stories import _headlines, _published_stories, _summary
+from unbubble_core.config import Settings
+from unbubble_core.enums import Language
 from unbubble_core.frontpage import (
     BALANCE_CLASSES,
     SECTIONS,
@@ -96,13 +99,31 @@ class HomePage(DisplaySchema):
 _VERTICAL: frozenset[str] = frozenset({"for_the_left", "for_the_right", "latest"})
 
 
-@router.get("", summary="Front page")
-def home(
-    db: DbSession,
-    language: CurrentLanguage,
-    settings: AppSettings,
-    per_section: Annotated[int, Query(ge=1, le=12)] = 4,
-) -> HomePage:
+@dataclass(slots=True)
+class Assembled:
+    """One built front page, kept whole so nothing has to rebuild it.
+
+    The balance dashboard counts what the page *shows*, which is only true if it
+    reads the same object the page was rendered from. Recomputing the selection
+    beside it would be a second implementation of the ranking, and a second
+    implementation is how the newsroom count came to disagree with itself in
+    three places (CLAUDE.md 9, Phase 4).
+    """
+
+    summaries: list[StorySummary]
+    pool: list[StorySummary]
+    lead: StorySummary | None
+    sections: list[Section]
+    counts: dict[str, int]
+
+
+def assemble(
+    db: Session,
+    language: Language,
+    settings: Settings,
+    cap: int,
+) -> Assembled | None:
+    """Select, rank and place every published story. None when there are none."""
     stories = list(
         db.scalars(
             _published_stories().options(
@@ -119,7 +140,7 @@ def home(
         )
     )
     if not stories:
-        return HomePage()
+        return None
 
     headlines = _headlines(db, [story.id for story in stories], language)
     tracked = tracked_newsrooms(db)
@@ -128,7 +149,6 @@ def home(
     ]
 
     now = datetime.now(UTC)
-    cap = min(per_section, settings.frontpage_section_cap)
 
     # Step one: which stories reach the page at all. Balanced across left-only,
     # right-only, mixed and unrated coverage, and within each class ranked by
@@ -215,7 +235,20 @@ def home(
     if withheld:
         log.info("frontpage.balance_withheld", available=available, shown=counts, withheld=withheld)
 
-    return HomePage(lead=lead, sections=sections, balance=counts)
+    return Assembled(summaries=summaries, pool=pool, lead=lead, sections=sections, counts=counts)
+
+
+@router.get("", summary="Front page")
+def home(
+    db: DbSession,
+    language: CurrentLanguage,
+    settings: AppSettings,
+    per_section: Annotated[int, Query(ge=1, le=12)] = 4,
+) -> HomePage:
+    built = assemble(db, language, settings, min(per_section, settings.frontpage_section_cap))
+    if built is None:
+        return HomePage()
+    return HomePage(lead=built.lead, sections=built.sections, balance=built.counts)
 
 
 #: Sections whose heading rests on a fög rating, so the UI can say how many
