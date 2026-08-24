@@ -149,16 +149,16 @@
     "centre": "Centre",
     "right": "Droite",
     "unrated": "Sans classification fög",
-    "summary": "{rated} rédactions sur {total} classées par le fög",
+    "summary": "{rated} rédaction sur {total} classée par le fög | {rated} rédactions sur {total} classées par le fög",
     "spread": "Écart de {spread} sur l'échelle fög",
-    "basis": "{rated} rédactions classées par le fög",
+    "basis": "{rated} rédaction classée par le fög | {rated} rédactions classées par le fög",
     "unratedCount": "{n} sans classification",
     "mapLabel": "Couverture par région linguistique",
     "region_de": "Suisse alémanique",
     "region_fr": "Romandie",
     "region_it": "Suisse italienne",
     "leanSource": "Classification selon l'étude fög. Détails sur le profil du média.",
-    "regionCount": "{covering} rédactions sur {tracked}"
+    "regionCount": "{covering} rédaction sur {tracked} | {covering} rédactions sur {tracked}"
   },
   "home": {
     "lead": "Sujet le plus couvert",

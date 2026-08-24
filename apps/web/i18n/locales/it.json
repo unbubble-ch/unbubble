@@ -149,16 +149,16 @@
     "centre": "Centro",
     "right": "Destra",
     "unrated": "Senza classificazione fög",
-    "summary": "{rated} redazioni su {total} classificate dal fög",
+    "summary": "{rated} redazione su {total} classificata dal fög | {rated} redazioni su {total} classificate dal fög",
     "spread": "Divario di {spread} sulla scala fög",
-    "basis": "{rated} redazioni classificate dal fög",
+    "basis": "{rated} redazione classificata dal fög | {rated} redazioni classificate dal fög",
     "unratedCount": "{n} senza classificazione",
     "mapLabel": "Copertura per regione linguistica",
     "region_de": "Svizzera tedesca",
     "region_fr": "Romandia",
     "region_it": "Svizzera italiana",
     "leanSource": "Classificazione secondo lo studio fög. Dettagli nel profilo del media.",
-    "regionCount": "{covering} redazioni su {tracked}"
+    "regionCount": "{covering} redazione su {tracked} | {covering} redazioni su {tracked}"
   },
   "home": {
     "lead": "Storia più coperta",

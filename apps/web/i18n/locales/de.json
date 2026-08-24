@@ -149,16 +149,16 @@
     "centre": "Mitte",
     "right": "Rechts",
     "unrated": "Ohne fög-Einstufung",
-    "summary": "{rated} von {total} Redaktionen mit fög-Einstufung",
+    "summary": "{rated} von {total} Redaktion mit fög-Einstufung | {rated} von {total} Redaktionen mit fög-Einstufung",
     "spread": "Spannweite {spread} auf der fög-Skala",
-    "basis": "{rated} Redaktionen mit fög-Einstufung",
+    "basis": "{rated} Redaktion mit fög-Einstufung | {rated} Redaktionen mit fög-Einstufung",
     "unratedCount": "{n} ohne Einstufung",
     "mapLabel": "Berichterstattung nach Sprachregion",
     "region_de": "Deutschschweiz",
     "region_fr": "Romandie",
     "region_it": "Svizzera italiana",
     "leanSource": "Einstufung laut fög-Studie. Details auf dem Medienprofil.",
-    "regionCount": "{covering} von {tracked} Redaktionen"
+    "regionCount": "{covering} von {tracked} Redaktionen | {covering} von {tracked} Redaktionen"
   },
   "home": {
     "lead": "Meistberichtete Story",

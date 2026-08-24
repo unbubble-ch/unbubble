@@ -82,7 +82,7 @@ const rated = computed(() =>
       v-if="!compact"
       class="text-[11px] text-muted"
     >
-      {{ $t('coverage.basis', { rated }) }}<template v-if="unrated">
+      {{ $t('coverage.basis', { rated }, rated) }}<template v-if="unrated">
         · {{ $t('coverage.unratedCount', { n: unrated }) }}
       </template>
     </p>

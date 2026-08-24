@@ -127,7 +127,7 @@ const paths = computed(() =>
         vector-effect="non-scaling-stroke"
       />
       <title>{{ $t('coverage.region_' + region.code) }}: {{
-        $t('coverage.regionCount', { covering: region.covering, tracked: region.tracked })
+        $t('coverage.regionCount', { covering: region.covering, tracked: region.tracked }, region.covering)
       }}</title>
     </g>
   </svg>
