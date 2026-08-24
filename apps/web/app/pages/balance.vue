@@ -54,21 +54,34 @@ function outletRows(scope: typeof page.value) {
   }))
 }
 
+/**
+ * No "unrated" row. Every tracked outlet carries a position -- eight measured by
+ * fög, six classified by us -- and a permanently empty fourth bar would read as
+ * a category rather than as the zero it is. Enforced by a seed test rather than
+ * assumed, so it cannot come back silently.
+ */
 function leanRows(scope: typeof page.value) {
   const l = scope?.lean
   return [
     { key: 'left', label: t('coverage.left'), value: l?.with_left ?? 0, colour: LEAN_TONE.left },
     { key: 'centre', label: t('coverage.centre'), value: l?.with_centre ?? 0, colour: LEAN_TONE.centre },
-    { key: 'right', label: t('coverage.right'), value: l?.with_right ?? 0, colour: LEAN_TONE.right },
-    { key: 'unrated', label: t('coverage.unrated'), value: l?.with_unrated ?? 0, colour: LEAN_TONE.unrated }
+    { key: 'right', label: t('coverage.right'), value: l?.with_right ?? 0, colour: LEAN_TONE.right }
   ]
 }
 
+/**
+ * Named for the side that is *missing*, which is the inverse of the field name
+ * and the clearer reading: `right_not_left` is a story with no left voice in it,
+ * and "Ohne linke Stimmen" says that directly where "Rechts, nicht links" made
+ * the reader work out which half was the subject.
+ *
+ * Coloured by the absent side too, so the bar and the label agree.
+ */
 function asymmetryRows(scope: typeof page.value) {
   const l = scope?.lean
   return [
-    { key: 'ln', label: t('balance.leftNotRight'), value: l?.left_not_right ?? 0, colour: LEAN_TONE.left },
-    { key: 'rn', label: t('balance.rightNotLeft'), value: l?.right_not_left ?? 0, colour: LEAN_TONE.right },
+    { key: 'no-left', label: t('balance.noLeft'), value: l?.right_not_left ?? 0, colour: LEAN_TONE.right },
+    { key: 'no-right', label: t('balance.noRight'), value: l?.left_not_right ?? 0, colour: LEAN_TONE.left },
     { key: 'both', label: t('balance.bothSides'), value: l?.both_sides ?? 0, colour: 'var(--color-pine-600)' },
     { key: 'neither', label: t('balance.neitherSide'), value: l?.neither_side ?? 0, colour: LEAN_TONE.centre }
   ]
@@ -145,6 +158,29 @@ function perNewsroom(scope: typeof page.value) {
             {{ $t(`balance.stat_${stat.k}`) }}
           </p>
         </div>
+      </section>
+
+      <!-- Who is doing the classifying. First, because every other political
+           number on this page depends on the answer: once the six titles fög
+           never measured carry our own side, "unrated" reads zero and a reader
+           would otherwise take the whole political picture for measurement. -->
+      <section class="space-y-3">
+        <div class="space-y-1">
+          <h2 class="text-lg font-semibold">
+            {{ $t('balance.provenanceTitle') }}
+          </h2>
+          <p class="text-sm text-muted max-w-2xl">
+            {{ $t('balance.provenanceHint') }}
+          </p>
+        </div>
+        <BalanceBars
+          :rows="[
+            { key: 'measured', label: $t('balance.measuredArticles'), value: page.measured_articles ?? 0, colour: 'var(--color-pine-600)' },
+            { key: 'editorial', label: $t('balance.editorialArticles'), value: page.editorial_articles ?? 0, colour: 'repeating-linear-gradient(45deg,var(--color-pine-600),var(--color-pine-600) 3px,transparent 3px,transparent 7px)' }
+          ]"
+          :total="page.articles"
+          share
+        />
       </section>
 
       <!-- The asymmetry: the number this page exists for -->

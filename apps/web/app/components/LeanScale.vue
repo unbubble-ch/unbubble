@@ -48,12 +48,25 @@ const bands = computed(() =>
 const pct = (value: number) =>
   Math.min(100, Math.max(0, ((value - MIN) / (MAX - MIN)) * 100))
 
-const position = computed(() => pct(props.rating.value))
+/**
+ * Null for a classification: there is no position to plot.
+ *
+ * The axis exists to show *where on the fög scale* a title sits. unbubble's own
+ * classification says which side and nothing finer, so putting a marker
+ * anywhere on the track would invent the precision the rating deliberately
+ * withholds -- and a reader would read the pixel as data. The axis is omitted
+ * instead, exactly as the bands are omitted when the boundaries are not served.
+ */
+const position = computed(() =>
+  props.rating.value == null ? null : pct(props.rating.value)
+)
 
 /** Signed, because the sign is the direction and dropping it loses the point. */
-const shown = computed(() =>
-  props.rating.value > 0 ? `+${props.rating.value}` : String(props.rating.value)
-)
+const shown = computed(() => {
+  const value = props.rating.value
+  if (value == null) return null
+  return value > 0 ? `+${value}` : String(value)
+})
 </script>
 
 <template>
@@ -73,8 +86,10 @@ const shown = computed(() =>
         class="absolute top-2 h-4 w-px bg-[var(--color-pine-400)]"
         style="left: 50%"
       />
-      <!-- The measurement. -->
+      <!-- The measurement. Absent for a classification: no number, no marker,
+           because a marker placed anywhere would read as data. -->
       <div
+        v-if="position !== null"
         class="absolute top-0 flex -translate-x-1/2 flex-col items-center"
         :style="{ left: `${position}%` }"
         :title="`${shown} (${rating.scale})`"
@@ -83,6 +98,12 @@ const shown = computed(() =>
         <span class="mt-0.5 size-3 rounded-full bg-[var(--color-pine-700)] ring-2 ring-white" />
       </div>
     </div>
+    <p
+      v-if="position === null"
+      class="text-[11px] text-muted"
+    >
+      {{ $t('outlet.noPositionOnScale') }}
+    </p>
     <div class="flex justify-between text-[11px] text-muted">
       <span>−100 {{ $t('coverage.left') }}</span>
       <span>{{ $t('coverage.centre') }}</span>

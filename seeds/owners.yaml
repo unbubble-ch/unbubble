@@ -742,3 +742,23 @@
     - name: Nicole Soland
       role: Redaktion Politik/Produktion
   ties: []
+
+- slug: nac-le-courrier
+  # An association, which the ownership_type enum has no bucket for; cooperative
+  # is the closest honest fit -- member-controlled and not run for return on
+  # capital -- and `legal_form` carries the actual form for reading.
+  ownership_type: cooperative
+  for_profit: false
+  publicly_traded: false
+  controlled_by: >-
+    Mitglieder der NAC; die Leser:innenvereinigung ALC (rund 300 Mitglieder)
+    stellt zehn Vertreter:innen und sitzt im Komitee.
+  # The publisher's own support page: "Indépendante de l'équipe et de la NAC
+  # (l'association éditrice)". The abbreviation is what the source gives, so the
+  # abbreviation is what is recorded -- expanding it would be an inference.
+  source_url: https://lecourrier.ch/soutenir-le-courrier/
+  name: NAC – association éditrice du Courrier
+  legal_form: Association
+  shareholders: []
+  key_people: []
+  ties: []

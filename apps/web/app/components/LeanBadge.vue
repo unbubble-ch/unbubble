@@ -7,18 +7,36 @@ import type { RatingRead } from '~/client'
  * exact measured title in its tooltip (CLAUDE.md 1.3, 3.1).
  */
 const props = defineProps<{ rating?: RatingRead | null }>()
+const { t } = useI18n()
+
+/**
+ * A classification carries a side and no number, and the badge has to look
+ * different because of it.
+ *
+ * A row showing "links" in the same shape as "-80" would present unbubble's own
+ * judgement as a measurement, which spends the one thing the fög sourcing buys:
+ * the answer to "who are you to call the NZZ right-leaning" is "we do not, the
+ * study does" (CLAUDE.md 1.3). That answer has to stay true of every badge that
+ * looks measured, so the ones that are not say so on their face -- in outline
+ * rather than filled, with the word rather than a figure, and with the tooltip
+ * naming us as the source.
+ */
+const editorial = computed(() => Boolean(props.rating && props.rating.value == null))
 
 const label = computed(() => {
-  if (!props.rating) return null
-  const value = props.rating.value
-  const sign = value > 0 ? '+' : ''
-  return `${sign}${Math.round(value)}`
+  const rating = props.rating
+  if (!rating) return null
+  if (rating.value == null) return rating.side ? t(`coverage.${rating.side}`) : null
+  const sign = rating.value > 0 ? '+' : ''
+  return `${sign}${Math.round(rating.value)}`
 })
 
 const tone = computed(() => {
-  if (!props.rating) return 'neutral' as const
-  if (props.rating.value <= -20) return 'info' as const
-  if (props.rating.value >= 20) return 'warning' as const
+  const rating = props.rating
+  if (!rating) return 'neutral' as const
+  const side = rating.value == null ? rating.side : rating.value <= -20 ? 'left' : rating.value >= 20 ? 'right' : 'centre'
+  if (side === 'left') return 'info' as const
+  if (side === 'right') return 'warning' as const
   return 'neutral' as const
 })
 </script>
@@ -30,18 +48,32 @@ const tone = computed(() => {
   >
     <UBadge
       :color="tone"
-      variant="subtle"
-      class="tabular-nums"
+      :variant="editorial ? 'outline' : 'subtle'"
+      :class="editorial ? '' : 'tabular-nums'"
     >
       {{ label }}
     </UBadge>
     <template #content>
       <div class="max-w-xs space-y-1 text-xs">
-        <p>{{ $t('outlet.accordingTo', { study: rating.citation.study, year: rating.citation.year }) }}</p>
+        <p v-if="editorial">
+          {{ $t('outlet.ownJudgement') }}
+        </p>
+        <p v-else>
+          {{ $t('outlet.accordingTo', { study: rating.citation.study, year: rating.citation.year }) }}
+        </p>
         <p class="text-muted">
           {{ $t('outlet.measuredTitle', { title: rating.citation.measured_title }) }}
         </p>
-        <p class="text-muted">
+        <p
+          v-if="rating.citation.note"
+          class="text-muted"
+        >
+          {{ rating.citation.note }}
+        </p>
+        <p
+          v-else
+          class="text-muted"
+        >
           {{ $t('outlet.leanScale') }}
         </p>
       </div>

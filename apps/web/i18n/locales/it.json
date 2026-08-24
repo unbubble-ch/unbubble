@@ -79,7 +79,9 @@
     "paywall_metered": "parzialmente a pagamento",
     "paywall_hard": "a pagamento",
     "viaWikipedia": "Descrizione da",
-    "languageRegion": "Regione linguistica"
+    "languageRegion": "Regione linguistica",
+    "ownJudgement": "Classificazione di unbubble, non misurata dallo studio fög.",
+    "noPositionOnScale": "Nessuna posizione sulla scala fög: classificazione propria, deliberatamente senza numero."
   },
   "methodology": {
     "title": "Metodologia",
@@ -258,12 +260,10 @@
     "stat_articles": "Articoli collegati",
     "stat_newsrooms": "Redazioni",
     "stat_outlets": "Testate",
-    "asymmetryTitle": "Chi se la sarebbe persa?",
-    "asymmetryHint": "Storie con voci di sinistra ma non di destra – e viceversa. Se questi due numeri divergono, la nostra selezione alimenta una bolla più dell'altra.",
-    "leftNotRight": "Sinistra, non destra",
-    "rightNotLeft": "Destra, non sinistra",
-    "bothSides": "Entrambe",
-    "neitherSide": "Nessuna delle due",
+    "asymmetryTitle": "Quali voci mancano?",
+    "asymmetryHint": "In quante storie un lato dello spettro è del tutto assente. Se i due numeri divergono, la nostra selezione mostra sistematicamente più un lato.",
+    "bothSides": "Entrambi i lati presenti",
+    "neitherSide": "Solo centro",
     "presenceTitle": "Quali posizioni compaiono?",
     "presenceHint": "In quante storie ha pubblicato almeno una redazione di questa classificazione. Una storia conta in più righe se riunisce più posizioni.",
     "regionTitle": "Regioni linguistiche",
@@ -277,6 +277,12 @@
     "vsCorpusHint": "A sinistra la pagina iniziale, a destra tutte le storie pubblicate. Uno scarto significa che la nostra selezione amplifica o corregge uno squilibrio.",
     "vsCorpusIdentical": "Al momento la pagina iniziale mostra ogni storia pubblicata, quindi non c'è ancora una selezione da confrontare. Il confronto apparirà appena il corpus supererà la pagina.",
     "scopePage": "Pagina iniziale",
-    "scopeCorpus": "Tutte le storie"
+    "scopeCorpus": "Tutte le storie",
+    "provenanceTitle": "Chi classifica?",
+    "provenanceHint": "Per sei dei quattordici titoli non esiste una misurazione fög. Queste classificazioni sono una nostra valutazione, indicata come tale e deliberatamente senza numero.",
+    "measuredArticles": "misurato dal fög",
+    "editorialArticles": "classificazione unbubble",
+    "noLeft": "Senza voci di sinistra",
+    "noRight": "Senza voci di destra"
   }
 }

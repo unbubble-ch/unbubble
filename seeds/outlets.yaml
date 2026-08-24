@@ -834,3 +834,51 @@
           Keine fög-Messung. Eigene Einstufung von unbubble, gestützt auf das
           Impressum: Mit Min Li Marti sitzt ein Mitglied der Redaktion für die
           SP im Nationalrat. Bewusst ohne Zahl.
+
+- slug: le-courrier
+  name: Le Courrier
+  newsroom: le-courrier
+  url: https://lecourrier.ch
+  favicon_url: https://lecourrier.ch/favicon.ico
+  language: fr
+  region: Romandie
+  # The lede is served openly and the rest is not: the article page shows "Pour
+  # lire la suite de cet article" with a two-month trial and a day pass. So this
+  # is a teaser-only source by the publisher's design, exactly as NZZ is (55 of
+  # 55 story members). `paywall_model` records what the publisher does, never
+  # what we managed to extract (CLAUDE.md Phase 1).
+  paywall_model: hard
+  cadence: daily
+  description_md:
+    de: Linke Genfer Tageszeitung, herausgegeben von einer Vereinigung.
+    fr: Quotidien genevois de gauche, édité par une association.
+    it: Quotidiano ginevrino di sinistra, edito da un'associazione.
+  feeds:
+    # Advertised by the site itself. Entries carry ~450-480 characters, which is
+    # the published teaser and below the 600-character floor for storing a body --
+    # so this outlet contributes headline and teaser only, and that is the honest
+    # ceiling rather than a failure to fetch.
+    - url: https://lecourrier.ch/feed/
+      kind: rss
+      verified: true
+      probe: { date: 2026-08-24, status: 200, entries: 10 }
+  # Added because the balance measurement was decisive: of 734 articles linked on
+  # the front page, 19 came from left-classified outlets -- 2.6%. A teaser-only
+  # French daily clusters worse than a full-text source, and it is still the only
+  # way to put a second left voice into the Romandie, where we otherwise track
+  # two newsrooms and had to lower the story gate to reach them at all.
+  ratings:
+    - dimension: left_right
+      side: left
+      scale: unbubble_editorial
+      valid_from: 2026-08-24
+      citation:
+        study: unbubble – eigene Einstufung
+        measured_title: Le Courrier
+        year: 2026
+        url: https://unbubble.ch/methodik
+        note: >-
+          Keine fög-Messung: die Positionierungsstudie erfasst diesen Titel
+          nicht. Eigene Einstufung von unbubble. Bewusst ohne Zahl. Zu
+          unterscheiden von «Le Matin Dimanche» (-11) und «lematin.ch» (-9),
+          zwei anderen, tatsächlich gemessenen Titeln.

@@ -84,6 +84,18 @@ class BalanceScope(DisplaySchema):
     stories: int = 0
     articles: int = 0
     newsrooms: int = 0
+    #: How much of this population's political labelling is unbubble's own call
+    #: rather than a fög measurement.
+    #:
+    #: This became the most important row on the page the moment we classified
+    #: the six titles fög never measured: before, unrated coverage was visible as
+    #: unrated and the reader could see the gap. Now every outlet carries a side,
+    #: so a dashboard that only reported left/centre/right would silently present
+    #: our judgement as measurement -- which is precisely the failure the whole
+    #: fög sourcing exists to avoid (CLAUDE.md 1.3). If a quarter of the articles
+    #: on the page are labelled by us, the page says so.
+    editorial_articles: int = 0
+    measured_articles: int = 0
     lean: LeanBreakdown = LeanBreakdown()
     regions: RegionBreakdown = RegionBreakdown()
     outlets: list[OutletTally] = []

@@ -146,6 +146,7 @@
             "$ref": "#/components/schemas/BalanceScope",
             "default": {
               "articles": 0,
+              "editorial_articles": 0,
               "lean": {
                 "both_sides": 0,
                 "left_not_right": 0,
@@ -157,6 +158,7 @@
                 "with_right": 0,
                 "with_unrated": 0
               },
+              "measured_articles": 0,
               "newsrooms": 0,
               "outlets": [],
               "regions": {
@@ -184,6 +186,7 @@
             "$ref": "#/components/schemas/BalanceScope",
             "default": {
               "articles": 0,
+              "editorial_articles": 0,
               "lean": {
                 "both_sides": 0,
                 "left_not_right": 0,
@@ -195,6 +198,7 @@
                 "with_right": 0,
                 "with_unrated": 0
               },
+              "measured_articles": 0,
               "newsrooms": 0,
               "outlets": [],
               "regions": {
@@ -218,6 +222,11 @@
             "title": "Articles",
             "type": "integer"
           },
+          "editorial_articles": {
+            "default": 0,
+            "title": "Editorial Articles",
+            "type": "integer"
+          },
           "lean": {
             "$ref": "#/components/schemas/LeanBreakdown",
             "default": {
@@ -231,6 +240,11 @@
               "with_right": 0,
               "with_unrated": 0
             }
+          },
+          "measured_articles": {
+            "default": 0,
+            "title": "Measured Articles",
+            "type": "integer"
           },
           "newsrooms": {
             "default": 0,
@@ -1432,18 +1446,40 @@
             "$ref": "#/components/schemas/RatingDimension"
           },
           "scale": {
-            "description": "e.g. 'foeg_-100_100'",
+            "description": "e.g. 'foeg_-100_100' or 'unbubble_editorial'",
             "title": "Scale",
             "type": "string"
           },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "centre",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
           "value": {
-            "title": "Value",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
           }
         },
         "required": [
           "dimension",
-          "value",
           "scale",
           "citation"
         ],

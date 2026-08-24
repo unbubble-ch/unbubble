@@ -79,7 +79,9 @@
     "paywall_metered": "teilweise kostenpflichtig",
     "paywall_hard": "kostenpflichtig",
     "viaWikipedia": "Kurzbeschreibung aus",
-    "languageRegion": "Sprachregion"
+    "languageRegion": "Sprachregion",
+    "ownJudgement": "Einstufung von unbubble, nicht von der fög-Studie gemessen.",
+    "noPositionOnScale": "Keine Position auf der fög-Skala: eigene Einstufung, bewusst ohne Zahl."
   },
   "methodology": {
     "title": "Methodik",
@@ -258,12 +260,10 @@
     "stat_articles": "Verlinkte Artikel",
     "stat_newsrooms": "Redaktionen",
     "stat_outlets": "Titel",
-    "asymmetryTitle": "Wer hätte es verpasst?",
-    "asymmetryHint": "Storys mit linken, aber ohne rechte Stimmen – und umgekehrt. Klaffen diese beiden Zahlen auseinander, bedient unsere Auswahl eine Blase stärker als die andere.",
-    "leftNotRight": "Links, nicht rechts",
-    "rightNotLeft": "Rechts, nicht links",
-    "bothSides": "Beide Seiten",
-    "neitherSide": "Keine der beiden",
+    "asymmetryTitle": "Welche Stimmen fehlen?",
+    "asymmetryHint": "Bei wie vielen Storys eine Seite des Spektrums gar nicht vorkommt. Sind die beiden Zahlen weit auseinander, zeigt unsere Auswahl der einen Seite systematisch mehr.",
+    "bothSides": "Beide Seiten vertreten",
+    "neitherSide": "Nur Mitte",
     "presenceTitle": "Welche Positionen kommen vor?",
     "presenceHint": "In wie vielen Storys mindestens eine Redaktion dieser Einstufung berichtet. Eine Story zählt in mehreren Zeilen, wenn sie mehrere Positionen enthält.",
     "regionTitle": "Sprachregionen",
@@ -277,6 +277,12 @@
     "vsCorpusHint": "Links die Startseite, rechts alle veröffentlichten Storys. Weicht die Startseite ab, verstärkt oder korrigiert unsere Auswahl eine Schlagseite.",
     "vsCorpusIdentical": "Zurzeit zeigt die Startseite jede veröffentlichte Story, es gibt also noch keine Auswahl zu vergleichen. Sobald der Bestand grösser ist als die Startseite, steht hier der Vergleich.",
     "scopePage": "Startseite",
-    "scopeCorpus": "Alle Storys"
+    "scopeCorpus": "Alle Storys",
+    "provenanceTitle": "Wer stuft ein?",
+    "provenanceHint": "Für sechs von vierzehn Titeln gibt es keine fög-Messung. Diese Einstufungen sind unsere eigene Einschätzung, klar als solche gekennzeichnet und bewusst ohne Zahl.",
+    "measuredArticles": "fög-gemessen",
+    "editorialArticles": "Einstufung unbubble",
+    "noLeft": "Ohne linke Stimmen",
+    "noRight": "Ohne rechte Stimmen"
   }
 }

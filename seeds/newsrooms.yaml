@@ -128,3 +128,9 @@
   source_url: https://www.pszeitung.ch/impressum/
   name: P.S. Redaktion
   owner: ps-zeitung
+
+- slug: le-courrier
+  city: Genève
+  source_url: https://lecourrier.ch/contacts/
+  name: Rédaction Le Courrier
+  owner: nac-le-courrier

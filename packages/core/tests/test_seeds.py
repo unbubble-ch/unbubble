@@ -245,9 +245,15 @@ def test_only_rsi_lacks_a_quality_score(outlets) -> None:  # type: ignore[no-unt
     # collapsing into "unrated". RSI: neither study covers Italian-language
     # broadcasters. Republik: MQR and the fög Jahrbuch both rate a fixed set of
     # established brands and a membership-funded online magazine is in neither.
-    # Schaffhauser AZ and P.S.: small weeklies below the size threshold either
-    # study samples at all.
-    assert unrated == ["rsi-news", "republik", "schaffhauser-az", "ps-zeitung"], unrated
+    # Schaffhauser AZ, P.S. and Le Courrier: small or regional titles below the
+    # size threshold either study samples at all.
+    assert unrated == [
+        "rsi-news",
+        "republik",
+        "schaffhauser-az",
+        "ps-zeitung",
+        "le-courrier",
+    ], unrated
 
 
 def test_a_quality_rating_states_which_scale_it_is_on(outlets) -> None:  # type: ignore[no-untyped-def]
@@ -319,3 +325,29 @@ def test_a_named_controller_is_a_person_or_house_not_a_platitude(owner_rows) -> 
         if controller:
             assert controller.lower() not in empty, row["slug"]
             assert len(controller) > 3, row["slug"]
+
+
+def test_every_outlet_carries_a_left_right_position(outlets) -> None:  # type: ignore[no-untyped-def]
+    """No outlet is unclassified, and that is now a rule rather than a fact.
+
+    The balance dashboard and the story page both dropped their "unrated"
+    category once all fourteen titles carried a side -- eight measured by fög,
+    six classified by unbubble. A permanently empty bar reads as a category
+    instead of the zero it is, so it was removed; this is what stops it coming
+    back silently when the fifteenth outlet is seeded without a position.
+
+    It does not require a *measurement*: a classification with a side and no
+    number satisfies it, which is the whole point of that distinction.
+    """
+    missing = [
+        row["slug"]
+        for row in outlets
+        if not any(
+            rating["dimension"] == RatingDimension.LEFT_RIGHT.value
+            for rating in row.get("ratings", [])
+        )
+    ]
+    assert not missing, (
+        f"outlets with no left-right position: {missing}. Either cite a study or "
+        f"add an `unbubble_editorial` classification with a `side` and no value."
+    )

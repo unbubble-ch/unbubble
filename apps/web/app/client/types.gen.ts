@@ -111,7 +111,15 @@ export type BalanceScope = {
      * Articles
      */
     articles?: number;
+    /**
+     * Editorial Articles
+     */
+    editorial_articles?: number;
     lean?: LeanBreakdown;
+    /**
+     * Measured Articles
+     */
+    measured_articles?: number;
     /**
      * Newsrooms
      */
@@ -833,13 +841,17 @@ export type RatingRead = {
     /**
      * Scale
      *
-     * e.g. 'foeg_-100_100'
+     * e.g. 'foeg_-100_100' or 'unbubble_editorial'
      */
     scale: string;
     /**
+     * Side
+     */
+    side?: 'left' | 'centre' | 'right' | null;
+    /**
      * Value
      */
-    value: number;
+    value?: number | null;
 };
 
 /**

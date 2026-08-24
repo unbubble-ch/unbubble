@@ -79,7 +79,9 @@
     "paywall_metered": "partiellement payant",
     "paywall_hard": "payant",
     "viaWikipedia": "Description tirée de",
-    "languageRegion": "Région linguistique"
+    "languageRegion": "Région linguistique",
+    "ownJudgement": "Classement d'unbubble, non mesuré par l'étude fög.",
+    "noPositionOnScale": "Aucune position sur l'échelle fög : classement propre, volontairement sans chiffre."
   },
   "methodology": {
     "title": "Méthodologie",
@@ -258,12 +260,10 @@
     "stat_articles": "Articles liés",
     "stat_newsrooms": "Rédactions",
     "stat_outlets": "Titres",
-    "asymmetryTitle": "Qui serait passé à côté ?",
-    "asymmetryHint": "Sujets avec des voix de gauche mais pas de droite – et l'inverse. Si ces deux chiffres divergent, notre sélection nourrit une bulle plus que l'autre.",
-    "leftNotRight": "Gauche, pas droite",
-    "rightNotLeft": "Droite, pas gauche",
-    "bothSides": "Les deux",
-    "neitherSide": "Ni l'une ni l'autre",
+    "asymmetryTitle": "Quelles voix manquent ?",
+    "asymmetryHint": "Pour combien de sujets un côté du spectre est totalement absent. Si les deux chiffres divergent, notre sélection montre systématiquement plus d'un côté.",
+    "bothSides": "Les deux côtés présents",
+    "neitherSide": "Centre uniquement",
     "presenceTitle": "Quelles positions sont présentes ?",
     "presenceHint": "Nombre de sujets où au moins une rédaction de ce classement a publié. Un sujet compte dans plusieurs lignes s'il réunit plusieurs positions.",
     "regionTitle": "Régions linguistiques",
@@ -277,6 +277,12 @@
     "vsCorpusHint": "À gauche la page d'accueil, à droite tous les sujets publiés. Un écart signifie que notre sélection amplifie ou corrige un déséquilibre.",
     "vsCorpusIdentical": "Pour l'instant la page d'accueil montre chaque sujet publié : il n'y a donc pas encore de sélection à comparer. La comparaison apparaîtra dès que le corpus dépassera la page.",
     "scopePage": "Page d'accueil",
-    "scopeCorpus": "Tous les sujets"
+    "scopeCorpus": "Tous les sujets",
+    "provenanceTitle": "Qui classe ?",
+    "provenanceHint": "Six des quatorze titres n'ont pas de mesure fög. Ces classements sont notre propre appréciation, signalée comme telle et volontairement sans chiffre.",
+    "measuredArticles": "mesuré par le fög",
+    "editorialArticles": "classement unbubble",
+    "noLeft": "Sans voix de gauche",
+    "noRight": "Sans voix de droite"
   }
 }

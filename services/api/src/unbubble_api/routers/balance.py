@@ -24,7 +24,7 @@ from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_api.routers.home import assemble
 from unbubble_api.routers.stories import _published_stories
 from unbubble_core.models import Article, Newsroom, Outlet, Story, StoryArticle
-from unbubble_core.ratings import bucket_of
+from unbubble_core.ratings import bucket_of, is_editorial, lean_rating_of
 from unbubble_core.schemas import (
     BalanceReport,
     BalanceScope,
@@ -70,6 +70,13 @@ def _scope(stories: list[Story], settings: object, tracked: dict[str, int]) -> B
             articles_by_outlet[outlet.slug] += 1
             stories_by_outlet[outlet.slug].add(str(story.id))
             articles_by_region[article.language.value] += 1
+            # Per article, not per outlet: the question is how much of what the
+            # reader sees rests on our own call, and a high-volume outlet weighs
+            # accordingly.
+            if is_editorial(lean_rating_of(outlet)):
+                counts["editorial_articles"] += 1
+            else:
+                counts["measured_articles"] += 1
             story_regions.add(article.language.value)
             total_articles += 1
 
@@ -111,6 +118,8 @@ def _scope(stories: list[Story], settings: object, tracked: dict[str, int]) -> B
         stories=len(stories),
         articles=total_articles,
         newsrooms=len(newsrooms),
+        editorial_articles=counts.pop("editorial_articles", 0),
+        measured_articles=counts.pop("measured_articles", 0),
         lean=LeanBreakdown(stories=len(stories), **counts),
         regions=RegionBreakdown(
             articles=dict(sorted(articles_by_region.items())),
