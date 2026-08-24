@@ -205,6 +205,10 @@ Three edges keep that honest, and all three are tested because the first live ru
 
 After all three, 53 became 2 — and both are the real thing: a Russian economist dismissed over a war analysis (nzz + weltwoche, both rated right) and a WOZ column (blick + woz, when the cut still made Blick left).
 
+**The same inversion applies to language, and there it is not an exception but an impossibility.** 1.4 asks for a story that surfaced in only one language region to be surfaced the way a one-sided political story is. It cannot happen today: the gate needs three newsrooms and we track **seven German-language newsrooms against two French and two Italian**, so a French-only or Italian-only story can never clear it. Measured, that is not hypothetical — of the clusters that failed the gate at exactly two newsrooms, **19 are French-only and 14 Italian-only** (against 160 German-only, which the gate is right to hold back because German *can* reach three). And of 234 stories that did promote, all 103 single-region ones are German; there is not one French-only or Italian-only story in the corpus.
+
+So the cross-language dimension that 1.1 calls the differentiator no competitor offers is structurally unreachable in two of its three directions, for exactly the reason the one-sided floor existed to fix: a threshold nothing can meet is not a standard, it is an exclusion. The fix mirrors the political one — a cluster whose coverage sits entirely in one language region promotes at two newsrooms, bounded by how many newsrooms we actually track there, which is what `one_sided_floor` already does for a political side.
+
 ---
 
 ## 4. Architecture
