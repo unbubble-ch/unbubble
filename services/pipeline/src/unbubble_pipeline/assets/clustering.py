@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings, get_settings
-from unbubble_core.enums import Cadence, FulltextStatus, StoryStatus
+from unbubble_core.enums import FulltextStatus, StoryStatus
 from unbubble_core.models import (
     Article,
     ArticleContent,
@@ -124,40 +124,38 @@ def embed(context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
     store.ensure_collection()
     client = llm.client()
 
-    # Not `cluster_window_days`. That window answers "is this recent enough to
-    # be the same event"; this one answers "have we indexed it yet", and using
-    # one for both orphaned every late arrival: the filter is on `published_at`,
-    # so it moves away from an article discovered after the fact rather than
-    # towards it, and an article with no vector can never be a clustering
-    # candidate. It cost the WOZ 54% of its corpus and RTS 44%.
-    # Two windows, chosen per outlet by *measured* cadence.
+    # "Have we indexed this yet" has no date in it.
     #
-    # A weekly's feed carries back-issues, so it needs a wide look-back or its
-    # articles are orphaned before they are ever embedded -- that cost the WOZ
-    # 54% of its corpus. A daily has no back-issues worth the name, so the same
-    # window only buys the cost of re-checking thousands of old articles.
+    # This filter was on `published_at`, which moves *away* from a late arrival
+    # rather than towards it, so anything not embedded before the window passed
+    # it was orphaned permanently -- and an article with no vector can never be
+    # retrieved, never clustered, never linked. The first fix widened the window
+    # for outlets whose measured cadence is weekly, which is one outlet.
     #
-    # The seed label is not trusted for this, because it was wrong exactly where
-    # it mattered: `seeds/outlets.yaml` called the Weltwoche a weekly and it
-    # published on all seven weekdays. The WOZ put 63 of its 65 articles on a
-    # Thursday. Both facts are now in the seeds, and the setting reads the
-    # corrected value.
-    wide_start = datetime.now(UTC) - timedelta(days=settings.embed_backfill_days)
-    narrow_start = datetime.now(UTC) - timedelta(days=settings.embed_window_days)
+    # Measured across the whole corpus afterwards, 979 of 5005 articles had no
+    # vector at all: Republik 87 of 100, RTS 310 of 535, Weltwoche 191 of 359,
+    # RSI 66 of 229, the WOZ 19 of 65. Republik links at 9% because 87% of it is
+    # invisible to retrieval, and it is one of the two outlets carrying the left
+    # of the spectrum. The cadence split was the right idea aimed too narrowly:
+    # what matters is whether a feed carries back-issues, and most of ours do.
+    #
+    # So the scan is the retained corpus, and the *missing* filter below is what
+    # keeps the work proportional -- it always was. Embeddings are served
+    # locally, so a wider scan costs one Qdrant existence check per article.
+    # Bounded by retention because there is no point indexing an article whose
+    # text is about to be purged, and no reason to stop short of it.
+    scan_start = datetime.now(UTC) - timedelta(days=settings.embed_backfill_days)
     embedded = 0
 
     with db.session() as session:
-        candidates = [
-            article
-            for article in session.scalars(
+        candidates = list(
+            session.scalars(
                 select(Article)
                 .options(selectinload(Article.outlet))
-                .where(Article.published_at >= wide_start, Article.title != "")
+                .where(Article.published_at >= scan_start, Article.title != "")
                 .order_by(Article.published_at.desc())
             ).all()
-            if article.outlet.cadence == Cadence.WEEKLY
-            or (article.published_at is not None and article.published_at >= narrow_start)
-        ]
+        )
 
         # Only embed what is missing: this asset runs hourly over a 7-day
         # window, so almost everything is already indexed.

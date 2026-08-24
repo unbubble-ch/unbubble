@@ -150,6 +150,28 @@ def link_commentary(
     if not pool or not member_texts:
         return 0
 
+    # A newsroom the story does not already have comes first, and only then the
+    # strongest subject match.
+    #
+    # Ranking by similarity alone hands every slot to the outlets that reported
+    # the event, because a news report about a subject is far closer to other
+    # news reports than an argument about it is. Measured on the
+    # Neutralitätsinitiative: all three slots on one story went to RTS, Le Temps
+    # and Corriere del Ticino at cosine 0.75-0.85 -- newsrooms already listed
+    # above under Perspektiven -- while the WOZ piece on the same Vorlage, the
+    # highest-scoring unlinked WOZ article in the corpus at 0.691, got none.
+    #
+    # A second piece from a voice the reader already has is not the broad
+    # spectrum of opinions this section exists for (CLAUDE.md 1.4). Novelty is
+    # the ordering, not a filter: where no outside newsroom qualifies, the
+    # covering ones still fill the slots.
+    covering = {
+        member.article.outlet.newsroom_id
+        for member in story.story_articles
+        if member.article.outlet is not None
+    }
+    pool.sort(key=lambda item: (item[0].outlet.newsroom_id in covering, -item[1]))
+
     added = 0
     for article, topic in pool[: settings.commentary_rerank_max]:
         text = texts.get(article.id)
@@ -159,7 +181,41 @@ def link_commentary(
         if not results:
             continue
         event = max(item.score for item in results)
-        if event >= settings.rerank_threshold or event < settings.commentary_event_min:
+        # The ceiling has to be judged on the statistic *clustering* judges on,
+        # which is the lower of the two directions.
+        #
+        # "Anything at or above `rerank_threshold` is a clustering miss rather
+        # than a commentary" is the right rule and it was applied to the wrong
+        # number. Clustering takes the min of both directions; this took the
+        # candidate-as-query score, and CLAUDE.md 4.4 already records that this
+        # direction is systematically inflated for exactly the writing commentary
+        # exists to catch -- "a WOZ essay used as the query scores 0.807 against
+        # a news report, while the report used as the query scores the essay
+        # 0.13".
+        #
+        # So the two mechanisms read opposite ends of the same asymmetry and both
+        # said no. Measured on the WOZ piece about the Neutralitätsinitiative,
+        # against two published stories on that exact vote: clustering saw
+        # 0.086 and 0.091 and declined it as not the same event, while commentary
+        # saw 0.600 and 0.807 and declined it as clustering's job. It is the
+        # strongest unlinked WOZ article in the corpus and nothing could take it.
+        #
+        # If clustering looked at this pair and passed, it is not a clustering
+        # miss, whatever the other direction says.
+        # Only paid for when it can change the answer. The reverse direction
+        # needs the member as the query, so it is a call per member; computing it
+        # for every candidate would multiply the cost of this asset by the size
+        # of the story. Candidates below the ceiling are already kept, so the
+        # question only arises for the ones this rule used to discard.
+        if event >= settings.rerank_threshold:
+            best = max(results, key=lambda item: item.score)
+            back = reranker.score(member_texts[best.index], [text])
+            reverse = back[0].score if back else 0.0
+            if min(event, reverse) >= settings.rerank_threshold:
+                continue
+        # The floor still uses the higher direction: a label claiming topical
+        # relevance and counted towards nothing needs no protection that strict.
+        if event < settings.commentary_event_min:
             continue
         session.execute(
             insert(StoryCommentary)

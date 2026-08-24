@@ -186,6 +186,11 @@ class Settings(BaseSettings):
     #: Matched to the retention window: there is no point embedding an article
     #: whose text is about to be purged, and no reason to stop short of it.
     #: Embeddings are served locally, so the cost of a wider net is negligible.
+    #: Applies to every outlet now, not only the ones measured as weekly. The
+    #: cadence split was the right idea aimed at one outlet: WOZ is the only
+    #: title marked weekly, so Republik, RTS and the Weltwoche kept the narrow
+    #: window and kept being orphaned. Measured, 979 of 5005 articles had no
+    #: vector -- Republik 87 of 100, RTS 310 of 535, Weltwoche 191 of 359.
     embed_backfill_days: int = 30
     #: The same look-back for outlets that publish every day. Kept short on
     #: purpose: a daily's back-issues are not a real category, so a wide window
@@ -200,9 +205,22 @@ class Settings(BaseSettings):
 
     # --- commentary links ---------------------------------------------------
     #: How far outside a story's own date span to look for commentary about it.
-    #: A piece published a month later is a different conversation; one a month
-    #: earlier cannot be about an event that had not happened yet.
-    commentary_window_days: int = 3
+    #:
+    #: Wider than the clustering window, and for a reason that took a measurement
+    #: to see: a commentary attaches to a *subject*, and a subject outlives the
+    #: event that occasioned it. The original three days came from event logic --
+    #: "one published a month earlier cannot be about an event that had not
+    #: happened yet" -- which is true of events and false of running debates. A
+    #: federal Vorlage is scheduled months ahead, so a piece arguing about it
+    #: before the dailies report a poll is not premature, it is early.
+    #:
+    #: Measured: the WOZ piece on the Neutralitätsinitiative sits four days
+    #: before the earliest member of two published stories about that exact
+    #: vote, at cosine 0.691 -- the strongest unlinked WOZ article in the corpus
+    #: -- and missed the window by one day. Seven days also covers a weekly's
+    #: rhythm, which three never could: a Thursday paper and the following week's
+    #: daily coverage of the same debate are always more than three days apart.
+    commentary_window_days: int = 7
     #: Cosine floor for "same subject". Measured: a WOZ commentary on the
     #: Neutralitätsinitiative scored 0.63 against the story about the poll, and
     #: 0.13 against an unrelated story, so the band is wide and 0.55 sits in it
