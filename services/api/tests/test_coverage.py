@@ -9,7 +9,7 @@ no source for.
 
 import uuid
 
-from unbubble_api.coverage import bucket_of, describe, outlet_read
+from unbubble_api.coverage import band_of, bucket_of, describe, outlet_read
 from unbubble_core.config import Settings
 from unbubble_core.enums import Cadence, Language, PaywallModel, RatingDimension
 from unbubble_core.models import Article, Newsroom, Outlet, OutletRating, Owner
@@ -111,9 +111,25 @@ def test_bucket_of_agrees_with_the_buckets_describe_builds() -> None:
     coverage = describe([make_article(outlet) for outlet in outlets], SETTINGS)
 
     for outlet in outlets:
-        side = bucket_of(outlet, SETTINGS)
-        bucket = getattr(coverage, side or "unrated")
+        band = band_of(outlet, SETTINGS)
+        bucket = getattr(coverage, band or "unrated")
         assert outlet.slug in bucket.outlets, f"{outlet.slug} placed inconsistently"
+
+    # And the coarser question the gate asks still agrees with the finer one it
+    # is derived from. Blick is `left` as a band and `centre` as a side, which is
+    # deliberate -- a one-sided story should rest on the poles -- so the check is
+    # that a side never contradicts its band, not that the two are equal.
+    for outlet in outlets:
+        side = bucket_of(outlet, SETTINGS)
+        band = band_of(outlet, SETTINGS)
+        if side == "left":
+            assert band == "very_left"
+        elif side == "right":
+            assert band == "very_right"
+        elif side == "centre":
+            assert band in ("left", "centre", "right")
+        else:
+            assert band is None
 
 
 def test_syndicated_copies_count_as_one_newsroom() -> None:
@@ -143,7 +159,13 @@ def test_shares_are_taken_over_the_rated_subset_and_sum_to_100() -> None:
 
     assert coverage.rated_newsrooms == 3
     assert coverage.unrated.newsrooms == 1
-    assert coverage.left_share + coverage.centre_share + coverage.right_share == 100
+    assert (
+        coverage.very_left_share
+        + coverage.left_share
+        + coverage.centre_share
+        + coverage.right_share
+        + coverage.very_right_share
+    ) == 100
 
 
 def test_a_blind_spot_claim_needs_two_rated_newsrooms_on_the_other_side() -> None:

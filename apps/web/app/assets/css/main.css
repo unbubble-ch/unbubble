@@ -31,10 +31,17 @@
   /*
    * Political-lean scale for the coverage bars. Deliberately not red/blue:
    * the point is a measured position on a published scale, not a team colour.
+   *
+   * Five steps, not three. Cutting only at the extremes put eight of eleven
+   * tracked outlets in one middle bucket, so the bar flattened exactly where
+   * Swiss media differ; the moderate bands are lighter shades of their own
+   * side rather than new hues, so the gradient reads as one axis.
    */
-  --color-lean-left: #4a7fa8;
+  --color-lean-very-left: #2f5f85;
+  --color-lean-left: #7ba3c2;
   --color-lean-centre: #9a9c98;
-  --color-lean-right: #b5763f;
+  --color-lean-right: #cfa077;
+  --color-lean-very-right: #a2632f;
 }
 
 /* Nuxt UI reads these; forcing the light values keeps one visual language. */

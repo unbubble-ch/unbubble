@@ -26,6 +26,8 @@ def _story(
     left: int = 0,
     centre: int = 0,
     right: int = 0,
+    very_left: int = 0,
+    very_right: int = 0,
     unrated: int = 0,
     languages: dict[str, int] | None = None,
     hours_old: float = 1.0,
@@ -82,6 +84,8 @@ def _story(
         first_published_at=NOW - timedelta(hours=hours_old),
         outlets=outlets,
         coverage=Coverage(
+            very_left=LeanBucket(newsrooms=very_left),
+            very_right=LeanBucket(newsrooms=very_right),
             left=LeanBucket(newsrooms=left),
             centre=LeanBucket(newsrooms=centre),
             right=LeanBucket(newsrooms=right),
@@ -291,28 +295,38 @@ def test_centre_only_coverage_is_not_a_blind_spot_on_either_side() -> None:
     assert scores["for_the_right"] == 0.0
 
 
-def test_the_other_side_must_be_at_least_as_present_as_the_centre() -> None:
-    """A centre-dominated story is not a blind spot on either wing.
+def test_a_blind_spot_asks_about_a_whole_side_not_only_its_extreme() -> None:
+    """Both bands of a side count, and that is what keeps the heading honest.
 
-    This used to pass at right=1, centre=2, and that shape is what filled the
-    section with broadly-covered international stories captioned "the left is
-    not covering this" above a byline list naming eight rated newsrooms. At the
-    +/-15 cut, five of eight rated titles are centre, so 77 stories qualified and
-    41 published on a claim a reader falsifies in one glance.
+    The rule used to be "the other side must be at least as present as the
+    centre", which existed to stop the section filling with broadly-covered
+    international stories. The five display bands buy the same honesty more
+    directly and less bluntly (CLAUDE.md 1.4): Blick sits in the `left` band
+    rather than the centre, so a story Blick carried can no longer be captioned
+    "the left is not covering this" at all -- which is the objection a reader
+    actually raises, and they raise it from the byline list.
 
-    The rule is the weakest one that still states something true: the side making
-    the claim has to be at least as present as the centre.
+    Measured over 234 stories, the candidate rules gave 77 / 36 / 19 qualifying
+    stories. This is the middle one.
     """
-    outnumbered = fits(_story(right=1, centre=2), now=NOW, settings=SETTINGS)
-    assert outnumbered["for_the_left"] == 0.0, "centre-dominated is not a blind spot"
+    # Centre-dominated with one very-right title: a blind spot again, because
+    # nothing on the left covered it and the reader genuinely would not have seen it.
+    centre_heavy = fits(_story(very_right=1, centre=4), now=NOW, settings=SETTINGS)
+    assert centre_heavy["for_the_left"] > 0.0
 
-    level = fits(_story(right=2, centre=2), now=NOW, settings=SETTINGS)
-    assert level["for_the_left"] > 0.0, "as present as the centre is enough"
+    # But one moderate-left newsroom kills the claim outright, whatever else is there.
+    with_blick = fits(_story(very_right=1, centre=4, left=1), now=NOW, settings=SETTINGS)
+    assert with_blick["for_the_left"] == 0.0, "Blick in the byline list disproves the heading"
 
-    dominant = fits(_story(right=3, centre=1), now=NOW, settings=SETTINGS)
-    assert dominant["for_the_left"] > level["for_the_left"], (
-        "and louder one-sided coverage still ranks higher"
-    )
+    # And the extreme band does too, which was always the case.
+    with_woz = fits(_story(very_right=1, centre=4, very_left=1), now=NOW, settings=SETTINGS)
+    assert with_woz["for_the_left"] == 0.0
+
+
+def test_loudness_still_counts_the_other_side_over_both_its_bands() -> None:
+    two_sided = fits(_story(right=1, very_right=1), now=NOW, settings=SETTINGS)
+    one_sided = fits(_story(very_right=1), now=NOW, settings=SETTINGS)
+    assert two_sided["for_the_left"] > one_sided["for_the_left"]
 
 
 def test_loudness_counts_the_other_side_not_the_centre() -> None:

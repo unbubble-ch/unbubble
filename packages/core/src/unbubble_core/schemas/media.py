@@ -21,6 +21,12 @@ from unbubble_core.schemas.common import Citation, DisplaySchema, I18nString
 #: coverage bar beside it.
 LeanSide = Literal["left", "centre", "right"]
 
+#: The five *display* bands (CLAUDE.md 1.4). Distinct from `LeanSide`, which is
+#: the coarser question the story gate asks -- "is there a measured side here" --
+#: and answers at a stricter cut. Keeping them as separate types is what stops
+#: one being passed where the other is meant.
+LeanBand = Literal["very_left", "left", "centre", "right", "very_right"]
+
 
 class OwnerRead(DisplaySchema):
     id: uuid.UUID

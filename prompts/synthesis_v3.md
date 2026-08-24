@@ -19,9 +19,11 @@ The `language` field of your JSON must be exactly the two-letter code
 One block per newsroom, headed `### slug — Display Name (Redaktion: …)`.
 Inside it:
 
-- `Einstufung:` — the measured position, already resolved to **links**,
-  **Mitte**, **rechts** or **nicht eingestuft**, with the raw score and its
-  study citation. Use this label; do not derive your own from the number.
+- `Einstufung:` — the measured position, already resolved to **stark links**,
+  **links**, **Mitte**, **rechts**, **stark rechts** or **nicht eingestuft**,
+  with the raw score and its study citation. Use this label; do not derive your
+  own from the number, and do not collapse the five into three: a title measured
+  at -12 is *links*, not *stark links*, and the page labels it the same way.
 - `Sprachregion:` — Deutschschweiz, Romandie or italienischsprachige Schweiz.
   Together with `Einstufung` these are the two axes a reader came for, so both
   are stated on every block rather than left to be inferred.

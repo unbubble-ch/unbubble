@@ -213,14 +213,27 @@ const tabs = computed(() => [
         </template>
       </div>
 
-      <div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+      <!-- Coverage summary above, source selection full width below.
+           The selection used to share the row with a 20rem sidebar, which was
+           fine for three columns and is not for five: the political lens now
+           runs very left / left / centre / right / very right (CLAUDE.md 1.4),
+           and five columns inside two thirds of the page leaves each one too
+           narrow to read a headline in. -->
+      <div class="space-y-8">
+        <div class="border-t border-default pt-6">
+          <CoverageDetails
+            :coverage="story.coverage"
+            :outlets="outlets"
+          />
+        </div>
+
         <main class="min-w-0 space-y-8">
           <UTabs
             :items="tabs"
             variant="pill"
             size="lg"
             :ui="{ list: 'bg-[var(--color-pine-50)]', trigger: 'grow font-semibold' }"
-            class="gap-5 border-t border-default pt-6"
+            class="gap-5"
           >
             <template #position>
               <BubbleColumns
@@ -242,13 +255,6 @@ const tabs = computed(() => [
             </template>
           </UTabs>
         </main>
-
-        <aside class="lg:sticky lg:top-6 lg:h-fit">
-          <CoverageDetails
-            :coverage="story.coverage"
-            :outlets="outlets"
-          />
-        </aside>
       </div>
 
       <UButton

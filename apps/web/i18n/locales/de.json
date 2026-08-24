@@ -147,9 +147,11 @@
     "retry": "Erneut versuchen"
   },
   "coverage": {
+    "very_left": "Stark links",
     "left": "Links",
     "centre": "Mitte",
     "right": "Rechts",
+    "very_right": "Stark rechts",
     "unrated": "Ohne fög-Einstufung",
     "summary": "{rated} von {total} Redaktion mit fög-Einstufung | {rated} von {total} Redaktionen mit fög-Einstufung",
     "spread": "Spannweite {spread} auf der fög-Skala",

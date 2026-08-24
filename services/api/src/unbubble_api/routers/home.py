@@ -267,8 +267,10 @@ def _missing_side(summaries: list[StorySummary], side: str) -> list[StorySummary
     selected: list[StorySummary] = []
     for summary in summaries:
         coverage = summary.coverage
-        missing = getattr(coverage, side).newsrooms == 0
-        opposite = getattr(coverage, other).newsrooms
+        # Whole sides, both bands. A story Blick carried is not one the left
+        # failed to cover, whichever band Blick sits in (CLAUDE.md 1.4).
+        missing = (coverage.left_side if side == "left" else coverage.right_side) == 0
+        opposite = coverage.right_side if side == "left" else coverage.left_side
         if not missing:
             continue
         if opposite + coverage.centre.newsrooms < MIN_RATED_FOR_LEAN_CLAIM:

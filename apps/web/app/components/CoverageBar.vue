@@ -21,38 +21,50 @@ const props = defineProps<{
   compact?: boolean
 }>()
 
-const LABELS: Record<string, string> = { left: 'L', centre: 'C', right: 'R' }
+/**
+ * Five bands, not three (CLAUDE.md 1.4).
+ *
+ * Cutting the scale only at the extremes put eight of eleven tracked outlets in
+ * one middle bucket, so the bar flattened exactly where Swiss media differ and
+ * a great many stories read as "centre and right only". The moderate bands are
+ * lighter shades of their own side rather than new hues, so the whole thing
+ * still reads as one axis running left to right.
+ */
+const LABELS: Record<string, string> = {
+  very_left: 'LL',
+  left: 'L',
+  centre: 'C',
+  right: 'R',
+  very_right: 'RR'
+}
+
+const BANDS = [
+  ['very_left', 'very_left_share', '--color-lean-very-left'],
+  ['left', 'left_share', '--color-lean-left'],
+  ['centre', 'centre_share', '--color-lean-centre'],
+  ['right', 'right_share', '--color-lean-right'],
+  ['very_right', 'very_right_share', '--color-lean-very-right']
+] as const
 
 const segments = computed(() => {
   const c = props.coverage
   if (!c) return []
-  return [
-    {
-      key: 'left',
-      share: c.left_share ?? 0,
-      outlets: c.left?.outlets ?? [],
-      colour: 'var(--color-lean-left)'
-    },
-    {
-      key: 'centre',
-      share: c.centre_share ?? 0,
-      outlets: c.centre?.outlets ?? [],
-      colour: 'var(--color-lean-centre)'
-    },
-    {
-      key: 'right',
-      share: c.right_share ?? 0,
-      outlets: c.right?.outlets ?? [],
-      colour: 'var(--color-lean-right)'
-    }
-  ].filter(segment => segment.share > 0)
+  return BANDS.map(([key, shareKey, token]) => ({
+    key,
+    share: (c[shareKey] as number | undefined) ?? 0,
+    outlets: (c[key as keyof typeof c] as { outlets?: string[] } | undefined)?.outlets ?? [],
+    colour: `var(${token})`
+  })).filter(segment => segment.share > 0)
 })
 
 const unrated = computed(() => props.coverage?.unrated?.newsrooms ?? 0)
 const rated = computed(() =>
-  (props.coverage?.left?.newsrooms ?? 0)
-  + (props.coverage?.centre?.newsrooms ?? 0)
-  + (props.coverage?.right?.newsrooms ?? 0)
+  BANDS.reduce((total, [key]) => {
+    const bucket = props.coverage?.[key as keyof NonNullable<typeof props.coverage>] as
+      | { newsrooms?: number }
+      | undefined
+    return total + (bucket?.newsrooms ?? 0)
+  }, 0)
 )
 </script>
 

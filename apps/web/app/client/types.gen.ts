@@ -180,6 +180,16 @@ export type Coverage = {
      */
     right_share?: number;
     unrated?: LeanBucket;
+    very_left?: LeanBucket;
+    /**
+     * Very Left Share
+     */
+    very_left_share?: number;
+    very_right?: LeanBucket;
+    /**
+     * Very Right Share
+     */
+    very_right_share?: number;
 };
 
 /**

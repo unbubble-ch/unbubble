@@ -345,8 +345,8 @@ def balance_class(summary: StorySummary) -> str:
     Same boundary as the lower story gate: centre coverage makes a story mixed,
     and unrated coverage neither establishes nor breaks a side.
     """
-    left = summary.coverage.left.newsrooms
-    right = summary.coverage.right.newsrooms
+    left = summary.coverage.left_side
+    right = summary.coverage.right_side
     centre = summary.coverage.centre.newsrooms
     if centre or (left and right):
         return "mixed"
@@ -443,13 +443,16 @@ def _blind_spot(summary: StorySummary, side: str) -> float:
     three-newsroom gate used to suppress.
     """
     coverage = summary.coverage
-    other = "right" if side == "left" else "left"
-    opposite = getattr(coverage, other).newsrooms
+    # Both bands of each side, not just the extreme one: a reader who sees Blick
+    # in the byline list will not accept "the left is not covering this" whichever
+    # band we filed it under (CLAUDE.md 1.4).
+    here = coverage.left_side if side == "left" else coverage.right_side
+    opposite = coverage.right_side if side == "left" else coverage.left_side
     centre = coverage.centre.newsrooms
     # One rule, one place. The API's card badge derived this independently and
     # drifted -- see `ratings.is_blind_spot`.
     if not is_blind_spot(
-        side=getattr(coverage, side).newsrooms,
+        side=here,
         opposite=opposite,
         centre=centre,
         unique_perspective=bool(summary.unique_perspective),
