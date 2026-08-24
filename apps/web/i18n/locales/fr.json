@@ -186,7 +186,9 @@
     "scrollBack": "Précédent",
     "scrollForward": "Suivant",
     "andMore": "et {count} autre sujet | et {count} autres sujets",
-    "balance": "Répartition de cette page d'accueil"
+    "balance": "Répartition de cette page d'accueil",
+    "uniquePerspective": "Perspectives uniques",
+    "uniquePerspectiveHint": "Aucune autre rédaction que nous suivons n'a traité ces sujets. Ils viennent de médias qui partagent presque jamais leurs thèmes avec les quotidiens."
   },
   "tag": {
     "for_the_left": "Pour la gauche",
@@ -247,6 +249,7 @@
     "left_only": "gauche uniquement",
     "right_only": "droite uniquement",
     "mixed": "tout le spectre",
-    "unrated": "sans classement fög"
+    "unrated": "sans classement fög",
+    "unique": "unique"
   }
 }

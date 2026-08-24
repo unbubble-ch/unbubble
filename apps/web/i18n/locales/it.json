@@ -186,7 +186,9 @@
     "scrollBack": "Indietro",
     "scrollForward": "Avanti",
     "andMore": "e un'altra storia | e altre {count} storie",
-    "balance": "Distribuzione di questa pagina iniziale"
+    "balance": "Distribuzione di questa pagina iniziale",
+    "uniquePerspective": "Prospettive uniche",
+    "uniquePerspectiveHint": "Nessun'altra redazione che seguiamo ha ripreso questi contributi. Vengono da testate che condividono quasi mai i loro temi con i quotidiani."
   },
   "tag": {
     "for_the_left": "Per la sinistra",
@@ -247,6 +249,7 @@
     "left_only": "solo da sinistra",
     "right_only": "solo da destra",
     "mixed": "tutto lo spettro",
-    "unrated": "senza classificazione fög"
+    "unrated": "senza classificazione fög",
+    "unique": "unica"
   }
 }

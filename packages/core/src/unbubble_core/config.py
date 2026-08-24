@@ -248,7 +248,11 @@ class Settings(BaseSettings):
     #: adds a perspective to a live debate; one on a subject nobody else went near
     #: answers no question the front page is asking. At 0.70 the first corpus
     #: yields 7 from 28 eligible.
-    singleton_connectedness_min: float = 0.70
+    #: 0.65 rather than 0.70: the floor is a quality gate, and the *cap* is what
+    #: bounds volume. At 0.70 only four candidates cleared it, which cannot fill a
+    #: twelve-slot row, so a producer-side threshold was again deciding what a
+    #: section could hold. At 0.65 the first corpus yields twelve.
+    singleton_connectedness_min: float = 0.65
     #: How many single-article stories a run may create.
     #:
     #: Sized so the front page always has more candidates than it can show, which
@@ -265,10 +269,7 @@ class Settings(BaseSettings):
     #: backlog in one run and then idles, because a promoted singleton stays the
     #: same story and only genuinely new articles qualify: measured publication
     #: rates put the steady state at roughly five to seven a week.
-    #: HELD AT 3 pending a decision on where single-source stories are displayed.
-    #: Raising it produces stories the front page cannot show -- see the note
-    #: above about reach -- so the cap stays low until they have a home.
-    singleton_max_per_run: int = 3
+    singleton_max_per_run: int = 30
 
     # --- front page ---------------------------------------------------------
     #: Stories shown per section. Ten sections, so at most 120 on the page.

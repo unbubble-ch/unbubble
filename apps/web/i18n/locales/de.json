@@ -186,7 +186,9 @@
     "scrollBack": "Zurück",
     "scrollForward": "Weiter",
     "andMore": "und {count} weitere Story | und {count} weitere Storys",
-    "balance": "Verteilung dieser Startseite"
+    "balance": "Verteilung dieser Startseite",
+    "uniquePerspective": "Einzigartige Perspektiven",
+    "uniquePerspectiveHint": "Diese Beiträge hat keine andere von uns verfolgte Redaktion aufgegriffen. Sie stammen aus Medien, die ihre Themen fast nie mit den Tageszeitungen teilen."
   },
   "tag": {
     "for_the_left": "Für Linksleser",
@@ -247,6 +249,7 @@
     "left_only": "nur von links",
     "right_only": "nur von rechts",
     "mixed": "über das Spektrum",
-    "unrated": "ohne fög-Einstufung"
+    "unrated": "ohne fög-Einstufung",
+    "unique": "einzigartig"
   }
 }

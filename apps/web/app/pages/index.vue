@@ -41,6 +41,7 @@ const I18N_KEY: Record<string, string> = {
   region_de: 'regionDe',
   region_fr: 'regionFr',
   region_it: 'regionIt',
+  unique_perspective: 'uniquePerspective',
   top: 'breaking',
   latest: 'latest'
 }
@@ -55,6 +56,7 @@ function sectionKey(key: string): string {
  * the basis for the claim is stated.
  */
 const WITH_HINT = new Set([
+  'unique_perspective',
   'for_the_left',
   'for_the_right',
   'most_contested',

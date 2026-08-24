@@ -49,6 +49,7 @@ SECTIONS: tuple[str, ...] = (
     "top",
     "for_the_left",
     "for_the_right",
+    "unique_perspective",
     "most_contested",
     "all_three_languages",
     "public_only",
@@ -320,7 +321,12 @@ def relevance(summary: StorySummary, *, now: datetime, settings: Settings) -> fl
 
 
 #: The classes the front page balances across.
-BALANCE_CLASSES: tuple[str, ...] = ("left_only", "right_only", "mixed", "unrated")
+#:
+#: `unique` sits apart from the political ones deliberately. "Only the WOZ covered
+#: this" is not a claim that the left dominates a contested story -- it is a claim
+#: that nobody else covered it at all -- and filing it as `left_only` dragged it
+#: under a left/right symmetry rule it has no business being under.
+BALANCE_CLASSES: tuple[str, ...] = ("left_only", "right_only", "mixed", "unrated", "unique")
 
 
 def balance_class(summary: StorySummary) -> str:
@@ -337,6 +343,8 @@ def balance_class(summary: StorySummary) -> str:
     Same boundary as the lower story gate: centre coverage makes a story mixed,
     and unrated coverage neither establishes nor breaks a side.
     """
+    if summary.unique_perspective:
+        return "unique"
     left = summary.coverage.left.newsrooms
     right = summary.coverage.right.newsrooms
     centre = summary.coverage.centre.newsrooms
@@ -358,42 +366,30 @@ def select(
 ) -> list[StorySummary]:
     """The stories that reach the front page, balanced across coverage classes.
 
-    Round-robin across the four classes, most relevant unpicked story from each
-    in turn, so within a class the ranking is pure relevance and volume decides
-    *which* story appears rather than how many.
+    Round-robin across the classes, most relevant unpicked story from each in
+    turn, so within a class the ranking is pure relevance and publication volume
+    decides *which* story appears rather than how many. A class that runs dry
+    donates its slots; balance is a target, not a quota enforced against reality.
 
-    **The two polarised classes are capped at the size of the smaller one.** That
-    is the part which makes "no selection bias" true rather than aspirational.
-    Round-robin alone skips a class once it runs dry and keeps drawing from the
-    others, so a corpus holding fifty left-only stories and two right-only ones
-    produces a conspicuously left-leaning page -- and the reader cannot tell
-    whether that reflects Swiss media or our own sourcing. Here it would be
-    sourcing: only one tracked title is rated left, and single-source stories are
-    available on the left because the WOZ and Republik almost never cluster while
-    the Weltwoche does. Showing every left-only story we can manufacture beside
-    the two right-only ones the corpus genuinely yields would misrepresent the
-    landscape in the name of filling a row.
+    **The polarised classes are deliberately not capped against each other.** An
+    earlier version limited both to `min(left_only, right_only)`, which sounds
+    even-handed and is not: `for_the_left` is fed by stories the centre and right
+    both carried, and the centre carries a great deal, while `for_the_right` needs
+    left coverage the centre skipped. Capping to the smaller therefore suppressed
+    left-hand content because of what *centrist* media chose to cover -- a story
+    the left reported alone being withheld for want of a right-only counterpart it
+    has nothing to do with.
 
-    So the ceiling for both is `min(left_only, right_only)`, and the surplus is
-    left unshown. The page prints its own balance counts, so the resulting number
-    is visible rather than asserted.
-
-    Mixed and unrated classes are not capped against each other: neither makes a
-    claim about a side, so there is no symmetry to preserve.
+    Symmetry belongs at the section level instead: comparable numbers of articles
+    *for* each side, reached by filling both rather than by trimming one. Both are
+    fillable -- 80 stories qualify for `for_the_left` and the WOZ has 37 eligible
+    single-source pieces for `for_the_right`.
     """
     pools: dict[str, list[StorySummary]] = {name: [] for name in BALANCE_CLASSES}
     for summary in summaries:
         pools[balance_class(summary)].append(summary)
     for rows in pools.values():
         rows.sort(key=lambda s: (-relevance(s, now=now, settings=settings), str(s.id)))
-
-    symmetric = min(len(pools["left_only"]), len(pools["right_only"]))
-    ceilings = {
-        "left_only": symmetric,
-        "right_only": symmetric,
-        "mixed": len(pools["mixed"]),
-        "unrated": len(pools["unrated"]),
-    }
 
     chosen: list[StorySummary] = []
     cursors = dict.fromkeys(BALANCE_CLASSES, 0)
@@ -403,7 +399,7 @@ def select(
             if len(chosen) >= limit:
                 break
             index = cursors[name]
-            if index < min(len(pools[name]), ceilings[name]):
+            if index < len(pools[name]):
                 chosen.append(pools[name][index])
                 cursors[name] = index + 1
                 progressed = True
@@ -550,6 +546,20 @@ def fits(
         ),
         # Mainstream and well-reported: prestige and breadth, no recency, because
         # "latest" already answers that question.
+        # Nobody else we track covered this. Scored as a *moderate* fit on
+        # purpose, below what a blind-spot section pays a rated single-source
+        # story: a WOZ piece belongs under "the right is not covering this",
+        # which says more, while an unrated one -- Republik has no fög position --
+        # scores zero there and lands here instead. Set it to 1.0 and every
+        # single-source story would pile in here and leave the blind-spot row
+        # empty.
+        #
+        # It also exists because without it these stories cannot win any section
+        # at all. Every other row weights reach, and a single-source story has one
+        # newsroom: measured, it scores about 0.31 for `top` against 0.6-0.9 for
+        # multi-newsroom stories. It would be produced, synthesised, reviewed and
+        # then never displayed.
+        "unique_perspective": 0.45 if summary.unique_perspective else 0.0,
         "top": round(0.5 * prestige(summary, settings) + 0.5 * reach(summary, settings), 4),
         # The catch-all, and the reason nothing is ever unplaceable.
         "latest": round(

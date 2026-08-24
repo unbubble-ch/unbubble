@@ -172,36 +172,40 @@ def test_an_unpolarised_class_donates_its_slots() -> None:
     assert len(chosen) == 4
 
 
-def test_the_polarised_classes_are_capped_at_the_smaller_one() -> None:
-    """The rule that makes "no selection bias" true rather than aspirational.
+def test_the_polarised_classes_are_not_capped_against_each_other() -> None:
+    """A `min(left_only, right_only)` cap sounds even-handed and is not.
 
-    Round-robin alone skips a dry class and keeps drawing from the others, so a
-    corpus holding many left-only stories and two right-only ones yields a
-    conspicuously left-leaning page -- and here that would be our sourcing, not
-    Swiss media: one tracked title is rated left, and single-source stories are
-    available on the left because the WOZ and Republik barely cluster while the
-    Weltwoche does.
+    `for_the_left` is fed by stories the centre and right both carried, and the
+    centre carries a great deal; `for_the_right` needs left coverage the centre
+    skipped. So capping both to the smaller suppressed left-hand content because
+    of what *centrist* media chose to cover -- a story the left reported alone
+    withheld for want of a right-only counterpart it has nothing to do with.
+
+    Symmetry belongs at the section level, reached by filling both rather than by
+    trimming one.
     """
     corpus = [_story(left=2) for _ in range(9)] + [_story(right=2) for _ in range(2)]
     chosen = select(corpus, limit=12, now=NOW, settings=SETTINGS)
     classes = [balance_class(s) for s in chosen]
-    assert classes.count("left_only") == 2
+    assert classes.count("left_only") == 9
     assert classes.count("right_only") == 2
 
 
-def test_one_side_empty_suppresses_the_other() -> None:
-    """The deliberate and uncomfortable consequence of strict symmetry: with
-    nothing left-only, no right-only story is shown either.
-
-    Recorded as a decision rather than left to be discovered. The alternative --
-    showing whatever one side yields -- makes the page assert that one wing has
-    blind spots and the other does not, on a corpus where that asymmetry is an
-    artefact of which titles we track. Since the surplus is real content being
-    withheld, `balance_shortfall` reports what was available so the cost is
-    visible to an operator.
-    """
+def test_a_dry_class_donates_its_slots() -> None:
+    """With nothing left-only, right-only stories are still shown. Withholding
+    them would assert that one wing has blind spots and the other does not, on a
+    corpus where the asymmetry is an artefact of which titles we track."""
     chosen = select([_story(right=2) for _ in range(6)], limit=4, now=NOW, settings=SETTINGS)
-    assert [balance_class(s) for s in chosen].count("right_only") == 0
+    assert [balance_class(s) for s in chosen].count("right_only") == 4
+
+
+def test_a_single_source_story_is_its_own_class() -> None:
+    """ "Only the WOZ covered this" is not a claim that the left dominates a
+    contested story -- it is a claim that nobody else covered it. Filing it as
+    `left_only` dragged it under a left/right rule it has no business being
+    under."""
+    lone = _story(left=2).model_copy(update={"unique_perspective": True, "newsroom_count": 1})
+    assert balance_class(lone) == "unique"
 
 
 def test_the_shortfall_reports_what_was_available() -> None:
@@ -309,3 +313,26 @@ def test_the_floor_still_applies_to_ordinary_stories() -> None:
     not mark as single-source, is still too thin to claim a blind spot from."""
     thin = _story(left=1)
     assert fits(thin, now=NOW, settings=SETTINGS)["for_the_right"] == 0.0
+
+
+def test_a_rated_single_source_story_prefers_the_blind_spot_row() -> None:
+    """`unique_perspective` is scored moderately on purpose. At 1.0 every
+    single-source story would pile into it and leave the blind-spot row empty,
+    when "the right is not covering this" says considerably more about a WOZ piece
+    than "nobody else covered it" does."""
+    woz = _story(left=2).model_copy(update={"unique_perspective": True, "newsroom_count": 1})
+    scores = fits(woz, now=NOW, settings=SETTINGS)
+    assert scores["for_the_right"] > scores["unique_perspective"] > 0.0
+
+
+def test_an_unrated_single_source_story_lands_in_the_unique_row() -> None:
+    """Republik has no fög position, so it scores zero for every blind spot. Without
+    this row it wins no section at all: every other one weights reach, and a
+    single-source story has one newsroom."""
+    republik = _story(unrated=1).model_copy(
+        update={"unique_perspective": True, "newsroom_count": 1}
+    )
+    scores = fits(republik, now=NOW, settings=SETTINGS)
+    assert scores["for_the_left"] == 0.0
+    assert scores["for_the_right"] == 0.0
+    assert scores["unique_perspective"] > scores["top"]

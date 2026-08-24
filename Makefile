@@ -61,6 +61,10 @@ quality: ## Weekly quality report (ARGS="--days 30")
 bot: ## Run the Telegram review bot (approve stories from a phone)
 	uv run python -m unbubble_pipeline.telegram_bot
 
+.PHONY: frontpage
+frontpage: ## Can the front page fill its sections? (published vs all candidates)
+	uv run python -m unbubble_api.capacity
+
 .PHONY: health
 health: ## Is inference healthy? Model call success, spend, backlog, feeds
 	uv run python -m unbubble_pipeline.health
