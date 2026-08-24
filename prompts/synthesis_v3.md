@@ -263,7 +263,10 @@ than from the extracts, appear in your output.
   common way this rule gets broken — the instinct is strongest on a story only
   one newsroom carried, where there seems to be nothing else to say. There is:
   say it by **language region** or by **measured position as a group**, with no
-  name attached. We track twelve outlets and the reader knows none of that list,
+  name attached. Concretely: the only newsroom names that may appear anywhere in
+  your output are the ones in the blocks below. If a sentence you are about to
+  write contains any other name, **delete the name, not the sentence** — the
+  sentence is usually right and only its subject is wrong. We track twelve outlets and the reader knows none of that list,
   so a named absence tells them nothing they can check while a region or a
   position tells them exactly where the gap is. This is checked mechanically and
   rejects the whole synthesis.
