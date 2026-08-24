@@ -212,7 +212,26 @@
       kind: rss
       verified: true
       probe: { date: 2026-08-18, status: 200, entries: 100 }
-  ratings: []   # fög scored no Italian-language outlets. Say so, do not guess.
+  # Classified centre by unbubble, with **no score**. fög scored no
+  # Italian-language outlet at all, so there is nothing to cite -- but this is
+  # the best-grounded of our own classifications: RSI is an SRG SSR newsroom,
+  # and fög measured its two sibling newsrooms at 0 (SRF) and -2 (RTS), both
+  # centre. Same broadcaster, same remit, same licence obligations.
+  ratings:
+    - dimension: left_right
+      side: centre
+      scale: unbubble_editorial
+      valid_from: 2026-08-24
+      citation:
+        study: unbubble – eigene Einstufung
+        measured_title: RSI News
+        year: 2026
+        url: https://unbubble.ch/methodik
+        note: >-
+          Keine fög-Messung: die Studie erfasst keinen italienischsprachigen
+          Titel. Eigene Einstufung von unbubble, gestützt auf die Zugehörigkeit
+          zur SRG SSR, deren Schwesterredaktionen fög bei 0 (SRF) und -2 (RTS)
+          misst. Bewusst ohne Zahl.
 
 - slug: nzz
   wikidata_qid: Q658945
@@ -398,6 +417,11 @@
           Rangfolge bleibt. Für WOZ nennt die Abbildung den Titel
           «WochenZeitung», das Lesebeispiel derselben Seite «die
           WochenZeitung (WOZ)».
+          Unabhängig gestützt: der Reuters Institute Digital News Report 2024
+          (Darstellung 25) misst das WochenZeitung-Publikum bei -0.12, dem
+          linkesten Wert der ganzen Erhebung. Eine andere Grösse -- Publikum
+          statt Redaktion -- und deshalb kein Ersatz für diesen Wert, aber
+          dieselbe Richtung aus einer zweiten Quelle.
 
     - dimension: quality
       value: 78
@@ -485,7 +509,35 @@
       crawl_delay_seconds: 2
       probe: { date: 2026-08-18, status: 200, entries: 82 }
   ratings:
-    # Kein fög-Links-rechts-Wert: Not measured by fög under this name.
+    # Classified centre by unbubble, with **no score**. fög did not measure
+    # Watson under this name.
+    #
+    # Recorded as a deliberate owner decision, because it overrides a
+    # description this repository carried: CLAUDE.md 3.2 called Watson
+    # "left-leaning". That parenthetical was itself an unsourced impression --
+    # exactly the kind this row exists to replace with something stated and
+    # attributable -- so it is not authority, but the disagreement is minuted
+    # here rather than quietly resolved.
+    - dimension: left_right
+      side: centre
+      scale: unbubble_editorial
+      valid_from: 2026-08-24
+      citation:
+        study: unbubble – eigene Einstufung
+        measured_title: Watson
+        year: 2026
+        url: https://unbubble.ch/methodik
+        note: >-
+          Keine fög-Messung unter diesem Namen. Eigene Einstufung von unbubble,
+          gestützt auf den Reuters Institute Digital News Report 2024
+          (Länderbericht Schweiz, Darstellung 25 «Polarisierung des
+          Medienpublikums»): Watson.ch (D) liegt dort bei -0.01, praktisch
+          exakt im Durchschnitt aller Befragten. Bewusst ohne Zahl -- jene
+          Erhebung misst die politische Zusammensetzung des **Publikums**, nicht
+          die redaktionelle Linie, und die beiden sind nicht dasselbe: dieselbe
+          Darstellung setzt das Weltwoche-Publikum auf +0.03, während fög die
+          Redaktion bei +56 misst. Der Wert stützt die Einstufung, er ersetzt
+          sie nicht.
     - dimension: quality
       value: 57
       scale: mqr_0_100
@@ -590,7 +642,25 @@
         lookback_days: 3
       probe: { date: 2026-08-18, status: 200, entries: 936 }
   ratings:
-    # Kein fög-Links-rechts-Wert: fög scored no Italian-language outlets.
+    # Classified right by unbubble, with **no score**. fög scored no
+    # Italian-language outlet, so there is no number to cite. This formalises a
+    # description the repository already carried in prose -- CLAUDE.md 3.2 has
+    # said "commonly right-liberal" since the launch set was chosen -- and the
+    # point of the row is that a claim in a table is attributable where a
+    # parenthetical is not.
+    - dimension: left_right
+      side: right
+      scale: unbubble_editorial
+      valid_from: 2026-08-24
+      citation:
+        study: unbubble – eigene Einstufung
+        measured_title: Corriere del Ticino
+        year: 2026
+        url: https://unbubble.ch/methodik
+        note: >-
+          Keine fög-Messung: die Positionierungsstudie erfasst keinen
+          italienischsprachigen Titel. Eigene Einstufung von unbubble, gestützt
+          auf die verbreitete Einordnung als rechtsliberal. Bewusst ohne Zahl.
     - dimension: quality
       value: 5.5
       scale: foeg_qualitaetsscore_0_10
@@ -621,14 +691,34 @@
       kind: rss
       verified: true
       probe: { date: 2026-08-23, status: 200, entries: 100 }
-  # No left_right rating. Republik is not among the 24 titles fög's positioning
-  # study measures, so there is no number to cite -- and unbubble does not
-  # classify an outlet in its own voice (CLAUDE.md 1.3). A -50 was entered here
-  # briefly and then removed: it existed only to make the outlet eligible for
-  # single-article stories, and that eligibility is now keyed on measured
-  # clustering behaviour instead, which needs no rating at all. The badge reads
-  # "nicht eingestuft", which is the truth.
-  ratings: []
+  # Classified left by unbubble, with **no score**, and the distinction between
+  # this row and the -50 that was here once is the whole point. That -50 was an
+  # invented figure on fög's scale, indistinguishable from a measured one in
+  # every query that read it, and it existed only to unlock single-article
+  # stories -- eligibility now keyed on measured clustering behaviour, which
+  # needs no rating at all.
+  #
+  # This row claims a side and nothing finer. "fög did not measure it" is not
+  # evidence of centrism: the study closed in 2023 over 24 established titles
+  # and a membership-funded online magazine founded in 2018 was never in the
+  # sample. Treating unmeasured as unpositioned is its own distortion, and it
+  # falls on the left specifically here.
+  ratings:
+    - dimension: left_right
+      side: left
+      scale: unbubble_editorial
+      valid_from: 2026-08-24
+      citation:
+        study: unbubble – eigene Einstufung
+        measured_title: Republik
+        year: 2026
+        url: https://unbubble.ch/methodik
+        note: >-
+          Keine fög-Messung: die Positionierungsstudie erfasst 24 etablierte
+          Titel bis 2023, ein 2018 gegründetes Onlinemagazin ist nicht darunter.
+          Eigene Einstufung von unbubble. Bewusst ohne Zahl -- eine erfundene
+          Zahl auf der fög-Skala wäre von einer gemessenen nicht zu
+          unterscheiden.
 
 - slug: schaffhauser-az
   name: Schaffhauser AZ
@@ -676,4 +766,71 @@
   # the next left-leaning candidate is judged on *subject reach* rather than on
   # politics: balance is measured on stories, stories need overlap, and a
   # regional title has none. A left outlet covering national subjects would.
-  ratings: []
+  #
+  # Classified left by unbubble, with **no score**. fög never measured this
+  # title, and inventing a number would put an unsourced figure beside eight
+  # real ones where no query could tell them apart. A side is the whole of what
+  # we are willing to claim, so a side is all the row carries.
+  ratings:
+    - dimension: left_right
+      side: left
+      scale: unbubble_editorial
+      valid_from: 2026-08-24
+      citation:
+        study: unbubble – eigene Einstufung
+        measured_title: Schaffhauser AZ
+        year: 2026
+        url: https://unbubble.ch/methodik
+        note: >-
+          Keine fög-Messung: die Studie erfasst 24 etablierte Titel, eine
+          regionale Wochenzeitung ist nicht darunter. Eigene Einstufung von
+          unbubble, gestützt auf die Selbstbeschreibung und die Herkunft aus
+          der Schaffhauser Arbeiter-Zeitung. Bewusst ohne Zahl.
+
+- slug: ps-zeitung
+  name: P.S. Zeitung
+  newsroom: ps-zeitung
+  url: https://www.pszeitung.ch
+  favicon_url: https://www.pszeitung.ch/favicon.ico
+  language: de
+  region: ZH
+  paywall_model: free
+  # Friday weekly: every entry in the sampled feed carried the same Friday date.
+  cadence: weekly
+  description_md:
+    de: Linke Zürcher Wochenzeitung, aus dem sozialdemokratischen Umfeld.
+    fr: Hebdomadaire zurichois de gauche, issu du milieu social-démocrate.
+    it: Settimanale zurighese di sinistra, di ambiente socialdemocratico.
+  feeds:
+    # Advertised by the homepage's <link rel="alternate">. Full text, 2000-7300
+    # characters an entry, and the article page extracts cleanly too (5943
+    # characters, no paywall). robots.txt disallows only /wp-json and carries no
+    # AI-crawler rules at all -- the cleanest posture of any source checked.
+    - url: https://www.pszeitung.ch/feed/
+      kind: rss
+      verified: true
+      probe: { date: 2026-08-24, status: 200, entries: 10 }
+  # Classified left by unbubble, with **no score**. Unlike the other two this one
+  # rests on published fact rather than on tone: a member of the Redaktion sits
+  # in the Nationalrat for the SP. Still our inference from that fact, so still
+  # our own row and still no number.
+  #
+  # Added because the Schaffhauser AZ experiment showed what actually decides
+  # whether a left title helps the balance: subject reach, not politics. P.S.
+  # writes about federal business -- the Bundesrat implementing Motion Schilliger
+  # on Tempo 30 -- which national outlets also cover, where Beringen data centres
+  # have no counterpart anywhere.
+  ratings:
+    - dimension: left_right
+      side: left
+      scale: unbubble_editorial
+      valid_from: 2026-08-24
+      citation:
+        study: unbubble – eigene Einstufung
+        measured_title: P.S. Zeitung
+        year: 2026
+        url: https://unbubble.ch/methodik
+        note: >-
+          Keine fög-Messung. Eigene Einstufung von unbubble, gestützt auf das
+          Impressum: Mit Min Li Marti sitzt ein Mitglied der Redaktion für die
+          SP im Nationalrat. Bewusst ohne Zahl.

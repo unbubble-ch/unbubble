@@ -12,7 +12,7 @@ from collections.abc import Iterable
 
 from unbubble_core.config import Settings
 from unbubble_core.enums import RatingDimension
-from unbubble_core.models import Outlet
+from unbubble_core.models import Outlet, OutletRating
 from unbubble_core.schemas.media import LeanSide
 
 
@@ -32,17 +32,47 @@ def quality_of(outlet: Outlet) -> float | None:
     return None
 
 
-def bucket_of(outlet: Outlet, settings: Settings) -> LeanSide | None:
-    """Which side of the scale an outlet sits on, or None if never measured.
+def lean_rating_of(outlet: Outlet) -> OutletRating | None:
+    """The left-right rating row itself, so callers can read its provenance.
 
-    The one place the thresholds are applied.
+    `lean_of` gives the number and `bucket_of` gives the side; neither can say
+    *who says so*, and that is the difference between a fög measurement and
+    unbubble's own classification. Anything that puts a lean in front of a
+    reader needs the third answer (CLAUDE.md 1.3).
     """
-    lean = lean_of(outlet)
-    if lean is None:
+    for rating in outlet.ratings:
+        if rating.dimension == RatingDimension.LEFT_RIGHT:
+            return rating
+    return None
+
+
+def is_editorial(rating: OutletRating | None) -> bool:
+    """Whether this classification is unbubble's own rather than a study's."""
+    return rating is not None and rating.value is None and rating.side is not None
+
+
+def bucket_of(outlet: Outlet, settings: Settings) -> LeanSide | None:
+    """Which side of the scale an outlet sits on, or None if unclassified.
+
+    The one place the thresholds are applied -- and the one place a rating
+    without a number is read.
+
+    A fög rating carries a position on a -100..+100 axis and the side is derived
+    from it. unbubble's own classification carries a side and no number, because
+    a number would be invented precision and would be indistinguishable from a
+    measured one in every query that reads this table. Both answer "which side",
+    which is what this function is for; `is_editorial` answers "who says so",
+    which is what the display needs.
+    """
+    rating = lean_rating_of(outlet)
+    if rating is None:
         return None
-    if lean <= settings.lean_left_max:
+    if rating.value is None:
+        side = rating.side
+        return side if side in ("left", "centre", "right") else None  # type: ignore[return-value]
+    if rating.value <= settings.lean_left_max:
         return "left"
-    if lean >= settings.lean_right_min:
+    if rating.value >= settings.lean_right_min:
         return "right"
     return "centre"
 

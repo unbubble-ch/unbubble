@@ -306,7 +306,16 @@ def _sync_ratings(session: Session, outlet: Outlet, rows: list[dict[str, Any]]) 
                 outlet=outlet, dimension=dimension, scale=row["scale"], valid_from=valid_from
             )
             session.add(rating)
-        rating.value = float(row["value"])
+        # `value` or `side`, never both. A study measures a position and the side
+        # is derived from it; unbubble's own classification states a side and no
+        # number, because a number would be invented precision and would read as
+        # a measurement in every query that touches this table (CLAUDE.md 1.3).
+        if "value" in row and row["value"] is not None:
+            rating.value = float(row["value"])
+            rating.side = None
+        else:
+            rating.value = None
+            rating.side = str(row["side"])
         rating.source_citation = {
             key: str(value) for key, value in row["citation"].items() if value is not None
         }

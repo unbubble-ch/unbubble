@@ -207,8 +207,18 @@ class OutletRating(TimestampMixin, Base):
     dimension: Mapped[RatingDimension] = mapped_column(
         enum_column(RatingDimension, "rating_dimension")
     )
-    value: Mapped[float] = mapped_column(Float)
-    #: e.g. ``'foeg_-100_100'`` or ``'mqr_2024'``.
+    #: Null for a rating that is a *classification* rather than a measurement.
+    #:
+    #: fög places an outlet on a -100..+100 axis; unbubble's own judgement places
+    #: it on a side and nothing finer. Writing a number there to make the column
+    #: non-null would invent precision no source has, and the invented figure
+    #: would then be indistinguishable from a measured one in every query that
+    #: reads this table -- which is exactly the failure this model was shaped to
+    #: prevent. So the number is absent, and `side` carries the claim instead.
+    value: Mapped[float | None] = mapped_column(Float)
+    #: Set only when `value` is null: the classification, stated directly.
+    side: Mapped[str | None] = mapped_column(String(10))
+    #: e.g. ``'foeg_-100_100'``, ``'mqr_2024'`` or ``'unbubble_editorial'``.
     scale: Mapped[str] = mapped_column(String(60))
     #: Study name, exact measured title, year and URL.
     source_citation: Mapped[dict[str, str]]

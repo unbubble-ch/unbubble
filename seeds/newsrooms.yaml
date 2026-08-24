@@ -122,3 +122,9 @@
   source_url: https://www.shaz.ch/impressum/
   name: Schaffhauser AZ Redaktion
   owner: az-verlags-ag
+
+- slug: ps-zeitung
+  city: Zürich
+  source_url: https://www.pszeitung.ch/impressum/
+  name: P.S. Redaktion
+  owner: ps-zeitung

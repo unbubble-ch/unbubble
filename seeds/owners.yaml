@@ -717,3 +717,28 @@
       role: Verlagsleitung
       note: Named in the Impressum; no Wikidata entity found, so no QID.
   ties: []
+
+- slug: ps-zeitung
+  ownership_type: private_company
+  for_profit: true
+  publicly_traded: false
+  # The Impressum names the Herausgeberin and nothing further: "Diese Website und
+  # alle Inhalte gehören der P.S. Zeitung." No legal form is published there and
+  # none is asserted here -- an invented "AG" would be exactly the kind of tidy
+  # guess the ownership research exists to avoid (CLAUDE.md 8.3).
+  source_url: https://www.pszeitung.ch/impressum/
+  name: P.S. Zeitung
+  legal_form: null
+  shareholders: []
+  key_people:
+    - name: Min Li Marti
+      role: Redaktion Politik
+      note: >-
+        Also SP national councillor. Public record, and the firmest evidence
+        behind the left classification of any outlet we rate ourselves -- a
+        stated fact about a named person rather than an impression of a tone.
+    - name: Thierry Frochaux
+      role: Redaktion Kultur/Produktion
+    - name: Nicole Soland
+      role: Redaktion Politik/Produktion
+  ties: []

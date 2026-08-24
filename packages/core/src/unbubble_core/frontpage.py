@@ -282,7 +282,10 @@ def prestige(summary: StorySummary, settings: Settings) -> float:
     for outlet in summary.outlets:
         share = None
         for rating in outlet.ratings:
-            if rating.dimension == RatingDimension.QUALITY:
+            # `value` is optional now that a rating may be a classification with
+            # no number. Quality ratings always carry one -- both studies are
+            # numeric -- so this guard is about the type, not a real case.
+            if rating.dimension == RatingDimension.QUALITY and rating.value is not None:
                 top = QUALITY_SCALE_MAX.get(rating.scale, 10.0)
                 share = min(1.0, max(0.0, rating.value / top))
         best = max(best, settings.frontpage_quality_when_unrated if share is None else share)

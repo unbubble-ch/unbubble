@@ -92,15 +92,32 @@ def test_italian_outlets_carry_no_left_right_rating(outlets) -> None:  # type: i
     for row in outlets:
         if row["language"] != Language.IT.value:
             continue
-        positioning = [
+        borrowed = [
             rating
             for rating in row.get("ratings", [])
             if rating["dimension"] == RatingDimension.LEFT_RIGHT.value
+            and str(rating["scale"]).startswith("foeg")
         ]
-        assert not positioning, (
-            f"{row['slug']} has a left-right rating, but fög's positioning study "
-            f"measured no Italian-language titles"
+        assert not borrowed, (
+            f"{row['slug']} carries a fög-scaled left-right rating, but fög's "
+            f"positioning study measured no Italian-language titles"
         )
+
+        # An unbubble classification is allowed and is a different claim: it
+        # states a side, carries no number, and names us as the source. The
+        # thing this test forbids is a *fög* position on a title fög never
+        # positioned -- narrowed to the scale for the same reason it was once
+        # narrowed to the dimension, because the shorthand "fög measured no
+        # Italian outlets" keeps being truer than the code that encodes it.
+        own = [
+            rating
+            for rating in row.get("ratings", [])
+            if rating["dimension"] == RatingDimension.LEFT_RIGHT.value
+            and rating["scale"] == "unbubble_editorial"
+        ]
+        for rating in own:
+            assert "value" not in rating, f"{row['slug']}: a classification carries no number"
+            assert rating["side"] in ("left", "centre", "right"), row["slug"]
 
 
 def test_measured_title_is_recorded_per_rating(outlets) -> None:  # type: ignore[no-untyped-def]
@@ -228,9 +245,9 @@ def test_only_rsi_lacks_a_quality_score(outlets) -> None:  # type: ignore[no-unt
     # collapsing into "unrated". RSI: neither study covers Italian-language
     # broadcasters. Republik: MQR and the fög Jahrbuch both rate a fixed set of
     # established brands and a membership-funded online magazine is in neither.
-    # Schaffhauser AZ: a regional weekly below the size threshold either study
-    # samples at all.
-    assert unrated == ["rsi-news", "republik", "schaffhauser-az"], unrated
+    # Schaffhauser AZ and P.S.: small weeklies below the size threshold either
+    # study samples at all.
+    assert unrated == ["rsi-news", "republik", "schaffhauser-az", "ps-zeitung"], unrated
 
 
 def test_a_quality_rating_states_which_scale_it_is_on(outlets) -> None:  # type: ignore[no-untyped-def]

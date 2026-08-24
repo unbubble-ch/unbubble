@@ -101,9 +101,24 @@ class RatingRead(DisplaySchema):
     model_config = ConfigDict(from_attributes=True, frozen=True, populate_by_name=True)
 
     dimension: RatingDimension
-    value: float
-    scale: str = Field(description="e.g. 'foeg_-100_100'")
+    #: Absent for a classification rather than a measurement -- see `side`.
+    value: float | None = None
+    #: Set instead of `value` when unbubble classified the outlet itself. The
+    #: two are mutually exclusive by construction, so no consumer can mistake a
+    #: judgement for a measured position.
+    side: LeanSide | None = None
+    scale: str = Field(description="e.g. 'foeg_-100_100' or 'unbubble_editorial'")
     citation: Citation = Field(validation_alias="source_citation")
+
+    @property
+    def is_editorial(self) -> bool:
+        """unbubble's own call rather than a study's.
+
+        Served as a property so the UI never has to match on the scale string.
+        A badge that showed a classification as though a study had measured it
+        would spend the one thing the fög sourcing buys us (CLAUDE.md 1.3).
+        """
+        return self.value is None and self.side is not None
 
 
 class OutletRead(DisplaySchema):
