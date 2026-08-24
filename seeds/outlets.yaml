@@ -663,4 +663,17 @@
   # unbubble must never ship (CLAUDE.md 1.3), so it carries none until either a
   # citable measurement exists or an explicitly-attributed unbubble rating is
   # adopted as policy.
+  #
+  # **Measured after the first ingestion: it does not cluster.** All ten articles
+  # embedded, four inside the seven-day window, and none joined any cluster. Best
+  # cosine to any published story member ran 0.464-0.581, median about 0.51 --
+  # against 0.691 for the WOZ's best unlinked piece, and a 0.56 connectedness
+  # floor that only one of the ten clears. The headlines say why: a hall in
+  # Beringen, two data centres for Beringen. It is a regional weekly doing
+  # regional journalism, and no national outlet covers Schaffhausen.
+  #
+  # Kept as a distinct voice rather than a comparison partner, and recorded so
+  # the next left-leaning candidate is judged on *subject reach* rather than on
+  # politics: balance is measured on stories, stories need overlap, and a
+  # regional title has none. A left outlet covering national subjects would.
   ratings: []
