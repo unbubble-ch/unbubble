@@ -378,11 +378,18 @@ def triage_syntheses(
         # 2026-08-28 16:53: 30 stories promoted that day, 25 synthesised, none
         # triaged, newest published story from 11:18. HELD stays out: a human
         # held it, and only a human lets it go.
-        queue = [
-            e.slug
+        # Candidates first -- they have nothing on the page until triaged --
+        # and stories whose current drafts already carry a verdict are dropped
+        # *here*, before the batch is cut. Skipping them inside the batch let
+        # ~150 already-raised stories fill all 100 slots every run while the
+        # day's new stories sat at the tail (2026-08-28, 17:13).
+        entries = [
+            e
             for e in review_queue(session)
-            if e.status in (StoryStatus.PUBLISHED, StoryStatus.CANDIDATE)
+            if e.status in (StoryStatus.PUBLISHED, StoryStatus.CANDIDATE) and e.verdict is None
         ]
+        entries.sort(key=lambda e: (e.status != StoryStatus.CANDIDATE, -e.newsrooms, e.slug))
+        queue = [e.slug for e in entries]
     context.log.info("%d stories awaiting review", len(queue))
 
     def one(slug: str) -> tuple[str, str]:

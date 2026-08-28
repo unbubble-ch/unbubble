@@ -727,3 +727,23 @@ def test_an_insight_that_retells_the_abstract_is_flagged() -> None:
     )
     assert restates_abstract(retelling, abstract) > 0.6
     assert restates_abstract(divide_first, abstract) < 0.4
+
+
+def test_a_repetition_loop_fails_the_perspective_schema() -> None:
+    import pydantic
+
+    from unbubble_core.llm.schemas import ArticlePerspective, repeated_sentences
+
+    para = (
+        "Der Artikel führt mit der Urteilsmitteilung und berichtet über bedingte Freiheitsstrafen. "
+        "Er nennt keine Zahlen oder Details zum Vorfall und verzichtet auf Zitate. "
+    )
+    assert repeated_sentences(para) == []
+    looped = para + para
+    assert repeated_sentences(looped)
+    try:
+        ArticlePerspective(text=looped, quote=None)
+    except pydantic.ValidationError as exc:
+        assert "repeats itself" in str(exc)
+    else:  # pragma: no cover
+        raise AssertionError("a looped perspective must not validate")

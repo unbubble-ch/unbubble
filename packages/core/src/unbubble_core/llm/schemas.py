@@ -7,9 +7,27 @@ Unvalidated output is never published (CLAUDE.md 5, 7.1).
 
 from __future__ import annotations
 
+import re
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from unbubble_core.enums import Language
+
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+
+
+def repeated_sentences(text: str) -> list[str]:
+    """Sentences (normalised) that occur more than once -- the signature of a loop."""
+    seen: set[str] = set()
+    repeats: list[str] = []
+    for sentence in _SENTENCE_SPLIT.split(text):
+        key = re.sub(r"\W+", " ", sentence.lower()).strip()
+        if len(key) < 25:
+            continue
+        if key in seen and sentence not in repeats:
+            repeats.append(sentence)
+        seen.add(key)
+    return repeats
 
 
 class Trilingual(BaseModel):
@@ -91,7 +109,7 @@ class ArticlePerspective(BaseModel):
     #: answered the perspective call with the literal `{"text": "..."}` twice in
     #: three tries -- valid JSON, empty card. The schema retry then feeds this
     #: error back and, failing twice, the perspective is dropped rather than shown.
-    text: str = Field(min_length=60, max_length=1200)
+    text: str = Field(min_length=60, max_length=2400)
 
     @field_validator("text")
     @classmethod
@@ -99,6 +117,15 @@ class ArticlePerspective(BaseModel):
         letters = sum(ch.isalpha() for ch in value)
         if letters < 40 or value.strip().strip(".…") == "":
             raise ValueError("perspective text is a placeholder, not a paragraph")
+        repeated = repeated_sentences(value)
+        if repeated:
+            # A repetition loop. Measured 2026-08-28 on DeepSeek v4 flash via
+            # one fp4 host: the paragraph was written twice over, ran past the
+            # old 1200-character cap, and the schema retry -- told only that it
+            # was too long -- returned the same loop cut off mid-sentence, which
+            # then passed. The error now names the real fault, so the retry
+            # rewrites rather than truncates; a second loop drops the paragraph.
+            raise ValueError(f"perspective repeats itself: {repeated[0][:80]!r} appears twice")
         return value
 
     #: In its original language; the paragraph carries the translation.

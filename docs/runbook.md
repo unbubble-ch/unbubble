@@ -319,3 +319,20 @@ DeepSeek v4 flash is the model from here (`OPENAI_MODEL_NAME=deepseek/deepseek-v
 `UNBUBBLE_LLM_REASONING=off`). The `-0731` route tried in the morning was a
 different set of hosts, one of which returned empty bodies; the base route did
 not, and the empty-body host stays on the ignore list regardless.
+
+## Repetition loops (2026-08-28, 17:30)
+
+A cheap host (AtlasCloud, fp4) made DeepSeek write perspectives twice over.
+The old length cap then made it worse: the schema retry, told only "too
+long", returned the same loop cut off mid-sentence, which passed. Now a
+repeated sentence fails the `ArticlePerspective` schema by name (so the
+retry rewrites), a second loop drops the paragraph, and a repeated sentence
+in `insight` or `shared_facts` fails the synthesis. AtlasCloud is on the
+ignore list -- as `atlas-cloud`: the ignore/order lists take OpenRouter's provider
+*slugs* (`GET /api/v1/providers`), not display names. `atlascloud` and
+`openinference` silently matched nothing for an afternoon; `open-inference` and
+`atlas-cloud` are the real ones. **New stories first:** both the synthesis selection and the
+triage put `candidate` stories ahead of everything else, and the triage cuts
+its batch *after* removing already-judged stories -- before that, ~150
+already-raised stories filled every batch and the day's new stories never
+reached the triage.

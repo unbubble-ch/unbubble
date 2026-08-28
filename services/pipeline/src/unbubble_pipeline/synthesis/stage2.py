@@ -20,7 +20,13 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings, get_settings
-from unbubble_core.enums import ALL_LANGUAGES, Language, RatingDimension, SynthesisStatus
+from unbubble_core.enums import (
+    ALL_LANGUAGES,
+    Language,
+    RatingDimension,
+    StoryStatus,
+    SynthesisStatus,
+)
 from unbubble_core.llm.client import LlmClient, LlmError
 from unbubble_core.llm.langid import detect
 from unbubble_core.llm.prompts import load_prompt, render
@@ -171,6 +177,12 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
         )
         .where(Story.id.in_(ready))
         .order_by(
+            # New stories first of all: a CANDIDATE has nothing on the page yet
+            # and cannot publish until it is synthesised and triaged. After a
+            # prompt bump the whole live corpus is "never attempted at this
+            # prompt" too, and on 2026-08-28 that put 400 rewordings ahead of
+            # the day's 30 new stories for six hours.
+            (Story.status != StoryStatus.CANDIDATE).asc(),
             # Postgres sorts false before true, so ascending is "untouched first".
             Story.id.in_(attempted_here).asc(),
             Story.newsroom_count.desc(),

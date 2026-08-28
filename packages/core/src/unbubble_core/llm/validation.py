@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 
 from unbubble_core.enums import Language
 from unbubble_core.llm.langid import detect
-from unbubble_core.llm.schemas import StorySynthesis
+from unbubble_core.llm.schemas import StorySynthesis, repeated_sentences
 
 
 @dataclass(slots=True)
@@ -765,6 +765,10 @@ def validate_synthesis(
     #     exist to prevent.
     if re.search(r'["“”„«»]', synthesis.insight):
         report.fail_insight("insight contains a quotation mark; quotes there cannot be verified")
+    for name, section in (("insight", synthesis.insight), ("shared_facts", synthesis.shared_facts)):
+        loops = repeated_sentences(section)
+        if loops:
+            report.fail(f"{name} repeats a sentence ({loops[0][:60]!r}); a loop is not a paragraph")
     overlap = restates_abstract(synthesis.insight, synthesis.shared_facts)
     if overlap > ABSTRACT_OVERLAP_MAX:
         report.warn_insight(
