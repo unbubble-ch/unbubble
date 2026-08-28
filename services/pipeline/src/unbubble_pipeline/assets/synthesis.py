@@ -22,7 +22,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from unbubble_core.config import get_settings
-from unbubble_core.enums import ALL_LANGUAGES, SynthesisStatus
+from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
 from unbubble_core.llm.budget import over_cap, spend_today
 from unbubble_core.llm.prompts import load_prompt
 from unbubble_core.models import Article, Story, Synthesis
@@ -372,7 +372,17 @@ def triage_syntheses(
     client = llm.client()
     approved = raised = failed = skipped = 0
     with db.session() as session:
-        queue = [e.slug for e in review_queue(session, ready_only=True)]
+        # Candidates included. The gate creates every promoted story as
+        # CANDIDATE and approval is what publishes it -- so a triage that only
+        # looked at PUBLISHED stories could never publish anything new. Found
+        # 2026-08-28 16:53: 30 stories promoted that day, 25 synthesised, none
+        # triaged, newest published story from 11:18. HELD stays out: a human
+        # held it, and only a human lets it go.
+        queue = [
+            e.slug
+            for e in review_queue(session)
+            if e.status in (StoryStatus.PUBLISHED, StoryStatus.CANDIDATE)
+        ]
     context.log.info("%d stories awaiting review", len(queue))
 
     def one(slug: str) -> tuple[str, str]:

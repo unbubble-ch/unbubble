@@ -183,6 +183,13 @@ judgement, not permission.
 - To go back to "a human approves everything": set
   `UNBUBBLE_REVIEW_AUTO_PUBLISH=false`. The triage keeps running and its notes
   keep appearing on the card; nothing publishes without a tap.
+- **Candidates are triaged too.** The gate creates every promoted story as
+  `candidate`; approval -- the triage's or a human's -- is what publishes it.
+  A first version took its queue with `ready_only=True` (published stories
+  only) and so could never publish anything new: on 28 Aug, 30 stories were
+  promoted, 25 synthesised, none triaged, and the page's newest story was six
+  hours old before `make health` showed anything wrong. `held` stories stay
+  out; a human held them.
 - A story whose review call failed is neither approved nor raised: it stays in
   the queue un-triaged and is retried next run. If every call fails the asset
   fails, like the other LLM assets.

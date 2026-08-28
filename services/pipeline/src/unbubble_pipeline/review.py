@@ -101,7 +101,13 @@ class QueueEntry:
 
     @property
     def ready(self) -> bool:
-        """Published stories are reviewable; a candidate has not passed the gate."""
+        """Already published, i.e. this review would *re*-publish a newer draft.
+
+        A candidate has passed the gate too -- the gate creates every promoted
+        story as CANDIDATE and approval is what publishes it -- so `ready` is
+        not "qualified", only "already live". Callers that want everything a
+        reviewer may publish must not filter on it.
+        """
         return self.status == StoryStatus.PUBLISHED
 
 

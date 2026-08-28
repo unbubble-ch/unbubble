@@ -245,8 +245,14 @@ class Bot:
         with session_scope() as session:
             # With auto-publish on, the LLM has already published what it did
             # not object to; a human is only asked about what it raised.
+            # A raised *candidate* needs the human as much as a raised published
+            # story: the gate promoted it, the triage objected, and nobody else
+            # will look. The old `ready_only` rule rested on a wrong premise --
+            # candidates have passed the gate; approval is what publishes them.
             for entry in review_queue(
-                session, ready_only=True, raised_only=self.settings.review_auto_publish
+                session,
+                ready_only=not self.settings.review_auto_publish,
+                raised_only=self.settings.review_auto_publish,
             ):
                 if entry.slug in skip:
                     continue
