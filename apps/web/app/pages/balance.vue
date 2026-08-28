@@ -15,19 +15,22 @@ const { data, isLoading } = useQuery(() => balanceQuery({ query: { lang: locale.
 
 useSeoMeta({ title: () => t('balance.title'), description: () => t('balance.lede') })
 
+// Three ink weights, not three hues: political position is never a colour on
+// this site (design study 2026-08-28). Left is the darkest and right the
+// mid-dark only so the three bars stay tellable apart; the label carries the meaning.
 const LEAN_TONE: Record<string, string> = {
-  left: 'var(--color-lean-left)',
-  centre: 'var(--color-lean-centre)',
-  right: 'var(--color-lean-right)',
+  left: 'var(--color-ink-950)',
+  centre: 'var(--color-ink-400)',
+  right: 'var(--color-ink-700)',
   // Hatched, not a colour of its own, and the same hatch the ownership bar uses
   // for a holding whose size was never published. "Not measured" is an absence
   // in the data, and giving it a solid fill would make it look like a fourth
   // political position (CLAUDE.md 1.3). It was `--color-hairline` first, which
   // is the track colour -- so the longest bar on the page rendered invisible.
   unrated:
-    'repeating-linear-gradient(45deg,var(--color-lean-centre),var(--color-lean-centre) 3px,transparent 3px,transparent 7px)'
+    'repeating-linear-gradient(45deg,var(--color-ink-400),var(--color-ink-400) 3px,transparent 3px,transparent 7px)'
 }
-const REGION_TONE = 'var(--color-pine-600)'
+const REGION_TONE = 'var(--color-ink-700)'
 
 /**
  * Only ever the front page.
@@ -79,7 +82,7 @@ function asymmetryRows(scope: typeof page.value) {
   return [
     { key: 'no-left', label: t('balance.noLeft'), value: l?.right_not_left ?? 0, colour: LEAN_TONE.right },
     { key: 'no-right', label: t('balance.noRight'), value: l?.left_not_right ?? 0, colour: LEAN_TONE.left },
-    { key: 'both', label: t('balance.bothSides'), value: l?.both_sides ?? 0, colour: 'var(--color-pine-600)' },
+    { key: 'both', label: t('balance.bothSides'), value: l?.both_sides ?? 0, colour: 'var(--color-ink-700)' },
     { key: 'neither', label: t('balance.neitherSide'), value: l?.neither_side ?? 0, colour: LEAN_TONE.centre }
   ]
 }
@@ -163,7 +166,7 @@ function perNewsroom(scope: typeof page.value) {
            would otherwise take the whole political picture for measurement. -->
       <section class="space-y-3">
         <div class="space-y-1">
-          <h2 class="text-lg font-semibold">
+          <h2 class="headline text-xl">
             {{ $t('balance.provenanceTitle') }}
           </h2>
           <p class="text-sm text-muted max-w-2xl">
@@ -172,8 +175,8 @@ function perNewsroom(scope: typeof page.value) {
         </div>
         <BalanceBars
           :rows="[
-            { key: 'measured', label: $t('balance.measuredArticles'), value: page.measured_articles ?? 0, colour: 'var(--color-pine-600)' },
-            { key: 'editorial', label: $t('balance.editorialArticles'), value: page.editorial_articles ?? 0, colour: 'repeating-linear-gradient(45deg,var(--color-pine-600),var(--color-pine-600) 3px,transparent 3px,transparent 7px)' }
+            { key: 'measured', label: $t('balance.measuredArticles'), value: page.measured_articles ?? 0, colour: 'var(--color-ink-700)' },
+            { key: 'editorial', label: $t('balance.editorialArticles'), value: page.editorial_articles ?? 0, colour: 'repeating-linear-gradient(45deg,var(--color-ink-700),var(--color-ink-700) 3px,transparent 3px,transparent 7px)' }
           ]"
           :total="page.articles"
           share
@@ -183,7 +186,7 @@ function perNewsroom(scope: typeof page.value) {
       <!-- The asymmetry: the number this page exists for -->
       <section class="space-y-3">
         <div class="space-y-1">
-          <h2 class="text-lg font-semibold">
+          <h2 class="headline text-xl">
             {{ $t('balance.asymmetryTitle') }}
           </h2>
           <p class="text-sm text-muted max-w-2xl">
@@ -200,7 +203,7 @@ function perNewsroom(scope: typeof page.value) {
       <!-- Which positions are present at all -->
       <section class="space-y-3">
         <div class="space-y-1">
-          <h2 class="text-lg font-semibold">
+          <h2 class="headline text-xl">
             {{ $t('balance.presenceTitle') }}
           </h2>
           <p class="text-sm text-muted max-w-2xl">
@@ -218,7 +221,7 @@ function perNewsroom(scope: typeof page.value) {
       <section class="grid gap-8 lg:grid-cols-2">
         <div class="space-y-3">
           <div class="space-y-1">
-            <h2 class="text-lg font-semibold">
+            <h2 class="headline text-xl">
               {{ $t('balance.regionTitle') }}
             </h2>
             <p class="text-sm text-muted">
@@ -238,7 +241,7 @@ function perNewsroom(scope: typeof page.value) {
 
         <div class="space-y-3">
           <div class="space-y-1">
-            <h2 class="text-lg font-semibold">
+            <h2 class="headline text-xl">
               {{ $t('balance.onlyRegionTitle') }}
             </h2>
             <p class="text-sm text-muted">
@@ -256,7 +259,7 @@ function perNewsroom(scope: typeof page.value) {
       <!-- Per outlet -->
       <section class="space-y-3">
         <div class="space-y-1">
-          <h2 class="text-lg font-semibold">
+          <h2 class="headline text-xl">
             {{ $t('balance.outletTitle') }}
           </h2>
           <p class="text-sm text-muted max-w-2xl">

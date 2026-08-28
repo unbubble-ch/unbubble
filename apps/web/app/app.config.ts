@@ -1,11 +1,11 @@
 export default defineAppConfig({
   ui: {
     colors: {
-      primary: 'pine',
-      neutral: 'neutral'
+      // Ink is the only "brand" colour: Nuxt UI's primary renders in greys.
+      primary: 'ink',
+      neutral: 'ink'
     },
     button: {
-      // The template's buttons are pills.
       defaultVariants: { size: 'md' }
     },
     tooltip: {

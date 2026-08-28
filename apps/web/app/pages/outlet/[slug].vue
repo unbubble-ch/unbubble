@@ -1,33 +1,54 @@
 <script setup lang="ts">
-import { getOutletQuery } from '~/client/@pinia/colada.gen'
+import { getOutletQuery, listOutletsQuery } from '~/client/@pinia/colada.gen'
 
+/**
+ * A title's profile, opening on the one question a reader brings here: where
+ * does this title stand among all the titles unbubble reads? The Spectrum shows
+ * every measured title faint and this one in ink, so the answer is a position
+ * among others, not a number on its own -- and the study that measured it is
+ * named beneath. This is the page that answers "who are you to call the NZZ
+ * right-leaning": we do not, the study does (CLAUDE.md 1.3, 8.3).
+ */
 const route = useRoute()
-const { t } = useI18n()
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const localePath = useLocalePath()
-
-/** The Wikipedia lead in the reader's language, falling back to any we have. */
-const summary = computed(() => {
-  const all = outlet.value?.summary as Record<string, { text: string, title: string, url: string }> | undefined
-  if (!all) return null
-  return all[locale.value] ?? all.de ?? all.fr ?? all.it ?? null
-})
 
 const { data: outlet, isLoading, error } = useQuery(
   () => getOutletQuery({ path: { slug: String(route.params.slug) } })
 )
+const { data: all } = useQuery(() => listOutletsQuery())
 
 useSeoMeta({ title: () => outlet.value?.name ?? t('common.loading') })
 
+/** The Wikipedia lead in the reader's language, falling back to any we have. */
+const summary = computed(() => {
+  const value = outlet.value?.summary as Record<string, { text: string, title: string, url: string }> | undefined
+  if (!value) return null
+  return value[locale.value] ?? value.de ?? value.fr ?? value.it ?? null
+})
+
 const description = computed(() => {
   const value = outlet.value?.description_md
-  if (!value) return null
-  return value[locale.value as 'de' | 'fr' | 'it']
+  return value ? value[locale.value as 'de' | 'fr' | 'it'] : null
+})
+
+const lean = computed(() => (outlet.value ? leanRating(outlet.value) : undefined))
+const quality = computed(() => qualityRating(outlet.value?.ratings))
+
+/** The other tracked titles, drawn faint behind this one. */
+const others = computed(() => (all.value ?? []).filter(o => o.newsroom.id !== outlet.value?.newsroom.id))
+const trackedCount = computed(() => new Set((all.value ?? []).map(o => o.newsroom.id)).size)
+
+const qualityLabel = computed(() => {
+  const rating = quality.value
+  if (!rating || rating.value == null) return null
+  const max = scaleMax(rating)
+  return `${max === 100 ? String(Math.round(rating.value)) : rating.value.toFixed(1).replace('.', ',')} / ${max}`
 })
 </script>
 
 <template>
-  <UContainer class="py-10 max-w-3xl space-y-8">
+  <div class="py-8">
     <USkeleton
       v-if="isLoading"
       class="h-40 w-full"
@@ -40,204 +61,194 @@ const description = computed(() => {
     />
 
     <template v-else-if="outlet">
-      <header class="space-y-3">
-        <div class="flex items-center gap-3">
-          <OutletFavicon
-            :src="outlet.favicon_url"
-            :name="outlet.name"
-            :size="40"
-          />
-          <h1 class="text-3xl font-bold tracking-tight">
-            {{ outlet.name }}
-          </h1>
-        </div>
-        <!-- Founded and where the desk sits. Neither is in a register or an
-             Impressum, so both come from Wikidata, which is what that source is
-             for here: filling a gap, never overwriting a sourced value. -->
-        <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-          <span v-if="outlet.founded_year">{{ $t('outlet.founded', { year: outlet.founded_year }) }}</span>
-          <span v-if="outlet.newsroom.city || outlet.headquarters">
-            {{ outlet.newsroom.city ?? outlet.headquarters }}
-          </span>
-          <span class="uppercase">{{ outlet.language }}</span>
-          <span v-if="outlet.paywall_model !== 'free'">{{ $t(`outlet.paywall_${outlet.paywall_model}`) }}</span>
-        </p>
-        <p
-          v-if="description"
-          class="text-default"
-        >
-          {{ description }}
-        </p>
-      </header>
-
-      <!-- The Wikipedia lead paragraph, in the reader's language. CC BY-SA, so
-           the article link is the attribution and not a nicety. `description_md`
-           above is our own words where we have written any; this is the
-           encyclopaedia's, and the two are visibly different things. -->
-      <section
-        v-if="summary"
-        class="space-y-2 rounded-xl border border-default bg-[var(--color-pine-50)] p-4"
-      >
-        <p class="leading-relaxed text-default">
-          {{ summary.text }}
-        </p>
-        <p class="text-xs text-muted">
-          {{ $t('outlet.viaWikipedia') }}
-          <a
-            :href="summary.url"
-            target="_blank"
-            rel="noopener"
-            class="underline"
-          >{{ summary.title }}</a>
-          · CC BY-SA
-        </p>
-      </section>
-
-      <div class="grid gap-6 sm:grid-cols-[1fr_auto]">
-        <!-- Quality in full: the study publishes a rank, three sub-scores and a
-             year-on-year change, and we were showing one derived star rating. -->
-        <section
-          v-if="outlet.quality_detail"
-          class="space-y-3"
-        >
-          <h2 class="text-lg font-semibold">
-            {{ $t('mqr.title') }}
-          </h2>
-          <QualityDashboard :detail="outlet.quality_detail" />
-        </section>
-        <!-- Which of the three Switzerlands this title speaks to. The same map
-             the story pages use, with one region lit: the language divide is the
-             axis no competitor covers (CLAUDE.md 1.1), so it is worth showing
-             even for a single outlet. -->
-        <section class="space-y-2">
-          <h2 class="text-lg font-semibold">
-            {{ $t('outlet.languageRegion') }}
-          </h2>
-          <RegionMap
-            :by-language="{ [outlet.language]: 1 }"
-            :tracked="{ [outlet.language]: 1 }"
-            :size="150"
-          />
-          <p class="text-xs text-muted">
-            {{ $t(`coverage.region_${outlet.language}`) }}
+      <div class="grid gap-10 lg:grid-cols-2 lg:gap-16">
+        <!-- Who this is. -->
+        <header class="space-y-4">
+          <p class="eyebrow">
+            {{ $t('outlet.medium') }} · {{ $t(`coverage.region_${outlet.language}`) }} · {{ $t(`outlet.cadence_${outlet.cadence}`) }}<template v-if="outlet.paywall_model !== 'free'">
+              · {{ $t(`outlet.paywall_${outlet.paywall_model}`) }}
+            </template>
           </p>
-        </section>
-      </div>
-
-      <!-- The chain, rendered as a chain: masthead, then the desk that writes
-           it, then the house that owns the desk. This is the distinction the
-           story gate counts on -- seven Tamedia titles carrying one text are one
-           newsroom -- and stating it here is what lets "7 Artikel, 3 Redaktionen"
-           mean something to a reader who followed the link. -->
-      <section
-        v-if="outlet.publisher"
-        class="space-y-3 rounded-xl border border-default p-4"
-      >
-        <p class="eyebrow">
-          {{ $t('outlet.whoIsBehind') }}
-        </p>
-        <ol class="space-y-2 text-sm">
-          <li class="flex items-center gap-2">
+          <div class="flex items-center gap-3">
             <OutletFavicon
               :src="outlet.favicon_url"
               :name="outlet.name"
+              :size="34"
             />
-            <span class="font-medium">{{ outlet.name }}</span>
-            <span class="text-xs text-muted">{{ $t('outlet.theTitle') }}</span>
-          </li>
-          <li class="flex items-center gap-2 pl-3">
-            <span class="text-muted">↳</span>
-            <span class="font-medium">{{ outlet.newsroom.name }}</span>
-            <span
-              v-if="outlet.newsroom.editor_in_chief"
-              class="text-xs text-muted"
-            >{{ outlet.newsroom.editor_in_chief }}</span>
-          </li>
-          <li class="flex flex-wrap items-center gap-2 pl-6">
-            <span class="text-muted">↳</span>
-            <ULink
-              :to="localePath(`/publisher/${outlet.publisher.slug}`)"
-              class="font-medium hover:underline"
-            >{{ outlet.publisher.name }}</ULink>
-            <UBadge
-              v-if="outlet.publisher.ownership_type"
-              color="primary"
-              variant="subtle"
-              size="sm"
-            >
-              {{ $t(`ownership.${outlet.publisher.ownership_type}`) }}
-            </UBadge>
-          </li>
-        </ol>
-        <!-- The share split, on the page about the title rather than one click
-             away: who can lean on this newsroom is part of reading it. -->
-        <OwnershipBar
-          v-if="outlet.publisher.shareholders?.length"
-          :holders="outlet.publisher.shareholders"
-        />
-        <ULink
-          :to="localePath(`/publisher/${outlet.publisher.slug}`)"
-          class="inline-block text-xs text-muted underline hover:text-default"
-        >{{ $t('outlet.moreOnPublisher', { name: outlet.publisher.name }) }}</ULink>
-      </section>
-
-      <section class="space-y-3">
-        <h2 class="text-xl font-semibold">
-          {{ $t('outlet.ratings') }}
-        </h2>
-        <!-- This section is the answer to "who are you to call NZZ
-             right-leaning". We do not: the study does, and it is named here. -->
-        <template v-if="outlet.ratings?.length">
-          <div
-            v-for="rating in outlet.ratings"
-            :key="rating.dimension"
-            class="space-y-1"
+            <h1 class="headline text-3xl sm:text-4xl">
+              {{ outlet.name }}
+            </h1>
+          </div>
+          <p class="text-[13.5px] leading-relaxed text-muted">
+            <span v-if="outlet.founded_year">{{ $t('outlet.founded', { year: outlet.founded_year }) }} · </span>
+            <span v-if="outlet.newsroom.city || outlet.headquarters">{{ outlet.newsroom.city ?? outlet.headquarters }} · </span>
+            <span v-if="outlet.newsroom.editor_in_chief">{{ $t('outlet.editorInChief') }} <b class="font-semibold text-default">{{ outlet.newsroom.editor_in_chief }}</b> · </span>
+            <b class="font-semibold text-default">{{ outlet.newsroom.name }}</b>
+            <template v-if="outlet.publisher">
+              →
+              <ULink
+                :to="localePath(`/publisher/${outlet.publisher.slug}`)"
+                class="font-semibold text-default underline decoration-[var(--color-hairline)] underline-offset-2 hover:decoration-current"
+              >{{ outlet.publisher.name }}</ULink>
+              <span v-if="outlet.publisher.ownership_type"> ({{ $t(`ownership.${outlet.publisher.ownership_type}`) }})</span>
+            </template>
+          </p>
+          <p
+            v-if="description"
+            class="prose-serif text-[17px] text-default"
           >
-            <div class="flex items-center gap-2">
-              <!-- The dimension named in the reader's language, not as the
-                   database key. "left_right" and "quality" were being printed
-                   raw. -->
-              <span class="text-sm font-medium">{{ $t(`dimension.${rating.dimension}`) }}</span>
-              <!-- Each scale rendered as what it is. A left-right score is
-                   signed and belongs on a badge; a 0-100 quality score is not,
-                   and "+50" implied a direction the study never measured. -->
-              <QualityStars
-                v-if="rating.dimension === 'quality'"
-                :rating="rating"
+            {{ description }}
+          </p>
+          <!-- The encyclopaedia's words, visibly not ours; the link is the
+               attribution CC BY-SA requires. -->
+          <p
+            v-if="summary"
+            class="text-[15px] leading-relaxed text-default"
+          >
+            {{ summary.text }}
+            <span class="text-muted">
+              <a
+                :href="summary.url"
+                target="_blank"
+                rel="noopener"
+                class="underline decoration-[var(--color-hairline)] underline-offset-2 hover:decoration-current"
+              >Wikipedia</a>, CC BY-SA
+            </span>
+          </p>
+        </header>
+
+        <!-- Where it stands, among all the others. -->
+        <section class="space-y-8">
+          <div>
+            <p class="eyebrow">
+              {{ $t('outlet.positionAmong', { n: trackedCount }) }}
+            </p>
+            <div class="mt-6 pb-4">
+              <LeanSpectrum
+                :outlets="[outlet]"
+                :ghosts="others"
+                :highlight="outlet.newsroom.id"
+                size="lg"
+                labels
               />
-              <!-- Left-right gets the axis below, not a badge here: the number
-                   alone says nothing about the range or where the middle is. -->
-              <UBadge
-                v-else-if="outlet.lean"
-                color="neutral"
-                variant="subtle"
-                size="sm"
-              >
-                {{ $t(`coverage.${outlet.lean === 'centre' ? 'centre' : outlet.lean}`) }}
-              </UBadge>
             </div>
-            <LeanScale
-              v-if="rating.dimension === 'left_right'"
-              :rating="rating"
-              :left-max="outlet.lean_left_max"
-              :right-min="outlet.lean_right_min"
-            />
-            <p class="text-xs text-muted">
-              {{ rating.citation.study }} ({{ rating.citation.year }}) ·
-              {{ $t('outlet.measuredTitle', { title: rating.citation.measured_title }) }}
+            <p class="mt-3 text-[12.5px] leading-relaxed text-muted">
+              <template v-if="lean && lean.value != null">
+                <b class="font-semibold text-default tabular-nums">{{ formatLean(lean.value) }}</b> ·
+                {{ $t('outlet.accordingTo', { study: lean.citation.study, year: lean.citation.year }) }} ·
+                {{ $t('outlet.measuredTitle', { title: lean.citation.measured_title }) }}.
+                {{ $t('outlet.cutNote', { cut: outlet.lean_right_min }) }}
+              </template>
+              <template v-else-if="lean && lean.side">
+                <b class="font-semibold text-default">{{ $t(`coverage.${lean.side}`) }}</b> · {{ $t('outlet.ownJudgement') }} {{ $t('outlet.noPositionOnScale') }}
+              </template>
+              <template v-else>
+                {{ $t('outlet.noRatingHint') }}
+              </template>
+              {{ $t('outlet.ghostsNote') }}
             </p>
           </div>
-        </template>
-        <div
-          v-else
-          class="space-y-1"
-        >
-          <LeanBadge :rating="null" />
-          <p class="text-xs text-muted">
-            {{ $t('outlet.noRatingHint') }}
+
+          <div>
+            <p class="eyebrow flex justify-between gap-4">
+              <span>{{ $t('dimension.quality') }}</span>
+              <span
+                v-if="quality"
+                class="font-medium normal-case tracking-normal"
+              >{{ quality.citation.study }} ({{ quality.citation.year }})</span>
+            </p>
+            <div class="mt-3">
+              <QualityDashboard
+                v-if="outlet.quality_detail"
+                :detail="outlet.quality_detail"
+              />
+              <p
+                v-else-if="qualityLabel && quality"
+                class="text-sm"
+              >
+                <b class="font-semibold tabular-nums">{{ qualityLabel }}</b>
+                <span class="text-muted"> · {{ $t('outlet.measuredTitle', { title: quality.citation.measured_title }) }}</span>
+              </p>
+              <p
+                v-else
+                class="text-sm text-muted"
+              >
+                {{ $t('outlet.noQualityHint') }}
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Who owns it, as a chain and a bar. The masthead / newsroom / house
+           distinction is the one the story gate counts on. -->
+      <section
+        v-if="outlet.publisher"
+        class="section-rule mt-12 grid gap-8 pt-5 lg:grid-cols-2 lg:gap-16"
+      >
+        <div>
+          <p class="eyebrow">
+            {{ $t('outlet.whoIsBehind') }}
+          </p>
+          <ol class="mt-3 space-y-1.5 text-sm">
+            <li class="flex items-center gap-2">
+              <OutletFavicon
+                :src="outlet.favicon_url"
+                :name="outlet.name"
+              />
+              <span class="font-semibold">{{ outlet.name }}</span>
+              <span class="text-xs text-muted">{{ $t('outlet.theTitle') }}</span>
+            </li>
+            <li class="flex items-center gap-2 pl-3">
+              <span class="text-muted">↳</span>
+              <span class="font-semibold">{{ outlet.newsroom.name }}</span>
+              <span
+                v-if="outlet.newsroom.editor_in_chief"
+                class="text-xs text-muted"
+              >{{ outlet.newsroom.editor_in_chief }}</span>
+            </li>
+            <li class="flex flex-wrap items-center gap-2 pl-6">
+              <span class="text-muted">↳</span>
+              <ULink
+                :to="localePath(`/publisher/${outlet.publisher.slug}`)"
+                class="font-semibold hover:underline"
+              >{{ outlet.publisher.name }}</ULink>
+              <span
+                v-if="outlet.publisher.ownership_type"
+                class="text-xs text-muted"
+              >{{ $t(`ownership.${outlet.publisher.ownership_type}`) }}</span>
+            </li>
+          </ol>
+          <ULink
+            :to="localePath(`/publisher/${outlet.publisher.slug}`)"
+            class="mt-3 inline-block text-xs text-muted underline decoration-[var(--color-hairline)] underline-offset-2 hover:text-default"
+          >{{ $t('outlet.moreOnPublisher', { name: outlet.publisher.name }) }}</ULink>
+        </div>
+        <div v-if="outlet.publisher.shareholders?.length">
+          <p class="eyebrow">
+            {{ $t('ownership.controlledBy') }}
+          </p>
+          <div class="mt-3">
+            <OwnershipBar :holders="outlet.publisher.shareholders" />
+          </div>
+        </div>
+      </section>
+
+      <section class="section-rule mt-12 flex flex-wrap items-center gap-6 pt-5">
+        <RegionMap
+          :by-language="{ [outlet.language]: 1 }"
+          :tracked="{ [outlet.language]: 1 }"
+          :size="120"
+        />
+        <div>
+          <p class="eyebrow">
+            {{ $t('outlet.languageRegion') }}
+          </p>
+          <p class="mt-1 text-sm">
+            {{ $t(`coverage.region_${outlet.language}`) }}
           </p>
         </div>
       </section>
     </template>
-  </UContainer>
+  </div>
 </template>

@@ -5,7 +5,7 @@ useSeoMeta({ title: () => t('nav.imprint') })
 
 <template>
   <UContainer class="py-10 max-w-3xl space-y-6">
-    <h1 class="text-3xl font-bold tracking-tight">
+    <h1 class="headline text-3xl sm:text-4xl">
       {{ $t('nav.imprint') }}
     </h1>
     <!--

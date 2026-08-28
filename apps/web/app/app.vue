@@ -5,6 +5,7 @@ const { t, locale, locales } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
 const localePath = useLocalePath()
 const head = useLocaleHead()
+const route = useRoute()
 
 useHead({
   htmlAttrs: { lang: () => head.value.htmlAttrs?.lang ?? locale.value },
@@ -23,121 +24,156 @@ useSeoMeta({
 const nav = computed(() => [
   { label: t('nav.feed'), to: localePath('/') },
   { label: t('nav.outlets'), to: localePath('/outlet') },
+  { label: t('nav.balance'), to: localePath('/balance') },
   { label: t('nav.methodology'), to: localePath('/methodik') }
 ])
 
+/**
+ * The front page carries a newspaper masthead: the wordmark centred with the
+ * tagline beneath it. Every other page shows the same wordmark small and on
+ * the left, so the masthead reads as the front page's and not as chrome that
+ * follows the reader around (design study, decision 6).
+ */
+const isHome = computed(() => {
+  const name = String(route.name ?? '')
+  return name === 'index' || name.startsWith('index___')
+})
+
+const today = computed(() =>
+  new Intl.DateTimeFormat(locale.value === 'de' ? 'de-CH' : locale.value === 'fr' ? 'fr-CH' : 'it-CH', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(new Date())
+)
+
 const year = new Date().getFullYear()
+
+// Read marks live in the reader's browser; they load after mount so the
+// server-rendered page never depends on them.
+const readMarks = useReadMarks()
+onMounted(() => readMarks.load())
 </script>
 
 <template>
   <UApp>
-    <!-- The template frames everything in a white panel floating on a warm
-         grey ground, rounded at the top. -->
-    <div class="min-h-screen bg-[var(--color-paper)] px-0 sm:px-4 lg:px-6 pb-0 sm:pb-6">
-      <div class="mx-auto max-w-[1180px]">
-        <div class="bg-[var(--color-surface)] sm:rounded-t-3xl overflow-hidden">
-          <header class="flex items-center justify-between gap-4 px-5 sm:px-8 py-5">
-            <NuxtLink
-              :to="localePath('/')"
-              class="headline text-xl tracking-tight"
-            >
-              unbubble<span class="text-primary-600">.ch</span>
-            </NuxtLink>
+    <div class="min-h-screen bg-[var(--color-paper)]">
+      <div class="mx-auto max-w-[1160px] px-5 sm:px-8">
+        <!-- Masthead. The wordmark is the one place the serif is used for
+             something that is not a headline: the name of the paper is the
+             one thing here that unbubble wrote itself. -->
+        <header
+          v-if="isHome"
+          class="grid grid-cols-1 items-end gap-3 border-b border-[var(--color-rule-strong)] pt-6 pb-4 sm:grid-cols-[1fr_auto_1fr]"
+        >
+          <p class="hidden text-xs text-muted sm:block">
+            {{ today }}
+          </p>
+          <NuxtLink
+            :to="localePath('/')"
+            class="text-center"
+          >
+            <span class="headline block text-4xl tracking-[-0.02em] sm:text-5xl">unbubble</span>
+            <span class="eyebrow mt-2 block">{{ $t('site.tagline') }}</span>
+          </NuxtLink>
+          <LanguageSwitch
+            :locale="locale"
+            :locales="locales.map(l => ({ label: l.name ?? l.code, value: l.code as LocaleCode }))"
+            class="justify-self-end"
+            @change="(code: LocaleCode) => navigateTo(switchLocalePath(code))"
+          />
+        </header>
+        <header
+          v-else
+          class="flex items-center justify-between gap-6 border-b border-[var(--color-rule-strong)] py-4"
+        >
+          <NuxtLink
+            :to="localePath('/')"
+            class="headline text-2xl tracking-[-0.02em]"
+          >
+            unbubble
+          </NuxtLink>
+          <LanguageSwitch
+            :locale="locale"
+            :locales="locales.map(l => ({ label: l.name ?? l.code, value: l.code as LocaleCode }))"
+            @change="(code: LocaleCode) => navigateTo(switchLocalePath(code))"
+          />
+        </header>
 
-            <nav class="hidden md:flex items-center gap-7">
-              <NuxtLink
-                v-for="item in nav"
-                :key="item.to"
-                :to="item.to"
-                class="text-sm font-medium text-muted hover:text-default transition-colors"
-              >
-                {{ item.label }}
-              </NuxtLink>
-            </nav>
+        <nav
+          class="flex items-center gap-6 overflow-x-auto border-b border-default py-2.5 text-sm font-medium [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          :aria-label="$t('nav.feed')"
+        >
+          <NuxtLink
+            v-for="item in nav"
+            :key="item.to"
+            :to="item.to"
+            class="whitespace-nowrap text-muted transition-colors hover:text-default"
+            active-class="!text-default shadow-[inset_0_-2px_0_var(--color-ink-950)] pb-2.5 -mb-2.5"
+          >
+            {{ item.label }}
+          </NuxtLink>
+        </nav>
 
-            <!-- The switcher lands on the same page in the other language,
-                 which is what language-neutral story slugs are for. -->
-            <USelectMenu
-              :model-value="locale"
-              :items="locales.map(l => ({ label: l.name, value: l.code }))"
-              value-key="value"
-              variant="ghost"
-              :aria-label="$t('nav.language')"
-              class="w-32"
-              @update:model-value="(code: LocaleCode) => navigateTo(switchLocalePath(code))"
-            />
-          </header>
+        <main class="pb-20">
+          <NuxtPage />
+        </main>
 
-          <main class="px-5 sm:px-8 pb-16">
-            <NuxtPage />
-          </main>
-        </div>
-
-        <!-- Deep green footer with the oversized wordmark, as in the template. -->
-        <footer class="bg-pine-900 text-white sm:rounded-b-3xl overflow-hidden">
-          <div class="px-5 sm:px-8 pt-12 pb-8 grid grid-cols-1 gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
-            <div class="space-y-3">
-              <p class="headline text-2xl">
+        <!-- Footer: a strong rule, three short columns, the colophon. -->
+        <footer class="border-t border-[var(--color-rule-strong)] pt-8 pb-10">
+          <div class="grid grid-cols-1 gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
+            <div class="space-y-2">
+              <p class="headline text-xl">
                 unbubble
               </p>
-              <p class="text-sm text-white/70 max-w-sm leading-relaxed">
+              <p class="max-w-sm text-sm leading-relaxed text-muted">
                 {{ $t('site.description') }}
               </p>
             </div>
-
-            <div class="space-y-3">
-              <p class="eyebrow text-white/50">
+            <div class="space-y-2">
+              <p class="eyebrow">
                 {{ $t('nav.feed') }}
               </p>
               <NuxtLink
                 :to="localePath('/')"
-                class="block text-sm text-white/80 hover:text-white"
+                class="block text-sm text-default hover:underline"
               >
                 {{ $t('home.latest') }}
               </NuxtLink>
               <NuxtLink
                 :to="localePath('/outlet')"
-                class="block text-sm text-white/80 hover:text-white"
+                class="block text-sm text-default hover:underline"
               >
                 {{ $t('nav.outlets') }}
               </NuxtLink>
               <NuxtLink
                 :to="localePath('/balance')"
-                class="block text-sm text-white/80 hover:text-white"
+                class="block text-sm text-default hover:underline"
               >
                 {{ $t('nav.balance') }}
               </NuxtLink>
             </div>
-
-            <div class="space-y-3">
-              <p class="eyebrow text-white/50">
+            <div class="space-y-2">
+              <p class="eyebrow">
                 {{ $t('nav.methodology') }}
               </p>
               <NuxtLink
                 :to="localePath('/methodik')"
-                class="block text-sm text-white/80 hover:text-white"
+                class="block text-sm text-default hover:underline"
               >
                 {{ $t('nav.methodology') }}
               </NuxtLink>
               <NuxtLink
                 :to="localePath('/impressum')"
-                class="block text-sm text-white/80 hover:text-white"
+                class="block text-sm text-default hover:underline"
               >
                 {{ $t('nav.imprint') }}
               </NuxtLink>
             </div>
           </div>
-
-          <p class="px-5 sm:px-8 pb-6 text-xs text-white/50">
+          <p class="mt-8 border-t border-default pt-4 text-xs text-muted">
             © {{ year }} unbubble · {{ $t('site.tagline') }}
-          </p>
-
-          <!-- The faded oversized wordmark that closes the template. -->
-          <p
-            class="headline select-none text-white/5 leading-none text-[15vw] md:text-[9rem] px-5 sm:px-8 -mb-4 md:-mb-8"
-            aria-hidden="true"
-          >
-            unbubble
           </p>
         </footer>
       </div>

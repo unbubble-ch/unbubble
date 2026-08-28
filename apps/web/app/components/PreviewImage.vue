@@ -68,7 +68,7 @@ const contain = computed(() => props.fit === 'contain')
 <template>
   <div
     :class="[aspect, rounded ?? 'rounded-xl']"
-    class="relative overflow-hidden bg-[var(--color-pine-50)] shrink-0"
+    class="relative overflow-hidden bg-[var(--color-paper-2)] shrink-0"
   >
     <!-- The blurred backdrop: the same picture, enlarged past the frame so the
          blur has no visible edge, and dimmed a little so it reads as ground
@@ -93,10 +93,10 @@ const contain = computed(() => props.fit === 'contain')
     >
     <div
       v-else
-      class="flex h-full w-full items-center justify-center bg-[var(--color-pine-50)]"
+      class="flex h-full w-full items-center justify-center bg-[var(--color-paper-2)]"
     >
       <span
-        class="headline select-none text-[var(--color-pine-200)] text-[clamp(0.9rem,22cqw,2rem)]"
+        class="headline select-none text-[var(--color-ink-200)] text-[clamp(0.9rem,22cqw,2rem)]"
         aria-hidden="true"
       >unbubble</span>
     </div>

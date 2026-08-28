@@ -35,9 +35,7 @@ const initials = computed(() =>
 
 /** Same person, same colour, every time — never random. */
 const tint = computed(() => {
-  let hash = 0
-  for (const char of props.name) hash = (hash * 31 + char.charCodeAt(0)) % 360
-  return `hsl(${hash} 32% 86%)`
+  return 'var(--color-paper-2)'
 })
 </script>
 
@@ -57,7 +55,7 @@ const tint = computed(() => {
   >
   <span
     v-else
-    class="inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-[var(--color-pine-800)]"
+    class="inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-[var(--color-ink-900)]"
     :style="{
       width: `${size}px`,
       height: `${size}px`,

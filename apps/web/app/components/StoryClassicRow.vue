@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import type { StorySummary } from '~/client'
+
+/**
+ * One line of the classic list: when, what, who. The time in a fixed column so
+ * the headlines align, the tally and the map on the right so the eye can run
+ * down either edge.
+ */
+const props = defineProps<{ story: StorySummary }>()
+const localePath = useLocalePath()
+const { t, locale } = useI18n()
+const age = computed(() => relativeAge(props.story.first_published_at, locale.value))
+const { isStorySeen } = useReadMarks()
+const seen = computed(() => isStorySeen(props.story.slug))
+</script>
+
+<template>
+  <article class="grid grid-cols-[minmax(0,1fr)] items-center gap-x-6 gap-y-2 py-3 sm:grid-cols-[100px_minmax(0,1fr)_200px]">
+    <span class="text-[12px] tabular-nums text-muted">{{ age }}</span>
+    <div class="min-w-0">
+      <NuxtLink
+        :to="localePath(`/story/${story.slug}`)"
+        class="group block"
+      >
+        <h3
+          class="headline text-[17px] transition-colors group-hover:text-ink-600"
+          :class="seen ? 'text-muted' : ''"
+        >
+          {{ story.title }}
+        </h3>
+      </NuxtLink>
+      <p class="mt-0.5 text-[11.5px] text-muted">
+        {{ t('story.newsroomCount', { n: story.newsroom_count }, story.newsroom_count) }}
+        · {{ t('story.articleCount', { n: story.article_count }, story.article_count) }}
+      </p>
+    </div>
+    <div class="flex items-center gap-3">
+      <LeanDots
+        class="min-w-0 flex-1"
+        :outlets="story.outlets"
+        :flags="story.coverage?.flags"
+        size="sm"
+      />
+      <RegionMap
+        :by-language="story.coverage?.by_language"
+        :tracked="story.coverage?.newsrooms_tracked"
+        :size="40"
+        compact
+      />
+    </div>
+  </article>
+</template>

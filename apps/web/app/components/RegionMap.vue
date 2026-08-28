@@ -21,8 +21,14 @@ const props = defineProps<{
   /** Newsrooms unbubble tracks per region: the denominator. */
   tracked?: Record<string, number>
   size?: number
-  /** Inverts the scale for the deep green ground, where dark fills vanish. */
+  /** Inverts the scale for a dark ground, where dark fills vanish. */
   onDark?: boolean
+  /**
+   * Three tones instead of six, for the 40-px map on a card: at that size six
+   * greys collapse into two anyway, and what a reader needs from a thumbnail is
+   * whether a region reported at all, and whether most of it did.
+   */
+  compact?: boolean
 }>()
 
 const size = computed(() => props.size ?? 56)
@@ -34,11 +40,11 @@ const shape = regions.paths as Record<string, string>
 /** Light to dark. Step 0 is "no newsroom here reported it". */
 const STEPS = [
   'var(--color-hairline)',
-  'var(--color-pine-200)',
-  'var(--color-pine-400)',
-  'var(--color-pine-600)',
-  'var(--color-pine-800)',
-  'var(--color-pine-950)'
+  'var(--color-ink-200)',
+  'var(--color-ink-400)',
+  'var(--color-ink-700)',
+  'var(--color-ink-900)',
+  'var(--color-ink-950)'
 ]
 const STEPS_ON_DARK = [
   'rgba(255,255,255,0.14)',
@@ -70,12 +76,30 @@ function step(code: string) {
   return Math.max(1, Math.ceil(share * (STEPS.length - 1)))
 }
 
+const STEPS_COMPACT = [
+  'var(--color-hairline)',
+  'var(--color-ink-400)',
+  'var(--color-ink-950)'
+]
+const STEPS_COMPACT_ON_DARK = [
+  'rgba(255,255,255,0.18)',
+  'rgba(255,255,255,0.5)',
+  '#ffffff'
+]
+
 function tone(code: string) {
+  if (props.compact) {
+    const steps = props.onDark ? STEPS_COMPACT_ON_DARK : STEPS_COMPACT
+    const covered = covering(code)
+    if (covered <= 0) return steps[0]
+    const total = props.tracked?.[code] ?? FALLBACK[code] ?? covered
+    return steps[total > 0 && covered / total >= 0.5 ? 2 : 1]
+  }
   return (props.onDark ? STEPS_ON_DARK : STEPS)[step(code)]
 }
 
 const baseTone = computed(() =>
-  props.onDark ? STEPS_ON_DARK[0] : STEPS[0]
+  props.onDark ? (props.compact ? STEPS_COMPACT_ON_DARK[0] : STEPS_ON_DARK[0]) : STEPS[0]
 )
 
 const paths = computed(() =>
@@ -121,7 +145,7 @@ const paths = computed(() =>
         :d="region.d"
         :fill="tone(region.code)"
         fill-rule="evenodd"
-        :stroke="onDark ? 'var(--color-pine-900)' : 'var(--color-surface)'"
+        :stroke="onDark ? 'var(--color-ink-950)' : 'var(--color-surface)'"
         stroke-width="0.9"
         stroke-linejoin="round"
         vector-effect="non-scaling-stroke"

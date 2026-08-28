@@ -39,7 +39,7 @@ function percent(value: number): number {
           class="block h-full rounded-full transition-[width]"
           :style="{
             width: `${Math.max(row.value > 0 ? 2 : 0, (row.value / scale) * 100)}%`,
-            background: row.colour ?? 'var(--color-pine-600)'
+            background: row.colour ?? 'var(--color-ink-700)'
           }"
         />
       </span>

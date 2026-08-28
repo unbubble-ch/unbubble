@@ -24,9 +24,7 @@ const monogram = computed(() => props.name.trim().charAt(0).toUpperCase() || '?'
 
 /** Deterministic, not random: the same outlet always gets the same tint. */
 const tint = computed(() => {
-  let hash = 0
-  for (const char of props.name) hash = (hash * 31 + char.charCodeAt(0)) % 360
-  return `hsl(${hash} 30% 88%)`
+  return 'var(--color-paper-2)'
 })
 </script>
 
@@ -45,7 +43,7 @@ const tint = computed(() => {
     >
     <span
       v-else
-      class="flex h-full w-full items-center justify-center font-semibold text-[var(--color-pine-800)]"
+      class="flex h-full w-full items-center justify-center font-semibold text-[var(--color-ink-900)]"
       :style="{ backgroundColor: tint, fontSize: `${size * 0.5}px` }"
       aria-hidden="true"
     >{{ monogram }}</span>

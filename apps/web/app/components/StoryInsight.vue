@@ -10,11 +10,10 @@ import type { OutletRead } from '~/client'
  * political angle" is unfalsifiable by a reader, and the guardrails reject one,
  * so every insight names newsrooms.
  *
- * The names carried the publisher's favicon at first. Six of them inside one
- * paragraph turned prose into a row of icons and read as noise -- a logo every
- * few words competes with the sentence instead of supporting it. Emphasis and
- * a link do the same job quietly. Only the first mention of each outlet is
- * marked up.
+ * Set as a labelled paragraph, not a tinted box: on a page with two voices,
+ * the label «Was auffällt» in the measured grotesk over a paragraph in the
+ * reading grotesk already says this is unbubble's reading and not a
+ * newsroom's; a box on top of that was one emphasis too many.
  */
 const props = defineProps<{
   insight: string
@@ -30,13 +29,12 @@ const ARTICLE = /^(die|der|das|le|la|il|lo|the)\s+/i
 
 /**
  * Words that identify nobody on their own, so a bare match on one would put
- * SRF's icon on any sentence containing "News".
+ * SRF's link on any sentence containing "News".
  *
  * The same list, and the same alias rules, live in `_mentions_outlet` in
  * `unbubble_core.llm.validation`. Kept in step deliberately rather than
  * shared: the server decides whether an insight named enough newsrooms to be
- * publishable, this only decides what to decorate, and a mismatch here shows
- * up as a missing icon rather than as wrong output.
+ * publishable, this only decides what to decorate.
  */
 const GENERIC = new Set([
   'news', 'info', 'zeitung', 'neue', 'der', 'die', 'das', 'le', 'la', 'il', 'lo', 'the', 'del'
@@ -47,8 +45,6 @@ function aliasesFor(outlet: OutletRead): string[] {
   const forms = new Set<string>([outlet.name])
   const stripped = outlet.name.replace(ARTICLE, '')
   if (stripped) forms.add(stripped)
-  // "RSI News" is written "RSI", "Neue Zürcher Zeitung" is written "NZZ" --
-  // the slug carries the short form readers actually use.
   for (const part of [outlet.slug, ...outlet.slug.split('-')]) {
     if (part.length >= 3 && !GENERIC.has(part.toLowerCase())) forms.add(part.toUpperCase())
   }
@@ -67,8 +63,6 @@ const segments = computed<Segment[]>(() => {
   const outlets = props.outlets ?? []
   if (!text || !outlets.length) return text ? [{ kind: 'text', value: text }] : []
 
-  // Longest alias first, so "Die Weltwoche" is matched as a whole rather than
-  // leaving a stray "Die " behind from the shorter "Weltwoche".
   const aliases: { alias: string, outlet: OutletRead }[] = []
   for (const outlet of outlets) {
     for (const alias of aliasesFor(outlet)) aliases.push({ alias, outlet })
@@ -100,40 +94,24 @@ const segments = computed<Segment[]>(() => {
 </script>
 
 <template>
-  <!-- The highlighted box on the page, because this is the point of the site:
-       what the coverage looks like, who framed it which way, and what none of
-       them said. It previously sat as plain text while a one-line blind-spot
-       note had the box, which put the emphasis exactly the wrong way round. -->
-  <section
-    v-if="insight"
-    class="flex gap-3 rounded-xl border border-default bg-[var(--color-pine-50)] p-4 sm:p-5"
-  >
-    <UIcon
-      name="i-lucide-scan-eye"
-      class="mt-1 size-5 shrink-0 text-[var(--color-pine-600)]"
-    />
-    <div class="min-w-0 space-y-1.5">
-      <p class="eyebrow">
-        {{ $t('story.insight') }}
-      </p>
-      <!-- Each segment carries its own surrounding spaces from the source text,
-         so the newlines between these elements must not add any of their own.
-         Vue's default whitespace handling drops a whitespace-only text node
-         that contains a newline, which is exactly what keeps this readable in
-         the template and correct on the page. -->
-      <p class="leading-relaxed text-default">
-        <span
-          v-for="(segment, index) in segments"
-          :key="index"
-        >
-          <ULink
-            v-if="segment.outlet"
-            :to="localePath(`/outlet/${segment.outlet.slug}`)"
-            class="font-semibold decoration-[var(--color-pine-300)] decoration-2 underline-offset-2 hover:underline"
-          >{{ segment.value }}</ULink>
-          <span v-else>{{ segment.value }}</span>
-        </span>
-      </p>
-    </div>
+  <section v-if="insight">
+    <p class="eyebrow mb-2">
+      {{ $t('story.insight') }}
+    </p>
+    <!-- Each segment carries its own surrounding spaces from the source text,
+         so the newlines between these elements must not add any of their own. -->
+    <p class="text-[16px] leading-relaxed text-default">
+      <span
+        v-for="(segment, index) in segments"
+        :key="index"
+      >
+        <ULink
+          v-if="segment.outlet"
+          :to="localePath(`/outlet/${segment.outlet.slug}`)"
+          class="font-semibold underline decoration-[var(--color-hairline)] underline-offset-3 hover:decoration-current"
+        >{{ segment.value }}</ULink>
+        <span v-else>{{ segment.value }}</span>
+      </span>
+    </p>
   </section>
 </template>

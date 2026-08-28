@@ -9,7 +9,7 @@ import type { StorySummary } from '~/client'
  * page. Client-side over data already in the payload, so paging is instant and
  * every story stays in the HTML a crawler receives.
  */
-const props = defineProps<{ stories: StorySummary[], perPage?: number }>()
+const props = defineProps<{ stories: StorySummary[], perPage?: number, featureFirst?: boolean }>()
 
 const size = computed(() => props.perPage ?? 6)
 const page = ref(1)
@@ -30,11 +30,12 @@ watch(() => props.stories.map(s => s.id).join(), () => {
   <div class="space-y-4">
     <div class="divide-y divide-default">
       <StoryTile
-        v-for="story in visible"
+        v-for="(story, index) in visible"
         :key="story.id"
         :story="story"
         variant="row"
-        class="py-3"
+        :size="featureFirst && index === 0 && page === 1 ? 'lg' : 'md'"
+        class="py-3.5 first:pt-0"
       />
     </div>
     <div

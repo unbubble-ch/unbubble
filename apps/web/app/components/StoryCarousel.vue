@@ -9,7 +9,7 @@ import type { StorySummary } from '~/client'
  * mouse affordance on top, and nothing about it breaks when hydration is slow.
  * Every card stays in the DOM, so a crawler sees the whole row.
  */
-const props = defineProps<{ stories: StorySummary[] }>()
+const props = defineProps<{ stories: StorySummary[], image?: boolean }>()
 
 const track = ref<HTMLElement | null>(null)
 const atStart = ref(true)
@@ -61,7 +61,7 @@ watch(() => props.stories.map(s => s.id).join(), () => nextTick(measure))
   <div class="relative">
     <div
       ref="track"
-      class="flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pb-2
+      class="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-2
              [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       @scroll.passive="measure"
     >
@@ -70,7 +70,8 @@ watch(() => props.stories.map(s => s.id).join(), () => nextTick(measure))
         :key="story.id"
         :story="story"
         variant="card"
-        class="w-[17rem] shrink-0 snap-start sm:w-[19rem]"
+        :image="image"
+        class="w-[17rem] shrink-0 snap-start border-l border-default pl-5 first:border-l-0 first:pl-0 sm:w-[19rem]"
       />
     </div>
 
@@ -81,10 +82,10 @@ watch(() => props.stories.map(s => s.id).join(), () => nextTick(measure))
       <button
         v-show="!atStart"
         type="button"
-        class="absolute -left-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full
+        class="absolute -left-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center
                border border-default bg-[var(--color-surface)] shadow-sm transition-colors
-               hover:border-[var(--color-pine-600)] focus-visible:outline-2
-               focus-visible:outline-offset-2 focus-visible:outline-[var(--color-pine-600)]"
+               hover:border-ink-950 focus-visible:outline-2
+               focus-visible:outline-offset-2 focus-visible:outline-ink-950"
         :aria-label="$t('home.scrollBack')"
         @click="page(-1)"
       >
@@ -96,10 +97,10 @@ watch(() => props.stories.map(s => s.id).join(), () => nextTick(measure))
       <button
         v-show="!atEnd"
         type="button"
-        class="absolute -right-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full
+        class="absolute -right-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center
                border border-default bg-[var(--color-surface)] shadow-sm transition-colors
-               hover:border-[var(--color-pine-600)] focus-visible:outline-2
-               focus-visible:outline-offset-2 focus-visible:outline-[var(--color-pine-600)]"
+               hover:border-ink-950 focus-visible:outline-2
+               focus-visible:outline-offset-2 focus-visible:outline-ink-950"
         :aria-label="$t('home.scrollForward')"
         @click="page(1)"
       >

@@ -2,50 +2,76 @@
 @import "@nuxt/ui";
 
 /*
- * Palette taken from the reference design: a deep pine green as the single
- * accent, a warm off-white page, white content surfaces. Light only -- see
- * nuxt.config.ts for why there is no dark variant.
+ * Design tokens, decided 2026-08-28 (design study, six decisions).
+ *
+ * unbubble is ink on paper. The greys carry a slight warmth towards newsprint,
+ * and there is exactly one colour: a highlighter yellow that means one thing
+ * everywhere it appears -- "something is missing" (a side of the spectrum, a
+ * language region, an aspect no newsroom mentioned). Nothing else is coloured
+ * by us. The publishers' favicons and preview images are the only colour on the
+ * page, and they are theirs, not ours.
+ *
+ * Political position is encoded by *place on an axis*, never by hue: every hue
+ * is a Swiss party's, and a three-colour bar is Ground News.
+ *
+ * Light only -- see nuxt.config.ts.
  */
 @theme static {
-  --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  /*
+   * Serif for everything a newsroom wrote (headlines, abstracts); grotesk for
+   * everything we measured (meta, numbers, section labels, axes). The split
+   * itself tells a reader which line is journalism and which is measurement.
+   */
+  --font-sans: 'Schibsted Grotesk', 'Helvetica Neue', Arial, ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --font-display: 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
 
-  /* The accent. --color-pine-900 is the hero and footer ground. */
-  --color-pine-50: #eef5f2;
-  --color-pine-100: #d3e5de;
-  --color-pine-200: #a7cbbe;
-  --color-pine-300: #74ab99;
-  --color-pine-400: #4a8b76;
-  --color-pine-500: #2f6f5b;
-  --color-pine-600: #235747;
-  --color-pine-700: #1b4739;
-  --color-pine-800: #163b2f;
-  --color-pine-900: #123a31;
-  --color-pine-950: #0c2a23;
+  /* The ink scale. Also Nuxt UI's `primary`, so its components render in ink. */
+  --color-ink-50: #F4F2EC;
+  --color-ink-100: #E9E6DE;
+  --color-ink-200: #DCD8CE;
+  --color-ink-300: #BDB9AE;
+  --color-ink-400: #9C988E;
+  --color-ink-500: #7A776F;
+  --color-ink-600: #5E5B54;
+  --color-ink-700: #4A4843;
+  --color-ink-800: #33312D;
+  --color-ink-900: #22211E;
+  --color-ink-950: #161513;
 
-  /* Page ground and rules, matching the template's soft grey. */
-  --color-paper: #efeeeb;
-  --color-surface: #ffffff;
-  --color-hairline: #e6e4e0;
+  /* Grounds and rules. `surface` and `hairline` keep their names: components
+     reference them, and the names still describe what they are. */
+  --color-paper: #FCFBF8;
+  --color-paper-2: #F4F2EC;
+  --color-surface: #FCFBF8;
+  --color-hairline: #DCD8CE;
+  --color-rule-strong: #161513;
 
   /*
-   * Political-lean scale for the coverage bars. Deliberately not red/blue:
-   * the point is a measured position on a published scale, not a team colour.
+   * The one accent. Yellow against paper is ~1.3:1, so it may never be the
+   * sole carrier of information: text on it is always ink (13.5:1), a bare
+   * yellow bar carries a hairline in marker-ink so it clears 3:1 as a graphical
+   * object (WCAG 1.4.11), and every gap also exists as text. Labels set in
+   * marker-ink on paper reach 6.6:1.
    */
-  --color-lean-left: #4a7fa8;
-  --color-lean-centre: #9a9c98;
-  --color-lean-right: #b5763f;
+  --color-marker: #F5E15A;
+  --color-marker-ink: #6B5A00;
 }
 
-/* Nuxt UI reads these; forcing the light values keeps one visual language. */
+/* Nuxt UI reads these. Forced to the paper values: one visual language. */
 :root {
-  --ui-bg: var(--color-surface);
-  --ui-bg-muted: #f6f5f3;
-  --ui-bg-elevated: #f1efec;
+  --ui-bg: var(--color-paper);
+  --ui-bg-muted: var(--color-paper-2);
+  --ui-bg-elevated: var(--color-ink-100);
   --ui-border: var(--color-hairline);
-  --ui-text: #14171a;
-  --ui-text-muted: #6b7280;
-  --ui-text-dimmed: #9aa0a6;
+  --ui-border-accented: var(--color-ink-300);
+  --ui-text: var(--color-ink-950);
+  --ui-text-highlighted: var(--color-ink-950);
+  --ui-text-toned: var(--color-ink-700);
+  --ui-text-muted: var(--color-ink-500);
+  --ui-text-dimmed: var(--color-ink-400);
+  /* Hairlines and whitespace do the work; corners stay nearly square. */
+  --ui-radius: 0.125rem;
 }
 
 html {
@@ -58,31 +84,67 @@ body {
      @nuxt/fonts detects fonts by scanning for `font-family`, and a
      `--font-sans` custom property is not one, so the face never got
      downloaded or self-hosted. */
-  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Schibsted Grotesk', 'Helvetica Neue', Arial, ui-sans-serif, system-ui, sans-serif;
   background-color: var(--color-paper);
   color: var(--ui-text);
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
 }
 
 /*
- * Headline treatment from the template: heavy weight, tight tracking, tight
- * leading. Applied by class rather than globally so body copy stays readable.
+ * Written text: the serif. Applied by class so that a heading element used as
+ * a measured label (an eyebrow over a list) can opt out by not carrying it.
  */
 .headline {
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
+  font-family: 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.12;
+  text-wrap: balance;
 }
 
+/* An abstract or lede: serif at reading size, not a heading. */
+.prose-serif {
+  font-family: 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+/* Measured labels: small grotesk caps, tracked. */
 .eyebrow {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  color: var(--ui-text-muted);
+}
+
+/* A section head, newspaper style: a strong rule above, the label in caps. */
+.section-rule {
+  border-top: 1px solid var(--color-rule-strong);
 }
 
 /* The template's cards have no chrome: whitespace and a hairline do the work. */
 .tile {
   border-top: 1px solid var(--color-hairline);
   padding-top: 0.875rem;
+}
+
+/* The one highlight: an omission, a silent region, an empty side. */
+mark,
+.marker {
+  background: var(--color-marker);
+  color: var(--color-ink-950);
+  padding: 0 0.15em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/*
+ * Publishers' photographs, taken into the ink/paper world (decision 4). A
+ * duotone rather than full colour, so that four houses' images do not bring
+ * four colour worlds onto one page; no hover reveal, on purpose.
+ */
+.duotone {
+  filter: grayscale(1) sepia(0.12) contrast(0.95);
 }

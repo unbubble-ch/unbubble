@@ -43,7 +43,7 @@ useSeoMeta({
 <template>
   <UContainer class="py-10 max-w-3xl space-y-10">
     <header class="space-y-3">
-      <h1 class="text-3xl font-bold tracking-tight">
+      <h1 class="headline text-3xl sm:text-4xl">
         {{ $t('methodology.title') }}
       </h1>
       <p class="text-lg text-muted">
@@ -56,7 +56,7 @@ useSeoMeta({
       :key="section.h"
       class="space-y-3"
     >
-      <h2 class="text-xl font-semibold">
+      <h2 class="headline text-2xl">
         {{ section.h }}
       </h2>
       <p

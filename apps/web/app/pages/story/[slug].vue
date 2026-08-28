@@ -13,14 +13,12 @@ const { data: story, isLoading, error } = useQuery(
 /**
  * A story shared into a chat should arrive as a card, not a bare link — and for
  * a product whose distribution is word of mouth in three language regions, the
- * preview *is* the pitch. Only `og:url` and `og:locale` were emitted before, so
- * every share rendered as a naked URL.
+ * preview *is* the pitch.
  *
  * `og:type` is `article` rather than `website`, but note what it is not: we do
  * not emit `article:author` or `article:publisher`, because the article is not
  * ours and the synthesis is not journalism attributable to a byline. The image
- * is the publisher's own nominated preview, the same one the page shows and
- * under the same rule — hotlinked, never rehosted.
+ * is the publisher's own nominated preview, hotlinked, never rehosted.
  */
 useSeoMeta({
   title: () => story.value?.title ?? t('common.loading'),
@@ -30,8 +28,6 @@ useSeoMeta({
   ogDescription: () => story.value?.synthesis?.shared_facts ?? t('site.description'),
   ogImage: () => story.value?.preview_image_url ?? undefined,
   ogSiteName: () => t('site.name'),
-  // `summary_large_image` only when there is an image to be large about;
-  // otherwise the card renders a big empty frame.
   twitterCard: () => (story.value?.preview_image_url ? 'summary_large_image' : 'summary'),
   twitterTitle: () => story.value?.title ?? t('site.name'),
   twitterDescription: () => story.value?.synthesis?.shared_facts ?? t('site.description'),
@@ -43,68 +39,68 @@ useSeoMeta({
 const requestUrl = useRequestURL()
 useStoryJsonLd(story, computed(() => requestUrl.origin))
 
-/**
- * Open the connection to the publisher's image CDN before the parser reaches
- * the <img>.
- *
- * Only the hero's own origin. The page also pulls favicons from nine different
- * hosts, and preconnecting to all of them would spend the browser's connection
- * budget on 16-pixel icons at the expense of the largest element on the page.
- */
-const heroOrigin = computed(() => {
-  const url = story.value?.preview_image_url
-  if (!url) return null
-  try {
-    return new URL(url).origin
-  } catch {
-    return null
-  }
-})
-useHead(() => ({
-  link: heroOrigin.value
-    ? [{ rel: 'preconnect', href: heroOrigin.value, crossorigin: '' as const }]
-    : []
-}))
-
 const outlets = computed(() => story.value?.outlets ?? [])
 const age = computed(() => relativeAge(story.value?.first_published_at, locale.value))
 
-/** Facts about who covered this, in the same order as on the feed tiles. */
-const BADGES = ['for_the_left', 'for_the_right', 'contested', 'all_languages', 'public_only']
-const badges = computed(() =>
-  BADGES.filter(flag => (story.value?.coverage?.flags ?? []).includes(flag))
-)
-
 /**
- * Two bubbles, not two tabs for "our take" versus "their words".
- *
- * The previous design split unbubble's framing paragraphs from the source
- * list into separate tabs, so a reader had to hold one open in their head
- * while checking the other to see whether a framing matched its source. Each
- * card now carries both for the same outlet (BubbleCard), and the tabs are the
- * two lenses over that one set of cards instead: the political bubble
- * (left/centre/right) and the language bubble (de/fr/it) -- the dimension no
- * competitor offers at all (CLAUDE.md 1.1). Grouping is independent of the
- * synthesis existing (it comes from `outlet.lean` and `outlet.language`), so
- * both bubbles render even while a synthesis is still pending; cards then
- * simply carry no "Unsere Einordnung" section yet.
+ * The facts in the side column, all from the member articles: who filed first
+ * and last, how many pieces are opinion, how many sit behind a paywall.
  */
-const tabs = computed(() => [
-  {
-    label: t('story.politicalBubble'),
-    slot: 'position' as const,
-    badge: story.value?.sources?.length ?? 0
-  },
-  {
-    label: t('story.languageBubble'),
-    slot: 'region' as const,
-    badge: story.value?.sources?.length ?? 0
-  }
-])
+type Member = { outlet: string, at: number, opinion: boolean, paywalled: boolean }
+const members = computed<Member[]>(() =>
+  (story.value?.sources ?? []).flatMap(source =>
+    [source.article, ...(source.more_from_newsroom ?? [])]
+      .filter((a): a is NonNullable<typeof a> => Boolean(a))
+      .map(a => ({
+        outlet: source.outlet.name,
+        at: a.published_at ? Date.parse(a.published_at) : 0,
+        opinion: Boolean(a.is_opinion),
+        paywalled: Boolean(a.paywalled)
+      }))
+  )
+)
+const dated = computed(() => members.value.filter(m => m.at).sort((a, b) => a.at - b.at))
+const first = computed(() => dated.value[0])
+const last = computed(() => dated.value[dated.value.length - 1])
+const opinionCount = computed(() => members.value.filter(m => m.opinion).length)
+const paywalledCount = computed(() => members.value.filter(m => m.paywalled).length)
+
+const timeFormat = computed(() =>
+  new Intl.DateTimeFormat(locale.value === 'de' ? 'de-CH' : locale.value === 'fr' ? 'fr-CH' : 'it-CH', {
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+)
+const clock = (at: number) => timeFormat.value.format(new Date(at))
+
+const regions = computed(() => {
+  const counts = story.value?.coverage?.by_language ?? {}
+  const totals = story.value?.coverage?.newsrooms_tracked ?? {}
+  return (['de', 'fr', 'it'] as const).map(code => ({
+    code,
+    count: counts[code] ?? 0,
+    total: totals[code] ?? 0
+  }))
+})
+
+const spread = computed(() => {
+  const value = story.value?.coverage?.lean_spread
+  return value == null ? null : Math.round(value)
+})
+
+const { markStory } = useReadMarks()
+onMounted(() => markStory(slug.value))
+watch(slug, value => markStory(value))
+
+const flags = computed(() => story.value?.coverage?.flags ?? [])
+const gapSide = computed(() =>
+  flags.value.includes('for_the_left') ? 'left' : flags.value.includes('for_the_right') ? 'right' : null
+)
 </script>
 
 <template>
-  <UContainer class="max-w-6xl py-8">
+  <div class="py-6">
     <div
       v-if="isLoading"
       class="space-y-4"
@@ -121,79 +117,85 @@ const tabs = computed(() => [
     />
 
     <template v-else-if="story">
-      <header class="space-y-4 pb-8">
-        <!-- The lead article's own image, same as the feed tile this page was
-             opened from -- it was missing here, which made the page look
-             unfinished right where a reader arrives. Never a stock photo: an
-             outlet that nominated none simply gets the branded fallback. -->
-        <PreviewImage
-          :src="story.preview_image_url"
-          :alt="story.title"
-          ratio="banner"
-          priority
-          rounded="rounded-2xl"
-          fit="contain"
-        />
-
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          <UTooltip :text="$t('story.syndicationHint')">
-            <span class="eyebrow underline decoration-dotted">
-              {{ $t('story.counts', {
-                articles: $t('story.articleCount', { n: story.article_count }, story.article_count),
-                newsrooms: $t('story.newsroomCount', { n: story.newsroom_count }, story.newsroom_count)
-              }) }}
-            </span>
-          </UTooltip>
-          <span
-            v-if="age"
-            class="text-muted tabular-nums"
-          >{{ age }}</span>
-        </div>
-
-        <!-- The neutral, generated headline, not any one outlet's. The member
-             headlines stay in their own voices further down the page. -->
-        <h1 class="headline text-3xl leading-tight sm:text-4xl">
+      <!-- The head: the measured facts in one line, then the neutral, generated
+           headline. The member headlines keep their own voices further down. -->
+      <header class="max-w-[840px] space-y-3 pb-6">
+        <p class="eyebrow">
+          {{ $t('story.articleCount', { n: story.article_count }, story.article_count) }}
+          · {{ $t('story.newsroomCount', { n: story.newsroom_count }, story.newsroom_count) }}
+          <template v-if="first">
+            · {{ $t('story.firstBy', { outlet: first.outlet }) }}
+          </template>
+          <template v-if="age">
+            , {{ age }}
+          </template>
+        </p>
+        <h1 class="headline text-3xl sm:text-4xl lg:text-[2.7rem]">
           {{ story.title }}
         </h1>
-
-        <div
-          v-if="badges.length"
-          class="flex flex-wrap gap-1"
-        >
-          <UTooltip
-            v-for="flag in badges"
-            :key="flag"
-            :text="$t(`tag.${flag}Hint`)"
-          >
-            <UBadge
-              variant="soft"
-              size="sm"
-              class="rounded-full"
-            >
-              {{ $t(`tag.${flag}`) }}
-            </UBadge>
-          </UTooltip>
-        </div>
-
-        <!-- On a narrow screen the sidebar sits below the whole article, so the
-             coverage shape is repeated here where it is the first thing seen.
-             On desktop the sidebar has it and this would be redundant. -->
-        <div class="max-w-sm lg:hidden">
-          <CoverageBar :coverage="story.coverage" />
-        </div>
       </header>
 
-      <!-- Two thirds for the abstract and the insight, one third for the
-           coverage detail beside it: the shape of the coverage is the second
-           thing a reader wants after what happened, and putting it here means
-           they read the two together instead of scrolling between them. The
-           source selection below keeps the full width, which is what five
-           political bands need. -->
-      <div class="grid grid-cols-1 gap-8 pb-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-10">
+      <!-- The instrument: where the covering newsrooms sit, and which language
+           regions they come from. Above the text, because the shape of the
+           coverage is what this page adds to the articles it links to. -->
+      <section class="grid gap-8 border-y border-ink-950 py-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-12">
+        <div>
+          <p class="eyebrow flex flex-wrap justify-between gap-x-4">
+            <span>{{ $t('spectrum.title') }}</span>
+            <span class="font-medium normal-case tracking-normal">{{ $t('spectrum.legend') }}</span>
+          </p>
+          <div class="mt-4 max-w-[520px]">
+            <LeanDots
+              :outlets="outlets"
+              :flags="flags"
+              size="lg"
+              labels
+            />
+          </div>
+          <p
+            v-if="spread !== null"
+            class="mt-3 text-xs text-muted"
+          >
+            {{ $t('story.spreadShort', { n: spread }) }} {{ $t('story.spreadPoints') }} — {{ $t('story.spreadHint') }}
+          </p>
+        </div>
+        <div>
+          <p class="eyebrow">
+            {{ $t('story.languageRegions') }}
+          </p>
+          <div class="mt-3 flex items-center gap-5">
+            <RegionMap
+              :by-language="story.coverage?.by_language"
+              :tracked="story.coverage?.newsrooms_tracked"
+              :size="130"
+            />
+            <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13.5px]">
+              <template
+                v-for="region in regions"
+                :key="region.code"
+              >
+                <dt
+                  class="tabular-nums font-semibold"
+                  :class="region.count ? 'text-default' : 'text-muted'"
+                >
+                  {{ region.count }}<span class="font-normal text-muted"> / {{ region.total }}</span>
+                </dt>
+                <dd
+                  :class="region.count ? 'text-default' : 'text-muted'"
+                >
+                  {{ $t('coverage.region_' + region.code) }}
+                </dd>
+              </template>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <!-- The text, then the facts beside it. A story page never depends on
+           the hardest model call succeeding: with no approved synthesis the
+           page still renders from its member articles (CLAUDE.md 7.3). -->
+      <div class="grid gap-10 py-8 lg:grid-cols-[minmax(0,640px)_minmax(0,1fr)] lg:gap-14">
         <div class="min-w-0 space-y-8">
-          <!-- A story page never depends on the hardest model call succeeding:
-             with no approved synthesis in this language the page still renders
-             from its member articles (CLAUDE.md 7.3). -->
           <UAlert
             v-if="!story.synthesis"
             color="neutral"
@@ -203,11 +205,15 @@ const tabs = computed(() => [
             :description="$t('story.synthesisPendingHint')"
           />
           <template v-else>
-            <!-- Abstract first, then the insight. A reader who has read none of
-               the articles needs to know what happened before being told who
-               framed it how; leading with the analysis put the interpretation
-               ahead of the facts it interprets. -->
-            <StoryOverview :synthesis="story.synthesis" />
+            <!-- What happened first, in the serif; who framed it how, second. -->
+            <section>
+              <p class="eyebrow mb-2">
+                {{ $t('story.sharedFacts') }}
+              </p>
+              <p class="prose-serif text-[19px] text-default">
+                {{ story.synthesis.shared_facts }}
+              </p>
+            </section>
             <StoryInsight
               :insight="story.synthesis.insight ?? ''"
               :outlets="outlets"
@@ -215,56 +221,88 @@ const tabs = computed(() => [
           </template>
         </div>
 
-        <aside class="lg:sticky lg:top-6 lg:h-fit">
-          <CoverageDetails
-            :coverage="story.coverage"
-            :outlets="outlets"
-          />
+        <aside class="border-t border-default pt-5 text-[13.5px] lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0">
+          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+            <template v-if="first">
+              <dt class="text-muted">
+                {{ $t('story.firstAt') }}
+              </dt>
+              <dd class="text-default">
+                {{ first.outlet }}, {{ clock(first.at) }}
+              </dd>
+            </template>
+            <template v-if="last && last !== first">
+              <dt class="text-muted">
+                {{ $t('story.lastAt') }}
+              </dt>
+              <dd class="text-default">
+                {{ last.outlet }}, {{ clock(last.at) }}
+              </dd>
+            </template>
+            <dt class="text-muted">
+              {{ $t('story.opinion') }}
+            </dt>
+            <dd class="text-default">
+              {{ $t('story.ofArticles', { n: opinionCount, total: members.length }) }}
+            </dd>
+            <dt class="text-muted">
+              {{ $t('story.paywalled') }}
+            </dt>
+            <dd class="text-default">
+              {{ $t('story.ofArticles', { n: paywalledCount, total: members.length }) }}
+            </dd>
+            <template v-if="story.coverage">
+              <dt class="text-muted">
+                {{ $t('story.publicPrivate') }}
+              </dt>
+              <dd class="text-default tabular-nums">
+                {{ story.coverage.public_newsrooms }} / {{ story.coverage.private_newsrooms }}
+              </dd>
+            </template>
+          </dl>
+
+          <!-- What is missing: the one section unique to unbubble, generated
+               and validated by the region guardrail, previously never shown.
+               The side nobody reported from is stated first, in the marker. -->
+          <div
+            v-if="gapSide || story.synthesis?.blind_spots"
+            class="mt-5 border-t border-default pt-4 text-default"
+          >
+            <p class="eyebrow mb-2">
+              {{ $t('story.blindSpots') }}
+            </p>
+            <p class="leading-relaxed">
+              <mark v-if="gapSide">{{ $t(gapSide === 'left' ? 'spectrum.gapLeft' : 'spectrum.gapRight') }}.</mark>
+              <template v-if="story.synthesis?.blind_spots">
+                {{ ' ' }}{{ story.synthesis.blind_spots }}
+              </template>
+            </p>
+          </div>
+
+          <p class="mt-5 text-xs text-muted">
+            {{ $t('story.noVerdict') }}
+            <ULink
+              :to="localePath('/methodik')"
+              class="underline decoration-[var(--color-hairline)] underline-offset-2 hover:decoration-current"
+            >{{ $t('story.howWeMeasure') }}</ULink>
+          </p>
         </aside>
       </div>
 
-      <!-- Full width, because the political lens runs five columns now and five
-           inside two thirds leaves each too narrow to read a headline in. -->
-      <div class="space-y-8 border-t border-default pt-6">
-        <main class="min-w-0 space-y-8">
-          <UTabs
-            :items="tabs"
-            variant="pill"
-            size="lg"
-            :ui="{ list: 'bg-[var(--color-pine-50)]', trigger: 'grow font-semibold' }"
-            class="gap-5"
-          >
-            <template #position>
-              <BubbleColumns
-                lens="position"
-                :sources="story.sources ?? []"
-                :commentary="story.commentary ?? []"
-                :synthesis="story.synthesis"
-                :outlets="outlets"
-              />
-            </template>
-            <template #region>
-              <BubbleColumns
-                lens="region"
-                :sources="story.sources ?? []"
-                :commentary="story.commentary ?? []"
-                :synthesis="story.synthesis"
-                :outlets="outlets"
-              />
-            </template>
-          </UTabs>
-        </main>
-      </div>
+      <SourceGroups
+        :sources="story.sources ?? []"
+        :commentary="story.commentary ?? []"
+        :synthesis="story.synthesis"
+        :outlets="outlets"
+        :flags="flags"
+      />
 
-      <UButton
-        variant="link"
-        color="neutral"
-        :to="localePath('/')"
-        icon="i-lucide-arrow-left"
-        class="mt-10"
-      >
-        {{ $t('nav.feed') }}
-      </UButton>
+      <p class="mt-10">
+        <NuxtLink
+          :to="localePath('/')"
+          class="text-sm text-muted hover:text-default"
+        >← {{ $t('nav.feed') }}</NuxtLink>
+      </p>
     </template>
-  </UContainer>
+  </div>
 </template>

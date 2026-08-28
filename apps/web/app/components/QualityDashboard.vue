@@ -47,7 +47,7 @@ const fmt = (n: number) => (n > 0 ? `+${n.toFixed(1)}` : n.toFixed(1))
           <span
             v-if="typeof bar.change === 'number'"
             class="text-xs tabular-nums"
-            :class="bar.change > 0 ? 'text-[var(--color-pine-700)]' : 'text-muted'"
+            :class="bar.change > 0 ? 'text-[var(--color-ink-800)]' : 'text-muted'"
             :title="$t('mqr.changeHint')"
           >{{ fmt(bar.change) }}</span>
         </span>
@@ -56,7 +56,7 @@ const fmt = (n: number) => (n > 0 ? `+${n.toFixed(1)}` : n.toFixed(1))
            meant to be read against each other. -->
       <div class="h-2 w-full overflow-hidden rounded-full bg-[var(--color-hairline)]">
         <div
-          class="h-full rounded-full bg-[var(--color-pine-600)]"
+          class="h-full rounded-full bg-[var(--color-ink-700)]"
           :style="{ width: `${bar.value}%` }"
         />
       </div>

@@ -93,7 +93,7 @@ function setQuality(value: number | null) {
               type="button"
               class="rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
               :class="filters.ownership.includes(type)
-                ? 'border-[var(--color-pine-900)] bg-[var(--color-pine-900)] text-white'
+                ? 'border-[var(--color-ink-950)] bg-[var(--color-ink-950)] text-white'
                 : 'border-default text-muted hover:text-default'"
               :aria-pressed="filters.ownership.includes(type)"
               @click="toggleOwnership(type)"
@@ -114,7 +114,7 @@ function setQuality(value: number | null) {
               type="button"
               class="rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums transition-colors"
               :class="filters.minQuality === step.value
-                ? 'border-[var(--color-pine-900)] bg-[var(--color-pine-900)] text-white'
+                ? 'border-[var(--color-ink-950)] bg-[var(--color-ink-950)] text-white'
                 : 'border-default text-muted hover:text-default'"
               :aria-pressed="filters.minQuality === step.value"
               @click="setQuality(step.value)"

@@ -8,16 +8,35 @@ export default defineNuxtConfig({
     '@pinia/colada-nuxt'
   ],
 
+  // Feed and story pages are the SEO-critical routes: rendered on the server
+  // and revalidated at roughly the pipeline's cadence (CLAUDE.md 5).
+  // The bare `/` redirect is handled by @nuxtjs/i18n's prefix strategy.
+  //
+  // Production only. In `nuxt dev` the SWR cache lives in `.nuxt/cache/nitro`
+  // and survives restarts, so a page kept serving markup from before a
+  // component was renamed -- five minutes of "my change did not take".
+  $production: {
+    routeRules: {
+      '/de': { swr: 300 },
+      '/fr': { swr: 300 },
+      '/it': { swr: 300 },
+      '/de/story/**': { swr: 300 },
+      '/fr/story/**': { swr: 300 },
+      '/it/story/**': { swr: 300 },
+      '/de/outlet/**': { swr: 3600 },
+      '/fr/outlet/**': { swr: 3600 },
+      '/it/outlet/**': { swr: 3600 }
+    }
+  },
+
   devtools: { enabled: true },
 
   css: ['~/assets/css/main.css'],
 
   /*
-   * Light only. The reference design is a single visual language built on a
-   * deep green accent over warm off-white, and a dark variant would be a
-   * second design rather than an inversion of this one. Also removes a whole
-   * class of contrast bugs in the coverage bars, whose four segments have to
-   * stay distinguishable from each other and from their ground.
+   * Light only. The design is ink on paper with one highlighter accent (design
+   * study 2026-08-28); a dark variant is a second design rather than an
+   * inversion, and the marker's contrast rules are tuned for paper.
    */
   colorMode: {
     preference: 'light',
@@ -31,21 +50,6 @@ export default defineNuxtConfig({
     public: {
       apiBase: '/api'
     }
-  },
-
-  // Feed and story pages are the SEO-critical routes: rendered on the server
-  // and revalidated at roughly the pipeline's cadence (CLAUDE.md 5).
-  // The bare `/` redirect is handled by @nuxtjs/i18n's prefix strategy.
-  routeRules: {
-    '/de': { swr: 300 },
-    '/fr': { swr: 300 },
-    '/it': { swr: 300 },
-    '/de/story/**': { swr: 300 },
-    '/fr/story/**': { swr: 300 },
-    '/it/story/**': { swr: 300 },
-    '/de/outlet/**': { swr: 3600 },
-    '/fr/outlet/**': { swr: 3600 },
-    '/it/outlet/**': { swr: 3600 }
   },
 
   compatibilityDate: '2026-06-30',
@@ -66,7 +70,14 @@ export default defineNuxtConfig({
    * needless nDSG exposure.
    */
   fonts: {
-    families: [{ name: 'Manrope', provider: 'google', weights: [400, 500, 600, 700, 800] }]
+    families: [
+      // Everything written: headlines, abstracts. A news serif with optical
+      // sizes -- robust small, elegant large.
+      { name: 'Newsreader', provider: 'google', weights: [400, 500, 600], styles: ['normal', 'italic'] },
+      // Everything measured: meta, numbers, labels. Drawn for a newspaper
+      // publisher, with tabular figures.
+      { name: 'Schibsted Grotesk', provider: 'google', weights: [400, 500, 600, 700], styles: ['normal', 'italic'] }
+    ]
   },
 
   // Trilingual by construction (CLAUDE.md 8.1). Prefix routing means every

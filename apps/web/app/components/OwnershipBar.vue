@@ -18,10 +18,10 @@ const props = defineProps<{
 
 /** Deterministic tints, darkest for the largest holder. */
 const TINTS = [
-  'var(--color-pine-700)',
-  'var(--color-pine-500)',
-  'var(--color-pine-300)',
-  'var(--color-pine-200)'
+  'var(--color-ink-800)',
+  'var(--color-paper-20)',
+  'var(--color-ink-300)',
+  'var(--color-ink-200)'
 ]
 
 const known = computed(() =>

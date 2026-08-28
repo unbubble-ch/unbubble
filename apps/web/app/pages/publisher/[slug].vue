@@ -75,7 +75,7 @@ const outletCount = computed(() =>
 </script>
 
 <template>
-  <UContainer class="max-w-3xl space-y-8 py-10">
+  <div class="mx-auto max-w-3xl space-y-8 py-8">
     <USkeleton
       v-if="isLoading"
       class="h-40 w-full"
@@ -89,7 +89,7 @@ const outletCount = computed(() =>
 
     <template v-else-if="publisher">
       <header class="space-y-3">
-        <h1 class="text-3xl font-bold tracking-tight">
+        <h1 class="headline text-3xl sm:text-4xl">
           {{ publisher.name }}
         </h1>
         <div class="flex flex-wrap items-center gap-1.5">
@@ -114,7 +114,7 @@ const outletCount = computed(() =>
            been started. -->
       <section
         v-if="publisher.shareholders?.length"
-        class="rounded-xl border border-default bg-[var(--color-pine-50)] p-4"
+        class="border-t border-default pt-4"
       >
         <p class="eyebrow mb-3">
           {{ $t('ownership.controlledBy') }}
@@ -125,7 +125,7 @@ const outletCount = computed(() =>
            sentence is still better than nothing. -->
       <section
         v-else-if="publisher.controlled_by"
-        class="rounded-xl border border-default bg-[var(--color-pine-50)] p-4"
+        class="border-t border-default pt-4"
       >
         <p class="eyebrow">
           {{ $t('ownership.controlledBy') }}
@@ -143,14 +143,14 @@ const outletCount = computed(() =>
         v-if="publisher.key_people?.length"
         class="space-y-3"
       >
-        <h2 class="text-lg font-semibold">
+        <h2 class="headline text-xl">
           {{ $t('ownership.people') }}
         </h2>
         <div class="grid gap-2 sm:grid-cols-2">
           <div
             v-for="person in publisher.key_people"
             :key="person.name"
-            class="flex items-center gap-3 rounded-xl border border-default p-3"
+            class="flex items-center gap-3 border-t border-default py-3"
           >
             <PersonAvatar
               :name="String(person.name)"
@@ -193,7 +193,7 @@ const outletCount = computed(() =>
            explains is the wrong half to hide. -->
       <section
         v-if="paragraphs.length"
-        class="space-y-3 leading-relaxed text-default"
+        class="prose-serif space-y-3 text-[17px] text-default"
       >
         <p
           v-for="(paragraph, index) in paragraphs"
@@ -208,13 +208,13 @@ const outletCount = computed(() =>
            counts on, and it is exactly what makes "7 Artikel, 3 Redaktionen"
            mean something. -->
       <section class="space-y-3">
-        <h2 class="text-lg font-semibold">
+        <h2 class="headline text-xl">
           {{ $t('ownership.titlesTracked', { count: outletCount }, outletCount) }}
         </h2>
         <div
           v-for="room in publisher.newsrooms"
           :key="room.id"
-          class="rounded-xl border border-default p-4"
+          class="border-t border-default pt-3"
         >
           <p class="text-sm font-semibold">
             {{ room.name }}
@@ -236,7 +236,11 @@ const outletCount = computed(() =>
                 {{ outlet.name }}
               </ULink>
               <span class="text-xs uppercase text-muted">{{ outlet.language }}</span>
-              <QualityStars :rating="outlet.ratings?.find(r => r.dimension === 'quality')" />
+              <span
+                v-if="qualityRating(outlet.ratings)?.value != null"
+                class="text-xs tabular-nums text-muted"
+                :title="qualityRating(outlet.ratings)?.citation.study"
+              >{{ Math.round(qualityRating(outlet.ratings)!.value!) }} / {{ scaleMax(qualityRating(outlet.ratings)) }}</span>
             </li>
           </ul>
         </div>
@@ -249,14 +253,14 @@ const outletCount = computed(() =>
         v-if="publisher.ties?.length"
         class="space-y-3"
       >
-        <h2 class="text-lg font-semibold">
+        <h2 class="headline text-xl">
           {{ $t('ownership.entangledWith') }}
         </h2>
         <div class="space-y-2">
           <div
             v-for="tie in publisher.ties"
             :key="String(tie.publisher)"
-            class="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-lg border border-default px-3 py-2 text-sm"
+            class="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-default py-2 text-sm"
           >
             <ULink
               :to="localePath(`/publisher/${tie.publisher}`)"
@@ -288,5 +292,5 @@ const outletCount = computed(() =>
         {{ $t('ownership.noSource') }}
       </p>
     </template>
-  </UContainer>
+  </div>
 </template>
