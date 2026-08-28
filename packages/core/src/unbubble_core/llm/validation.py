@@ -384,6 +384,16 @@ def _misstated_leans(
         claimed = _SIDE_OF_WORD.get(hit.group("side").lower())
         if claimed is not None:
             stop = hits[index + 1].start() if index + 1 < len(hits) else len(prose)
+            # ... and at the end of the sentence. A claim does not reach past a
+            # full stop: "der rechts gemessenen NZZ. In der Deutschschweiz geben
+            # SRF News, Blick und Watson ..." filed three centre titles as
+            # rechts on 2026-08-28 because the 170-character window ran on into
+            # the next sentence, and the stripper -- which works by sentence --
+            # then found nothing to remove. Abbreviations ("z.B.") are followed
+            # by a lowercase letter and do not end a sentence here.
+            sentence_end = re.search(r"[.!?](?=\s+[A-ZÀ-Ý«\"]|\s*$)", prose[hit.end() :])
+            if sentence_end is not None:
+                stop = min(stop, hit.end() + sentence_end.end())
             window = _normalise(prose[hit.end() : min(stop, hit.end() + _LEAN_CLAIM_WINDOW)])
             for slug, name in names.items():
                 if not _mentions_outlet(window, slug, name):
@@ -800,3 +810,94 @@ def validate_synthesis(
             )
 
     return report
+
+
+# -- outlet slug repair -------------------------------------------------------
+
+_SLUG_JUNK = re.compile(r"[^a-z0-9]+")
+
+
+def _normalise_slug(candidate: str) -> str:
+    """`' Blick Romandie'` -> `blick-romandie`: case, whitespace, punctuation, accents."""
+    folded = unicodedata.normalize("NFKD", candidate).encode("ascii", "ignore").decode()
+    return _SLUG_JUNK.sub("-", folded.lower()).strip("-")
+
+
+def _edits(a: str, b: str) -> int:
+    """Levenshtein distance; the strings here are a dozen characters long."""
+    previous = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        current = [i]
+        for j, cb in enumerate(b, 1):
+            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (ca != cb)))
+        previous = current
+    return previous[-1]
+
+
+def repair_outlet_slug(
+    candidate: str, known: Iterable[str], *, max_edits: int | None = None
+) -> str | None:
+    """The known slug this id was meant to be, or None.
+
+    Cheap models misspell identifiers: GLM 5.3 flash produced `blic`,
+    `blic-romandie`, `tagggnes-anzeiger` and `' Blick Romandie'` in one run
+    (2026-08-28), each a typo in an id, not a claim about a newsroom. A repair
+    is safe only when it is unambiguous: after normalisation the id must match
+    exactly, or be within `max_edits` of exactly *one* known slug and closer to
+    it than to any other. `watson-blick` matches nothing that way and stays an
+    unknown outlet, which is what it is -- two newsrooms in one field.
+    """
+    known_list = sorted(set(known))
+    normalised = _normalise_slug(candidate)
+    if normalised in known_list:
+        return normalised
+    if len(normalised) < 4:
+        return None
+    # Two edits for a short id, three once it is long enough that three typos
+    # still leave it unmistakable (`tagggnes-anzeiger`, 17 characters).
+    budget = max_edits if max_edits is not None else (2 if len(normalised) < 10 else 3)
+    ranked = sorted((_edits(normalised, slug), slug) for slug in known_list)
+    if not ranked or ranked[0][0] > budget:
+        return None
+    if len(ranked) > 1 and ranked[1][0] == ranked[0][0]:
+        return None
+    return ranked[0][1]
+
+
+def repair_outlet_slugs(
+    synthesis: StorySynthesis, known: Iterable[str]
+) -> tuple[StorySynthesis, list[str]]:
+    """Return the synthesis with repairable slugs fixed, and a log of the repairs.
+
+    Applied before validation, so the unknown-outlet check sees only what could
+    not be repaired. The repairs are logged by the caller: a model that needs
+    this often is a model to watch.
+    """
+    known_set = set(known)
+    repairs: list[str] = []
+
+    def fix(slug: str | None) -> str | None:
+        if slug is None or slug in known_set:
+            return slug
+        repaired = repair_outlet_slug(slug, known_set)
+        if repaired is not None and repaired != slug:
+            repairs.append(f"{slug!r} -> {repaired!r}")
+            return repaired
+        return slug
+
+    perspectives = [
+        p.model_copy(update={"outlet_slug": fix(p.outlet_slug) or p.outlet_slug})
+        for p in synthesis.perspectives
+    ]
+    claims = [
+        c.model_copy(
+            update={
+                "outlet_slugs": [fix(slug) or slug for slug in c.outlet_slugs],
+                "quote_outlet_slug": fix(c.quote_outlet_slug),
+            }
+        )
+        for c in synthesis.claims
+    ]
+    if not repairs:
+        return synthesis, []
+    return synthesis.model_copy(update={"perspectives": perspectives, "claims": claims}), repairs

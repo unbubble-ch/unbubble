@@ -683,3 +683,27 @@ class TestStripLeanClaims:
         assert only_lean_failures(r)
         r.fail("names 'Blick', which did not cover this story")
         assert not only_lean_failures(r)
+
+
+def test_a_lean_claim_stops_at_the_end_of_its_sentence() -> None:
+    """The false positive of 2026-08-28: three centre titles filed as rechts
+    because the window after the NZZ sentence ran into the next one."""
+    from unbubble_core.enums import Language
+    from unbubble_core.llm.validation import _misstated_leans
+
+    prose = (
+        "Die Perspektiven reichen von der Mitte bis zur rechts gemessenen Neuen Zürcher "
+        "Zeitung. In der Deutschschweiz geben SRF News, Blick und Watson den Tod in einem "
+        "kurzen Nachruf wieder."
+    )
+    names = {
+        "nzz": "Neue Zürcher Zeitung",
+        "srf-news": "SRF News",
+        "blick": "Blick",
+        "watson": "Watson",
+    }
+    leans = {"nzz": "right", "srf-news": "centre", "blick": "centre", "watson": "centre"}
+    assert _misstated_leans(prose, Language.DE, names, leans) == []
+    # The same claim inside one sentence is still caught.
+    wrong = "Die rechts gemessenen Redaktionen wie SRF News und Blick berichten knapp."
+    assert len(_misstated_leans(wrong, Language.DE, names, leans)) == 2

@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session, selectinload
 from unbubble_core.config import Settings, get_settings
 from unbubble_core.enums import ALL_LANGUAGES, Language, RatingDimension, SynthesisStatus
 from unbubble_core.llm.client import LlmClient, LlmError
+from unbubble_core.llm.langid import detect
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.llm.schemas import (
     ArticlePerspective,
@@ -31,6 +32,7 @@ from unbubble_core.llm.schemas import (
 from unbubble_core.llm.validation import (
     ValidationReport,
     only_lean_failures,
+    repair_outlet_slugs,
     strip_lean_claims,
     validate_synthesis,
 )
@@ -622,17 +624,39 @@ def perspectives_for(
             target_language_name=LANGUAGE_NAMES[language],
             extract=extract_block(slug, entries[0]),
         )
-        try:
-            output, result = client.structured(
-                model=model,
-                system=SYSTEM,
-                user=user,
-                schema=ArticlePerspective,
-                temperature=0.2,
+        # The paragraph must be in the requested language. GLM answered one
+        # perspective in Chinese (2026-08-28) and nothing checked: the section
+        # checks cover insight, shared facts and blind spots, and a perspective
+        # arrives from its own call. One corrective retry, then the paragraph is
+        # dropped -- a card in the wrong language is worse than no card.
+        prompt = user
+        for attempt in range(2):
+            try:
+                output, result = client.structured(
+                    model=model,
+                    system=SYSTEM,
+                    user=prompt,
+                    schema=ArticlePerspective,
+                    temperature=0.2,
+                )
+            except Exception as exc:  # noqa: BLE001  # handed back to the caller, which records it in llm_call
+                return slug, None, None, exc
+            detected = detect(output.text)
+            if detected is None or detected == language:
+                return slug, output, result, None
+            log.warning(
+                "perspective.wrong_language",
+                story=story.slug,
+                outlet=slug,
+                detected=detected.value,
+                attempt=attempt,
             )
-        except Exception as exc:  # noqa: BLE001  # handed back to the caller, which records it in llm_call
-            return slug, None, None, exc
-        return slug, output, result, None
+            prompt = (
+                f"{user}\n\nDie vorige Antwort war auf {detected.value!r} statt "
+                f"{LANGUAGE_NAMES[language]}. Schreibe `text` in {LANGUAGE_NAMES[language]}."
+            )
+        wrong = detected.value if detected is not None else "?"
+        return slug, None, None, RuntimeError(f"perspective in {wrong!r}, not {language.value!r}")
 
     work = [(slug, entries) for slug, entries in snapshot["outlets"].items() if entries]
     if not work:
@@ -703,6 +727,7 @@ def synthesise_story(
         "blind_spots_dropped": 0,
         "quotes_dropped": 0,
         "lean_claims_stripped": 0,
+        "slugs_repaired": 0,
     }
 
     for language in ALL_LANGUAGES:
@@ -757,6 +782,20 @@ def synthesise_story(
                 quote_max_words=settings.quote_max_words,
             )
 
+        # Identifier typos are repaired before anything is judged: `blic` is a
+        # misspelling of an id, not a claim about a newsroom, and rejecting the
+        # synthesis for it threw away sound text (GLM, 2026-08-28: five of
+        # eight rejections). Only unambiguous repairs happen; the log says which.
+        output, repairs = repair_outlet_slugs(output, covering)
+        if repairs:
+            log.info(
+                "synthesis.slugs_repaired",
+                story=story.slug,
+                language=language.value,
+                repairs=repairs,
+            )
+            counts["slugs_repaired"] += len(repairs)
+
         report = check(output)
 
         # One retry with the failures fed back, which is what CLAUDE.md 5
@@ -769,6 +808,27 @@ def synthesise_story(
         # `ok` true, and gating the retry on `ok` alone meant the one failure a
         # second attempt actually fixes never got one: the insight was cleared
         # on the first try and the story lost its lead paragraph silently.
+        # A misstated lean that is the *only* hard failure is stripped before any
+        # retry is considered. The retry cannot add anything here: the study's
+        # value is what it is, and the sentence that contradicts it goes either
+        # way. Measured 2026-08-28 on GLM: 25 of 30 syntheses took the retry,
+        # most of them for exactly this, at a full second synthesis call each
+        # (~45 s, ~$0.0012) -- so the strip moved in front of it.
+        if only_lean_failures(report):
+            stripped = strip_lean_claims(
+                output, language=language, covering_outlets=covering, outlet_leans=leans
+            )
+            second = check(stripped)
+            if not second.errors:
+                log.info(
+                    "synthesis.lean_claims_stripped",
+                    story=story.slug,
+                    language=language.value,
+                    removed=report.errors,
+                )
+                output, report = stripped, second
+                counts["lean_claims_stripped"] += 1
+
         if report.wants_retry:
             retried = _retry_with_errors(
                 client=client,

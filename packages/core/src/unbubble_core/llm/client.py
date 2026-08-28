@@ -123,6 +123,8 @@ class LlmClient:
             # low temperatures, tuned for Qwen and Apertus, do not reach it.
             kwargs["temperature"] = 1.0
             kwargs["top_p"] = 1.0
+        if settings.llm_temperature is not None:
+            kwargs["temperature"] = settings.llm_temperature
         if profile == "qwen":
             extra_body.update(
                 top_k=settings.llm_top_k,

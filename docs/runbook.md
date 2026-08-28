@@ -262,6 +262,48 @@ taught, each a setting now:
   it returned the literal `{"text": "..."}` in two of three probes. The
   `ArticlePerspective` schema now also refuses placeholder text, so any host
   doing this fails the schema retry instead of producing an empty card.
+- **Wafer and DigitalOcean are excluded too.** In the first live run they took
+  most perspective calls, ignored `reasoning.effort` and billed 2 000-6 500
+  reasoning tokens per call at 60-100 s -- $0.0015 against $0.0002 on
+  Cloudflare, Parasail, Reka, Modal and DeepInfra, which answer in 7-9 s.
+  Check `llm_call.provider` after any model change; the ignore list is where
+  a misbehaving host goes.
 - Measured per call with a realistic perspective prompt: $0.00025-0.0007,
   0.9-27 s depending on host. The structured-output-capable hosts price at
   $0.15 / $0.50 per million; the $0.075 hosts do not support JSON schema.
+
+## Guardrail lessons from the first GLM runs (2026-08-28)
+
+- **Identifier typos are repaired, claims are not.** `blic`, `blic-romandie`,
+  `tagggnes-anzeiger`, `' Blick Romandie'` were five of eight rejections in one
+  run. `validation.repair_outlet_slugs` normalises an id and accepts a unique
+  near-match (two edits, three for long ids); `watson-blick` -- two newsrooms in
+  one field -- stays unknown. Repairs are logged as `synthesis.slugs_repaired`
+  and counted in the run metadata; a model that needs many is a model to watch.
+- **A lean claim stops at its sentence.** The detector's 170-character window
+  ran from "der rechts gemessenen NZZ." into the next sentence and filed three
+  centre titles as rechts; the sentence-based stripper then found nothing to
+  remove, so the synthesis was rejected for a claim it never made. The window
+  is now bounded by the sentence end as well as by the next claim.
+- **Perspectives are language-checked.** One arrived in Chinese. Each
+  perspective call is checked with `langid`; a wrong language gets one
+  corrective retry, then the paragraph is dropped (`perspective.wrong_language`).
+- **Lean claims are stripped before the retry**, not after: the retry cannot
+  fix a study value, and it cost a full synthesis call per attempt.
+
+## Model A/B of 2026-08-28 11:00 (same stories, nothing persisted)
+
+Synthesise + triage the same raised stories under each configuration, roll
+back, compare the triage verdict, blocking issues, cost and wall-clock:
+
+| variant | verdicts | cost / story | s / story | what the triage saw |
+|---|---|---|---|---|
+| GLM 5.3 flash, T=1.0 | raise, raise | $0.055 | 297 | truncated sentences, CJK fragments, repetition |
+| GLM 5.3 flash, T=0.2 | raise, raise | $0.019 | 180 | fewer issues; still truncation, a missing newsroom |
+| Qwen 3.5 flash | no output | – | – | `-inf` / `-1.0` in place of the JSON object |
+| **DeepSeek v4 flash** (base route, reasoning off, OpenInference excluded) | **approve, approve** | **$0.011** | **78** | none |
+
+DeepSeek v4 flash is the model from here (`OPENAI_MODEL_NAME=deepseek/deepseek-v4-flash`,
+`UNBUBBLE_LLM_REASONING=off`). The `-0731` route tried in the morning was a
+different set of hosts, one of which returned empty bodies; the base route did
+not, and the empty-body host stays on the ignore list regardless.

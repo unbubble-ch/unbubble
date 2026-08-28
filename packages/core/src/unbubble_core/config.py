@@ -109,6 +109,11 @@ class Settings(BaseSettings):
     #: `effort`. Reasoning tokens are billed as output, so `low` is the cost
     #: default; hosts differ in how faithfully they honour it.
     llm_reasoning: Literal["off", "low", "medium", "high"] = "low"
+    #: Overrides every call site's temperature when set. The `glm` profile uses
+    #: 1.0 unless this says otherwise (owner's instruction of 2026-08-28,
+    #: Z.ai's general advice); the first full run at 1.0 produced degenerate
+    #: multilingual text in 28 of 28 stories, so this is the lever to test.
+    llm_temperature: float | None = None
     #: OpenRouter routes by price unless told otherwise. Measured 2026-08-28 on
     #: DeepSeek v4 flash: the cheapest host answered a 1.7k-token call in
     #: 1.4 s and a 3k-token structured extraction in ~35 s; `throughput`
