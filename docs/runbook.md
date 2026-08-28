@@ -336,3 +336,11 @@ triage put `candidate` stories ahead of everything else, and the triage cuts
 its batch *after* removing already-judged stories -- before that, ~150
 already-raised stories filled every batch and the day's new stories never
 reached the triage.
+
+## A raised story gets another go (2026-08-28, 18:00)
+
+A triage raise is often transient -- a bad host, a loop -- so a story whose
+current drafts were raised is synthesised again after the cooldown, at most
+`MAX_RAISED_RETRIES` (2) times per prompt version; after that it stays with
+the human. Retracted and held stories are never re-synthesised: those are
+decisions already taken.

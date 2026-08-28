@@ -65,6 +65,12 @@ LANGUAGE_NAMES = {Language.DE: "Deutsch", Language.FR: "français", Language.IT:
 #: has been tried exactly once -- and it exists only so a story the model can
 #: never get past the guardrails cannot consume a slot in every run forever.
 MAX_REJECTED_ATTEMPTS = 3
+#: How many times a story the triage *raised* is re-synthesised at a given
+#: prompt before it is left to the human. A raise is often transient -- on
+#: 2026-08-28 one fp4 host made the model loop, and 38 candidates were raised
+#: in two hours for text the next host got right -- so a raised story earns a
+#: fresh attempt after the cooldown, twice. Persistent raises stay raised.
+MAX_RAISED_RETRIES = 2
 
 
 def stories_needing_synthesis(session: Session, prompt_version: str, limit: int) -> list[Story]:
@@ -109,6 +115,23 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
     )
     exhausted_ids = set(session.scalars(exhausted))
     delivered_ids = set(session.scalars(delivered))
+    # Stories whose current drafts at this prompt were raised by the triage:
+    # delivered in the sense of "written", but not publishable. Below the retry
+    # bound they are offered again after the cooldown, like an outgrown story.
+    from unbubble_core.models import SynthesisReview
+
+    raised_rows = session.execute(
+        select(Synthesis.story_id, func.count(func.distinct(Synthesis.version)))
+        .join(SynthesisReview, SynthesisReview.synthesis_id == Synthesis.id)
+        .where(
+            Synthesis.prompt_version == prompt_version,
+            Synthesis.status == SynthesisStatus.DRAFT,
+            SynthesisReview.reviewer.like("llm:%"),
+            SynthesisReview.verdict == "raise",
+        )
+        .group_by(Synthesis.story_id)
+    ).all()
+    raised_retry_ids = {story_id for story_id, n in raised_rows if n < MAX_RAISED_RETRIES}
     # Only stories with at least two *extracted* outlets: without that the
     # batch is spent on stories that can only be skipped, which is how the
     # first run managed to synthesise nothing at all.
@@ -125,7 +148,13 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
         select(StoryArticle.story_id)
         .join(Article, Article.id == StoryArticle.article_id)
         .join(Story, Story.id == StoryArticle.story_id)
-        .where(Article.extraction.isnot(None))
+        .where(
+            Article.extraction.isnot(None),
+            # Retracted and held stories are decisions already taken; writing
+            # them again spends the batch on pages nobody will see (four
+            # retracted sport stories were re-synthesised on 2026-08-28).
+            Story.status.in_((StoryStatus.PUBLISHED, StoryStatus.CANDIDATE)),
+        )
         .group_by(StoryArticle.story_id, Story.newsroom_count)
         .having(
             or_(
@@ -198,6 +227,11 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
             continue
         if story.id not in delivered_ids:
             chosen.append(story)  # never synthesised at this prompt
+        elif story.id in raised_retry_ids:
+            attempted = last_attempt.get(story.id)
+            if attempted is not None and datetime.now(UTC) - attempted < cooldown:
+                continue
+            chosen.append(story)  # raised by the triage; one more try after the cooldown
         else:
             attempted = last_attempt.get(story.id)
             if attempted is None or datetime.now(UTC) - attempted < cooldown:
