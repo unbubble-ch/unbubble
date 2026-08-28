@@ -30,3 +30,12 @@ The instruction prefix is byte-identical for every article (extraction) and
 for the three language calls of one story (synthesis, perspectives), so a
 provider's prompt cache can serve it. `llm_call.cached_prompt_tokens` records
 whether it does; `make health` prints the hit share.
+
+## synthesis_v5 (2026-08-28)
+
+v4 with one change: the insight no longer opens by re-telling the event. On the
+page the abstract stands directly above it and already does that, so the first
+sentence of nearly every insight repeated the abstract. The first sentence now
+has to name a newsroom and a difference; facts may be referred to when a
+difference turns on them, never restated. `validation` warns (one corrective
+retry) when the insight's opening sentence largely repeats the abstract.

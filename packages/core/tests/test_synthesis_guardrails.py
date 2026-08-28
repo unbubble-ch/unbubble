@@ -707,3 +707,23 @@ def test_a_lean_claim_stops_at_the_end_of_its_sentence() -> None:
     # The same claim inside one sentence is still caught.
     wrong = "Die rechts gemessenen Redaktionen wie SRF News und Blick berichten knapp."
     assert len(_misstated_leans(wrong, Language.DE, names, leans)) == 2
+
+
+def test_an_insight_that_retells_the_abstract_is_flagged() -> None:
+    from unbubble_core.llm.validation import restates_abstract
+
+    abstract = (
+        "Am 23. August 2017 löste sich eine Gesteinsmasse vom Pizzo Cengalo und forderte acht "
+        "Todesopfer. Neun Jahre später beginnt in Pontresina der Prozess gegen fünf Angeklagte."
+    )
+    retelling = (
+        "Neun Jahre nach dem Bergsturz am Pizzo Cengalo, der im August 2017 acht Wanderer das "
+        "Leben kostete, beginnt in Pontresina der Strafprozess gegen fünf Beschuldigte. Die NZZ "
+        "stellt die Schuldfrage in den Vordergrund."
+    )
+    divide_first = (
+        "Die NZZ stellt die Schuldfrage und die Verteidigung Giacomettis in den Vordergrund, "
+        "während SRF News und der Tages-Anzeiger die juristischen Details der Anklage betonen."
+    )
+    assert restates_abstract(retelling, abstract) > 0.6
+    assert restates_abstract(divide_first, abstract) < 0.4

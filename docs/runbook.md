@@ -208,10 +208,15 @@ in one pass:
     make ops ARGS="retract-topic sport"          # dry run, lists them
     make ops ARGS="retract-topic sport --apply"
 
-## Stories without a synthesis are not shown (since 2026-08-28)
+## Stories that are not finished are not shown (since 2026-08-28)
 
 The API serves a story only when it is past the gate *and* has a published
-synthesis (`routers/stories._published_stories`). No "Zusammenfassung folgt"
+synthesis **with a non-empty insight in every language**
+(`routers/stories._published_stories`). On the story page an outlet's card is
+shown only once its headline exists in the reader's language (or the article
+is in that language); the story's article and newsroom counts still state the
+full coverage. Both follow the owner's rule of 28 Aug: what is not finished is
+not shown, and nothing on the page promises a translation or a summary to come. No "Zusammenfassung folgt"
 pages: the feed, the front page, the balance report and the detail URL all use
 the same predicate, so a story absent from the list is also absent from its
 address.

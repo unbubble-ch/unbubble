@@ -239,6 +239,7 @@ def test_openrouter_asks_for_usage_and_low_reasoning(
     monkeypatch.setenv("UNBUBBLE_LLM_OPENROUTER_PROVIDER_IGNORE", "[]")
     monkeypatch.setenv("UNBUBBLE_LLM_OPENROUTER_PROVIDER_ORDER", "[]")
     monkeypatch.setenv("OPENAI_API_BASE_URL", "https://openrouter.ai/api/v1/")
+    monkeypatch.setenv("UNBUBBLE_LLM_REASONING", "low")  # .env may say otherwise
     monkeypatch.setenv("UNBUBBLE_LLM_API_BASE", "https://openrouter.ai/api/v1/")
     monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "deepseek/deepseek-v4-flash-0731")
     body = client_mod.LlmClient(_settings())._completion_kwargs()["extra_body"]
@@ -274,6 +275,8 @@ def test_glm_profile_forces_zai_sampling_and_effort(monkeypatch: pytest.MonkeyPa
     monkeypatch.setenv("UNBUBBLE_LLM_API_BASE", "https://openrouter.ai/api/v1/")
     monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "z-ai/glm-5.3-flash")
     monkeypatch.setenv("UNBUBBLE_LLM_OPENROUTER_PROVIDER_IGNORE", '["together"]')
+    monkeypatch.setenv("UNBUBBLE_LLM_REASONING", "low")  # .env may say otherwise
+    monkeypatch.delenv("UNBUBBLE_LLM_TEMPERATURE", raising=False)
     kwargs = client_mod.LlmClient(_settings())._completion_kwargs()
     assert kwargs["temperature"] == 1.0 and kwargs["top_p"] == 1.0
     assert kwargs["extra_body"]["provider"] == {"require_parameters": True, "ignore": ["together"]}

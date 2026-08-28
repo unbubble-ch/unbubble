@@ -765,6 +765,12 @@ def validate_synthesis(
     #     exist to prevent.
     if re.search(r'["“”„«»]', synthesis.insight):
         report.fail_insight("insight contains a quotation mark; quotes there cannot be verified")
+    overlap = restates_abstract(synthesis.insight, synthesis.shared_facts)
+    if overlap > ABSTRACT_OVERLAP_MAX:
+        report.warn_insight(
+            f"insight opens by restating the abstract ({overlap:.0%} of its first sentence's "
+            "words are already in shared_facts); open on a difference between newsrooms instead"
+        )
 
     # 5c. The insight has to name newsrooms.
     #
@@ -901,3 +907,36 @@ def repair_outlet_slugs(
     if not repairs:
         return synthesis, []
     return synthesis.model_copy(update={"perspectives": perspectives, "claims": claims}), repairs
+
+
+# -- the insight must not re-tell the abstract ---------------------------------
+
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-ZÀ-Ý«\"])")
+_STOP_MIN_LEN = 4
+
+
+def _content_words(text: str) -> set[str]:
+    """Lower-cased words of four letters or more; digits count too (dates, tolls)."""
+    return {w for w in re.findall(r"\w+", text.lower()) if len(w) >= _STOP_MIN_LEN or w.isdigit()}
+
+
+def restates_abstract(insight: str, shared_facts: str, *, threshold: float = 0.6) -> float:
+    """How much of the insight's first sentence is already in the abstract.
+
+    Returns the share of the opening sentence's content words that occur in
+    `shared_facts`, so the caller can report the number. On the page the
+    abstract stands directly above the insight; an opening sentence that
+    repeats it ("Neun Jahre nach dem Bergsturz, der acht Wanderer das Leben
+    kostete, beginnt der Prozess") is the owner's observation of 2026-08-28,
+    and it was nearly universal because the prompt asked for it. The prompt
+    no longer does; this catches the habit where it survives.
+    """
+    first = _SENTENCE_END.split(insight.strip(), maxsplit=1)[0] if insight.strip() else ""
+    words = _content_words(first)
+    if len(words) < 6:
+        return 0.0
+    abstract = _content_words(shared_facts)
+    return len(words & abstract) / len(words)
+
+
+ABSTRACT_OVERLAP_MAX = 0.6

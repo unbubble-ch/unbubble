@@ -43,7 +43,7 @@ from unbubble_pipeline.synthesis.ledger import dead_letter, record
 
 log = structlog.get_logger(__name__)
 
-PROMPT = "synthesis_v4"
+PROMPT = "synthesis_v5"
 #: The per-article paragraph, generated one call per newsroom.
 PERSPECTIVE_PROMPT = "perspective_v2"
 SYSTEM = (

@@ -135,7 +135,18 @@ def get_story(
     return StoryDetail(
         **_summary(story, published, language, settings, tracked_newsrooms(db)).model_dump(),
         synthesis=_synthesis(synthesis) if synthesis else None,
-        sources=[_source(group, language, settings) for group in group_sources(articles)],
+        # A card is shown only once its headline exists in the reader's
+        # language (or the article is in that language). The alternative was a
+        # French headline on a German page with the promise of a translation;
+        # the owner's rule of 2026-08-28 is that what is not finished is not
+        # shown. The story's counts above stay as they are: they state coverage,
+        # and coverage is not smaller because a translation is late.
+        sources=[
+            _source(group, language, settings)
+            for group in group_sources(articles)
+            if group.article.language == language
+            or _translated_title(group.article, language) is not None
+        ],
         # Never merged into `sources`: the counts are computed from that list and
         # a commentary must not move either of them (CLAUDE.md 6). Strongest
         # subject match first, which is also the order the page renders.
@@ -160,9 +171,23 @@ def _published_stories() -> Select[tuple[Story]]:
     detail route, because a story that is absent from the list must also be
     absent from its URL.
     """
+    # Complete means: a published synthesis in every language, each with its
+    # insight in place. The insight is the paragraph that is unbubble's own;
+    # validation clears it when it fails its quality bar, and a story page
+    # without it is an abstract over a list of links. Owner's rule of
+    # 2026-08-28: what is not finished is not shown.
+    complete = (
+        select(func.count(func.distinct(Synthesis.language)))
+        .where(
+            Synthesis.story_id == Story.id,
+            Synthesis.status == SynthesisStatus.PUBLISHED,
+            func.coalesce(Synthesis.sections["insight"].astext, "") != "",
+        )
+        .scalar_subquery()
+    )
     return select(Story).where(
         Story.status == StoryStatus.PUBLISHED,
-        Story.syntheses.any(Synthesis.status == SynthesisStatus.PUBLISHED),
+        complete >= len(Language),
     )
 
 
