@@ -2,15 +2,21 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import sentry_sdk
 import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
+from sqlalchemy import func, select, text
+from sqlalchemy.orm import Session
 
 from unbubble_api.routers import balance, health, home, outlets, publishers, stories
 from unbubble_core.config import get_settings
+from unbubble_core.db import session_scope
+from unbubble_core.enums import StoryStatus
+from unbubble_core.models import Outlet, OutletRating, Story
 
 log = structlog.get_logger(__name__)
 
@@ -29,10 +35,58 @@ def _operation_id(route: APIRoute) -> str:
     return route.name
 
 
+def _migration_head() -> str:
+    """The newest Alembic revision the code knows about."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    import unbubble_core
+
+    core_root = Path(unbubble_core.__file__).resolve().parents[2]
+    cfg = Config(str(core_root / "alembic.ini"))
+    cfg.set_main_option("script_location", str(core_root / "migrations"))
+    head = ScriptDirectory.from_config(cfg).get_current_head()
+    if head is None:
+        raise RuntimeError("no Alembic head found; the migrations directory is missing")
+    return head
+
+
+def assert_ready(session: Session) -> dict[str, str]:
+    """Raise unless the API can actually serve current data.
+
+    Checked at startup (so a misconfigured deployment refuses to boot) and by
+    `/ready` (so an orchestrator can tell). Each clause is a way the API has been
+    "up" while serving nothing: an unreachable database behind a lazy engine, a
+    schema behind the code, an empty story table rendered as a blank front page
+    with a 200, reference tables never seeded so every outlet reads as unrated.
+    """
+    session.execute(text("SELECT 1"))
+    head = _migration_head()
+    current = session.execute(text("select version_num from alembic_version")).scalar()
+    if current != head:
+        raise RuntimeError(f"database at migration {current!r}, code expects {head!r}")
+    published = session.scalar(
+        select(func.count()).select_from(Story).where(Story.status == StoryStatus.PUBLISHED)
+    )
+    if not published:
+        raise RuntimeError("zero published stories; the front page would be empty")
+    outlets = session.scalar(
+        select(func.count()).select_from(Outlet).where(Outlet.active.is_(True))
+    )
+    ratings = session.scalar(select(func.count()).select_from(OutletRating))
+    if not outlets or not ratings:
+        raise RuntimeError(f"reference data missing: {outlets} active outlets, {ratings} ratings")
+    return {"database": "ok", "migration": head, "published_stories": str(published)}
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
-    log.info("api.startup", environment=settings.environment)
+    # Refuse to start rather than start and 500: `make deploy` verifies the SHA,
+    # and this verifies that the SHA can serve. A failure here is a failed deploy.
+    with session_scope() as session:
+        ready = assert_ready(session)
+    log.info("api.startup", environment=settings.environment, git_sha=settings.git_sha, **ready)
     yield
     log.info("api.shutdown")
 

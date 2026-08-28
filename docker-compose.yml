@@ -4,6 +4,16 @@
 
 name: unbubble
 
+# Every container logs through Docker's json-file driver, which rotates
+# nothing by default: over weeks the Dagster daemon, Caddy and the API write
+# their way through a VPS disk. 3 x 20 MB per service bounds the whole stack
+# at well under a gigabyte. Found on the 2026-08-27 prod-readiness audit.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "3"
+
 x-python-env: &python-env
   UNBUBBLE_ENVIRONMENT: ${UNBUBBLE_ENVIRONMENT:-local}
   # Dagster's own run/event storage config in deploy/dagster/dagster.yaml
@@ -20,6 +30,35 @@ x-python-env: &python-env
   UNBUBBLE_LLM_API_KEY: ${UNBUBBLE_LLM_API_KEY:-}
   OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL:-}
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  # Base URL and model name move together (config.py): forwarding one without
+  # the other pointed Infomaniak's endpoint at the Apertus model name, so
+  # every container-side run used a different model from every host-side one
+  # -- found 2026-08-27, when the containers still reported Apertus after the
+  # switch to Qwen.
+  OPENAI_MODEL_NAME: ${OPENAI_MODEL_NAME:-}
+  # The daily spend cap moved to USD on 2026-08-28; the old name still works.
+  UNBUBBLE_LLM_DAILY_SPEND_CAP_USD: ${UNBUBBLE_LLM_DAILY_SPEND_CAP_USD:-}
+  UNBUBBLE_LLM_DAILY_SPEND_CAP_CHF: ${UNBUBBLE_LLM_DAILY_SPEND_CAP_CHF:-}
+  # Model routing, review triage and topic filter (2026-08-28). Forwarded even
+  # when unset; `env_ignore_empty` treats a blank as absent.
+  UNBUBBLE_LLM_SAMPLING_PROFILE: ${UNBUBBLE_LLM_SAMPLING_PROFILE:-}
+  UNBUBBLE_LLM_REASONING: ${UNBUBBLE_LLM_REASONING:-}
+  UNBUBBLE_LLM_OPENROUTER_PROVIDER_ORDER: ${UNBUBBLE_LLM_OPENROUTER_PROVIDER_ORDER:-}
+  UNBUBBLE_LLM_OPENROUTER_PROVIDER_IGNORE: ${UNBUBBLE_LLM_OPENROUTER_PROVIDER_IGNORE:-}
+  UNBUBBLE_LLM_OPENROUTER_PROVIDER_SORT: ${UNBUBBLE_LLM_OPENROUTER_PROVIDER_SORT:-}
+  UNBUBBLE_LLM_MAX_OUTPUT_TOKENS: ${UNBUBBLE_LLM_MAX_OUTPUT_TOKENS:-}
+  UNBUBBLE_MODEL_REVIEW: ${UNBUBBLE_MODEL_REVIEW:-}
+  UNBUBBLE_REVIEW_AUTO_PUBLISH: ${UNBUBBLE_REVIEW_AUTO_PUBLISH:-}
+  UNBUBBLE_REVIEW_BATCH_SIZE: ${UNBUBBLE_REVIEW_BATCH_SIZE:-}
+  UNBUBBLE_TOPIC_FILTER_SPORT: ${UNBUBBLE_TOPIC_FILTER_SPORT:-}
+  UNBUBBLE_SPORT_SHARE_THRESHOLD: ${UNBUBBLE_SPORT_SHARE_THRESHOLD:-}
+  # Per-stage overrides and the Dagster database name. Forwarded even when
+  # unset -- `env_ignore_empty` in config.py treats a blank as absent -- so
+  # that tests/test_env_anchor.py can hold the rule 'every explicit alias
+  # Settings reads is forwarded' without exceptions.
+  UNBUBBLE_MODEL_SYNTHESIS: ${UNBUBBLE_MODEL_SYNTHESIS:-}
+  UNBUBBLE_MODEL_EXTRACTION: ${UNBUBBLE_MODEL_EXTRACTION:-}
+  UNBUBBLE_DAGSTER_DATABASE_NAME: ${UNBUBBLE_DAGSTER_DATABASE_NAME:-}
   UNBUBBLE_LLM_FALLBACK_API_BASE: ${UNBUBBLE_LLM_FALLBACK_API_BASE:-}
   UNBUBBLE_LLM_FALLBACK_API_KEY: ${UNBUBBLE_LLM_FALLBACK_API_KEY:-}
   UNBUBBLE_EMBEDDINGS_API_BASE: http://embeddings:8080
@@ -35,6 +74,7 @@ services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-unbubble}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unbubble}
@@ -61,6 +101,7 @@ services:
     # backed up. One Dagster backfill regenerates it.
     image: qdrant/qdrant:latest
     restart: unless-stopped
+    logging: *logging
     volumes:
       - qdrant-data:/qdrant/storage
     ports:
@@ -88,6 +129,7 @@ services:
     # article has.
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
     restart: unless-stopped
+    logging: *logging
     command: >-
       --model-id BAAI/bge-m3
       --max-client-batch-size 16
@@ -116,6 +158,7 @@ services:
     # pairs 0.843 (docs/decisions/0002).
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
     restart: unless-stopped
+    logging: *logging
     command: --model-id BAAI/bge-reranker-v2-m3 --port 8080
     volumes:
       - reranker-cache:/data
@@ -136,8 +179,11 @@ services:
     build:
       context: .
       dockerfile: services/api/Dockerfile
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
     image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-api:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    logging: *logging
     environment:
       <<: *python-env
       UNBUBBLE_API_CORS_ORIGINS: '["https://unbubble.ch","http://localhost:3000"]'
@@ -145,7 +191,7 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/ready')"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -161,6 +207,7 @@ services:
       dockerfile: apps/web/Dockerfile
     image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-web:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    logging: *logging
     environment:
       NUXT_PUBLIC_API_BASE: ${NUXT_PUBLIC_API_BASE:-https://unbubble.ch/api}
       # Server-side rendering talks to the API over the Compose network.
@@ -184,8 +231,11 @@ services:
     build:
       context: .
       dockerfile: services/pipeline/Dockerfile
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
     image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-pipeline:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    logging: *logging
     environment:
       <<: *python-env
     command: uv run python -m unbubble_pipeline.telegram_bot
@@ -201,11 +251,17 @@ services:
     build:
       context: .
       dockerfile: services/pipeline/Dockerfile
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
     image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-pipeline:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    logging: *logging
     environment:
       <<: *python-env
       DAGSTER_HOME: /opt/dagster/home
+      # Tells the DockerRunLauncher (dagster.yaml) which image to start runs
+      # from -- the same one this container runs, so a deploy moves both.
+      DAGSTER_CURRENT_IMAGE: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-pipeline:${IMAGE_TAG:-latest}
     command: >-
       uv run dagster api grpc -h 0.0.0.0 -p 4000
       -m unbubble_pipeline.definitions
@@ -227,12 +283,19 @@ services:
   dagster-webserver:
     image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-pipeline:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    logging: *logging
     environment:
       <<: *python-env
       DAGSTER_HOME: /opt/dagster/home
+    # Launches (daemon) and terminates (webserver) run containers through the
+    # Docker socket. The container runs as uid 10001, so it joins the host's
+    # docker group to be allowed to; DOCKER_GID is the host's, default 999.
+    group_add:
+      - "${DOCKER_GID:-999}"
     command: >-
       uv run dagster-webserver -h 0.0.0.0 -p 3001 -w /opt/dagster/workspace.yaml
     volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
       - ./deploy/dagster/dagster.yaml:/opt/dagster/home/dagster.yaml:ro
       - ./deploy/dagster/workspace.yaml:/opt/dagster/workspace.yaml:ro
       - dagster-home:/opt/dagster/home/storage
@@ -246,11 +309,18 @@ services:
   dagster-daemon:
     image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-pipeline:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    logging: *logging
     environment:
       <<: *python-env
       DAGSTER_HOME: /opt/dagster/home
+    # Launches (daemon) and terminates (webserver) run containers through the
+    # Docker socket. The container runs as uid 10001, so it joins the host's
+    # docker group to be allowed to; DOCKER_GID is the host's, default 999.
+    group_add:
+      - "${DOCKER_GID:-999}"
     command: uv run dagster-daemon run -w /opt/dagster/workspace.yaml
     volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
       - ./deploy/dagster/dagster.yaml:/opt/dagster/home/dagster.yaml:ro
       - ./deploy/dagster/workspace.yaml:/opt/dagster/workspace.yaml:ro
       - dagster-home:/opt/dagster/home/storage
@@ -261,9 +331,33 @@ services:
         limits:
           memory: 1g
 
+  # Runs `unbubble_pipeline.alert` every 15 minutes: the health check plus a
+  # Telegram message when its verdict changes. This is what turns "make health
+  # would have said STALE" into someone actually hearing it. Same image and env
+  # as the pipeline so it can read both databases; no ports, no volumes.
+  ops-monitor:
+    image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-pipeline:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      UNBUBBLE_DISK_PATH: /hostfs
+      <<: *python-env
+    command: >-
+      sh -c 'while true; do uv run --no-sync python -m unbubble_pipeline.alert; sleep 900; done'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    volumes:
+      - /:/hostfs:ro
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *logging
     ports:
       - "80:80"
       - "443:443"

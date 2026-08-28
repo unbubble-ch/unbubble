@@ -71,7 +71,7 @@ def main() -> int:
             model = CrossEncoder(name, trust_remote_code=True, max_length=512)
             scores = np.asarray(model.predict(pairs, batch_size=32, show_progress_bar=False))
             elapsed = time.monotonic() - started
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  # a model that fails to load must not abort the benchmark; the failure is printed
             print(f"    FAILED: {type(exc).__name__}: {exc}\n")
             continue
 

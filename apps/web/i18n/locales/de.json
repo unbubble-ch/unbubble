@@ -283,6 +283,13 @@
     "measuredArticles": "fög-gemessen",
     "editorialArticles": "Einstufung unbubble",
     "noLeft": "Ohne linke Stimmen",
-    "noRight": "Ohne rechte Stimmen"
+    "noRight": "Ohne rechte Stimmen",
+    "all_sides": "Alle Seiten",
+    "left_lean": "Mitte + links",
+    "right_lean": "Mitte + rechts",
+    "left_only": "Nur links",
+    "right_only": "Nur rechts",
+    "centre_only": "Nur Mitte",
+    "unrated": "Ohne Einstufung"
   }
 }

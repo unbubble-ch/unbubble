@@ -28,6 +28,7 @@ from unbubble_core.enums import Language, StoryStatus
 from unbubble_core.frontpage import SECTIONS, balance_class, distribute, fits, relevance
 from unbubble_core.frontpage import select as select_pool
 from unbubble_core.models import Article, Newsroom, Outlet, Story, StoryArticle
+from unbubble_core.schemas.story import StorySummary
 
 OUT = Path(__file__).parent / "variants"
 
@@ -83,7 +84,7 @@ def build(name: str, knobs: dict[str, float]) -> dict:
     matrix = {s.id: fits(s, now=now, settings=settings) for s in ranked[1:]}
     placed = distribute(matrix, order=lambda i: 0.0)
 
-    def describe(s) -> str:  # type: ignore[no-untyped-def]
+    def describe(s: StorySummary) -> str:
         age = (now - s.first_published_at).total_seconds() / 3600 if s.first_published_at else -1
         outlets = ", ".join(sorted({o.name for o in s.outlets})[:4])
         return (

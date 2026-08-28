@@ -1,6 +1,11 @@
 # syntax=docker/dockerfile:1
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 
+# The venv on PATH, because the DockerRunLauncher starts run containers with
+# `dagster api execute_run ...` directly -- not through `uv run`. Without this
+# every launched run died at container init with `exec: "dagster": executable
+# file not found in $PATH` (2026-08-27, the first runs after switching launchers).
+ENV PATH="/app/.venv/bin:$PATH"
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/app/.venv \
@@ -8,6 +13,13 @@ ENV UV_COMPILE_BYTECODE=1 \
     DAGSTER_HOME=/opt/dagster/home
 
 WORKDIR /app
+
+# Stamped by `make deploy` so a running container can say which commit it is.
+# `make health` compares it against HEAD; a mismatch means someone ran
+# `up -d` without a build, which is how three containers ran two-day-old code
+# on 2026-08-27.
+ARG GIT_SHA=unknown
+ENV UNBUBBLE_GIT_SHA=$GIT_SHA
 
 COPY pyproject.toml uv.lock ./
 COPY packages/core/pyproject.toml packages/core/

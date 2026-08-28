@@ -77,10 +77,13 @@ class VectorStore:
         """The vector width the existing collection was created with."""
         info = self.client.get_collection(self.collection)
         params = info.config.params.vectors
-        if params is None:
-            return None
-        if isinstance(params, dict):  # named vectors; not used here
-            return None
+        if params is None or isinstance(params, dict):
+            # Not a shape this code ever creates. Returning None here used to
+            # skip the dimension check entirely and keep a collection of unknown
+            # width; a model change then surfaced as a 400 mid-run.
+            raise RuntimeError(
+                f"Qdrant collection {self.collection!r} has an unexpected vector config: {params!r}"
+            )
         return int(params.size)
 
     def ensure_collection(self, *, recreate: bool = False) -> None:
@@ -208,5 +211,7 @@ class VectorStore:
 
     def count(self) -> int:
         if not self.client.collection_exists(self.collection):
-            return 0
+            # "Misconfigured collection name" and "genuinely empty index" must
+            # not report the same number to a health check.
+            raise RuntimeError(f"Qdrant collection {self.collection!r} does not exist")
         return int(self.client.count(self.collection, exact=True).count)

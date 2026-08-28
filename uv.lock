@@ -415,6 +415,20 @@ wheels = [
 ]
 
 [[package]]
+name = "dagster-docker"
+version = "0.29.18"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "dagster" },
+    { name = "docker" },
+    { name = "docker-image-py" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/8a/56/d6aa1037bbe0ccfab9ab6eef34be1ed007434fd420258f453b6f400cfe19/dagster_docker-0.29.18.tar.gz", hash = "sha256:b0325cf0c924d7be8978d1dc07557d9a3a444204bb5dc14b354fd32f43db4b75", size = 238037, upload-time = "2026-08-14T19:21:10.787Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d0/8b/ac56369134d50733f39fcacc48c59ef996098da863b93e39254058dbff89/dagster_docker-0.29.18-py3-none-any.whl", hash = "sha256:c2e1f2bffbc41a382756fd94f61734c15fd49a22aa5cc0545a6406d2b9d3b57d", size = 19123, upload-time = "2026-08-14T19:21:09.508Z" },
+]
+
+[[package]]
 name = "dagster-graphql"
 version = "1.13.18"
 source = { registry = "https://pypi.org/simple" }
@@ -507,6 +521,32 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/fc/f8/98eea607f65de6527f8a2e8885fc8015d3e6f5775df186e443e0964a11c3/distro-1.9.0.tar.gz", hash = "sha256:2fa77c6fd8940f116ee1d6b94a2f90b13b5ea8d019b98bc8bafdcabcdd9bdbed", size = 60722, upload-time = "2023-12-24T09:54:32.31Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/12/b3/231ffd4ab1fc9d679809f356cebee130ac7daa00d6d6f3206dd4fd137e9e/distro-1.9.0-py3-none-any.whl", hash = "sha256:7bffd925d65168f85027d8da9af6bddab658135b840670a223589bc0c8ef02b2", size = 20277, upload-time = "2023-12-24T09:54:30.421Z" },
+]
+
+[[package]]
+name = "docker"
+version = "7.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pywin32", marker = "sys_platform == 'win32'" },
+    { name = "requests" },
+    { name = "urllib3" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/88/7f/731ff914b0255d3d065f45fd4e626d4b8c95dbcbaada049f337a6ac16410/docker-7.2.0.tar.gz", hash = "sha256:cebb93773d334f778e023a7ee352a8d6e13ab1bd3b863a4d4a59dec897df43ac", size = 118731, upload-time = "2026-07-09T14:53:46.39Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/75/23/529140fe1aab80fc6992f93a706deec709140a6397439139a054e1515c45/docker-7.2.0-py3-none-any.whl", hash = "sha256:a3f45fdeb9165e2d25d9a1d02ddf3bc70fb572cf5ebbf9b58558c22caf29b71f", size = 148775, upload-time = "2026-07-09T14:53:45.224Z" },
+]
+
+[[package]]
+name = "docker-image-py"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "regex" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d4/c9/b595f95322857b97ff471806ff14a64ea0e41bcd81a88fbbfe09a0190d28/docker_image_py-0.2.0.tar.gz", hash = "sha256:451ad5b3b656d00797e2b84e7ee2629a01012c52a83439cbcfbdeadc3ead3ae1", size = 16161, upload-time = "2026-06-29T06:57:51.096Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b6/ca/f1640909d860379c5ef0e7c2f94c81e654de3ce77add4a88be61674fe20c/docker_image_py-0.2.0-py3-none-any.whl", hash = "sha256:de6fa26bb4f90a1ad54be1dabc3cb0447007c37e396a5f2bfce5a4aadf15f0c9", size = 11207, upload-time = "2026-06-29T06:57:49.861Z" },
 ]
 
 [[package]]
@@ -2290,6 +2330,7 @@ version = "0.1.0"
 source = { editable = "services/pipeline" }
 dependencies = [
     { name = "dagster" },
+    { name = "dagster-docker" },
     { name = "dagster-postgres" },
     { name = "feedparser" },
     { name = "httpx" },
@@ -2309,6 +2350,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "dagster", specifier = ">=1.9" },
+    { name = "dagster-docker", specifier = ">=0.29.18" },
     { name = "dagster-postgres", specifier = ">=0.25" },
     { name = "feedparser", specifier = ">=6.0" },
     { name = "httpx", specifier = ">=0.28" },

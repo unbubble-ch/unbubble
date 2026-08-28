@@ -44,6 +44,8 @@ def validate(synthesis: StorySynthesis, **kwargs: object):  # type: ignore[no-un
     defaults = {
         "requested_language": Language.DE,
         "sources": SOURCES,
+        # Required now -- omitting it used to switch three guardrails off.
+        "covering_outlets": {},
     }
     defaults.update(kwargs)
     return validate_synthesis(synthesis, **defaults)  # type: ignore[arg-type]
@@ -596,3 +598,88 @@ def test_an_insight_failure_still_buys_a_retry() -> None:
     report = ValidationReport()
     report.fail_insight("insight named nobody")
     assert report.wants_retry
+
+
+class TestPlaceholders:
+    """An unfilled template slot is visibly unfinished text, not a subtle error.
+
+    Nine *published* syntheses carried "Die Entscheidung wurde am [Datum]
+    bekanntgegeben." before this check existed: the prose was read only to hunt
+    for outlet names and quotes, so a bracketed blank passed every guardrail.
+    Nothing in `prompts/` contains the word -- the model invented a slot it could
+    not fill instead of dropping the sentence, which is precisely the failure
+    mode mechanical validation exists to catch (CLAUDE.md 7.3).
+    """
+
+    def test_an_unfilled_placeholder_fails(self) -> None:
+        from unbubble_core.llm.validation import _PLACEHOLDER
+
+        assert _PLACEHOLDER.search("Die Entscheidung wurde am [Datum] bekanntgegeben.")
+        assert _PLACEHOLDER.search("announced on [Date]")
+        assert _PLACEHOLDER.search("[NAME] erklärte")
+
+    def test_ordinary_editorial_brackets_survive(self) -> None:
+        """Rejecting every bracketed span would reject good output. `[sic]` is a
+        real editorial mark, and an inserted clarification inside a quotation is
+        normally several words -- neither looks like a field name."""
+        from unbubble_core.llm.validation import _PLACEHOLDER
+
+        assert not _PLACEHOLDER.search("er sagte [sic] das Gegenteil")
+        assert not _PLACEHOLDER.search("«sie [die Initiative] sei nicht nötig»")
+
+
+class TestStripLeanClaims:
+    """A misstated lean costs the sentence, not the synthesis."""
+
+    def _synthesis(self, insight: str):  # type: ignore[no-untyped-def]
+        from unbubble_core.llm.schemas import StorySynthesis
+
+        return StorySynthesis(
+            language=Language.DE,
+            headline="Bundesrat lehnt Vorlage ab",
+            insight=insight,
+            shared_facts="Der Bundesrat hat die Vorlage abgelehnt.",
+            perspectives=[],
+            blind_spots="",
+            claims=[],
+        )
+
+    def test_only_the_offending_sentence_goes(self) -> None:
+        from unbubble_core.llm.validation import strip_lean_claims
+
+        text = (
+            "Die als rechts eingestufte Weltwoche warnt vor der EU. "
+            "Die als links eingestufte NZZ bleibt sachlich. "
+            "Beide berichten über die Abstimmung."
+        )
+        out = strip_lean_claims(
+            self._synthesis(text),
+            language=Language.DE,
+            covering_outlets={"weltwoche": "Weltwoche", "nzz": "NZZ"},
+            outlet_leans={"weltwoche": "right", "nzz": "right"},
+        )
+        assert "NZZ" not in out.insight, out.insight
+        assert "Weltwoche warnt" in out.insight
+        assert "Beide berichten" in out.insight
+
+    def test_clean_text_is_untouched(self) -> None:
+        from unbubble_core.llm.validation import strip_lean_claims
+
+        text = "Die als rechts eingestufte Weltwoche warnt vor der EU."
+        out = strip_lean_claims(
+            self._synthesis(text),
+            language=Language.DE,
+            covering_outlets={"weltwoche": "Weltwoche"},
+            outlet_leans={"weltwoche": "right"},
+        )
+        assert out.insight == text
+
+    def test_only_lean_failures_is_strict(self) -> None:
+        from unbubble_core.llm.validation import ValidationReport, only_lean_failures
+
+        r = ValidationReport()
+        assert not only_lean_failures(r)
+        r.fail("calls 'NZZ' links where fög measures it right")
+        assert only_lean_failures(r)
+        r.fail("names 'Blick', which did not cover this story")
+        assert not only_lean_failures(r)

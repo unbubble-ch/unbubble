@@ -7,7 +7,7 @@ Unvalidated output is never published (CLAUDE.md 5, 7.1).
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from unbubble_core.enums import Language
 
@@ -71,6 +71,7 @@ class PerspectiveParagraph(BaseModel):
 
     outlet_slug: str
     text: str
+
     #: In its original language; the paragraph carries the translation.
     quote: str | None = None
 
@@ -86,7 +87,20 @@ class ArticlePerspective(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    text: str
+    #: Substance, not a placeholder. Measured 2026-08-28: one OpenRouter host
+    #: answered the perspective call with the literal `{"text": "..."}` twice in
+    #: three tries -- valid JSON, empty card. The schema retry then feeds this
+    #: error back and, failing twice, the perspective is dropped rather than shown.
+    text: str = Field(min_length=60, max_length=1200)
+
+    @field_validator("text")
+    @classmethod
+    def _not_a_placeholder(cls, value: str) -> str:
+        letters = sum(ch.isalpha() for ch in value)
+        if letters < 40 or value.strip().strip(".…") == "":
+            raise ValueError("perspective text is a placeholder, not a paragraph")
+        return value
+
     #: In its original language; the paragraph carries the translation.
     quote: str | None = None
 

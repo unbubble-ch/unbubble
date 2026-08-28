@@ -23,7 +23,15 @@ from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_api.routers.home import assemble
 from unbubble_api.routers.stories import _published_stories
-from unbubble_core.models import Article, Newsroom, Outlet, Story, StoryArticle
+from unbubble_core.config import Settings
+from unbubble_core.models import (
+    Article,
+    Newsroom,
+    Outlet,
+    Story,
+    StoryArticle,
+    StoryCommentary,
+)
 from unbubble_core.ratings import bucket_of, is_editorial, lean_rating_of
 from unbubble_core.schemas import (
     BalanceReport,
@@ -37,7 +45,7 @@ from unbubble_core.sources import group_sources
 router = APIRouter(prefix="/balance", tags=["balance"])
 
 
-def _scope(stories: list[Story], settings: object, tracked: dict[str, int]) -> BalanceScope:
+def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) -> BalanceScope:
     """Count one population of stories.
 
     Articles are counted per *article*, newsrooms per newsroom with syndication
@@ -60,7 +68,14 @@ def _scope(stories: list[Story], settings: object, tracked: dict[str, int]) -> B
     total_articles = 0
 
     for story in stories:
+        # Commentary counts, exactly as it now does on the story page and in the
+        # front-page ranking. A dashboard whose whole purpose is to let a reader
+        # check our balance claim cannot be reading a different set of articles
+        # from the pages it is describing -- that is how the three-way
+        # disagreement over "how many newsrooms covered this" happened, and the
+        # fix then was the same as now: one rule, read by everyone.
         members = [m.article for m in story.story_articles]
+        members += [link.article for link in story.commentary]
         sides: set[str | None] = set()
         story_regions: set[str] = set()
 
@@ -84,7 +99,7 @@ def _scope(stories: list[Story], settings: object, tracked: dict[str, int]) -> B
         # counts with, so these totals cannot disagree with those.
         for group in group_sources(members):
             newsrooms.add(str(group.outlet.newsroom_id))
-            sides.add(bucket_of(group.outlet, settings))  # type: ignore[arg-type]
+            sides.add(bucket_of(group.outlet, settings))
 
         for code in story_regions:
             stories_by_region[code] += 1
@@ -105,7 +120,7 @@ def _scope(stories: list[Story], settings: object, tracked: dict[str, int]) -> B
         OutletTally(
             slug=slug,
             name=outlet.name,
-            lean=bucket_of(outlet, settings),  # type: ignore[arg-type]
+            lean=bucket_of(outlet, settings),
             language=outlet.language.value,
             articles=articles_by_outlet[slug],
             stories=len(stories_by_outlet[slug]),
@@ -150,6 +165,15 @@ def balance(
                 .selectinload(StoryArticle.article)
                 .selectinload(Article.outlet)
                 .selectinload(Outlet.ratings),
+                selectinload(Story.commentary)
+                .selectinload(StoryCommentary.article)
+                .selectinload(Article.outlet)
+                .selectinload(Outlet.newsroom)
+                .selectinload(Newsroom.owner),
+                selectinload(Story.commentary)
+                .selectinload(StoryCommentary.article)
+                .selectinload(Article.outlet)
+                .selectinload(Outlet.ratings),
             )
         )
     )
@@ -171,11 +195,12 @@ def balance(
         shown.update(str(row.id) for section in built.sections for row in section.stories)
 
     by_id = {str(story.id): story for story in published}
-    on_page = [by_id[key] for key in shown if key in by_id]
+    # No guard: a story the page shows but the published set lacks is an invariant
+    # violation, and the self-audit under-counting silently is worse than a 500.
+    on_page = [by_id[key] for key in shown]
 
     return BalanceReport(
         page=_scope(on_page, settings, tracked),
-        corpus=_scope(published, settings, tracked),
         balance_classes=classes,
         generated_at=now,
     )

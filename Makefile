@@ -168,3 +168,15 @@ backup: ## Take a local pg_dump into backups/
 .PHONY: build
 build: ## Build all container images
 	$(COMPOSE) build
+
+.PHONY: deploy
+deploy: ## Build (SHA-tagged), cancel in-flight runs, recreate, verify the running SHA
+	./deploy/scripts/deploy.sh
+
+.PHONY: alert
+alert: ## Run the health check and notify Telegram if it fails (what ops-monitor runs every 15 min)
+	uv run python -m unbubble_pipeline.alert
+
+.PHONY: ops
+ops: ## Run queue tools inside the stack: make ops ARGS="queue|cancel-in-flight|fail-zombies"
+	$(COMPOSE) -f docker-compose.yml -f docker-compose.local.yml exec -T dagster-webserver uv run --no-sync python -m unbubble_pipeline.ops $(ARGS)

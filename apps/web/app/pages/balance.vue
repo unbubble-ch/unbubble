@@ -29,20 +29,17 @@ const LEAN_TONE: Record<string, string> = {
 }
 const REGION_TONE = 'var(--color-pine-600)'
 
-const page = computed(() => data.value?.page)
-const corpus = computed(() => data.value?.corpus)
-
 /**
- * Whether the page is a *selection* at all yet.
+ * Only ever the front page.
  *
- * With a small corpus every published story fits on the front page, so the two
- * scopes are the same rows and comparing them says nothing. Saying so is the
- * honest move: a dashboard that presents an identity as a finding is worse than
- * one that admits it has nothing to compare yet.
+ * This dashboard exists so a reader can check the balance claim against what we
+ * actually put in front of them, so it counts the stories on the home page and
+ * nothing else. It used to carry a second `corpus` scope beside it -- everything
+ * published, most of which no reader ever sees -- and a page auditing a
+ * selection is not improved by also reporting the pool it was drawn from: the
+ * two numbers invite exactly the confusion the audit is meant to remove.
  */
-const isSelection = computed(
-  () => (page.value?.stories ?? 0) > 0 && (page.value?.stories ?? 0) < (corpus.value?.stories ?? 0)
-)
+const page = computed(() => data.value?.page)
 
 function outletRows(scope: typeof page.value) {
   return (scope?.outlets ?? []).map(o => ({
@@ -271,43 +268,6 @@ function perNewsroom(scope: typeof page.value) {
           :total="page.articles"
           share
         />
-      </section>
-
-      <!-- Page against corpus -->
-      <section class="space-y-3">
-        <div class="space-y-1">
-          <h2 class="text-lg font-semibold">
-            {{ $t('balance.vsCorpusTitle') }}
-          </h2>
-          <p class="text-sm text-muted max-w-2xl">
-            {{ isSelection ? $t('balance.vsCorpusHint') : $t('balance.vsCorpusIdentical') }}
-          </p>
-        </div>
-        <div
-          v-if="isSelection && corpus"
-          class="grid gap-6 sm:grid-cols-2"
-        >
-          <div class="space-y-2">
-            <p class="eyebrow text-muted">
-              {{ $t('balance.scopePage') }}
-            </p>
-            <BalanceBars
-              :rows="asymmetryRows(page)"
-              :total="page.stories"
-              share
-            />
-          </div>
-          <div class="space-y-2">
-            <p class="eyebrow text-muted">
-              {{ $t('balance.scopeCorpus') }}
-            </p>
-            <BalanceBars
-              :rows="asymmetryRows(corpus)"
-              :total="corpus.stories"
-              share
-            />
-          </div>
-        </div>
       </section>
     </template>
   </UContainer>

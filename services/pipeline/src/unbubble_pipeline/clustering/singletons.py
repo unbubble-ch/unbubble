@@ -94,6 +94,10 @@ def essayistic_outlets(
     # it is a broken pipeline, and promoting every article as its own story would
     # be the worst possible response to it.
     if not any(clustered for _total, clustered in rates.values()):
+        # Nothing anywhere has ever clustered: not an essayistic corpus, a
+        # broken pipeline. Said out loud, because the empty result it produces
+        # is indistinguishable from "no candidates today".
+        log.error("singletons.nothing_has_clustered", outlets=len(rates))
         return set()
 
     return {
@@ -197,7 +201,13 @@ def choose(
         if reranker is not None and member_texts and candidate_texts:
             text = candidate_texts.get(article_id)
             nearest = _nearest_members(article_id, vectors, member_texts, limit=5)
-            if text and nearest:
+            if not (text and nearest):
+                # The near-miss check cannot run for this candidate. Skip the
+                # candidate, not the check: promoting an unverified article as a
+                # "unique perspective" is the failure this filter exists to stop.
+                log.warning("singletons.unverifiable_candidate", article_id=str(article_id))
+                continue
+            if True:
                 results = reranker.score(text, [member_texts[m] for m in nearest])
                 event = max((r.score for r in results), default=0.0)
                 if event >= settings.rerank_threshold:

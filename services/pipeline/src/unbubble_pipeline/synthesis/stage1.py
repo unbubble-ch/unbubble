@@ -8,6 +8,7 @@ was derived from is not.
 """
 
 import uuid
+from dataclasses import dataclass
 from typing import Any
 
 import structlog
@@ -27,7 +28,7 @@ from unbubble_pipeline.synthesis.ledger import dead_letter, record
 
 log = structlog.get_logger(__name__)
 
-PROMPT = "extract_v2"
+PROMPT = "extract_v3"
 SYSTEM = (
     "Du bist ein praeziser Analyst fuer Schweizer Medien. Du antwortest "
     "ausschliesslich mit JSON nach dem vorgegebenen Schema."
@@ -55,19 +56,39 @@ def pending_articles(session: Session, limit: int) -> list[Article]:
     by publication date instead left Stage 2 with nothing to do -- it wants the
     best-covered stories, and Stage 1 was extracting whatever happened to be
     newest, which was usually somewhere else entirely.
+
+    **Commentary counts as a story member here.** It reaches a story through
+    `story_commentary` rather than `story_articles`, and selecting only the
+    latter meant a commentary could never carry an extraction -- so Stage 2
+    could not discuss it even once it was allowed to, and the reader saw a card
+    on the page that the synthesis above it was blind to. It is the same
+    oversight recorded in CLAUDE.md 4.4 for `article.is_opinion`, which is
+    written by Stage 1 and therefore never reaches the non-members that the
+    opinion gate was meant to classify.
     """
-    from unbubble_core.models import Story
+    from unbubble_core.models import Story, StoryCommentary
+
+    linked = (
+        select(StoryArticle.article_id.label("article_id"), Story.newsroom_count.label("rank"))
+        .join(Story, Story.id == StoryArticle.story_id)
+        .union_all(
+            select(
+                StoryCommentary.article_id.label("article_id"),
+                Story.newsroom_count.label("rank"),
+            ).join(Story, Story.id == StoryCommentary.story_id)
+        )
+        .subquery()
+    )
 
     return list(
         session.scalars(
             select(Article)
-            .join(StoryArticle, StoryArticle.article_id == Article.id)
-            .join(Story, Story.id == StoryArticle.story_id)
+            .join(linked, linked.c.article_id == Article.id)
             .options(selectinload(Article.outlet), selectinload(Article.content))
             .where(Article.extraction.is_(None), Article.title != "")
-            .order_by(Story.newsroom_count.desc(), Article.published_at.desc().nullslast())
+            .order_by(linked.c.rank.desc(), Article.published_at.desc().nullslast())
             .limit(limit)
-        )
+        ).unique()
     )
 
 
@@ -148,7 +169,13 @@ def extract_one(
             error=str(exc),
         )
         return None
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # recorded in llm_call and counted; the asset raises when nothing worked
+        # A provider error is not dead-lettered, matching Stage 2: the dead-letter
+        # queue is for output a human must look at, and an outage needs no
+        # per-article review. The article keeps `extraction IS NULL`, so the
+        # next run simply picks it up again -- verified 2026-08-27 by running the
+        # asset against a dead endpoint: attempt 1 failed loudly, the articles
+        # were extracted by the next healthy run, nothing was lost.
         record(session, purpose="extract", model=model, subject_id=article.id, error=str(exc))
         log.warning("extract.provider_error", article=str(article.id), error=str(exc)[:200])
         return None
@@ -159,9 +186,30 @@ def extract_one(
     return extraction
 
 
+@dataclass(frozen=True, slots=True)
+class HeadlineFill:
+    """What one article's headline repair actually did.
+
+    Three numbers because they mean three different things: `filled` is work
+    done; `provider_failures` is an outage signal the asset raises on when it is
+    total; and the difference -- answers that came back but were rejected as
+    unusable (unchanged, or in the wrong language) -- is a quality signal to
+    count, not an outage. On 2026-08-27 an asset guard that saw only `filled ==
+    0` failed a run in which all twenty calls had succeeded.
+    """
+
+    filled: list[Language]
+    attempted: int
+    provider_failures: int
+
+    @property
+    def rejected(self) -> int:
+        return self.attempted - len(self.filled) - self.provider_failures
+
+
 def fill_missing_headlines(
     article: Article, client: LlmClient, model: str, session: Session | None = None
-) -> list[Language]:
+) -> HeadlineFill:
     """Translate the headline slots the main call could not fill.
 
     A reader whose language is missing sees the original with a language tag,
@@ -179,7 +227,9 @@ def fill_missing_headlines(
     """
     have = dict(article.title_translations or {})
     filled: list[Language] = []
+    attempted = provider_failures = 0
     for language in missing_headlines(have, original=article.title, language=article.language):
+        attempted += 1
         translated, call = translate_headline(
             client,
             model=model,
@@ -196,6 +246,8 @@ def fill_missing_headlines(
                 result=call,
                 error=None if call else "provider call failed",
             )
+        if call is None:
+            provider_failures += 1
         if translated:
             have[language.value] = translated
             filled.append(language)
@@ -204,7 +256,7 @@ def fill_missing_headlines(
     article.title_translations = usable_headlines(
         have, original=article.title, language=article.language
     )
-    return filled
+    return HeadlineFill(filled=filled, attempted=attempted, provider_failures=provider_failures)
 
 
 def _has_fulltext(article: Article) -> bool:

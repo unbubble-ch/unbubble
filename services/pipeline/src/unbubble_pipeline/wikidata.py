@@ -278,7 +278,7 @@ def _summaries(client: httpx.Client, sitelinks: dict[str, Any]) -> dict[str, Any
                     "titles": title,
                 },
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  # a missing Wikipedia language edition is normal and logged
             # One language missing its article is normal -- WOZ and watson have
             # no Italian page -- and must not cost the other two.
             log.warning(

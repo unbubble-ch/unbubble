@@ -54,8 +54,11 @@ jobs:
       - name: Test
         run: uv run pytest
 
-      - name: Dagster definitions load
-        run: uv run python -c "from unbubble_pipeline.definitions import defs"
+      - name: Dagster definitions resolve
+        # get_repository_def() is what the code server does at start: it
+        # resolves every asset, check, job and schedule. A bare import passes
+        # on definitions that then refuse to load in the container.
+        run: uv run python -c "from unbubble_pipeline.definitions import defs; r = defs.get_repository_def(); print(len(r.get_all_jobs()), 'jobs', len(r.schedule_defs), 'schedules')"
 
   openapi:
     # The committed spec is the contract between backend and frontend. If a

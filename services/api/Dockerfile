@@ -10,6 +10,13 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 WORKDIR /app
 
+# Stamped by `make deploy` so a running container can say which commit it is.
+# `make health` compares it against HEAD; a mismatch means someone ran
+# `up -d` without a build, which is how three containers ran two-day-old code
+# on 2026-08-27.
+ARG GIT_SHA=unknown
+ENV UNBUBBLE_GIT_SHA=$GIT_SHA
+
 # Dependency layer: unchanged application code must not invalidate this.
 COPY pyproject.toml uv.lock ./
 COPY packages/core/pyproject.toml packages/core/

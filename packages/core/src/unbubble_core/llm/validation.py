@@ -161,7 +161,10 @@ def word_count(text: str) -> int:
 #: nothing. "Blick" is German for glance and "Watson" is a surname; German
 #: capitalises every noun, so capitalisation does not disambiguate either.
 #: Excluded from the prose check rather than pretended about.
-AMBIGUOUS_OUTLET_NAMES = frozenset({"blick", "watson", "le temps"})
+AMBIGUOUS_OUTLET_NAMES = frozenset({"blick", "watson", "le temps", "republik"})
+#: `republik` joined the list on measurement rather than on principle: checking
+#: 2389 headlines for outlet names, the single commonest "hit" was "Ebola-Ausbruch
+#: in der Demokratischen Republik Kongo". A country is not a masthead.
 
 #: How a language region gets named in prose, keyed by the region and then by
 #: the *output* language of the synthesis. Deliberately generous with
@@ -373,11 +376,7 @@ def _misstated_leans(
     # thing. That is the correct way to write this, so the check must not punish
     # it; the region check needed the same narrowing for the same reason.
     hits = sorted(
-        (
-            hit
-            for pattern in _LEAN_CLAIM.get(language, ())
-            for hit in re.finditer(pattern, prose, re.I)
-        ),
+        (hit for pattern in _LEAN_CLAIM[language] for hit in re.finditer(pattern, prose, re.I)),
         key=lambda hit: hit.start(),
     )
     offenders: list[str] = []
@@ -400,6 +399,69 @@ def _misstated_leans(
     return sorted(set(offenders))
 
 
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
+
+def _drop_offending_sentences(
+    prose: str,
+    language: Language,
+    names: Mapping[str, str],
+    leans: Mapping[str, str | None],
+) -> str:
+    """The prose minus every sentence that misstates an outlet's measured side."""
+    if not prose or not _misstated_leans(prose, language, names, leans):
+        return prose
+    kept = [
+        sentence
+        for sentence in _SENTENCE_END.split(prose)
+        if not _misstated_leans(sentence, language, names, leans)
+    ]
+    return " ".join(part.strip() for part in kept if part.strip())
+
+
+def strip_lean_claims(
+    synthesis: StorySynthesis,
+    *,
+    language: Language,
+    covering_outlets: Mapping[str, str],
+    outlet_leans: Mapping[str, str | None],
+) -> StorySynthesis:
+    """The synthesis with every misstated-lean sentence removed.
+
+    Used after the one retry, when the misstated lean is the *only* thing still
+    wrong. Measured on Qwen over 1,423 syntheses (25-27 Aug 2026), that single
+    check accounted for 13% of German, 15% of French and 19% of Italian rows
+    being rejected -- each rejection costing a second 8,000-token call and,
+    after three, leaving a published story with no synthesis at all.
+
+    Removing the sentence rather than the synthesis keeps the rule intact:
+    unbubble never states a side the study did not measure (CLAUDE.md 1.3), and
+    after this the text does not. What is lost is one comparative sentence; what
+    was lost before was the whole page. The same trade the insight quality bar
+    already makes, applied to the one remaining hard failure the model cannot
+    reliably get right.
+    """
+
+    def clean(text: str) -> str:
+        return _drop_offending_sentences(text, language, covering_outlets, outlet_leans)
+
+    return synthesis.model_copy(
+        update={
+            "insight": clean(synthesis.insight),
+            "shared_facts": clean(synthesis.shared_facts),
+            "blind_spots": clean(synthesis.blind_spots),
+            "perspectives": [
+                p.model_copy(update={"text": clean(p.text)}) for p in synthesis.perspectives
+            ],
+        }
+    )
+
+
+def only_lean_failures(report: ValidationReport) -> bool:
+    """True when every hard failure is a misstated-lean claim."""
+    return bool(report.errors) and all(e.startswith("calls ") for e in report.errors)
+
+
 def _claims_zero_coverage(prose: str, language: Language, region: str) -> bool:
     """Whether the prose asserts *no* coverage from a region, in this language.
 
@@ -413,7 +475,7 @@ def _claims_zero_coverage(prose: str, language: Language, region: str) -> bool:
     coverage = _COVERAGE_NOUNS[language]
     regions = _REGION_NOUNS[language]
 
-    for mention in _REGION_MENTIONS[region].get(language, ()):
+    for mention in _REGION_MENTIONS[region][language]:
         for hit in re.finditer(rf"(?<!\w){re.escape(mention)}(?!\w)", prose):
             start = max(0, hit.start() - _NEGATION_WINDOW)
             end = min(len(prose), hit.end() + _NEGATION_WINDOW)
@@ -431,13 +493,20 @@ def _claims_zero_coverage(prose: str, language: Language, region: str) -> bool:
     return False
 
 
+#: A bracketed field name the model failed to fill -- `[Datum]`, `[Date]`,
+#: `[NAME]`, `[xx.xx.xxxx]`. Bounded to one short token so ordinary editorial
+#: brackets ("[sic]" is excluded by name, an inserted clarification is usually
+#: several words) are not swept up with it.
+_PLACEHOLDER = re.compile(r"\[(?!sic\b)[A-Za-z][A-Za-zÀ-ÿ.]{1,18}\]")
+
+
 def validate_synthesis(
     synthesis: StorySynthesis,
     *,
     requested_language: Language,
     sources: Mapping[str, str],
     foreign_outlet_names: Iterable[str] = (),
-    covering_outlets: Mapping[str, str] | None = None,
+    covering_outlets: Mapping[str, str],
     outlet_leans: Mapping[str, str | None] | None = None,
     covered_languages: Iterable[str] = (),
     quote_max_words: int = 25,
@@ -533,6 +602,8 @@ def validate_synthesis(
         ("blind_spots", synthesis.blind_spots, report.fail_blind_spots),
     ):
         if not section.strip():
+            if name == "shared_facts":
+                report.fail("shared_facts is empty")
             continue
         section_language = detect(section)
         if section_language is not None and section_language != requested_language:
@@ -591,6 +662,53 @@ def validate_synthesis(
         + [c.claim for c in synthesis.claims]
     )
     normalised_prose = _normalise(prose)
+
+    # 4a. Unfilled template placeholders. A synthesis that ships "Die
+    #     Entscheidung wurde am [Datum] bekanntgegeben." is not a subtly wrong
+    #     claim, it is visibly unfinished text, and it reached nine *published*
+    #     stories before anyone noticed -- the guardrails read the prose only to
+    #     hunt for outlet names and quotes, so a bracketed blank sailed through
+    #     every one of them.
+    #
+    #     Nothing in `prompts/` contains the word; the model invented a slot it
+    #     could not fill rather than omitting the sentence. That is a failure
+    #     mode no amount of prompt wording reliably prevents, which is exactly
+    #     what mechanical validation is for (CLAUDE.md 7.3).
+    #
+    #     Deliberately narrow: a *short* all-caps or capitalised token in square
+    #     brackets. Real prose does use brackets -- "[sic]", an inserted
+    #     clarification inside a quotation -- so matching every bracketed span
+    #     would reject good output. The placeholder shape is a single word that
+    #     reads as a field name.
+    for placeholder in _PLACEHOLDER.findall(prose):
+        report.fail(f"unfilled placeholder {placeholder!r} left in the text")
+
+    # 4b. The headline must name the event, never the newsrooms.
+    #
+    # The prompt says so outright -- "Not any newsroom's headline and not a
+    # summary of the disagreement" -- and the model obeys it 99.8% of the time,
+    # which is precisely why this belongs in validation rather than in more
+    # prompt wording. Measured over 2389 syntheses: about three genuinely named
+    # an outlet, and one of them shipped as a page title reading "Familienkampagne
+    # und Sondierung: NZZ porträtiert die Initianten als neutral, Corriere del
+    # Ticino führt die Zahlen und ru" -- truncated at the schema's 120 characters
+    # because a comparison does not fit in a headline.
+    #
+    # A title is also the one string a reader cannot check against anything: the
+    # per-outlet cards below it carry their own bylines, but the headline speaks
+    # in unbubble's voice about who framed what, which is the judgement CLAUDE.md
+    # 1.3 reserves for the study. The other two languages of that same story were
+    # clean, so a retry is very likely to fix it -- which a one-strike rejection
+    # would never have found out.
+    normalised_headline = _normalise(synthesis.headline)
+    for name in [*foreign_outlet_names, *covering_outlets.values()]:
+        needle = _normalise(name)
+        if not needle or needle in AMBIGUOUS_OUTLET_NAMES:
+            continue
+        if re.search(rf"(?<!\w){re.escape(needle)}(?!\w)", normalised_headline):
+            report.fail(f"headline names {name!r}; a headline states the event, not who framed it")
+            break
+
     for name in foreign_outlet_names:
         needle = _normalise(name)
         if not needle or needle in AMBIGUOUS_OUTLET_NAMES:
@@ -615,7 +733,7 @@ def validate_synthesis(
     for problem in _misstated_leans(
         prose,
         requested_language,
-        {slug: name for slug, name in (covering_outlets or {}).items() if name.strip()},
+        {slug: name for slug, name in covering_outlets.items() if name.strip()},
         outlet_leans or {},
     ):
         report.fail(problem)
@@ -648,7 +766,7 @@ def validate_synthesis(
     #     so this cannot push the model into inventing a divide. Enforced
     #     mechanically because the client retries once with the failure in the
     #     prompt, which is a far stronger lever than asking politely.
-    covering = {slug: name for slug, name in (covering_outlets or {}).items() if name.strip()}
+    covering = {slug: name for slug, name in covering_outlets.items() if name.strip()}
     if synthesis.insight.strip() and len(covering) >= 2:
         normalised_insight = _normalise(synthesis.insight)
         named = {

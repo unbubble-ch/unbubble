@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import AliasChoices, Field, PostgresDsn, SecretStr
+from pydantic import AliasChoices, Field, PostgresDsn, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -53,10 +53,118 @@ class Settings(BaseSettings):
         default=None,
         validation_alias=AliasChoices("UNBUBBLE_LLM_API_KEY", "OPENAI_API_KEY"),
     )
+    #: Ask the provider's chat template not to emit a reasoning pass.
+    #:
+    #: Measured against Qwen3.5-122B on 2026-08-25, same prompt: 8.1s and 1028
+    #: output tokens with thinking, **0.5s and 44 without**. Reasoning tokens
+    #: bill as output, which is the dearer side, so this is a cost lever as much
+    #: as a latency one. `reasoning_effort` is rejected by this gateway, so the
+    #: chat-template flag is the only handle.
+    #:
+    #: Harmless where it is not understood: an unknown key in
+    #: `chat_template_kwargs` is ignored by the template rather than rejected,
+    #: so a model with no thinking pass simply carries on. Set false if a model
+    #: ever needs its reasoning back.
+    llm_disable_thinking: bool = True
+    #: Sampling, from Qwen's own "Instruct (non-thinking) mode for general
+    #: tasks" recommendation. `top_k`, `min_p`, `repetition_penalty` and
+    #: `presence_penalty` are not OpenAI parameters -- litellm rejects them as
+    #: named arguments, the way it rejects `reasoning_effort` -- so they travel
+    #: in `extra_body`, which this gateway accepts.
+    #:
+    #: Temperature is deliberately *not* set here and stays with the call sites
+    #: at 0.2. Qwen suggests 0.7 for general chat; every call this product makes
+    #: is schema-constrained extraction or synthesis, where the cost of an
+    #: inventive token is a validation failure and a retry.
+    llm_top_p: float = 0.8
+    llm_top_k: int = 20
+    llm_min_p: float = 0.0
+    llm_repetition_penalty: float = 1.0
+    #: Qwen recommends 1.5 to stop runaway repetition -- a real failure here, not
+    #: a hypothetical: a guardrail once caught the output `'srfsrfsrfsrfsr'` as
+    #: an unknown outlet. Held at 1.0 by default all the same, because the same
+    #: guidance warns that higher values "may occasionally result in language
+    #: mixing", and this product validates output language as a hard veto across
+    #: three languages. Raise it if repetition shows up; watch the rejection rate
+    #: for wrong-language failures when you do.
+    llm_presence_penalty: float = 1.0
+    #: The commit the running image was built from, stamped by the Dockerfile
+    #: from `make deploy`. "unknown" outside a built image.
+    git_sha: str = "unknown"
+    #: Dagster's own database (run and event storage). Read by `make health` to
+    #: inspect the run queue; the application never writes to it.
+    dagster_database_name: str = Field(
+        default="unbubble_dagster",
+        validation_alias=AliasChoices("UNBUBBLE_DAGSTER_DATABASE_NAME", "DAGSTER_POSTGRES_DB"),
+    )
+    #: Which sampling extras travel with every call. `qwen` sends Qwen's
+    #: recommended instruct-mode settings (top_p/top_k/min_p/penalties);
+    #: `none` sends only what the call site sets; `auto` picks `qwen` when the
+    #: synthesis model's name says Qwen and `none` otherwise. Qwen's
+    #: `presence_penalty` 1.0 is not a neutral default for other families.
+    llm_sampling_profile: Literal["auto", "qwen", "glm", "none"] = "auto"
+    #: How much the model may think. OpenRouter's `reasoning` object: `off`
+    #: sends `enabled: false` (fine for DeepSeek, rejected by GLM 5.3 flash,
+    #: whose endpoint says reasoning is mandatory); an effort level sends
+    #: `effort`. Reasoning tokens are billed as output, so `low` is the cost
+    #: default; hosts differ in how faithfully they honour it.
+    llm_reasoning: Literal["off", "low", "medium", "high"] = "low"
+    #: OpenRouter routes by price unless told otherwise. Measured 2026-08-28 on
+    #: DeepSeek v4 flash: the cheapest host answered a 1.7k-token call in
+    #: 1.4 s and a 3k-token structured extraction in ~35 s; `throughput`
+    #: picked a host 2.5x the price (still 7x under Qwen) at 0.7 s. Left
+    #: unset because the LLM assets now run `llm_concurrency` calls abreast,
+    #: which makes latency a wall-clock cost rather than a throughput one.
+    #: Set `throughput` if the synthesise lane stops fitting its hour.
+    llm_openrouter_provider_sort: Literal["price", "throughput", "latency"] | None = None
+    #: Upper bound on tokens a structured call may generate. No schema this
+    #: product uses needs more than ~2k; the bound exists for the failure mode
+    #: measured on 2026-08-28, where a cheap OpenRouter host answered a
+    #: synthesis by trickling tokens for 35+ minutes -- a read timeout never
+    #: fires while bytes keep arriving, so `max_tokens` is the only clock.
+    #: 12000 rather than the ~2k any schema needs, because on GLM 5.3 flash the
+    #: model's mandatory reasoning is billed and *bounded* as output too: a
+    #: host that ignores `effort: low` and thinks for 4000 tokens then returns
+    #: an empty body, which is what the two empty extractions of 2026-08-28
+    #: were. The bound still stops a runaway generation within minutes.
+    llm_max_output_tokens: int = 12000
+    #: Preferred OpenRouter hosts, tried in order, with fallback to the rest.
+    #: Set per model in `.env` from measurements; empty lets OpenRouter route
+    #: among the hosts that pass `require_parameters`.
+    llm_openrouter_provider_order: list[str] = []
+    #: Hosts never used. OpenInference is listed for the empty-body behaviour above.
+    #: Hosts never used, set per model in `.env`. Measured 2026-08-28: on
+    #: DeepSeek v4 flash, OpenInference returned empty bodies; on GLM 5.3
+    #: flash, Together returned the literal placeholder `{"text": "..."}`.
+    llm_openrouter_provider_ignore: list[str] = []
     llm_fallback_api_base: str | None = None
     llm_fallback_api_key: SecretStr | None = None
-    model_synthesis: str = "swiss-ai/apertus-v1.5-70b-thinking"
-    model_extraction: str = "swiss-ai/apertus-v1.5-70b-thinking"
+    #: Both stages read `OPENAI_MODEL_NAME` when it is set, so the provider's
+    #: base URL and its model name move together -- pointing `OPENAI_API_BASE_URL`
+    #: at a different gateway without also changing the model is how you get a
+    #: 404 that reads like an outage. Overriding either stage individually still
+    #: works through its own `UNBUBBLE_*` name.
+    model_synthesis: str = Field(
+        default="swiss-ai/apertus-v1.5-70b-thinking",
+        validation_alias=AliasChoices("UNBUBBLE_MODEL_SYNTHESIS", "OPENAI_MODEL_NAME"),
+    )
+    model_extraction: str = Field(
+        default="swiss-ai/apertus-v1.5-70b-thinking",
+        validation_alias=AliasChoices("UNBUBBLE_MODEL_EXTRACTION", "OPENAI_MODEL_NAME"),
+    )
+    #: The model that triages syntheses before a human sees them. None means
+    #: the synthesis model. A cheap model is fine here: the job is to read
+    #: three texts against their sources and say what, if anything, a human
+    #: must look at.
+    model_review: str | None = None
+    #: Owner's decision of 2026-08-28: an LLM triages every fresh synthesis and
+    #: publishes the ones it raises no blocking concern about; only *raised*
+    #: stories reach the Telegram queue, with the reason on the card. False
+    #: restores "a human approves everything" -- the triage still runs and its
+    #: notes still appear on the card, but nothing publishes without a tap.
+    review_auto_publish: bool = True
+    #: Stories triaged per synthesise run.
+    review_batch_size: int = 100
     model_embedding: str = "bge-m3"
     model_reranker: str = "bge-reranker-v2-m3"
     embedding_dim: int = 1024
@@ -95,20 +203,57 @@ class Settings(BaseSettings):
     #: paces itself to it. Steady state is only ~7 new story members an hour, so
     #: these numbers exist to clear a backlog: at 40/run the 761-article queue
     #: needed 19 hours, at 120 it needs six. A full run is ~120 calls, four
-    #: minutes of paced traffic, and about CHF 0.28 of inference.
-    extract_batch_size: int = 120
+    #: minutes of paced traffic, and about USD 0.28 of inference.
+    #: Articles extracted per synthesis-lane run. Was 120 when extraction ran
+    #: hourly inside the single job; with two ingest runs an hour feeding it,
+    #: the backlog reached 594 on the first afternoon. Extraction costs about
+    #: USD 0.002 an article, so 300 is under a dollar a run and the daily spend
+    #: cap bounds the worst case.
+    extract_batch_size: int = 300
     #: Headline gaps repaired per run. One small call each, so this is bounded
     #: by politeness to the provider rather than by cost: the backlog from
     #: earlier prompt versions is a few hundred, and draining it over a few
     #: hourly runs keeps a single run's token spend predictable.
     headline_batch_size: int = 80
     #: Minimum seconds between model calls, and how many times to wait out a
-    #: rate limit. The provider allows 30 requests per minute, so one call every
-    #: two seconds is the sustainable rate; pacing to it turns a wall of
-    #: RateLimitErrors into a slightly longer run, which for a batch pipeline
-    #: costs nothing. The retries cover the burst that pacing alone cannot: a
-    #: shared limit is per account, not per process.
-    llm_min_interval_seconds: float = 2.0
+    #: rate limit. Pacing turns a wall of RateLimitErrors into a slightly longer
+    #: run, which for a batch pipeline costs nothing; the retries cover the burst
+    #: pacing alone cannot, since a shared limit is per account, not per process.
+    #:
+    #: **0 because the provider changed and this number did not.** It was 2.0,
+    #: sized for Public AI's 30 requests a minute, and it silently became the
+    #: pipeline's bottleneck once Apertus was swapped out: a story makes ~38
+    #: model calls, so a two-second floor imposed ~76 seconds of pure waiting on
+    #: every story regardless of how fast the model answered. Probed against
+    #: Infomaniak: 12 concurrent calls all returned in 0.2s with no 429 at all.
+    #:
+    #: Restore a positive value if the fallback provider is ever switched on, or
+    #: if `RateLimitError` starts showing up in `llm_call`. The retry path below
+    #: is what makes zero safe rather than reckless -- a limit we have not found
+    #: is still handled, just discovered rather than assumed.
+    llm_min_interval_seconds: float = 0.0
+    #: Model calls issued at once where the work is genuinely independent -- the
+    #: per-newsroom perspective calls, which are one per outlet per language and
+    #: dominate the call count (1251 of 1512 in a measured window, 32 per story).
+    #: Each sees exactly one article by design, so they share nothing and their
+    #: order does not matter.
+    #: Stories synthesised abreast. Each story already fans its per-newsroom
+    #: perspectives out over `llm_concurrency` workers, so the ceiling on
+    #: simultaneous calls is roughly the product. Measured 2026-08-28 on GLM
+    #: through OpenRouter: 3-6 minutes per story sequentially, so a 40-story
+    #: batch was a three-hour run; four abreast brings it under the hour.
+    synthesis_story_concurrency: int = 4
+    llm_concurrency: int = 8
+    #: Seconds to wait after a 429, multiplied by the attempt number.
+    #:
+    #: Its own setting rather than a multiple of `llm_min_interval_seconds`,
+    #: which is what it used to be. That coupling was invisible until pacing was
+    #: set to zero for a provider that does not need it -- at which point the
+    #: backoff silently became zero too, turning the one path that exists to
+    #: back *off* into an instant retry against a limit we had just hit. A
+    #: measured ceiling exists: 12 concurrent calls pass, 28 return 21
+    #: RateLimitErrors.
+    llm_rate_limit_backoff_seconds: float = 5.0
     llm_rate_limit_retries: int = 3
 
     # --- Telegram review bot -----------------------------------------------
@@ -146,7 +291,28 @@ class Settings(BaseSettings):
         ids = (part.strip() for part in self.telegram_allowed_chat_ids.split(","))
         return frozenset(int(part) for part in ids if part)
 
-    synthesis_batch_size: int = 10
+    #: Stories synthesised per run. Was 10, which capped throughput at 240 a day
+    #: and made a 97-story backlog a ten-hour drain; the daily spend cap below
+    #: is what bounds cost now, so the batch can be sized for latency instead.
+    synthesis_batch_size: int = 40
+    #: USD the models may spend in one UTC day before the LLM assets stop
+    #: starting batches. Steady state is ~3/day; 25 Aug 2026 was 35.71. Zero
+    #: disables the guard. See unbubble_core.llm.budget.
+    disk_path: str = "/"
+    """Filesystem `make health` measures free space on. Inside `ops-monitor`
+    the container's own root says nothing about the VPS, so compose mounts the
+    host root read-only at /hostfs and points this at it."""
+    #: In USD since 2026-08-28 (owner's decision): OpenRouter bills in dollars
+    #: and reports the exact figure per response, so the ledger keeps the
+    #: provider's currency rather than converting it. Rows written before that
+    #: date were computed from the USD rate table and are carried unchanged --
+    #: within a few percent of the same figure, and marked in the docs.
+    llm_daily_spend_cap_usd: float = Field(
+        default=25.0,
+        validation_alias=AliasChoices(
+            "UNBUBBLE_LLM_DAILY_SPEND_CAP_USD", "UNBUBBLE_LLM_DAILY_SPEND_CAP_CHF"
+        ),
+    )
     #: How long to leave a story alone before re-synthesising it because its
     #: newsroom set grew. A breaking story can gain a newsroom every twenty
     #: minutes; without this the same story would be re-synthesised all
@@ -263,6 +429,11 @@ class Settings(BaseSettings):
     #: the whole product rests on ("7 Artikel, 3 Redaktionen"). 0.97 separates the
     #: two populations with room on both sides.
     syndication_similarity_threshold: float = 0.97
+    #: Clusters whose members sit mostly in a sport section are not promoted
+    #: (CLAUDE.md open item 11, decided 2026-08-28). The share is of member
+    #: URLs, judged by the publisher's own section path -- see `topics`.
+    topic_filter_sport: bool = True
+    sport_share_threshold: float = 0.5
     story_gate_min_newsrooms: int = 3
     #: The gate for a cluster whose *rated* coverage sits entirely on one side
     #: of the fög scale. Lower on purpose, and the reasoning inverts the main
@@ -346,7 +517,7 @@ class Settings(BaseSettings):
     #: run, not because selection rejected them.
     #:
     #: Still a cap, because the other end matters too. Each story costs about
-    #: CHF 0.04 in model calls -- cheaper than a multi-newsroom story, since
+    #: USD 0.04 in model calls -- cheaper than a multi-newsroom story, since
     #: perspectives scale with newsrooms and a singleton has one -- so money is
     #: not the constraint; the review queue is. 30 drains the current eligible
     #: backlog in one run and then idles, because a promoted singleton stays the
@@ -357,6 +528,30 @@ class Settings(BaseSettings):
     # --- front page ---------------------------------------------------------
     #: Stories shown per section. Ten sections, so at most 120 on the page.
     frontpage_section_cap: int = 12
+    #: How many *centre-plus-one-side* stories the better-supplied side may show
+    #: per story the other side contributes. 1.0 is parity; raise it to carry
+    #: more of the news at the cost of a tilt; a huge value disables the cap.
+    #:
+    #: Applied only to `left_lean`/`right_lean`, never to `left_only`/
+    #: `right_only`, and that restriction is the whole design. The blind-spot
+    #: classes are *inverse* indicators -- a left-only story is what feeds "the
+    #: right is not covering this" -- so capping them against each other
+    #: withholds left content because of what the centre happened to cover. That
+    #: was tried, recorded and reverted twice; the second time, on a corpus of 9
+    #: left-only and 2 right-only stories, it cut the left to 3.
+    #:
+    #: The lean classes have no such inversion: centre+left and centre+right are
+    #: the same kind of thing with the side swapped, and their ratio is what a
+    #: reader experiences as the page's slant. Measured 2026-08-25: 100
+    #: centre+right against 2 centre+left published, which is why relevance
+    #: ranking alone put 60 right-bearing stories on the page against 20
+    #: left-bearing.
+    #:
+    #: The opposing side's *whole* contribution counts as the allowance, not just
+    #: its lean stories -- a left-only story shows the reader a left voice just
+    #: as a centre+left one does, and with `left_lean` at 2 nationally, pairing
+    #: lean against lean alone would leave almost no news on the page.
+    frontpage_lean_ratio: float = 2.0
     #: How old the hero may be. Relevance alone can lead with a four-day-old
     #: story, because prestige and breadth outlive the recency term by design --
     #: and a front page headed by last week reads as abandoned however good the
@@ -437,9 +632,6 @@ class Settings(BaseSettings):
     rerank_threshold: float = 0.15
     #: Candidates scored per article in one call to the reranker.
     rerank_batch: int = 32
-    #: Turn off to fall back to raw cosine edges. Kept because the reranker is
-    #: the one component that needs a second service to be running.
-    rerank_enabled: bool = True
     #: Average-linkage cut used to split each blob, in reranker distance
     #: (1 - score), NOT cosine. Splitting on cosine undid the reranker's work.
     cluster_distance_cut: float = 0.90
@@ -449,6 +641,37 @@ class Settings(BaseSettings):
 
     # --- Observability -----------------------------------------------------
     sentry_dsn: SecretStr | None = None
+    #: Outside `local`, a missing Sentry DSN fails settings validation unless
+    #: this is set: no error tracking is a decision to make out loud, not a
+    #: default to fall into (CLAUDE.md open item 6).
+    allow_missing_sentry: bool = False
+
+    @model_validator(mode="after")
+    def _guards(self) -> "Settings":
+        """Misconfiguration fails at startup, never at the first request.
+
+        Every clause here is a failure that once happened silently: a blank env
+        var falling back to a localhost default and reading as "the service is
+        down"; a fallback provider installed without a key; a review bot with
+        nobody allowed to talk to it.
+        """
+        if self.environment != "local":
+            for name in ("database_url", "qdrant_url", "embeddings_api_base", "reranker_api_base"):
+                value = str(getattr(self, name))
+                if "localhost" in value or "127.0.0.1" in value:
+                    raise ValueError(
+                        f"{name} points at localhost in environment={self.environment!r}"
+                    )
+            if self.sentry_dsn is None and not self.allow_missing_sentry:
+                raise ValueError(
+                    "no sentry_dsn outside local; set UNBUBBLE_SENTRY_DSN or "
+                    "UNBUBBLE_ALLOW_MISSING_SENTRY=true to run unreported on purpose"
+                )
+        if self.llm_fallback_api_base is not None and self.llm_fallback_api_key is None:
+            raise ValueError("llm_fallback_api_base is set without llm_fallback_api_key")
+        if self.telegram_bot_token is not None and not self.telegram_chat_allowlist:
+            raise ValueError("telegram_bot_token is set but telegram_allowed_chat_ids is empty")
+        return self
 
     # --- API ---------------------------------------------------------------
     api_cors_origins: list[str] = ["http://localhost:3000"]

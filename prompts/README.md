@@ -12,3 +12,21 @@ sha256 prefix, which is written to `synthesis.prompt_version`. That means:
   `synthesis_review`, not by how the new prompt reads.
 
 Never edit a prompt file in place once it has produced published output.
+
+## review_v1.md
+
+The triage reviewer (`synthesis/triage.py`). Reads the three language versions
+of a synthesis against the Stage 1 extracts and the coverage list and returns,
+per language, `block` and `note` issues plus a one-line German summary. A story
+with no `block` issue in any language is published without a human; the rest
+go to Telegram with the summary and issues at the top of the card. Placeholders:
+`headline`, `coverage`, `extracts`, `syntheses`.
+
+## Cache-friendly ordering (2026-08-28)
+
+`extract_v3`, `synthesis_v4` and `perspective_v2` are their predecessors with
+one structural change: everything that varies per call sits at the **end**.
+The instruction prefix is byte-identical for every article (extraction) and
+for the three language calls of one story (synthesis, perspectives), so a
+provider's prompt cache can serve it. `llm_call.cached_prompt_tokens` records
+whether it does; `make health` prints the hit share.

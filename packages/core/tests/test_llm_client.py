@@ -1,5 +1,6 @@
 """A shared rate limit is a queue to join, not a failure to report."""
 
+from types import SimpleNamespace
 from typing import Any, ClassVar
 
 import litellm
@@ -27,7 +28,8 @@ def _response(payload: str) -> Any:
 
     class Response:
         choices: ClassVar[list[Choice]] = [Choice()]
-        usage = None
+        # Providers always report usage; the client now refuses a call without it.
+        usage = SimpleNamespace(prompt_tokens=10, completion_tokens=5)
 
     return Response()
 
@@ -133,3 +135,154 @@ def test_a_blank_env_var_does_not_shadow_a_real_key(monkeypatch: pytest.MonkeyPa
     assert settings.llm_api_key is not None
     assert settings.llm_api_key.get_secret_value() == "sk-real"
     assert settings.llm_api_base == "https://gateway.example/api/"
+
+
+class TestUnfence:
+    """A markdown fence around the JSON must not read as a malformed answer.
+
+    This is not a cosmetic tolerance. Measured on 2026-08-25, before `_unfence`
+    existed: 387 of 753 perspective calls failed (51.4%), every one on a fence
+    and nothing else. Each cost two model attempts, then produced a synthesis
+    with no perspective paragraphs -- a hard guardrail failure -- which cost a
+    `synthesize_retry` as well. One delimiter accounted for roughly a third of
+    all inference time and 16 of 22 story rejections.
+    """
+
+    def test_a_json_tagged_fence_is_stripped(self) -> None:
+        from unbubble_core.llm.client import _unfence
+
+        assert _unfence('```json\n{"text": "a", "quote": null}\n```') == (
+            '{"text": "a", "quote": null}'
+        )
+
+    def test_an_untagged_fence_is_stripped(self) -> None:
+        from unbubble_core.llm.client import _unfence
+
+        assert _unfence('```\n{"a": 1}\n```') == '{"a": 1}'
+
+    def test_reasoning_before_the_fence_is_discarded(self) -> None:
+        """The configured model is an Apertus `-thinking` variant, so prose
+        ahead of the payload is its normal register, not a malfunction."""
+        from unbubble_core.llm.client import _unfence
+
+        raw = 'Ich denke kurz nach.\n```json\n{"a": 1}\n```\nFertig.'
+        assert _unfence(raw) == '{"a": 1}'
+
+    def test_plain_json_is_returned_untouched(self) -> None:
+        """The overwhelmingly common case must not be reshaped at all."""
+        from unbubble_core.llm.client import _unfence
+
+        raw = '{"text": "unangetastet", "quote": null}'
+        assert _unfence(raw) is raw or _unfence(raw) == raw
+
+    def test_genuinely_broken_output_is_left_to_fail(self) -> None:
+        """`_unfence` must not rescue anything. Malformed output has to keep
+        raising, or the guardrails lose their meaning."""
+        from unbubble_core.llm.client import _unfence
+
+        assert _unfence("not json at all") == "not json at all"
+        # A fence containing rubbish stays rubbish -- unwrapped, still invalid.
+        assert _unfence("```json\nnot json\n```") == "not json"
+
+    def test_an_empty_fence_falls_back_to_the_original(self) -> None:
+        from unbubble_core.llm.client import _unfence
+
+        assert _unfence("```json\n\n```") == "```json\n\n```"
+
+
+# -- pricing and request shaping across providers -----------------------------
+
+
+class _Usage:
+    def __init__(self, cost: float | None) -> None:
+        self.prompt_tokens = 10
+        self.completion_tokens = 5
+        if cost is not None:
+            self.cost = cost
+
+
+class _Response:
+    def __init__(self, cost: float | None) -> None:
+        self.usage = _Usage(cost)
+
+
+def test_the_providers_own_cost_figure_wins(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(litellm, "completion_cost", lambda **_kw: 99.0)
+    assert (
+        client_mod._response_cost(
+            _Response(cost=0.0042), model="openai/x", prompt_tokens=10, completion_tokens=5
+        )
+        == 0.0042
+    )
+
+
+def test_without_a_provider_figure_the_rate_table_answers(monkeypatch: pytest.MonkeyPatch) -> None:
+    def boom(**_kw: Any) -> float:
+        raise ValueError("unknown model")
+
+    monkeypatch.setattr(litellm, "completion_cost", boom)
+    cost = client_mod._response_cost(
+        _Response(cost=None),
+        model="openai/qwen/qwen3.5-122b-a10b-fp8",
+        prompt_tokens=1_000_000,
+        completion_tokens=0,
+    )
+    assert cost == 0.40
+
+
+def test_openrouter_asks_for_usage_and_low_reasoning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The base URL and model carry aliases, so they are set the way a deployment
+    # sets them -- through the environment -- rather than by field name. The
+    # routing lists are deployment values too, so they are pinned here.
+    monkeypatch.setenv("UNBUBBLE_LLM_OPENROUTER_PROVIDER_IGNORE", "[]")
+    monkeypatch.setenv("UNBUBBLE_LLM_OPENROUTER_PROVIDER_ORDER", "[]")
+    monkeypatch.setenv("OPENAI_API_BASE_URL", "https://openrouter.ai/api/v1/")
+    monkeypatch.setenv("UNBUBBLE_LLM_API_BASE", "https://openrouter.ai/api/v1/")
+    monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "deepseek/deepseek-v4-flash-0731")
+    body = client_mod.LlmClient(_settings())._completion_kwargs()["extra_body"]
+    assert body["usage"] == {"include": True}
+    assert body["reasoning"] == {"effort": "low"}
+    assert body["provider"] == {"require_parameters": True}
+    # Qwen's sampling advice does not travel with a DeepSeek call.
+    assert "presence_penalty" not in body and "top_k" not in body
+
+
+def test_qwen_keeps_its_sampling_profile_and_template_flag(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("OPENAI_API_BASE_URL", "https://api.infomaniak.com/1/ai/x/openai/v1")
+    monkeypatch.setenv("UNBUBBLE_LLM_API_BASE", "https://api.infomaniak.com/1/ai/x/openai/v1")
+    monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "Qwen/Qwen3.5-122B-A10B-FP8")
+    kwargs = client_mod.LlmClient(_settings())._completion_kwargs()
+    body = kwargs["extra_body"]
+    assert body["chat_template_kwargs"] == {"enable_thinking": False}
+    assert body["presence_penalty"] == 1.0 and kwargs["top_p"] == 0.8
+    assert "usage" not in body
+
+
+def test_auto_profile_follows_the_model_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "Qwen/Qwen3.5-122B-A10B-FP8")
+    assert client_mod.sampling_profile(_settings()) == "qwen"
+    monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "deepseek/deepseek-v4-flash-0731")
+    assert client_mod.sampling_profile(_settings()) == "none"
+
+
+def test_glm_profile_forces_zai_sampling_and_effort(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_API_BASE_URL", "https://openrouter.ai/api/v1/")
+    monkeypatch.setenv("UNBUBBLE_LLM_API_BASE", "https://openrouter.ai/api/v1/")
+    monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "z-ai/glm-5.3-flash")
+    monkeypatch.setenv("UNBUBBLE_LLM_OPENROUTER_PROVIDER_IGNORE", '["together"]')
+    kwargs = client_mod.LlmClient(_settings())._completion_kwargs()
+    assert kwargs["temperature"] == 1.0 and kwargs["top_p"] == 1.0
+    assert kwargs["extra_body"]["provider"] == {"require_parameters": True, "ignore": ["together"]}
+    assert kwargs["extra_body"]["reasoning"] == {"effort": "low"}
+
+
+def test_reasoning_off_is_still_available(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_API_BASE_URL", "https://openrouter.ai/api/v1/")
+    monkeypatch.setenv("UNBUBBLE_LLM_API_BASE", "https://openrouter.ai/api/v1/")
+    monkeypatch.setenv("UNBUBBLE_LLM_REASONING", "off")
+    body = client_mod.LlmClient(_settings())._completion_kwargs()["extra_body"]
+    assert body["reasoning"] == {"enabled": False}

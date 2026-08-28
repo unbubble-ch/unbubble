@@ -55,7 +55,8 @@ class Synthesis(Base):
     input_snapshot: Mapped[dict[str, Any]]
 
     #: A neutral headline in this synthesis's language.
-    headline: Mapped[str] = mapped_column(String(200), default="")
+    # No default: an empty headline is not a synthesis.
+    headline: Mapped[str] = mapped_column(String(200))
     #: The validated structured output: shared_facts, perspectives, blind_spots.
     #: Served as data so the frontend renders components rather than parsing
     #: model-written markup, which keeps model output off the HTML path
@@ -104,6 +105,11 @@ class SynthesisReview(Base):
     #: constraint passes on NULL, so only nullability changed.
     faithfulness: Mapped[int | None] = mapped_column(Integer)
     notes: Mapped[str | None] = mapped_column(Text)
+    #: 'approve' or 'raise', written by the LLM triage (reviewer 'llm:<model>').
+    #: NULL on human rows, whose decision is the status change itself. A raised
+    #: story is the only kind a human is asked to look at; the reason is in
+    #: `notes` as JSON and rendered at the top of the Telegram card.
+    verdict: Mapped[str | None] = mapped_column(String(16))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )
@@ -123,10 +129,12 @@ class LlmCall(Base):
     model: Mapped[str] = mapped_column(String(120))
     provider: Mapped[str | None] = mapped_column(String(60))
     prompt_tokens: Mapped[int | None] = mapped_column(Integer)
+    #: Of the prompt tokens, how many the provider served from its cache.
+    cached_prompt_tokens: Mapped[int | None] = mapped_column(Integer)
     completion_tokens: Mapped[int | None] = mapped_column(Integer)
-    cost_chf: Mapped[float | None] = mapped_column(Float)
+    cost_usd: Mapped[float | None] = mapped_column(Float)
     latency_ms: Mapped[int | None] = mapped_column(Integer)
-    ok: Mapped[bool] = mapped_column(default=True)
+    ok: Mapped[bool] = mapped_column()  # no default: a row must say whether the call worked
     error: Mapped[str | None] = mapped_column(Text)
     #: Free-form link back to what triggered the call (article id, story id...).
     subject_id: Mapped[uuid.UUID | None]

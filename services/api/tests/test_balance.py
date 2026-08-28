@@ -10,14 +10,43 @@ import uuid
 from test_coverage import SETTINGS, make_article, make_outlet
 
 from unbubble_api.routers.balance import _scope
+from unbubble_core.enums import Language
 
 
 class _Story:
-    """The two attributes `_scope` reads, without a database."""
+    """The attributes `_scope` reads, without a database.
 
-    def __init__(self, articles: list[object]) -> None:
+    `commentary` is a real member here rather than an afterthought: the
+    dashboard counts commentary as coverage, because the story page and the
+    front-page ranking both do, and a self-audit reading a different set of
+    articles from the pages it audits is worse than no audit.
+    """
+
+    def __init__(self, articles: list[object], commentary: list[object] | None = None) -> None:
         self.id = uuid.uuid4()
         self.story_articles = [type("M", (), {"article": a})() for a in articles]
+        self.commentary = [type("C", (), {"article": a})() for a in (commentary or [])]
+
+
+def test_commentary_counts_towards_coverage() -> None:
+    """A commentary is a perspective, so the audit must see it.
+
+    Left out, the dashboard contradicted the very pages it describes: a story
+    rendering Watson and SRF cards under "Mitte" was reported as having no
+    centre coverage at all, and an Italian commentary left the region row
+    reading zero.
+    """
+    story = _Story(
+        [make_article(make_outlet("nzz", lean=20.0))],
+        commentary=[make_article(make_outlet("srf", lean=-1.0))],
+    )
+
+    scope = _scope([story], SETTINGS, {"de": 10})
+
+    assert scope.lean.with_right == 1
+    assert scope.lean.with_centre == 1, "the commentary supplies the centre"
+    assert scope.lean.right_not_left == 1
+    assert scope.articles == 2, "both the report and the commentary are articles"
 
 
 def test_articles_count_per_article_and_newsrooms_collapse_syndication() -> None:
@@ -91,3 +120,32 @@ def test_single_region_stories_are_the_language_bubble() -> None:
     assert scope.regions.only == {"de": 1}, "only the story nobody else carried"
     assert scope.regions.stories["de"] == 2
     assert scope.regions.stories["fr"] == 1
+
+
+def test_a_commented_story_is_not_a_unique_perspective() -> None:
+    """The badge claims nobody else went near the subject.
+
+    Once commentary renders as coverage that claim is checkable by eye, and it
+    was wrong: a story with one Republik article and one NZZ commentary carried
+    "Einzigartige Perspektive" with the NZZ card directly beneath it. The gate's
+    own `newsroom_count` stays members-only -- it answers how many newsrooms
+    reported the *event* -- but "is this a lone voice" is a different question
+    and has to count everything the reader can see.
+    """
+    from unbubble_api.routers.stories import _summary
+
+    republik = make_outlet("republik", lean=None)
+    nzz = make_outlet("nzz", lean=20.0)
+    story = _Story([make_article(republik)], commentary=[make_article(nzz)])
+    story.slug = "commented"  # type: ignore[attr-defined]
+    story.status = "published"  # type: ignore[attr-defined]
+    story.newsroom_count = 1  # type: ignore[attr-defined]
+    story.article_count = 1  # type: ignore[attr-defined]
+    story.language_coverage = ["de"]  # type: ignore[attr-defined]
+    story.topic_tags = []  # type: ignore[attr-defined]
+    story.first_published_at = None  # type: ignore[attr-defined]
+
+    summary = _summary(story, None, Language.DE, SETTINGS, {"de": 10})  # type: ignore[arg-type]
+
+    assert summary.newsroom_count == 1, "the gate figure is deliberately untouched"
+    assert not summary.unique_perspective, "an NZZ commentary means it is not a lone voice"

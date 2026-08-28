@@ -72,7 +72,7 @@ def translate_headline(
             schema=TranslatedHeadline,
             temperature=0.1,
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # logged with the reason; the asset counts every unfilled gap in its metadata
         # Logged, not just swallowed. A silent None is indistinguishable from
         # "the model declined", so a provider outage or a rate limit looked
         # exactly like a hard headline and nothing showed how many gaps were

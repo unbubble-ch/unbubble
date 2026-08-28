@@ -1,0 +1,208 @@
+"""``python -m unbubble_pipeline.ops`` -- the run queue, from the command line.
+
+Three verbs, all of which were done by hand through the instance API on
+2026-08-27 while un-jamming four days of stalled schedule. They exist as a
+module so the next person does not have to rediscover them, and so `deploy.sh`
+can cancel in-flight runs before it recreates the code server -- which is the
+step that orphans them (CLAUDE.md 5, Deployment).
+
+    ops queue                          what is queued or running
+    ops cancel-in-flight [--reason R]  cancel every QUEUED/STARTING/STARTED run
+    ops fail-zombies [--idle-minutes N] fail STARTED runs with no event for N min
+    ops retract-topic sport [--apply]     retract published sport stories (dry run without --apply)
+    ops backfill --limit N [--max-usd X]  launch synthesis_backfill through the queue
+
+Must run where the Dagster instance is reachable: inside the webserver or
+code-server container (`docker compose exec dagster-webserver uv run python -m
+unbubble_pipeline.ops ...`), or on a host with DAGSTER_HOME pointed at the same
+storage.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from datetime import UTC, datetime, timedelta
+
+from dagster import DagsterInstance, DagsterRunStatus, RunsFilter
+
+IN_FLIGHT = [
+    DagsterRunStatus.QUEUED,
+    DagsterRunStatus.NOT_STARTED,
+    DagsterRunStatus.STARTING,
+    DagsterRunStatus.STARTED,
+    DagsterRunStatus.CANCELING,
+]
+
+
+def queue(instance: DagsterInstance) -> int:
+    runs = instance.get_runs(filters=RunsFilter(statuses=IN_FLIGHT), limit=200)
+    if not runs:
+        print("queue empty")
+        return 0
+    for run in runs:
+        print(f"{run.status.value:10} {run.job_name:18} {run.run_id}")
+    return 0
+
+
+def cancel_in_flight(instance: DagsterInstance, reason: str) -> int:
+    """Cancel every queued or running run -- and actually stop the workers.
+
+    `report_run_canceled` only writes the status. Under the DockerRunLauncher
+    that left two run containers alive for an hour after their runs read
+    CANCELED (2026-08-28): still calling the model, still holding database
+    transactions. A run with a worker is terminated through the launcher, which
+    stops the container; only a run that never got one (QUEUED) is merely
+    marked. A launcher that cannot find the worker is reported, not ignored.
+    """
+    runs = instance.get_runs(filters=RunsFilter(statuses=IN_FLIGHT), limit=200)
+    for run in runs:
+        if run.status in (DagsterRunStatus.QUEUED, DagsterRunStatus.NOT_STARTED):
+            instance.report_run_canceled(run, reason)
+            print(f"canceled (queued) {run.job_name} {run.run_id}")
+            continue
+        try:
+            terminated = instance.run_launcher.terminate(run.run_id)
+        except Exception as exc:  # noqa: BLE001  # printed and followed by a status write; the deploy log shows both
+            terminated = False
+            print(f"!! terminate raised for {run.run_id}: {type(exc).__name__}: {exc}")
+        if terminated:
+            print(f"terminated {run.job_name} {run.run_id}")
+        else:
+            # No worker to stop -- already gone, or the launcher lost track of
+            # it. Record the cancel so the lane frees, and say so.
+            instance.report_run_canceled(run, f"{reason} (worker not found; status only)")
+            print(f"!! no worker found for {run.job_name} {run.run_id}; marked canceled")
+    print(f"{len(runs)} run(s) canceled")
+    return 0
+
+
+def fail_zombies(instance: DagsterInstance, idle_minutes: int) -> int:
+    """A STARTED run with no event for `idle_minutes` has lost its worker.
+
+    The DefaultRunLauncher cannot tell us this itself -- it does not implement
+    run-worker health checks -- so the event log is the only evidence: a live
+    run emits something every few seconds, a dead one never again.
+    """
+    cutoff = datetime.now(UTC) - timedelta(minutes=idle_minutes)
+    started = instance.get_runs(filters=RunsFilter(statuses=[DagsterRunStatus.STARTED]), limit=200)
+    failed = 0
+    for run in started:
+        records = instance.get_records_for_run(run.run_id, limit=1, ascending=False).records
+        last = (
+            datetime.fromtimestamp(records[0].event_log_entry.timestamp, tz=UTC)
+            if records
+            else None
+        )
+        if last is None or last < cutoff:
+            when = last.isoformat(timespec="minutes") if last else "never"
+            instance.report_run_failed(
+                run,
+                f"no run event since {when}; worker presumed dead "
+                f"(idle > {idle_minutes} min). Failed by unbubble_pipeline.ops.",
+            )
+            print(f"failed zombie {run.job_name} {run.run_id} (last event {when})")
+            failed += 1
+    print(f"{failed} zombie(s) failed")
+    return 0
+
+
+def retract_topic(topic: str, *, apply: bool) -> int:
+    """Retract published stories the topic filter would not admit today.
+
+    The gate now refuses sport clusters (`topics.sport_share`), but 73 sport
+    stories were published before the rule existed and would otherwise sit on
+    the front page until recency buried them. Retraction, not deletion: the
+    row, its URL and its syntheses stay, the status flips, and `topic_tags`
+    records why. Dry run by default; `--apply` writes.
+    """
+    if topic != "sport":
+        raise SystemExit(f"unknown topic {topic!r}; only 'sport' has a classifier")
+    from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
+
+    from unbubble_core.config import get_settings
+    from unbubble_core.db import session_scope
+    from unbubble_core.enums import StoryStatus
+    from unbubble_core.models import Story, StoryArticle
+    from unbubble_core.topics import sport_share
+
+    threshold = get_settings().sport_share_threshold
+    hits = 0
+    with session_scope() as session:
+        stories = session.scalars(
+            select(Story)
+            .options(selectinload(Story.story_articles).selectinload(StoryArticle.article))
+            .where(Story.status == StoryStatus.PUBLISHED)
+        ).all()
+        for story in stories:
+            share = sport_share(link.article.url for link in story.story_articles)
+            if share < threshold:
+                continue
+            hits += 1
+            print(f"  {share:4.0%}  /{story.slug}")
+            if apply:
+                story.status = StoryStatus.RETRACTED
+                story.topic_tags = sorted({*(story.topic_tags or []), topic})
+    print(f"{'retracted' if apply else 'would retract'} {hits} of {len(stories)} published stories")
+    return 0
+
+
+def backfill(limit: int, max_usd: float | None) -> int:
+    """Launch `synthesis_backfill` with per-run config, through the queue.
+
+    Goes via the CLI rather than the instance API because launching needs the
+    code location, which only the workspace knows; the queue then applies the
+    same concurrency key as the hourly run.
+    """
+    cfg: dict[str, object] = {"limit": limit}
+    if max_usd is not None:
+        cfg["max_usd"] = max_usd
+    run_config = json.dumps({"ops": {"synthesize": {"config": cfg}}})
+    cmd = [
+        "dagster",
+        "job",
+        "launch",
+        "-j",
+        "synthesis_backfill",
+        "-w",
+        "/opt/dagster/workspace.yaml",
+        "--config-json",
+        run_config,
+    ]
+    print(" ".join(cmd))
+    return subprocess.call(cmd)  # noqa: S603 -- fixed argv, no shell
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="ops")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("queue")
+    c = sub.add_parser("cancel-in-flight")
+    c.add_argument("--reason", default="cancelled by unbubble_pipeline.ops before a deploy")
+    z = sub.add_parser("fail-zombies")
+    z.add_argument("--idle-minutes", type=int, default=30)
+    b = sub.add_parser("backfill")
+    b.add_argument("--limit", type=int, required=True)
+    b.add_argument("--max-usd", type=float, default=None)
+    r = sub.add_parser("retract-topic")
+    r.add_argument("topic")
+    r.add_argument("--apply", action="store_true")
+    args = parser.parse_args(argv)
+    if args.cmd == "backfill":
+        return backfill(args.limit, args.max_usd)
+    if args.cmd == "retract-topic":
+        return retract_topic(args.topic, apply=args.apply)
+
+    instance = DagsterInstance.get()
+    if args.cmd == "queue":
+        return queue(instance)
+    if args.cmd == "cancel-in-flight":
+        return cancel_in_flight(instance, args.reason)
+    return fail_zombies(instance, args.idle_minutes)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -283,6 +283,13 @@
     "measuredArticles": "mesuré par le fög",
     "editorialArticles": "classement unbubble",
     "noLeft": "Sans voix de gauche",
-    "noRight": "Sans voix de droite"
+    "noRight": "Sans voix de droite",
+    "all_sides": "Tous les camps",
+    "left_lean": "Centre + gauche",
+    "right_lean": "Centre + droite",
+    "left_only": "Gauche seule",
+    "right_only": "Droite seule",
+    "centre_only": "Centre seul",
+    "unrated": "Sans classification"
   }
 }

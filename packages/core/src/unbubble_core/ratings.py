@@ -105,7 +105,7 @@ def one_sided(outlets: list[Outlet], settings: Settings) -> LeanSide | None:
     # falling back to the outlet's own identity for outlets built without one.
     seen: dict[object, Outlet] = {}
     for outlet in outlets:
-        key = getattr(outlet, "newsroom_id", None) or getattr(outlet, "id", None) or id(outlet)
+        key = outlet.newsroom_id
         seen.setdefault(key, outlet)
     buckets = [bucket_of(outlet, settings) for outlet in seen.values()]
     sides = {bucket for bucket in buckets if bucket is not None}
@@ -128,7 +128,7 @@ def rated_on_side(outlets: Iterable[Outlet], side: LeanSide, settings: Settings)
     """
     seen: dict[object, Outlet] = {}
     for outlet in outlets:
-        key = getattr(outlet, "newsroom_id", None) or getattr(outlet, "id", None) or id(outlet)
+        key = outlet.newsroom_id
         seen.setdefault(key, outlet)
     return sum(1 for outlet in seen.values() if bucket_of(outlet, settings) == side)
 
@@ -146,14 +146,20 @@ def reachable_floor(desired: int, tracked: int) -> int:
       blick.ch, its articles carry no distinguishing URL, and every entry in
       Blick's news sitemap declares `<news:name>BLICK</news:name>`. So "two left
       newsrooms" would silently delete the entire left of the spectrum.
-    * **Linguistic.** The ordinary gate wants three newsrooms, and we track seven
-      German-language newsrooms against two French and two Italian. So a
-      French-only or Italian-only story could never exist -- measured, 19
-      French-only and 14 Italian-only clusters sat at exactly two newsrooms and
-      were held back, while every one of the 103 single-region stories that did
-      promote was German. The cross-language dimension CLAUDE.md 1.1 calls the
-      differentiator no competitor offers was unreachable in two of its three
-      directions.
+    * **Linguistic.** The ordinary gate wants three newsrooms, and when this was
+      written we tracked seven German-language newsrooms against two French and
+      two Italian. So a French-only or Italian-only story could never exist --
+      measured, 19 French-only and 14 Italian-only clusters sat at exactly two
+      newsrooms and were held back, while every one of the 103 single-region
+      stories that did promote was German. The cross-language dimension
+      CLAUDE.md 1.1 calls the differentiator no competitor offers was
+      unreachable in two of its three directions.
+
+      **The French half has since self-corrected, which is the intended
+      behaviour rather than a regression.** We now track four Romandie newsrooms
+      (RTS, Le Temps, Le Courrier and Blick Romandie), so `fr` returns the
+      desired 3 and French-only stories face the ordinary gate -- they can now
+      actually clear it. Italian is still two, so `it` still floors at 2.
 
     Both are the same shape, so they share one function. It is self-correcting in
     both: track a second left-of-cut title, or a third Romandie newsroom, and the

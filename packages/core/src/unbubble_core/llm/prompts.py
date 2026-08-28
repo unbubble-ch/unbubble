@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -36,6 +37,14 @@ def load_prompt(name: str) -> tuple[str, str]:
 def render(template: str, **values: object) -> str:
     """Minimal ``{placeholder}`` substitution -- no template engine needed."""
     rendered = template
+    unused = [key for key in values if "{" + key + "}" not in template]
+    if unused:
+        raise ValueError(f"render(): values with no placeholder in the template: {unused}")
     for key, value in values.items():
         rendered = rendered.replace("{" + key + "}", str(value))
+    # Only bare identifiers count: the prompts contain JSON examples whose
+    # braces wrap quoted keys, which this pattern does not match.
+    leftover = sorted(set(re.findall(r"\{([a-z_]+)\}", rendered)))
+    if leftover:
+        raise ValueError(f"render(): placeholders left unfilled: {leftover}")
     return rendered

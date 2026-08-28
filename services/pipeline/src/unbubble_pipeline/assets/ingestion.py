@@ -15,7 +15,8 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from dagster import AssetExecutionContext, MetadataValue, Output, RetryPolicy, asset
+import structlog
+from dagster import AssetExecutionContext, Failure, MetadataValue, Output, RetryPolicy, asset
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -31,6 +32,7 @@ from unbubble_pipeline.crawl import (
     polite_client,
 )
 from unbubble_pipeline.crawl.preview import find as find_preview
+from unbubble_pipeline.crawl.robots import RobotsUnreadableError
 from unbubble_pipeline.ingest import (
     parse_rss,
     record_feed_failure,
@@ -38,6 +40,8 @@ from unbubble_pipeline.ingest import (
     upsert_article,
 )
 from unbubble_pipeline.resources import PostgresResource
+
+log = structlog.get_logger(__name__)
 
 GROUP = "ingestion"
 RETRY = RetryPolicy(max_retries=2, delay=30)
@@ -47,6 +51,18 @@ RETRY = RetryPolicy(max_retries=2, delay=30)
 #: be worth analysing. Keeping them out means the analysis store holds only
 #: text that actually earns its retention window.
 MIN_STORABLE_CHARS = 600
+
+
+def _fail_if_every_source_failed(*, asset: str, attempted: int, failed: int) -> None:
+    """One broken feed is a row in `make health`; every feed broken is an outage.
+
+    Without this a poll in which every request failed -- DNS down, egress
+    blocked, a credential-less crawler suddenly banned -- returned Output(0)
+    and the run went green. The per-item `continue` is right for one bad feed
+    and wrong for all of them; this is the difference.
+    """
+    if attempted and failed == attempted:
+        raise Failure(f"{asset}: all {attempted} attempted items failed")
 
 
 @asset(group_name=GROUP, compute_kind="rss", retry_policy=RETRY)
@@ -79,7 +95,7 @@ def rss_poll(context: AssetExecutionContext, db: PostgresResource) -> Output[int
                 failures.append(feed.url)
                 context.log.warning("robots.txt disallows %s", feed.url)
                 continue
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001  # per-feed: recorded on the row, counted below, all-fail raises
                 record_feed_failure(feed, f"{type(exc).__name__}: {exc}")
                 failures.append(feed.url)
                 context.log.warning("feed failed: %s (%s)", feed.url, exc)
@@ -110,6 +126,7 @@ def rss_poll(context: AssetExecutionContext, db: PostgresResource) -> Output[int
                 ):
                     discovered += 1
 
+    _fail_if_every_source_failed(asset="rss_poll", attempted=len(feeds), failed=len(failures))
     return Output(
         discovered,
         metadata={
@@ -126,7 +143,7 @@ def sitemap_poll(context: AssetExecutionContext, db: PostgresResource) -> Output
     Google News sitemaps carry title, publication date and language directly,
     which makes them a better source than RSS where both exist.
     """
-    discovered = 0
+    discovered = titleless = 0
     failures: list[str] = []
 
     with db.session() as session, polite_client() as fetcher:
@@ -146,18 +163,20 @@ def sitemap_poll(context: AssetExecutionContext, db: PostgresResource) -> Output
                     lookback_days=int(options.get("lookback_days", 3)),
                     child_pattern=options.get("child_pattern"),
                     max_children=int(options.get("max_children", 3)),
+                    exclude_pattern=options.get("exclude_pattern"),
                 )
             except DisallowedByRobotsError:
                 record_feed_failure(feed, "robots.txt disallows this URL")
                 failures.append(feed.url)
                 continue
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001  # per-feed: recorded on the row, counted below, all-fail raises
                 record_feed_failure(feed, f"{type(exc).__name__}: {exc}")
                 failures.append(feed.url)
                 context.log.warning("sitemap failed: %s (%s)", feed.url, exc)
                 continue
 
             record_feed_success(feed)
+            titleless += sum(1 for entry in entries if not entry.title)
             for entry in entries:
                 # A sitemap without news metadata gives no title; the title is
                 # filled in later by fetch_fulltext rather than guessed here.
@@ -173,9 +192,11 @@ def sitemap_poll(context: AssetExecutionContext, db: PostgresResource) -> Output
                 ):
                     discovered += 1
 
+    _fail_if_every_source_failed(asset="sitemap_poll", attempted=len(feeds), failed=len(failures))
     return Output(
         discovered,
         metadata={
+            "titleless_discovered": titleless,
             "new_articles": discovered,
             "failed_feeds": MetadataValue.json(failures),
         },
@@ -196,7 +217,7 @@ def fetch_fulltext(context: AssetExecutionContext, db: PostgresResource) -> Outp
     discarded -- unbubble never stores what it was not freely given.
     """
     settings = get_settings()
-    fetched = teaser_only = blocked = failed = 0
+    fetched = teaser_only = blocked = failed = robots_unreadable = 0
     batch_size = settings.fetch_batch_size
 
     with db.session() as session, polite_client() as fetcher:
@@ -208,8 +229,18 @@ def fetch_fulltext(context: AssetExecutionContext, db: PostgresResource) -> Outp
         ).all()
         context.log.info("fetching full text for %d articles", len(pending))
 
-        for article in pending:
-            outcome = _fetch_one(session, fetcher, article, settings.fulltext_retention_days)
+        for index, article in enumerate(pending, start=1):
+            if index % 50 == 0:
+                # A Dagster event every fifty fetches: this step runs for up to
+                # 24 minutes at polite crawl delays, and the health check reads
+                # a half-hour of event silence as a dead worker.
+                context.log.info("fetched %d/%d", index, len(pending))
+            try:
+                outcome = _fetch_one(session, fetcher, article, settings.fulltext_retention_days)
+            except RobotsUnreadableError:
+                # Left PENDING and retried next run; counted apart from real refusals.
+                robots_unreadable += 1
+                continue
             if outcome == FulltextStatus.FETCHED:
                 fetched += 1
             elif outcome == FulltextStatus.TEASER_ONLY:
@@ -219,12 +250,14 @@ def fetch_fulltext(context: AssetExecutionContext, db: PostgresResource) -> Outp
             else:
                 failed += 1
 
+    _fail_if_every_source_failed(asset="fetch_fulltext", attempted=len(pending), failed=failed)
     return Output(
         fetched,
         metadata={
             "fetched": fetched,
             "teaser_only": teaser_only,
             "robots_blocked": blocked,
+            "robots_unreadable": robots_unreadable,
             "failed": failed,
             "retention_days": settings.fulltext_retention_days,
         },
@@ -245,7 +278,15 @@ def _fetch_one(
         article.fulltext_status = FulltextStatus.TEASER_ONLY
         article.fetched_at = datetime.now(UTC)
         return None
-    except Exception:
+    except RobotsUnreadableError:
+        raise
+    except Exception as exc:  # noqa: BLE001  # per-article: stays PENDING for the next run; logged, counted by the asset, all-fail raises
+        log.warning(
+            "fulltext.fetch_failed",
+            url=article.url,
+            error=type(exc).__name__,
+            detail=str(exc)[:160],
+        )
         return FulltextStatus.PENDING
 
     article.fetched_at = datetime.now(UTC)
@@ -343,5 +384,5 @@ def _language_of(declared: str | None, fallback: Language) -> Language:
         try:
             return Language(declared.strip().lower()[:2])
         except ValueError:
-            pass
+            log.warning("sitemap.unknown_language", declared=declared, fallback=fallback.value)
     return fallback

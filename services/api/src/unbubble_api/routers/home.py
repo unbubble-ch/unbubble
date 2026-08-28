@@ -42,16 +42,19 @@ from unbubble_core.frontpage import (
     select,
     unplaced,
 )
-from unbubble_core.models import Article, Newsroom, Outlet, Story, StoryArticle
+from unbubble_core.models import (
+    Article,
+    Newsroom,
+    Outlet,
+    Story,
+    StoryArticle,
+    StoryCommentary,
+)
 from unbubble_core.schemas import DisplaySchema, StorySummary
 
 log = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/home", tags=["home"])
-
-#: A section needs at least this many rated newsrooms before a claim about
-#: political coverage is worth making at all.
-MIN_RATED_FOR_LEAN_CLAIM = 2
 
 
 class Section(DisplaySchema):
@@ -134,6 +137,19 @@ def assemble(
                 .selectinload(Newsroom.owner),
                 selectinload(Story.story_articles)
                 .selectinload(StoryArticle.article)
+                .selectinload(Article.outlet)
+                .selectinload(Outlet.ratings),
+                # `_summary` reads commentary into the coverage buckets, so the
+                # front page must load it or every story costs a lazy round trip
+                # -- and the ranking below reads those buckets for every story
+                # on the page.
+                selectinload(Story.commentary)
+                .selectinload(StoryCommentary.article)
+                .selectinload(Article.outlet)
+                .selectinload(Outlet.newsroom)
+                .selectinload(Newsroom.owner),
+                selectinload(Story.commentary)
+                .selectinload(StoryCommentary.article)
                 .selectinload(Article.outlet)
                 .selectinload(Outlet.ratings),
             )
@@ -243,7 +259,9 @@ def home(
     db: DbSession,
     language: CurrentLanguage,
     settings: AppSettings,
-    per_section: Annotated[int, Query(ge=1, le=12)] = 4,
+    # 12, the same default `/balance` uses: the dashboard must count the page
+    # readers actually get, and the frontend requests 12.
+    per_section: Annotated[int, Query(ge=1, le=12)] = 12,
 ) -> HomePage:
     built = assemble(db, language, settings, min(per_section, settings.frontpage_section_cap))
     if built is None:
@@ -254,74 +272,3 @@ def home(
 #: Sections whose heading rests on a fög rating, so the UI can say how many
 #: rated newsrooms the claim covers rather than implying completeness.
 _RATED_SECTIONS: frozenset[str] = frozenset({"for_the_left", "for_the_right", "most_contested"})
-
-
-def _section(key: str, stories: list[StorySummary]) -> Section:
-    return Section(
-        key=key,
-        stories=stories,
-        rated_newsrooms=sum(s.coverage.rated_newsrooms for s in stories) or None,
-    )
-
-
-def _regional(summaries: list[StorySummary], code: str) -> list[StorySummary]:
-    """Stories a language region covered most heavily, that region first.
-
-    Sorted by the share of covering newsrooms from that region, then by the
-    absolute count, so a story carried by four Romandie newsrooms and one
-    German one outranks one carried everywhere.
-    """
-    scored: list[tuple[float, int, StorySummary]] = []
-    for summary in summaries:
-        counts = summary.coverage.by_language
-        here = counts.get(code, 0)
-        if not here:
-            continue
-        total = sum(counts.values()) or 1
-        scored.append((here / total, here, summary))
-    scored.sort(key=lambda row: (-row[0], -row[1]))
-    return [summary for _, _, summary in scored]
-
-
-def _age_key(summary: StorySummary) -> float:
-    published = summary.first_published_at
-    return -published.timestamp() if published else 0.0
-
-
-def _missing_side(summaries: list[StorySummary], side: str) -> list[StorySummary]:
-    """Stories the given side of the spectrum did not cover.
-
-    Requires at least two *rated* newsrooms on the other side before saying
-    anything: "the left is not covering this" inferred from one measured outlet
-    would be an unsourced claim, which is the one thing this product must not
-    make (CLAUDE.md 1.3).
-    """
-    other = "right" if side == "left" else "left"
-    selected: list[StorySummary] = []
-    for summary in summaries:
-        coverage = summary.coverage
-        missing = getattr(coverage, side).newsrooms == 0
-        opposite = getattr(coverage, other).newsrooms
-        if not missing:
-            continue
-        if opposite + coverage.centre.newsrooms < MIN_RATED_FOR_LEAN_CLAIM:
-            continue
-        selected.append(summary)
-
-    selected.sort(key=lambda s: (-(getattr(s.coverage, other).newsrooms), -s.newsroom_count))
-    return selected
-
-
-def _contested(summaries: list[StorySummary]) -> list[StorySummary]:
-    """Widest measured gap between covering outlets.
-
-    Not "most controversial": we measure the spread of the outlets' positions,
-    not the tone of the coverage. A story carried by WOZ and Weltwoche scores
-    high because those two sit at the poles of the study's scale.
-    """
-    rated = [s for s in summaries if s.coverage.lean_spread is not None]
-    rated.sort(key=lambda s: -(s.coverage.lean_spread or 0.0))
-    return rated
-
-
-__all__ = ["HomePage", "Section", "router"]

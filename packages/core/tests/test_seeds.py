@@ -241,14 +241,29 @@ def test_only_rsi_lacks_a_quality_score(outlets) -> None:  # type: ignore[no-unt
     between them only RSI is unrated -- and it carries nothing rather than an
     invented middling number."""
     unrated = [o["slug"] for o in outlets if quality_of(o) is None]
-    # Three now, for three distinct reasons worth keeping apart rather than
-    # collapsing into "unrated". RSI: neither study covers Italian-language
-    # broadcasters. Republik: MQR and the fög Jahrbuch both rate a fixed set of
-    # established brands and a membership-funded online magazine is in neither.
-    # Schaffhauser AZ, P.S. and Le Courrier: small or regional titles below the
-    # size threshold either study samples at all.
+    # Distinct reasons, worth keeping apart rather than collapsing into
+    # "unrated". RSI: neither study covers Italian-language broadcasters.
+    # Republik: MQR and the fög Jahrbuch both rate a fixed set of established
+    # brands and a membership-funded online magazine is in neither. Schaffhauser
+    # AZ, P.S. and Le Courrier: small or regional titles below the size threshold
+    # either study samples at all.
+    #
+    # The two Romandie rows are unrated for a *structural* reason rather than a
+    # sampling one: MQR rates `blick.ch` and `watson.ch`, and these are
+    # different mastheads of those same newsrooms. Attaching the German title's
+    # Gesamtqualität here would be the same transfer 3.1 forbids for the fög
+    # score, so both rows carry neither number -- see the `left_right` comment
+    # on each in the seeds for the full argument.
+    #
+    # Note this is the *quality* dimension only. Both rows do carry a
+    # `left_right` classification, because there a blank is not neutral: per 3.3
+    # unrated coverage neither breaks nor establishes a one-sided story, so
+    # leaving them blank would let a story a centre newsroom demonstrably
+    # covered qualify as one the centre ignored.
     assert unrated == [
         "rsi-news",
+        "watson-romandie",
+        "blick-romandie",
         "republik",
         "schaffhauser-az",
         "ps-zeitung",

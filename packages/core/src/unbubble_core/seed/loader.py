@@ -107,11 +107,11 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
         outlet.url = row["url"]
         outlet.language = Language(row["language"])
         outlet.region = row.get("region")
-        outlet.paywall_model = PaywallModel(row.get("paywall_model", "free"))
-        outlet.cadence = Cadence(row.get("cadence", "daily"))
+        outlet.paywall_model = PaywallModel(row["paywall_model"])
+        outlet.cadence = Cadence(row["cadence"])
         outlet.description_md = row.get("description_md")
         outlet.newsroom = newsrooms_by_slug[row["newsroom"]]
-        outlet.active = row.get("active", True)
+        outlet.active = bool(row["active"])
         outlet.favicon_url = row.get("favicon_url")
         outlet.wikidata_qid = row.get("wikidata_qid")
         # Imported, not diffed: neither figure exists in the register or an
@@ -155,12 +155,18 @@ def _mqr_detail(ratings: list[dict[str, Any]] | None) -> dict[str, Any] | None:
         return None
     path = seeds_dir() / "sources" / "mqr-gesamtscores-nach-medienmarken.tsv"
     if not path.exists():
-        return None
+        raise FileNotFoundError(
+            f"{path} is missing but an outlet carries an MQR rating for {title!r}"
+        )
     for line in path.read_text(encoding="utf-8").splitlines()[1:]:
         fields = line.split("\t")
         if fields[0].strip() != title:
             continue
-        row = dict(zip(_MQR_COLUMNS, (f.strip() for f in fields), strict=False))
+        if len(fields) < len(_MQR_COLUMNS):
+            raise ValueError(
+                f"MQR row for {title!r} has {len(fields)} fields, expected {len(_MQR_COLUMNS)}"
+            )
+        row = dict(zip(_MQR_COLUMNS, (f.strip() for f in fields[: len(_MQR_COLUMNS)]), strict=True))
         return {
             "measured_title": title,
             "rank": _as_int(row.get("rank")),
@@ -170,21 +176,18 @@ def _mqr_detail(ratings: list[dict[str, Any]] | None) -> dict[str, Any] | None:
             "change_reporting": _as_float(row.get("d_reporting")),
             "change_overall": _as_float(row.get("d_overall")),
         }
-    return None
+    raise ValueError(
+        f"MQR table has no row for measured_title {title!r}; the seed and the table disagree"
+    )
 
 
-def _as_int(value: str | None) -> int | None:
-    try:
-        return int(str(value).strip())
-    except (TypeError, ValueError):
-        return None
+def _as_int(value: str | None) -> int:
+    # A committed reference file with an unparsable number is a bad file.
+    return int(str(value).strip())
 
 
-def _as_float(value: str | None) -> float | None:
-    try:
-        return float(str(value).replace(",", ".").strip())
-    except (TypeError, ValueError):
-        return None
+def _as_float(value: str | None) -> float:
+    return float(str(value).replace(",", ".").strip())
 
 
 def _wikidata_record(filename: str, qid: str | None) -> dict[str, Any] | None:
@@ -192,9 +195,13 @@ def _wikidata_record(filename: str, qid: str | None) -> dict[str, Any] | None:
         return None
     path = seeds_dir() / "sources" / filename
     if not path.exists():
-        return None
+        raise FileNotFoundError(f"{path} is missing but a seed row carries wikidata_qid {qid}")
     cache: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    record: dict[str, Any] | None = cache.get(qid)
+    if qid not in cache:
+        # Would otherwise blank the outlet's logo, founding year, HQ and summary
+        # on the next seed run with nothing to show for it.
+        raise KeyError(f"{qid} is seeded but absent from {path.name}; run `make people`")
+    record: dict[str, Any] = cache[qid]
     return record
 
 
@@ -229,7 +236,9 @@ def _wikidata_cache() -> dict[str, Any]:
     """
     path = seeds_dir() / "sources" / "wikidata-people.json"
     if not path.exists():
-        return {}
+        raise FileNotFoundError(
+            f"{path} is missing; every seeded person would lose portrait and licence"
+        )
     loaded: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return loaded
 

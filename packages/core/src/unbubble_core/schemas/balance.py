@@ -102,18 +102,28 @@ class BalanceScope(DisplaySchema):
 
 
 class BalanceReport(DisplaySchema):
-    """The page against the corpus it was drawn from.
+    """What the front page shows, counted.
 
-    Two scopes rather than one, because a single set of numbers cannot answer
-    the question that matters. "The page is 60% right-covered" means one thing
-    if the corpus is 60% right-covered and the opposite if the corpus is 40%:
-    the first is a faithful sample, the second is selection amplifying a skew.
-    Only the comparison separates what Swiss media published from what unbubble
-    chose to show.
+    One scope, not two. This used to carry a `corpus` scope beside `page` on the
+    argument that "the page is 60% right-covered" means something different
+    against a corpus that is 60% right-covered than against one that is 40% --
+    a faithful sample versus selection amplifying a skew.
+
+    That argument is sound and the field still lost its place. The dashboard's
+    job is to let a reader audit what we put in front of them, and a second set
+    of numbers describing stories no reader ever saw invites precisely the
+    confusion the audit exists to remove -- including from us: the first reading
+    of "balance got worse" in this project came from quoting corpus composition
+    at a question about page selection. Removed here rather than merely hidden
+    in the template, so it cannot quietly come back as a chart.
+
+    The pool a story was drawn from is still reported, where it belongs: as
+    `balance_classes`, which is what the selector actually had to choose from.
     """
 
     page: BalanceScope = BalanceScope()
-    corpus: BalanceScope = BalanceScope()
-    #: The four classes the front-page selector balances across, as it saw them.
+    #: The classes the front-page selector balances across, as it saw them --
+    #: the "we showed two left-only stories" against "two was all there was"
+    #: distinction that a page count alone cannot make.
     balance_classes: dict[str, int] = {}
     generated_at: datetime | None = None

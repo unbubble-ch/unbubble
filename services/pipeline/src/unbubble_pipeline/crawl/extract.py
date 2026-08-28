@@ -59,7 +59,7 @@ def extract(html_text: str, url: str) -> Extraction:
             title = metadata.title
             author = metadata.author
             published = _as_datetime(metadata.date)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # metadata is optional; the text was extracted and is kept
         log.debug("extract.metadata_failed", url=url, error=str(exc))
 
     return Extraction(text=text, title=title, published_at=published, author=author)

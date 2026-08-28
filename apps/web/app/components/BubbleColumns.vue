@@ -262,7 +262,7 @@ const POSITION_TONE: Record<string, string> = {
           :style="{ borderColor: POSITION_TONE[column.key] }"
         >
           <span class="text-sm font-semibold">{{ $t(`coverage.${column.key}`) }}</span>
-          <span class="tabular-nums text-xs text-muted">{{ column.entries.length }}</span>
+          <span class="tabular-nums text-xs text-muted">{{ column.entries.length + column.commentary.length }}</span>
         </div>
         <BubbleCardList
           :entries="[...column.entries, ...column.commentary]"
@@ -315,7 +315,7 @@ const POSITION_TONE: Record<string, string> = {
       >
         <div class="flex items-center gap-1.5 border-b-2 border-[var(--color-pine-600)] pb-1.5">
           <span class="text-sm font-semibold">{{ $t('coverage.region_' + column.key) }}</span>
-          <span class="tabular-nums text-xs text-muted">{{ column.entries.length }}</span>
+          <span class="tabular-nums text-xs text-muted">{{ column.entries.length + column.commentary.length }}</span>
         </div>
         <BubbleCardList
           :entries="[...column.entries, ...column.commentary]"
@@ -326,9 +326,12 @@ const POSITION_TONE: Record<string, string> = {
           :dimmed="kept"
         />
         <!-- A silent region is exactly the fact this product exists to
-             surface (CLAUDE.md 1.2), so it is stated, not left blank. -->
+             surface (CLAUDE.md 1.2), so it is stated, not left blank -- but a
+             region that commented is not silent, and saying so over a card the
+             reader can see is the contradiction commentary-as-coverage exists
+             to end. -->
         <p
-          v-if="!column.entries.length"
+          v-if="!column.entries.length && !column.commentary.length"
           class="rounded-lg border border-dashed border-default p-3 text-xs text-muted"
         >
           {{ $t('story.noCoverageHere') }}

@@ -12,21 +12,113 @@ storage:
         env: DAGSTER_POSTGRES_DB
       port: 5432
 
+run_launcher:
+  # Each run in its own container, launched by the daemon through the Docker
+  # socket. This is the structural fix for the zombie class: the DefaultRunLauncher
+  # forks run workers out of the dagster-code process, so recreating that
+  # container orphans them as STARTED forever; this launcher implements
+  # `check_run_worker_health`, so run monitoring can see a dead container and
+  # fail the run (2026-08-27, four days of stalled schedule).
+  #
+  # The image comes from the code server's DAGSTER_CURRENT_IMAGE, so a deploy
+  # that retags the image moves the run containers with it. env_vars are names
+  # only -- values are read from the daemon's own environment, i.e. the same
+  # `python-env` anchor every other container gets.
+  module: dagster_docker
+  class: DockerRunLauncher
+  config:
+    networks:
+      - unbubble_default
+    env_vars:
+      - UNBUBBLE_ENVIRONMENT
+      - POSTGRES_USER
+      - POSTGRES_PASSWORD
+      - POSTGRES_DB
+      - DAGSTER_POSTGRES_DB
+      - UNBUBBLE_DATABASE_URL
+      - UNBUBBLE_QDRANT_URL
+      - UNBUBBLE_LLM_API_BASE
+      - UNBUBBLE_LLM_API_KEY
+      - OPENAI_API_BASE_URL
+      - OPENAI_API_KEY
+      - OPENAI_MODEL_NAME
+      - UNBUBBLE_MODEL_SYNTHESIS
+      - UNBUBBLE_MODEL_EXTRACTION
+      - UNBUBBLE_DAGSTER_DATABASE_NAME
+      - UNBUBBLE_LLM_FALLBACK_API_BASE
+      - UNBUBBLE_LLM_FALLBACK_API_KEY
+      - UNBUBBLE_EMBEDDINGS_API_BASE
+      - UNBUBBLE_RERANKER_API_BASE
+      - UNBUBBLE_SENTRY_DSN
+      - UNBUBBLE_TELEGRAM_BOT_TOKEN
+      - UNBUBBLE_TELEGRAM_ALLOWED_CHAT_IDS
+      - UNBUBBLE_TELEGRAM_NUDGE_HOURS
+      - DAGSTER_HOME
+      - UNBUBBLE_LLM_DAILY_SPEND_CAP_CHF
+      - UNBUBBLE_LLM_DAILY_SPEND_CAP_USD
+      - UNBUBBLE_LLM_MAX_OUTPUT_TOKENS
+      - UNBUBBLE_LLM_OPENROUTER_PROVIDER_IGNORE
+      - UNBUBBLE_LLM_OPENROUTER_PROVIDER_ORDER
+      - UNBUBBLE_LLM_OPENROUTER_PROVIDER_SORT
+      - UNBUBBLE_LLM_REASONING
+      - UNBUBBLE_LLM_SAMPLING_PROFILE
+      - UNBUBBLE_MODEL_REVIEW
+      - UNBUBBLE_REVIEW_AUTO_PUBLISH
+      - UNBUBBLE_REVIEW_BATCH_SIZE
+      - UNBUBBLE_SPORT_SHARE_THRESHOLD
+      - UNBUBBLE_TOPIC_FILTER_SPORT
+    container_kwargs:
+      auto_remove: true
+      mem_limit: 3g
+      # So a deploy can find and stop any run container that outlived its run:
+      # `docker ps -f label=unbubble.run`. Cancelling through the launcher is
+      # the real fix (ops.cancel_in_flight); this is the sweep behind it.
+      labels:
+        unbubble.run: "1"
+
 run_coordinator:
   module: dagster.core.run_coordinator
   class: QueuedRunCoordinator
   config:
     max_concurrent_runs: 4
+    # At most one hourly pipeline run executing at a time. Four slots stay so
+    # that retention, a backfill and an hourly run can overlap, but two hourly
+    # runs never can: they select the same pending work and would spend the
+    # same model calls twice. The schedule additionally skips its tick while a
+    # run is in flight (jobs.skip_while_running), so a stall does not queue up
+    # a backlog of identical runs behind this limit.
+    tag_concurrency_limits:
+      - key: unbubble/queue
+        value: hourly
+        limit: 1
+      - key: unbubble/queue
+        value: ingest
+        limit: 1
+      - key: unbubble/ingest
+        value: ingest
+        limit: 1
 
-# Without this, a run whose process dies stays STARTED forever and keeps its
-# concurrency slot. Four such zombies -- left behind by container restarts on
-# 19, 20 and 22 August -- filled all four slots, and every hourly run after
-# 16:07 queued behind them and never launched. Ingestion and synthesis stopped
-# for fourteen hours while every container reported healthy.
+# Run monitoring is on, and it does LESS than this file used to claim.
 #
-# `max_resume_run_attempts: 0` fails the run rather than resuming it: the assets
-# are idempotent and the next hourly run picks up whatever is pending, so
-# resuming a half-finished run buys nothing and risks doing work twice.
+# It catches a run that never reaches STARTED (start_timeout_seconds). It does
+# NOT catch a run that started and whose worker then died: that needs the run
+# launcher to implement `check_run_worker_health`, and the DefaultRunLauncher
+# used here never overrides it (dagster 1.13: base class returns False). Its run
+# workers are child processes of the dagster-code gRPC server, so every restart
+# or image recreate of that container orphans whatever was running -- the run
+# stays STARTED forever and keeps its concurrency slot.
+#
+# That is how four zombies from 2026-08-23 held all four slots for four days
+# while 69 hourly runs queued behind them and every container reported healthy
+# -- after this block had already been added to "fix" the same failure from
+# 19-22 August. Recreating the container on 2026-08-27 produced two more in the
+# same minute. Until the launcher changes, the mitigations are operational:
+# `make health` alarms on queue age, and a container recreate is preceded by
+# cancelling in-flight runs (see CLAUDE.md 5, Deployment).
+#
+# `max_resume_run_attempts: 0` fails rather than resumes a run the monitor
+# *can* see: the assets are idempotent and the next hourly run picks up what is
+# pending, so resuming a half-finished run buys nothing and risks work twice.
 run_monitoring:
   enabled: true
   poll_interval_seconds: 60

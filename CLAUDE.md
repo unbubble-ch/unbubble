@@ -206,16 +206,26 @@ Selection criteria: span the measured left-right spectrum, cover all three langu
 
 Primary source: fög (Forschungszentrum Öffentlichkeit und Gesellschaft, UZH) study on the political positioning of journalistic media in Volksabstimmungen: manual content analysis of 44 federal votes 2018-2023 across 23 German- and French-language titles, left-right scale from -100 to +100. Secondary: Medienqualitätsrating (MQR) for quality scores. Important: no Italian-language outlets were scored by fög. Italian outlets carry "no fög rating" honestly in the UI plus documented own research. Scores are per measured title: do not transfer nzz.ch's score to NZZ am Sonntag or vice versa; store the exact measured title in the citation.
 
-### 3.2 The launch set (11 outlets, 11 newsrooms, 9 owners)
+### 3.2 The launch set (17 outlets, 15 newsrooms, 13 owners)
 
 The Ingestion column records what actually works, verified in Phase 1. Full
 detail, including per-feed probe results, is in `docs/decisions/0005` and
 `seeds/outlets.yaml`.
 
+**The table below is the launch eleven and is deliberately not rewritten in
+place**, because the six added since are each a decision with its own reasoning
+that a table row would flatten: Republik, P.S. and Schaffhauser AZ carry
+`unbubble_editorial` left classifications with no invented score (3.1); Le
+Courrier was added teaser-only to make a balanced left reachable at all; and
+Blick Romandie and watson Romandie exist because the 2026-08-24 ingestion audit
+found their French mastheads absent entirely. The two Romandie rows share their
+German sibling's newsroom, which is why 17 outlets decompose into 15 newsrooms.
+`seeds/` is the authority on all of it.
+
 | Outlet | Lang | fög L-R | Owner / newsroom notes | Access | Ingestion |
 |---|---|---|---|---|---|
 | SRF News | de | -1 | SRG SSR, own Redaktion | free full text | Google News sitemap + RSS |
-| RTS Info | fr | -3 | SRG SSR, own Redaktion | free full text | RSS via `?flux=rss`, 18 section/regional feeds |
+| RTS Info | fr | -3 | SRG SSR, own Redaktion | free full text | RSS via `?flux=rss`, 18 section/regional feeds (this read 18 while `seeds/` configured 16; the audit added the two missing sections rather than correcting the number down) |
 | RSI News | it | not rated | SRG SSR, own Redaktion | free full text | RSS via `?f=rss` |
 | NZZ (nzz.ch) | de | +17 | NZZ AG, independent | metered paywall: teasers + free articles | RSS (thin, 16 items) |
 | Tages-Anzeiger | de | (Tamedia quality daily, left-liberal) | Tamedia / TX Group | paywalled, teaser-first | Google News sitemap + RSS |
@@ -244,6 +254,110 @@ Notes:
 - **Each rating records which row it came from in `measured_title`.** The studies rate overlapping but different things — the Jahrbuch separates nzz.ch from the print NZZ, MQR rates the brand — and those are different claims about different products, so the pairing is asserted in a test against the raw table rather than trusted.
 - **fög's two studies do not cover the same set.** The positioning study measured no Italian-language title; the Jahrbuch's quality table does rate Corriere del Ticino. A seed test that asserted "no fög rating on an Italian outlet" had to be narrowed to `left_right` — conflating the two would have meant discarding a real published number.
 - **Sitemaps are a primary ingestion path, not a weeklies-only fallback.** SRF, Tages-Anzeiger and Blick publish Google News sitemaps carrying title, publication date and language, which beats their RSS. Weltwoche and Corriere del Ticino have no working RSS at all.
+
+#### Ingestion completeness (audited 2026-08-24, and it was not complete)
+
+A feed returning HTTP 200 with fresh articles says nothing about whether it
+carries *everything the publisher released*. Every source here was verified
+against the publisher's own sitemap, and eight of fifteen were losing articles —
+including one masthead we held **none** of. The trigger was noticing that three
+outlets held exactly 10 articles.
+
+**Round numbers are the tell.** An item count of 10, 25, 50 or 100 is a CMS
+default until proven otherwise, and the heuristic held every time it applied:
+10 (Le Courrier, P.S., Schaffhauser AZ — all WordPress `posts_per_rss`), 25 (RTS,
+on all six feeds tested), 50 (Blick RSS, WOZ), 100 (RSI, Republik). Two of those
+were harmless — a 100-item feed at Republik's ~2/day is a 52-day buffer — which
+is the reason to measure rather than assume in both directions.
+
+**The four rules this produced:**
+
+1. **Ask what a feed's window is in hours, not items — then ask whether that
+   window is shorter than the longest window in which the article is still
+   usable.** Both halves matter, and skipping the second produces busywork.
+   Le Courrier's 10 items were a ~12-hour buffer on a daily and held 10 of the 19
+   articles its sitemap listed for that same day: a real loss. The other two
+   scares were not, and both were checked rather than assumed:
+
+   - **WOZ's hard 50 with no pagination is harmless.** `?page=1` returns bytes
+     identical to page 0, so there is genuinely no deeper path — but those 50
+     items span **35 days**, against `cluster_window_days` 7,
+     `singleton_window_days` 21 and `fulltext_retention_days` 30. Whatever falls
+     off the end is already too old to cluster, too old to promote alone, and
+     its body would have been purged. A sitemap second-source was added here on
+     the strength of the cap and removed the same day on the strength of the
+     span.
+   - **RTS's 8.1-hour front feed is the wrong number.** The front feed is a
+     strict *subset*: of its 24 articles, **0** were absent from the 17 section
+     feeds, which carry 362 more. So the rollover costs latency, not coverage.
+     The real buffer is the busiest section's — `monde` at 2.8 days, `suisse`
+     4.3, `economie` 19.5, `jura` 74. Exposure is therefore a multi-day outage
+     against `cluster_window_days` 7, and since robots.txt forbids every
+     pagination and date parameter and RTS publishes no news sitemap, there is
+     no lawful fix to build. That one is an uptime concern, not an engineering
+     one, and the existing 12-hour staleness warning is the right guard for it.
+2. **Check whether the publisher publishes in another language.** The single
+   largest gap was **Blick Romandie: ~73 articles a day, of which we held zero**,
+   because we polled `news.xml` and never asked about `/fr/news.xml` — which
+   Blick names in its own robots.txt. watson was the same story (102 French URLs
+   a day). Both now have their own outlet row sharing the German newsroom, so the
+   gate still counts the house once while `newsrooms_tracked` for the Romandie
+   rises to 4 — which in turn lets `reachable_floor` return French-only stories
+   to the ordinary three-newsroom gate, exactly as its docstring promised.
+3. **Check whether the feed is a *selection* rather than the stream.** watson's
+   configured feed was `?tag=Front`, an editorial front-page pick: 85 articles
+   against 156 in its Google News sitemap over the same 48 hours, with whole
+   sections (`blogs`) never appearing. No window widening fixes a selection.
+   Tages-Anzeiger's RSS was worse than partial — it redirects to a Tamedia
+   channel serving *daily digests* ("Das Wichtigste des Tages", five headlines in
+   one description), and five had been stored as articles, four of which had
+   clustered into stories. A digest is the perfect blob-chaining seed: its text
+   genuinely is five unrelated stories.
+
+   **And we already knew that, one layer too high.** `_DIGEST_HEADLINE` exists in
+   `assets/clustering.py` and matches these titles — it was added after an SRF
+   roundup produced the slug `kulturnews-in-kurzform-zz-top-drummer-frank-beard`.
+   So the digests were correctly barred from *naming* a story while still being
+   admitted as members of one. A guard that knows a document is a digest should
+   probably not stop at the slug; whether it should also bar story membership is
+   a real product question, because SRF's roundups are genuine journalism and
+   dropping them loses coverage, whereas a Tamedia feed digest is not an article
+   at all. Retiring the feed fixes the second and leaves the first open.
+4. **Never trust a sitemap index's own `lastmod`.** Three different ways it
+   lied, on three different outlets:
+   - **It can be a page-1 alias.** Weltwoche's un-numbered `daily-sitemap.xml`
+     advertises the *newest* child's timestamp while containing 2020–2022
+     content, so `max_children: 2` was already spending one slot on 2021.
+   - **It can be constant.** All fifteen of WOZ's children carry one generation
+     timestamp, so the ranking is pure noise.
+   - **It can be unparseable, which is the dangerous one, because the failure
+     inverts rather than degrades.** Le Temps writes `2023-06-10 19:52:44 UTC` —
+     a space separator and a zone *name*, which `datetime.fromisoformat` rejects.
+     Every child parsed as `None`, the sort collapsed to document order, and the
+     index begins at 1998-03: so the poll fetched **the year 2000, twice an
+     hour**, ingested nothing, and reported a healthy 200 with zero
+     `consecutive_failures` throughout. Le Temps sat at 15.8 articles/day against
+     ~49 published, and the feed looked fine the whole time. Parsing the format
+     took the same call from 0 entries to 568.
+
+   Rank on content dates where you can, pin the children where you cannot, and
+   treat an unparseable timestamp as a reason to fail loudly rather than sort
+   arbitrarily — `None` sorting last is not a safe default when the caller is
+   about to take the top two.
+
+**`make ingest-status` now prints source depth**, because none of the existing
+checks could have caught any of this: every failing feed returned 200 with zero
+`consecutive_failures`, and the articles it did return were minutes old. A
+ten-item feed on a daily is perfectly fresh and perfectly healthy while losing
+half of every day. Depth — distinct days held — is the number that makes
+truncation visible without the coincidence of a round number catching someone's
+eye.
+
+**One consequence for the record:** Weltwoche's `child_pattern` excluded all 71
+`weekly-sitemap*` children, i.e. the print magazine, ~25% of its output and
+precisely the magazine-grade opinion writing. For the only right-hand measured
+pole in the corpus, and given that 4.4 identifies commentary linking as the
+feature the poles need, half that supply was switched off in a config string.
 
 ### 3.3 Story gate
 
@@ -396,7 +510,16 @@ The bias throughout is towards splitting rather than merging. A split story is t
 - **Dagster's run and event storage lives in its own database** (`unbubble_dagster`), not alongside the application tables. Sharing one database makes Alembic autogenerate treat Dagster's ~20 internal tables as unknown and propose dropping every one of them. Alembic's `include_object` filter enforces the same boundary a second time.
 - Dagster schedules are defined with `default_status=RUNNING`. The Dagster default is STOPPED, which means a fresh deployment silently does nothing until someone clicks a toggle.
 - Secrets: `.env` on the server, outside git.
+- **Operations lessons from the 2026-08-27 audit — the pipeline had not run on its schedule since 23 August, and every container reported healthy throughout.** Four facts, each a rule now:
+  - **The `DefaultRunLauncher` cannot notice a dead run.** Run workers are child processes of the `dagster-code` gRPC container; a restart or image recreate orphans whatever is running, the run stays `STARTED` forever and keeps its `max_concurrent_runs` slot. `run_monitoring` does not help — the launcher never implements `check_run_worker_health` (base class returns `False`), so it only catches runs that never *start*. Four zombies from 23 August held all four slots for four days with 69 hourly runs queued behind them; recreating the container on the 27th made two more in a minute. **Cancel in-flight runs before recreating `dagster-code`**, and treat `QUEUED` age as a health signal. The durable fix is `DockerRunLauncher` (dagster-docker), which does implement the health check.
+  - **`docker compose up -d` does not rebuild.** Config is bind-mounted and picks up edits instantly; code is baked into `unbubble-pipeline:latest` and does not. The three Dagster containers ran an image from 24 August for two days while the API and web images were rebuilt around them — no Qwen, no fence fix, no `exclude_pattern`, so the first scheduled run after the un-jam ingested 25 NZZ am Sonntag URLs under `nzz` (deleted). Use `make stack` (`--build`) or rebuild `dagster-code` explicitly after any Python change.
+  - **Models and hosts, as of 2026-08-28:** `z-ai/glm-5.3-flash` via OpenRouter for every stage, priced from the response in USD. Three switches in one morning (Qwen → DeepSeek v4 flash → GLM 5.3 flash) taught that on OpenRouter the *host* matters as much as the model: one host returned empty bodies, another literal placeholders, latencies ranged 0.5–35 s for the same call. Hence `require_parameters`, per-model `order`/`ignore` lists, `max_tokens` on every structured call, a placeholder-refusing perspective schema, and prompts ordered stable-prefix-first with `cached_prompt_tokens` recorded per call. Details in `docs/runbook.md`.
+- **Every `OPENAI_*` variable the code reads must be forwarded in the compose `python-env` anchor.** `OPENAI_MODEL_NAME` was not, so containers pointed Infomaniak's URL at the Apertus model name while host-side `uv run` (which reads `.env` directly) used Qwen. Two different models, one config file.
+  - **Runs now execute in their own containers (`DockerRunLauncher`, since 2026-08-27 deploy #5/#6).** The daemon starts them with `dagster api execute_run` *directly*, not via `uv run`, so the image must have `/app/.venv/bin` on `PATH` — the first launched runs died at container init with `exec: "dagster": executable file not found`. The launcher implements `check_run_worker_health`, which is what finally lets run monitoring fail a run whose container is gone.
+  - **`dagster asset materialize` from the host bypasses the run queue.** Four days of manual runs kept `make ingest-status` and `make health` looking perfect while the scheduler was wedged. `make health` *would* have said STALE on the first evening — nothing runs it, and Sentry has no DSN. Detection exists; alerting does not.
 - Hardening: SSH keys only, ufw, fail2ban, unattended-upgrades, container resource limits, healthchecks, external uptime monitoring on `/` and `/api/health`.
+- **Failures are loud, and every swallow is approved in writing (`docs/decisions/0010`).** A misconfiguration fails at startup (`Settings._guards`, the API's `assert_ready`); a service response is shape-checked, not trusted; an asset that attempted work and achieved none is red; per-item degradation is counted into run metadata, never dropped. `BLE001` is a lint error, so a blind `except Exception` needs `# noqa: BLE001  # <why, and where it is made visible>` — that comment *is* the approval. The audit that produced this found 49 hidden failures; the worst was that four independent nulls could disarm the daily spend cap.
+- **Operating surface, as of 2026-08-27** (details in `docs/runbook.md`): two scheduled lanes — `ingest` at :07/:37 and `synthesise` at :12 — each limited to one run at a time by a queue tag and a schedule guard that skips ticks while its lane is busy; `make deploy` builds SHA-stamped images, cancels in-flight runs, recreates and verifies the running SHA; `make health` reads Dagster's own run table (queue age, zombies, last success per lane) and today's spend against a CHF 25 cap that the LLM assets honour; `ops-monitor` sends `make health` problems to Telegram every 15 minutes; `make ops ARGS="backfill --limit N --max-usd X"` is the only sanctioned way to re-synthesise in bulk; three asset checks (NZZ am Sonntag exclusion, stories have members, published stories are synthesised) run beside their assets. The weeks-scale guards — log rotation on every service, image pruning in `make deploy`, a free-disk line in `make health` — are in `docs/runbook.md` under *Disk and growth*; all three were missing until the 2026-08-27 audit asked what fills a VPS disk in week three.
 - **Sentry** or self-hosted GlitchTip for Python and Nuxt. Silent pipeline failures are stories that never publish.
 - Postgres full-text search suffices for MVP search. No Meilisearch/Typesense until users ask.
 
@@ -570,8 +693,10 @@ Post-generation validation on every synthesis:
 ### 7.4 Versioning and evaluation
 
 - Prompts are files in `prompts/` (e.g. `synthesis_v3.md`); their hash goes into `prompt_version`. Prompt improvements are shipped as backfills generating new synthesis versions; old versions keep their reviews. Review scores decide whether v(n+1) beat v(n). No vibes-based prompt changes.
-- Every LLM call logs cost and latency to Postgres.
+- Every LLM call logs cost and latency to Postgres — in **USD** since 2026-08-28 (`llm_call.cost_usd`): models are reached through OpenRouter, which returns the exact cost on every response (`usage.cost`, requested via `usage.include`), so no rate table is maintained for them; `pricing.RATES` is the fallback for gateways that report nothing.
 - Publication policy: launch in "human approves everything" mode via the review UI. Relax to auto-publish (validation passed + rolling faithfulness average high, still spot-reviewed) only when the numbers justify it. Credibility is the one asset that cannot be rebuilt after a public screwup.
+- **Revised 2026-08-28, owner's decision: LLM triage, human on exceptions.** "Human approves everything" assumed ~30 stories a day; the pipeline produced 284 synthesised stories in one day and a 208-story queue the morning after a bulk approval. An LLM now reads each story's three syntheses against the Stage 1 extracts and the coverage list (`prompts/review_v1.md`, `synthesis/triage.py`) and records `approve` or `raise` per draft; approved stories publish immediately, raised ones go to Telegram with the reason at the top of the card. The mechanical guardrails remain the hard floor. `UNBUBBLE_REVIEW_AUTO_PUBLISH=false` restores the old policy without removing the triage. Raise rate is in `make health`; the prompt hash travels with every verdict so changes are measurable.
+- **Stories without a published synthesis are not served at all** (same decision): the API's `_published_stories()` predicate requires one, so there are no "Zusammenfassung folgt" pages.
 
 ---
 
@@ -713,7 +838,7 @@ measured running costs; summary here.
 8. ~~Story slugs derived from one member article's headline.~~ **RESOLVED**: neutral slugs generated with Apertus and validated against invented proper nouns (`docs/decisions/0006`).
 9. **Only one tracked title sits left of the ±15 cut** (WOZ, −80), and it distorts both blind-spot sections at once: `for_the_left` ("the left is absent") is nearly vacuous while `for_the_right` is nearly unreachable. No cut fixes both — measured across all stories, ±15 gives 73/0, ±10 gives 32/88, ±5 gives 11/115. The right side is *identical* at ±10 and ±15 because NZZ (+20) clears both, so the cut changes exactly one bit: whether Blick (−12) counts as left. **Moving it was rejected** — a "links" badge on Blick is precisely the unsourced judgement 1.3 forbids — which leaves single-source stories as the mechanism that fills the left side, and that is what `singleton_window_days` unblocked. Remaining ways to widen it, all product decisions: track a second left-of-15 title, or source SonntagsBlick's positioning figure and add it as a separate measured outlet (the study's value for it is not in the repo, so it cannot be added without inventing a number). A third, now visible: **Weltwoche is the mirror mechanism and is excluded from singletons** by `singleton_cluster_rate_max` (18.7% against a 10% bar), so the right pole has no way to appear alone. Admitting it would need a per-outlet cap, since it publishes 359 articles to the WOZ's 65 and would otherwise set the page's agenda by volume.
 10. **`for_the_right` is empty and `breaking`/`latest` can be**, both consequences of a small published corpus rather than of the algorithm: 13 published stories against 203 candidates, and the gap is entirely human review throughput. Re-check once a week has been reviewed before touching any threshold.
-11. **The corpus has more sport in it than a perspective product wants.** Tightening the one-sided gate exposed ~50 Blick/watson football-transfer clusters passing the *ordinary* three-newsroom gate. They are legitimately clustered and legitimately multi-newsroom; they are simply not what this product is for. Worth deciding whether a topic filter belongs before launch or whether the front-page relevance score already buries them adequately.
+11. ~~The corpus has more sport in it than a perspective product wants.~~ **RESOLVED 2026-08-28**: `story_gate` refuses clusters whose member URLs sit ≥50% in a publisher sport section (`unbubble_core.topics`); measured beforehand at 14.7% of articles and 73 of 486 published stories. Earlier sport stories retracted via `make ops ARGS="retract-topic sport --apply"`. The original note: Tightening the one-sided gate exposed ~50 Blick/watson football-transfer clusters passing the *ordinary* three-newsroom gate. They are legitimately clustered and legitimately multi-newsroom; they are simply not what this product is for. Worth deciding whether a topic filter belongs before launch or whether the front-page relevance score already buries them adequately.
 
 ## 11. Definition of done for the MVP
 

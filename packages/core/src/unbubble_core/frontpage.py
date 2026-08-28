@@ -286,7 +286,11 @@ def prestige(summary: StorySummary, settings: Settings) -> float:
             # no number. Quality ratings always carry one -- both studies are
             # numeric -- so this guard is about the type, not a real case.
             if rating.dimension == RatingDimension.QUALITY and rating.value is not None:
-                top = QUALITY_SCALE_MAX.get(rating.scale, 10.0)
+                if rating.scale not in QUALITY_SCALE_MAX:
+                    # 79/100 normalised by a guessed 10 is "maximum prestige"; a
+                    # renamed scale must fail, not promote.
+                    raise ValueError(f"unknown quality scale {rating.scale!r}")
+                top = QUALITY_SCALE_MAX[rating.scale]
                 share = min(1.0, max(0.0, rating.value / top))
         best = max(best, settings.frontpage_quality_when_unrated if share is None else share)
     return best
@@ -331,7 +335,15 @@ def relevance(summary: StorySummary, *, now: datetime, settings: Settings) -> fl
 #: essay nobody else carried is *both* niche and left-only coverage. Making
 #: "unique" a balance class forced a choice between those two facts and emptied
 #: the left-only pool, which is the pool that needs filling.
-BALANCE_CLASSES: tuple[str, ...] = ("left_only", "right_only", "mixed", "unrated")
+BALANCE_CLASSES: tuple[str, ...] = (
+    "all_sides",
+    "left_lean",
+    "right_lean",
+    "left_only",
+    "right_only",
+    "centre_only",
+    "unrated",
+)
 
 
 def balance_class(summary: StorySummary) -> str:
@@ -345,18 +357,37 @@ def balance_class(summary: StorySummary) -> str:
     loudest outlet set its agenda by volume -- that is the thing it exists to
     point out.
 
-    Same boundary as the lower story gate: centre coverage makes a story mixed,
-    and unrated coverage neither establishes nor breaks a side.
+    Unrated coverage neither establishes nor breaks a side, as at the gate.
+
+    **A single `mixed` class was the bug this replaces, and it hid a 3:1 tilt.**
+    The old rule collapsed centre+right, centre+left and centre+left+right into
+    one bucket, so the round-robin below balanced `left_only` against `mixed` --
+    which is not balancing left against right at all. Measured on 2026-08-25 over
+    166 published stories: centre+right 100, centre+left 2, all three sides 13,
+    left-only 18, centre-only 33, right-only 0. Every one of those 115 mixed
+    stories was interchangeable to the selector, so the generic sections filled
+    on relevance, relevance follows volume, and the page came out with **60
+    right-bearing stories against 20 left-bearing** -- the exact failure the
+    class system exists to prevent, committed inside it.
+
+    Splitting `mixed` by which sides are actually present is what lets the
+    selector see the difference. Note the asymmetry it exposes is real and not
+    ours: the right almost never appears without the centre (100 centre+right,
+    0 right-only), while the left, when it appears at all, is usually alone (18
+    left-only, 2 centre+left). Those are different phenomena and a page that
+    calls them both "mixed" cannot reason about either.
     """
     left = summary.coverage.left.newsrooms
     right = summary.coverage.right.newsrooms
     centre = summary.coverage.centre.newsrooms
-    if centre or (left and right):
-        return "mixed"
+    if left and right:
+        return "all_sides"
     if left:
-        return "left_only"
+        return "left_lean" if centre else "left_only"
     if right:
-        return "right_only"
+        return "right_lean" if centre else "right_only"
+    if centre:
+        return "centre_only"
     return "unrated"
 
 
@@ -391,20 +422,67 @@ def select(
     pools: dict[str, list[StorySummary]] = {name: [] for name in BALANCE_CLASSES}
     for summary in summaries:
         pools[balance_class(summary)].append(summary)
+
+    def rank(summary: StorySummary) -> tuple[float, str]:
+        return (-relevance(summary, now=now, settings=settings), str(summary.id))
+
     for rows in pools.values():
-        rows.sort(key=lambda s: (-relevance(s, now=now, settings=settings), str(s.id)))
+        rows.sort(key=rank)
 
     chosen: list[StorySummary] = []
     cursors = dict.fromkeys(BALANCE_CLASSES, 0)
+
+    # Round-robin over all seven classes, and deliberately *no* cap of one side
+    # against the other. Capping was tried twice and is wrong both times:
+    #
+    #   * `min(left_only, right_only)` was the first attempt, and it suppressed
+    #     left content because of what the *centre* covered -- a story the left
+    #     reported alone withheld for want of a right-only counterpart it has
+    #     nothing to do with (see the class docstring above).
+    #   * Matching all left-bearing against all right-bearing was the second, on
+    #     2026-08-25. It reads as strict fairness and does the same damage from
+    #     the other end: on a corpus of 9 left-only and 2 right-only it cut the
+    #     left to 3. The scarcer side setting the pace means the scarcer side
+    #     gets *censored* whenever it is the one in supply.
+    #
+    # Splitting `mixed` is what actually moved the number, and it needed no cap
+    # at all. Giving `all_sides`, `left_lean`, `right_lean` and `centre_only`
+    # their own streams stops the largest of them monopolising the early rounds,
+    # so a page of 106 draws 13 + 2 + 18 + 33 from the other classes before
+    # `right_lean` fills the remainder -- rather than `right_lean` taking a
+    # quarter of every round from the start. Nothing is withheld on account of
+    # another class's supply; the scarce classes simply get their turn first.
+    taken: dict[str, int] = dict.fromkeys(BALANCE_CLASSES, 0)
+    ratio = settings.frontpage_lean_ratio
+
+    def lean_allowed(name: str) -> bool:
+        """Whether one more centre-plus-one-side story keeps the page honest.
+
+        The allowance is the *opposing side's* whole contribution so far, lean
+        and only alike, times the configured ratio -- plus one, so a side is
+        never zeroed by an empty counterpart. Without that floor a corpus with
+        no left coverage would show no centre+right news either, which asserts
+        that one wing has blind spots and the other does not on an asymmetry
+        that is really about which titles we track.
+        """
+        if name == "right_lean":
+            opposing = taken["left_lean"] + taken["left_only"]
+        elif name == "left_lean":
+            opposing = taken["right_lean"] + taken["right_only"]
+        else:
+            return True
+        return taken[name] < max(1.0, opposing * ratio)
+
     while len(chosen) < limit:
         progressed = False
         for name in BALANCE_CLASSES:
             if len(chosen) >= limit:
                 break
             index = cursors[name]
-            if index < len(pools[name]):
+            if index < len(pools[name]) and lean_allowed(name):
                 chosen.append(pools[name][index])
                 cursors[name] = index + 1
+                taken[name] += 1
                 progressed = True
         if not progressed:
             break

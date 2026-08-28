@@ -47,7 +47,12 @@ def tracked_newsrooms(db: Session) -> dict[str, int]:
         .where(Outlet.active.is_(True))
         .group_by(Outlet.language)
     ).all()
-    return {language.value: count for language, count in rows}
+    tracked = {language.value: count for language, count in rows}
+    if not tracked:
+        # The denominator of every region map. Zero tracked newsrooms is an
+        # unseeded database, not a fact about Swiss media.
+        raise RuntimeError("no active outlets: reference data has not been seeded")
+    return tracked
 
 
 def describe(

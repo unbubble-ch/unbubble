@@ -1,5 +1,7 @@
 """The lower gate for one-sided coverage, and what must not open it."""
 
+import uuid
+
 from unbubble_core.config import Settings
 from unbubble_core.enums import RatingDimension
 from unbubble_core.models import Outlet, OutletRating
@@ -29,6 +31,9 @@ def _outlet(value: float | None) -> Outlet:
             )
         ]
     )
+    # Every stub is its own newsroom: the dedup keys on newsroom_id and no
+    # longer guesses when it is missing.
+    outlet.newsroom_id = uuid.uuid4()
     return outlet
 
 

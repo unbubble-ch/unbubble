@@ -162,7 +162,7 @@ def main() -> int:
         print(f"--- {name}")
         try:
             results[name] = evaluate(name, docs, labelled)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  # a model that fails to load must not abort the benchmark; the failure is printed
             print(f"    FAILED: {type(exc).__name__}: {exc}\n")
             continue
         r = results[name]

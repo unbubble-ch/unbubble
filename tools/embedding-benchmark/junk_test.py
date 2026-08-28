@@ -56,7 +56,7 @@ def main() -> int:
             model = CrossEncoder(name, trust_remote_code=True, max_length=512)
             forward = np.asarray(model.predict(texts, batch_size=16, show_progress_bar=False))
             backward = np.asarray(model.predict(flipped, batch_size=16, show_progress_bar=False))
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  # a model that fails to load must not abort the benchmark; the failure is printed
             print(f"{name:34} FAILED: {type(exc).__name__}")
             continue
         symmetric = (forward + backward) / 2

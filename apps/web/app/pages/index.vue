@@ -107,7 +107,7 @@ const sectionRows = computed(() => {
 })
 
 /** Classes with something in them, in a fixed order so the row is stable. */
-const BALANCE_ORDER = ['left_only', 'right_only', 'mixed', 'unrated'] as const
+const BALANCE_ORDER = ['all_sides', 'left_lean', 'right_lean', 'left_only', 'right_only', 'centre_only', 'unrated'] as const
 
 const balanceRows = computed(() =>
   BALANCE_ORDER

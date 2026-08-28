@@ -46,7 +46,7 @@ def candidates(
     window_days: int,
     per_member: int,
     topic_min: float,
-) -> list[tuple[Article, float]]:
+) -> tuple[int, list[tuple[Article, float]]]:
     """Articles near the story *in subject*, with their similarity, not in it.
 
     Retrieved through the vector store, one query per member, rather than by
@@ -73,15 +73,17 @@ def candidates(
         if member.article.published_at
     ]
     if not members or not dates:
-        return []
+        return 0, []
     since = min(dates) - timedelta(days=window_days)
     until = max(dates) + timedelta(days=window_days)
     excluded = set(members) | {row.article_id for row in story.commentary}
 
     best: dict[uuid.UUID, float] = {}
+    unvectorised = 0  # members with no vector draw no candidates; the caller reports it
     for member in members:
         vector = store.vector_of(member)
         if vector is None:
+            unvectorised += 1
             continue
         for hit in store.neighbours(
             vector, limit=per_member, since=since, score_threshold=topic_min
@@ -91,7 +93,7 @@ def candidates(
             if hit.score > best.get(hit.article_id, 0.0):
                 best[hit.article_id] = hit.score
     if not best:
-        return []
+        return unvectorised, []
 
     rows = session.scalars(
         select(Article)
@@ -100,7 +102,7 @@ def candidates(
     ).all()
     found = [(article, best[article.id]) for article in rows]
     found.sort(key=lambda item: item[1], reverse=True)
-    return found
+    return unvectorised, found
 
 
 def link_commentary(
@@ -111,7 +113,7 @@ def link_commentary(
     texts: dict[uuid.UUID, str],
     reranker: Reranker,
     settings: Settings,
-) -> int:
+) -> tuple[int, int]:
     """Attach topically-related non-coverage to one story. Returns how many.
 
     Two gates, each using the signal it is actually good at.
@@ -136,7 +138,7 @@ def link_commentary(
     claiming topical relevance, counted towards nothing, does not need
     protection that strict.
     """
-    pool = candidates(
+    unvectorised, pool = candidates(
         session,
         story,
         store,
@@ -148,7 +150,7 @@ def link_commentary(
         texts[member.article_id] for member in story.story_articles if member.article_id in texts
     ]
     if not pool or not member_texts:
-        return 0
+        return 0, unvectorised
 
     # A newsroom the story does not already have comes first, and only then the
     # strongest subject match.
@@ -239,7 +241,7 @@ def link_commentary(
         )
         if added >= settings.commentary_per_story:
             break
-    return added
+    return added, unvectorised
 
 
 def published_stories(session: Session) -> list[Story]:

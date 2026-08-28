@@ -1,0 +1,100 @@
+"""The hourly schedule must not stack runs.
+
+Both halves of the overlap guard are asserted: the run carries the tag the
+coordinator limits, and the schedule declines to tick while a run is in flight.
+"""
+
+import uuid
+
+from dagster import DagsterInstance, DagsterRun, DagsterRunStatus, build_schedule_context
+from dagster._core.test_utils import instance_for_test
+
+from unbubble_pipeline.jobs import (
+    HOURLY_QUEUE,
+    IN_FLIGHT,
+    INGEST_QUEUE,
+    QUEUE_TAG,
+    ingest_job,
+    ingest_schedule,
+    skip_while_running,
+    synthesis_job,
+    synthesis_schedule,
+)
+
+
+def _run(instance: DagsterInstance, status: DagsterRunStatus, job: str = "hourly_pipeline") -> None:
+    instance.run_storage.add_run(DagsterRun(job_name=job, run_id=str(uuid.uuid4()), status=status))
+
+
+def test_each_lane_carries_its_limited_tag() -> None:
+    assert ingest_job.tags[QUEUE_TAG] == INGEST_QUEUE
+    assert synthesis_job.tags[QUEUE_TAG] == HOURLY_QUEUE
+
+
+def test_lanes_do_not_overlap_in_assets() -> None:
+    """The point of the split: no asset in both, so a slow model never sits
+    inside the ingest run."""
+    ingest = {str(k) for k in ingest_job.selection.resolve(_repo().asset_graph)}
+    synth = {str(k) for k in synthesis_job.selection.resolve(_repo().asset_graph)}
+    assert not (ingest & synth), ingest & synth
+    assert "AssetKey(['synthesize'])" in synth and "AssetKey(['story_gate'])" in ingest
+
+
+def _repo():  # type: ignore[no-untyped-def]
+    from unbubble_pipeline.definitions import defs
+
+    return defs.get_repository_def()
+
+
+def test_the_schedules_themselves_skip_while_their_lane_is_in_flight() -> None:
+    """Through the public evaluation path, so the wiring is what is tested."""
+    for schedule, job in ((ingest_schedule, "ingest"), (synthesis_schedule, "synthesise")):
+        with instance_for_test() as instance:
+            _run(instance, DagsterRunStatus.STARTED, job=job)
+            data = schedule.evaluate_tick(build_schedule_context(instance=instance))
+            assert not data.run_requests, job
+            assert data.skip_message, job
+
+    with instance_for_test() as instance:
+        data = ingest_schedule.evaluate_tick(build_schedule_context(instance=instance))
+        # The job's own tags are merged onto the run by the launcher, not by
+        # `evaluate_tick`, so the tag itself is asserted on the job above.
+        assert len(data.run_requests) == 1
+
+
+def test_tick_runs_when_nothing_is_in_flight() -> None:
+    guard = skip_while_running("ingest")
+    with instance_for_test() as instance:
+        _run(instance, DagsterRunStatus.SUCCESS, job="ingest")
+        _run(instance, DagsterRunStatus.FAILURE, job="ingest")
+        _run(instance, DagsterRunStatus.CANCELED, job="ingest")
+        assert guard(build_schedule_context(instance=instance)) is True
+
+
+def test_tick_is_skipped_while_a_run_is_queued_or_started() -> None:
+    """A queued tick counts as in flight too -- that is exactly the backlog this
+    guard exists to prevent -- but a synthetic QUEUED run needs a remote job
+    origin the test cannot fake, so the two launch states stand in for it here;
+    `IN_FLIGHT` is asserted to include QUEUED separately."""
+    assert DagsterRunStatus.QUEUED in IN_FLIGHT
+    guard = skip_while_running("ingest")
+    for status in (DagsterRunStatus.STARTING, DagsterRunStatus.STARTED):
+        with instance_for_test() as instance:
+            _run(instance, status, job="ingest")
+            assert guard(build_schedule_context(instance=instance)) is False, status
+
+
+def test_other_jobs_do_not_block_the_hourly_tick() -> None:
+    """Retention or a backfill running is not a reason to skip ingestion."""
+    with instance_for_test() as instance:
+        _run(instance, DagsterRunStatus.STARTED, job="retention")
+        _run(instance, DagsterRunStatus.STARTED, job="synthesise")
+        assert skip_while_running("ingest")(build_schedule_context(instance=instance)) is True
+
+
+def test_backfill_shares_the_hourly_queue_key() -> None:
+    """A backfill and the hourly run select the same pending stories; letting
+    them execute at once would spend every call twice."""
+    from unbubble_pipeline.jobs import synthesis_backfill_job
+
+    assert synthesis_backfill_job.tags[QUEUE_TAG] == HOURLY_QUEUE

@@ -15,13 +15,17 @@ when something is wrong so a cron job or a human can act on it.
 
 from __future__ import annotations
 
+import shutil
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import Float, cast, func, select
+from sqlalchemy import Float, cast, create_engine, func, select, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from unbubble_core.config import get_settings
 from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus
+from unbubble_core.llm.budget import over_cap, spend_today
 from unbubble_core.models import Article, Feed, LlmCall, Story, StoryArticle, Synthesis
 
 #: A window long enough to span several hourly runs, short enough that a
@@ -72,13 +76,177 @@ def _staleness(session: Session, now: datetime) -> list[str]:
     return problems
 
 
+#: A queued run older than this has been waiting behind something, not for a slot.
+MAX_QUEUE_AGE = timedelta(hours=2)
+#: A STARTED run emits an event every few seconds; this long without one and its
+#: worker is dead. Generous, because fetch_fulltext legitimately spends minutes
+#: inside one step at polite crawl delays.
+MAX_RUN_IDLE = timedelta(minutes=30)
+#: How long each scheduled lane may go without a success before that is a
+#: stopped scheduler rather than a slow hour: ingest ticks twice an hour,
+#: synthesis once.
+LANE_ALLOWANCE = {
+    "ingest": timedelta(hours=1, minutes=30),
+    "synthesise": timedelta(hours=3),
+}
+
+
+def _scheduler(now: datetime) -> list[str]:
+    """Is Dagster actually running the schedules?
+
+    Everything else in this command reads the application database, which is
+    exactly why it stayed green for four days while the scheduler was wedged:
+    manual runs kept ingesting, so freshness looked fine. Only Dagster's own run
+    table can say whether the *schedule* is doing it. Three questions, each a way
+    the queue has actually failed:
+
+    * a run QUEUED for hours -- something ahead of it never finished;
+    * a run STARTED with no event for half an hour -- its worker died and the
+      DefaultRunLauncher cannot notice (dagster.yaml explains why);
+    * a lane with no success inside its allowance -- whatever the reason.
+    """
+    settings = get_settings()
+    url = make_url(str(settings.database_url)).set(database=settings.dagster_database_name)
+    problems: list[str] = []
+    print("\nscheduler")
+    engine = create_engine(url, pool_pre_ping=True)
+    try:
+        with engine.connect() as conn:
+            queued = conn.execute(
+                text("select run_id, create_timestamp from runs where status='QUEUED'")
+            ).all()
+            started = conn.execute(
+                text(
+                    "select r.run_id, r.pipeline_name, max(e.timestamp) "
+                    "from runs r left join event_logs e on e.run_id = r.run_id "
+                    "where r.status='STARTED' group by r.run_id, r.pipeline_name"
+                )
+            ).all()
+            lanes = conn.execute(
+                text(
+                    "select pipeline_name, max(update_timestamp) from runs "
+                    "where status='SUCCESS' and pipeline_name in ('ingest','synthesise') "
+                    "group by pipeline_name"
+                )
+            ).all()
+    finally:
+        engine.dispose()
+    last_ok: dict[str, datetime] = {str(name): ts for name, ts in lanes}
+
+    # Timestamps in Dagster's tables are naive UTC.
+    def age(ts: datetime | None) -> timedelta | None:
+        return None if ts is None else now - ts.replace(tzinfo=UTC)
+
+    print(f"  queued {len(queued):>3}   started {len(started):>3}   image {settings.git_sha}")
+    for run_id, created in queued:
+        waited = age(created)
+        if waited and waited > MAX_QUEUE_AGE:
+            problems.append(f"run {run_id[:8]} queued for {waited.total_seconds() / 3600:.1f}h")
+    for run_id, job, last_event in started:
+        idle = age(last_event)
+        if idle is None or idle > MAX_RUN_IDLE:
+            since = (
+                "never emitted an event"
+                if idle is None
+                else f"idle {idle.total_seconds() / 60:.0f} min"
+            )
+            problems.append(
+                f"run {run_id[:8]} ({job}) STARTED but {since} -- zombie; "
+                "`make ops ARGS=fail-zombies`"
+            )
+    for lane, allowed in LANE_ALLOWANCE.items():
+        since_ok = age(last_ok.get(lane))
+        if since_ok is None:
+            print(f"  last {lane} success: never")
+            problems.append(f"{lane} has never succeeded")
+            continue
+        hours = since_ok.total_seconds() / 3600
+        stale = "   <-- STALE" if since_ok > allowed else ""
+        print(f"  last {lane} success: {hours:.1f}h ago{stale}")
+        if since_ok > allowed:
+            problems.append(f"no successful {lane} run for {hours:.1f}h")
+    return problems
+
+
+MIN_DISK_FREE_SHARE = 0.10
+MIN_DISK_FREE_BYTES = 5 * 1024**3
+
+
+def _disk() -> list[str]:
+    """Free space is the one resource a pipeline exhausts silently over weeks:
+    Postgres, Qdrant, image layers and logs all grow, and nothing else here
+    would notice until a write failed inside a run."""
+    path = get_settings().disk_path
+    usage = shutil.disk_usage(path)
+    free_share = usage.free / usage.total
+    free_gib = usage.free / 1024**3
+    total_gib = usage.total / 1024**3
+    print(f"\ndisk {path}: {free_gib:.1f} GiB free of {total_gib:.0f} ({free_share:.0%})")
+    if usage.free < MIN_DISK_FREE_BYTES or free_share < MIN_DISK_FREE_SHARE:
+        return [f"disk {path} has {free_gib:.1f} GiB free ({free_share:.0%})"]
+    return []
+
+
+def _triage(session: Session, since: datetime) -> None:
+    """What the LLM reviewer decided in the window, and how many stories still wait.
+
+    Informational, not a problem: a high raise rate is a prompt question, not an
+    outage. The number that would be a problem -- ready stories nobody has
+    triaged for hours -- is the synthesise lane's own success age, reported above.
+    """
+    from unbubble_core.models import SynthesisReview
+
+    rows = session.execute(
+        select(SynthesisReview.verdict, func.count(func.distinct(SynthesisReview.synthesis_id)))
+        .where(SynthesisReview.reviewer.like("llm:%"), SynthesisReview.created_at >= since)
+        .group_by(SynthesisReview.verdict)
+    ).all()
+    counts: dict[str | None, int] = {}
+    for verdict, n in rows:
+        counts[verdict] = n
+    approved, raised = counts.get("approve", 0), counts.get("raise", 0)
+    total = approved + raised
+    share = f"  ({raised / total:.0%} raised)" if total else ""
+    print(f"\ntriage, last 24h: approved {approved}   raised {raised}{share}")
+
+
 def main() -> int:
     now = datetime.now(UTC)
     since = now - WINDOW
     problems: list[str] = []
 
+    problems.extend(_scheduler(now))
+    problems.extend(_disk())
+
     with session_scope() as session:
         problems.extend(_staleness(session, now))
+
+        published = (
+            session.scalar(
+                select(func.count()).select_from(Story).where(Story.status == StoryStatus.PUBLISHED)
+            )
+            or 0
+        )
+        newest = session.scalar(select(func.max(Story.first_published_at)))
+        when = f"{newest:%Y-%m-%d %H:%M}" if newest else "none"
+        print(f"\npublished stories: {published}   newest: {when}")
+        if published == 0:
+            problems.append("zero published stories: the site is serving an empty front page")
+        elif newest is not None and now - newest > timedelta(hours=12):
+            age = (now - newest).total_seconds() / 3600
+            problems.append(f"newest published story is {age:.0f}h old")
+
+        settings = get_settings()
+        spent = spend_today(session)
+        cap = settings.llm_daily_spend_cap_usd
+        capped = over_cap(spent, cap)
+        flag = "   <-- CAP REACHED" if capped else ""
+        print(f"\nspend today: USD {spent:.2f} of {cap:.2f} cap{flag}")
+        if capped:
+            problems.append(
+                f"daily spend cap reached (USD {spent:.2f} >= {cap:.2f}); "
+                "LLM assets are skipping batches"
+            )
 
         print(f"\nmodel calls, last {int(WINDOW.total_seconds() // 3600)}h")
         rows = session.execute(
@@ -86,7 +254,7 @@ def main() -> int:
                 LlmCall.purpose,
                 func.count(),
                 func.count().filter(LlmCall.ok.is_(True)),
-                func.sum(cast(LlmCall.cost_chf, Float)),
+                func.sum(cast(LlmCall.cost_usd, Float)),
                 func.avg(LlmCall.latency_ms).filter(LlmCall.ok.is_(True)),
             )
             .where(LlmCall.created_at >= since)
@@ -106,7 +274,7 @@ def main() -> int:
             flag = "" if rate >= 0.5 else "   <-- FAILING"
             print(
                 f"  {purpose:20} {ok or 0:>4}/{calls:<4} ok  "
-                f"{rate * 100:5.1f}%  CHF {cost:6.3f}  "
+                f"{rate * 100:5.1f}%  USD {cost:6.3f}  "
                 f"{int(latency or 0):>6}ms{flag}"
             )
             # Zero successes with attempts is the outage shape; a low rate is a
@@ -122,10 +290,18 @@ def main() -> int:
         unpriced = session.scalar(
             select(func.count())
             .select_from(LlmCall)
-            .where(LlmCall.created_at >= since, LlmCall.ok.is_(True), LlmCall.cost_chf.is_(None))
+            .where(LlmCall.created_at >= since, LlmCall.ok.is_(True), LlmCall.cost_usd.is_(None))
         )
-        print(f"\n  spend in window: CHF {total_cost:.2f}", end="")
-        print(f"   (projected CHF {total_cost * 30.4:.0f}/month)" if total_cost else "")
+        cached, prompted = session.execute(
+            select(
+                func.coalesce(func.sum(LlmCall.cached_prompt_tokens), 0),
+                func.coalesce(func.sum(LlmCall.prompt_tokens), 0),
+            ).where(LlmCall.created_at >= since, LlmCall.ok.is_(True))
+        ).one()
+        if prompted:
+            print(f"\n  prompt cache hits: {cached / prompted:.0%} of {prompted} prompt tokens")
+        print(f"\n  spend in window: USD {total_cost:.2f}", end="")
+        print(f"   (projected USD {total_cost * 30.4:.0f}/month)" if total_cost else "")
         if unpriced:
             problems.append(f"{unpriced} successful calls have no cost recorded")
 
@@ -179,6 +355,9 @@ def main() -> int:
                 print(f"              {error[:100]}")
             if failures >= 3:
                 problems.append(f"feed failing {failures}x: {url}")
+
+    with session_scope() as session:
+        _triage(session, since)
 
     print()
     if problems:

@@ -9,7 +9,7 @@ import pytest
 
 from unbubble_core.config import Settings
 from unbubble_pipeline.crawl.fetcher import DisallowedByRobotsError, PoliteFetcher
-from unbubble_pipeline.crawl.robots import RobotsPolicy
+from unbubble_pipeline.crawl.robots import RobotsPolicy, RobotsUnreadableError
 
 UA = "UnbubbleBot/0.1 (+https://unbubble.ch/bot)"
 
@@ -92,7 +92,11 @@ def test_unreadable_robots_fails_closed(status: int) -> None:
     """If we cannot read the rules we do not fetch. A crawler that treats an
     unreadable robots.txt as permission is how you end up in a complaint."""
     policy = make_policy({f"{ORIGIN}/robots.txt": httpx.Response(status)})
-    assert not policy.can_fetch(f"{ORIGIN}/anything")
+    # Unreadable robots.txt now raises rather than answering "no": both refuse
+    # the fetch (fail-closed), but a transient failure must not be recorded as a
+    # permanent publisher refusal downstream.
+    with pytest.raises(RobotsUnreadableError):
+        policy.can_fetch(f"{ORIGIN}/anything")
 
 
 def test_network_failure_fails_closed() -> None:
@@ -101,7 +105,8 @@ def test_network_failure_fails_closed() -> None:
 
     client = httpx.Client(transport=httpx.MockTransport(handler))
     policy = RobotsPolicy(user_agent=UA, client=client)
-    assert not policy.can_fetch(f"{ORIGIN}/anything")
+    with pytest.raises(RobotsUnreadableError):
+        policy.can_fetch(f"{ORIGIN}/anything")
 
 
 def test_robots_is_fetched_once_per_host() -> None:
@@ -142,7 +147,8 @@ def _fetcher_with_cdn() -> PoliteFetcher:
 
 def test_cdn_sitemap_is_refused_without_a_grant() -> None:
     fetcher = _fetcher_with_cdn()
-    assert not fetcher.allowed("https://cdn.example.net/site/sitemaps/sitemap.xml")
+    with pytest.raises(RobotsUnreadableError):
+        fetcher.allowed("https://cdn.example.net/site/sitemaps/sitemap.xml")
 
 
 def test_publisher_declared_sitemap_is_honoured() -> None:
@@ -157,8 +163,12 @@ def test_publisher_declared_sitemap_is_honoured() -> None:
 def test_the_grant_does_not_open_the_rest_of_the_host() -> None:
     fetcher = _fetcher_with_cdn()
     fetcher.grant_declared_sitemaps(ORIGIN)
-    assert not fetcher.allowed("https://cdn.example.net/private/dump.xml")
-    assert not fetcher.allowed("https://cdn.example.net/site/other/x.xml")
+    with pytest.raises(RobotsUnreadableError):
+        fetcher.allowed("https://cdn.example.net/private/dump.xml")
+    # Outside the granted directory on a host with no readable robots.txt:
+    # refused by raising, exactly like any other unreadable host.
+    with pytest.raises(RobotsUnreadableError):
+        fetcher.allowed("https://cdn.example.net/site/other/x.xml")
 
 
 def test_get_raises_rather_than_fetching_a_disallowed_url() -> None:

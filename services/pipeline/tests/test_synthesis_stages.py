@@ -214,6 +214,7 @@ def test_coverage_breakdown_names_only_regions_with_a_newsroom() -> None:
 
     fake = FakeStory()
     fake.story_articles = story_articles  # type: ignore[attr-defined]
+    fake.commentary = []  # type: ignore[attr-defined]
 
     lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
     assert covered == {"de", "fr"}
@@ -238,6 +239,7 @@ def test_coverage_breakdown_collapses_syndication() -> None:
 
     fake = FakeStory()
     fake.story_articles = members  # type: ignore[attr-defined]
+    fake.commentary = []  # type: ignore[attr-defined]
 
     lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
     assert covered == {"de"}
@@ -508,6 +510,37 @@ class TestSingleSourceInput:
 
         assert stage2.build_input(story, get_settings()) is None
 
+    def test_a_syndicated_copy_does_not_make_a_story_look_incomplete(self) -> None:
+        """Collapsing syndication is a deliberate reduction, not a failure.
+
+        Eight French stories sat permanently unsynthesised on this: each paired
+        an RTS article with a Le Temps one that syndication detection had marked
+        a non-primary copy, both running the same agency wire. The copy is
+        rightly dropped, leaving one outlet -- but `deliberate` was counted from
+        the raw member count of two, so the story read as *incomplete* and was
+        refused. Nothing ever wrote a synthesis row for it, so nothing recorded
+        an attempt, so every later run picked the same eight first and skipped
+        them again.
+
+        After collapse the story genuinely has one independent voice, which is
+        precisely what the single-source path is for.
+        """
+        rts = _outlet("rts-info", newsroom="rts", language=Language.FR)
+        letemps = _outlet("le-temps", newsroom="letemps", language=Language.FR)
+        copy = self._extracted(letemps)
+        copy.article.syndication_group_id = uuid.uuid4()
+        copy.article.is_syndication_primary = False
+        story = Story(
+            id=uuid.uuid4(),
+            slug="agency-wire-in-two-titles",
+            story_articles=[self._extracted(rts), copy],
+        )
+
+        built = stage2.build_input(story, get_settings())
+        assert built is not None, "one voice after syndication collapse is still a voice"
+        snapshot, _ = built
+        assert list(snapshot["outlets"]) == ["rts-info"]
+
     def test_a_single_member_with_no_extraction_is_refused(self) -> None:
         woz = _outlet("woz", newsroom="woz", language=Language.DE)
         story = Story(id=uuid.uuid4(), slug="nothing-to-write", story_articles=[_member(woz)])
@@ -553,3 +586,35 @@ class TestPromptVersions:
         from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 
         assert extract_prompt.key != synthesis_prompt.key
+
+
+def test_coverage_breakdown_counts_commentary_as_a_region_present() -> None:
+    """A region that only commented is not a silent region.
+
+    Excluding commentary here reproduced, one layer down, the very bug that made
+    it first-class elsewhere: a synthesis wrote "keine der beiden Sprachregionen
+    Romandie oder italienischsprachige Schweiz ist vertreten" for a story whose
+    own sidebar read `1/2 Svizzera italiana`, because Corriere del Ticino had
+    commented on it. Both halves counted correctly from different sets and the
+    page contradicted itself in front of the reader.
+
+    The returned set is also what the blind-spot guardrail checks against, so
+    the prompt and the check have to agree on this or the guardrail starts
+    enforcing the contradiction.
+    """
+    from unbubble_pipeline.synthesis.stage2 import coverage_breakdown
+
+    srf = _outlet("srf-news", newsroom="srf", language=Language.DE)
+    cdt = _outlet("corriere-del-ticino", newsroom="cdt", language=Language.IT)
+
+    class FakeStory:
+        pass
+
+    fake = FakeStory()
+    fake.story_articles = [_member(srf)]  # type: ignore[attr-defined]
+    fake.commentary = [_member(cdt)]  # type: ignore[attr-defined]
+
+    lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
+
+    assert covered == {"de", "it"}, "an Italian commentary makes the region present"
+    assert "italienischsprachige Schweiz: keine Redaktion" not in lines

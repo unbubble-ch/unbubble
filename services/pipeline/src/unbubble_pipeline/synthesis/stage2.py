@@ -11,6 +11,7 @@ version n+1; version n keeps its reviews so the two can be compared on numbers.
 
 import uuid
 from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -27,7 +28,12 @@ from unbubble_core.llm.schemas import (
     PerspectiveParagraph,
     StorySynthesis,
 )
-from unbubble_core.llm.validation import ValidationReport, validate_synthesis
+from unbubble_core.llm.validation import (
+    ValidationReport,
+    only_lean_failures,
+    strip_lean_claims,
+    validate_synthesis,
+)
 from unbubble_core.models import Article, Story, StoryArticle, Synthesis
 from unbubble_core.ratings import bucket_of
 from unbubble_core.sources import distinct_newsrooms, group_sources
@@ -35,9 +41,9 @@ from unbubble_pipeline.synthesis.ledger import dead_letter, record
 
 log = structlog.get_logger(__name__)
 
-PROMPT = "synthesis_v3"
+PROMPT = "synthesis_v4"
 #: The per-article paragraph, generated one call per newsroom.
-PERSPECTIVE_PROMPT = "perspective_v1"
+PERSPECTIVE_PROMPT = "perspective_v2"
 SYSTEM = (
     "Du vergleichst, wie verschiedene Redaktionen dasselbe Ereignis rahmen. "
     "Du urteilst nie darueber, wer recht hat. Du antwortest ausschliesslich "
@@ -132,6 +138,28 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
     ).all():
         last_attempt[story_id] = attempted
 
+    # Stories never attempted at this prompt go first, and only then the widest.
+    #
+    # Ordering on `newsroom_count` alone is right for a steady state and wrong
+    # after a prompt change, because a prompt change makes *every* story eligible
+    # again (that is the backfill design, above) and the already-published ones
+    # are precisely the widely-covered ones. Measured on 2026-08-25, with 367
+    # stories eligible after the Stage 2 prompt dropped its numeric scores: five
+    # passes moved `delivered` 13 -> 35 while the never-attempted count moved
+    # 247 -> 244. The queue was rewording pages that were already live, and the
+    # 28 French-only and Italian-only stories -- which existed at all only
+    # because that day's ingestion audit recovered Blick Romandie, watson
+    # Romandie and Le Temps -- sat at `newsroom_count` 2 and 1, roughly 248
+    # stories deep, about seventeen hours away.
+    #
+    # A story with no synthesis has nothing on the page; a story being
+    # backfilled has last version's text. Serving the first group sooner costs
+    # the second group only wording, so unseen coverage outranks rewording. Note
+    # the cross-language stories benefit *incidentally* rather than by a rule of
+    # their own: they are new, and newness is what is being prioritised. A
+    # cheaper-looking "single-region first" rule would have been a thumb on the
+    # scale for the sections this product is judged by.
+    attempted_here = select(Synthesis.story_id).where(Synthesis.prompt_version == prompt_version)
     candidates = session.scalars(
         select(Story)
         .options(
@@ -140,7 +168,12 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
             .selectinload(Article.outlet)
         )
         .where(Story.id.in_(ready))
-        .order_by(Story.newsroom_count.desc(), Story.first_published_at.desc())
+        .order_by(
+            # Postgres sorts false before true, so ascending is "untouched first".
+            Story.id.in_(attempted_here).asc(),
+            Story.newsroom_count.desc(),
+            Story.first_published_at.desc(),
+        )
     ).unique()
 
     settings = get_settings()
@@ -208,11 +241,18 @@ def outgrown(story: Story, since: datetime) -> str | None:
     """
     before: list[Article] = []
     current: list[Article] = []
-    for member in story.story_articles:
-        current.append(member.article)
-        added = member.added_at
+    # Members and commentary alike: since 2026-08-25 the synthesis reads both
+    # (build_input), so a commentary from a newsroom the story had not heard
+    # from is new material for the comparison -- and, when it is the first
+    # voice from a language region, it falsifies a blind-spot claim exactly the
+    # way a new member would. Counting only members here left the text stale
+    # while the page beneath it showed the new card.
+    linked = [(m.article, m.added_at) for m in story.story_articles]
+    linked += [(c.article, c.added_at) for c in story.commentary]
+    for article, added in linked:
+        current.append(article)
         if added is not None and added <= since:
-            before.append(member.article)
+            before.append(article)
 
     new_newsrooms = distinct_newsrooms(current) - distinct_newsrooms(before)
     if new_newsrooms:
@@ -233,8 +273,28 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
     syntheses stay reproducible (CLAUDE.md 6).
     """
     per_outlet: dict[str, list[dict[str, Any]]] = {}
-    for membership in story.story_articles:
-        article = membership.article
+    # Commentary is a perspective, not a second-class citizen.
+    #
+    # It used to be excluded here, and the result was a synthesis blind to a
+    # third of its own page: the Neutralitätsinitiative story showed Watson, SRF
+    # and Corriere del Ticino as commentary cards while "Was auffällt" discussed
+    # NZZ and Weltwoche alone, because those were the only two Stage 2 could
+    # see. For a product whose subject is *how newsrooms frame things*, an
+    # argument about the story is at least as revealing as another report of the
+    # event -- and CLAUDE.md 4.4 records that event clustering structurally
+    # cannot hold such pieces, which is why `story_commentary` exists at all.
+    # Excluding them from the synthesis meant the outlets that write mostly
+    # commentary -- the measured poles, the ones the feature was built for --
+    # were the least likely to be discussed.
+    #
+    # What does *not* change is the counting. `story_articles` still drives the
+    # gate and the "7 Artikel, 3 Redaktionen" transparency figure, because those
+    # answer "how many newsrooms reported this event" and a commentary did not.
+    # The entry carries `is_commentary` so the prompt can say so plainly rather
+    # than presenting an argument as a report.
+    members = [(m.article, False) for m in story.story_articles]
+    members += [(link.article, True) for link in story.commentary]
+    for article, is_commentary in members:
         if not article.extraction:
             continue
         # Syndicated copies add nothing to a comparison of newsrooms.
@@ -242,6 +302,7 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
             continue
         per_outlet.setdefault(article.outlet.slug, []).append(
             {
+                "is_commentary": is_commentary,
                 "outlet_name": article.outlet.name,
                 "newsroom": article.outlet.newsroom.name,
                 "language": article.language.value,
@@ -281,11 +342,40 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
     # The distinction that matters is *deliberate* against *incomplete*: a
     # five-article story whose other four extractions failed must still be
     # refused, because writing it up as one newsroom's view would misdescribe it.
-    deliberate = len(story.story_articles) == 1
-    if len(per_outlet) < 2 and not deliberate:
-        return None  # nothing to compare
+    #
+    # `deliberate` is counted *after* syndication collapse, not before, and that
+    # distinction stranded eight stories permanently. Each paired an RTS article
+    # with a Le Temps one that syndication detection had marked a non-primary
+    # copy -- both running the same agency wire. The loop above correctly drops
+    # the copy, leaving one outlet; the old check then compared that against a
+    # raw member count of two, decided the story was `incomplete` rather than
+    # single-source, and returned None. Every run picked them first (they were
+    # the only stories never attempted), skipped all of them, wrote no row, and
+    # so never recorded an attempt -- an unbreakable loop that also stalled the
+    # backfill behind it.
+    #
+    # Collapsing syndication is a *deliberate* reduction: after it the story
+    # genuinely has one independent voice, which is exactly the case the
+    # single-source path exists for. A failed extraction is not, which is why
+    # the count below is of members that survived syndication rather than of
+    # members that produced an extract.
+    eligible = [
+        membership
+        for membership in story.story_articles
+        if not (
+            membership.article.syndication_group_id
+            and not membership.article.is_syndication_primary
+        )
+    ]
+    deliberate = len(eligible) == 1
     if not per_outlet:
-        return None  # nothing to write from at all
+        # Not "too few outlets": *no extraction at all*. A prerequisite failure,
+        # and it was being logged under the other reason.
+        log.warning("synthesis.skipped", story=story.slug, reason="no member has an extraction")
+        return None
+    if len(per_outlet) < 2 and not deliberate:
+        log.info("synthesis.skipped", story=story.slug, reason="fewer than two extracted outlets")
+        return None
 
     # Quote validation runs against verbatim material *only*: an outlet's
     # notable_quote. key_claims are Stage 1's own paraphrase, so presenting one
@@ -337,7 +427,14 @@ def extract_block(slug: str, entry: dict[str, Any]) -> str:
         # the prose is supposed to say "rechts eingestufte", never "+56", and the
         # page carries the exact value with its citation in the badge tooltip.
         # Removing it removes the temptation rather than policing it afterwards.
-        rating = f"\nEinstufung: {bucket} ({citation.get('study', 'fög')})"
+        rating = (
+            f"\nEinstufung: {bucket} ({citation.get('study', 'fög')})"
+            # Spelled as a prohibition as well as a fact, because the failure
+            # was never ignorance of the label -- it was a paragraph that
+            # grouped this newsroom with the wrong side two hundred tokens
+            # later.
+            f"\nDiese Redaktion NIE einer anderen Seite zuordnen als: {bucket}"
+        )
     else:
         rating = "\nEinstufung: nicht eingestuft (von der Studie nicht gemessen)"
     region = REGION_LABELS.get(entry["language"], entry["language"])
@@ -359,9 +456,20 @@ def extract_block(slug: str, entry: dict[str, Any]) -> str:
     omissions_line = (
         "\nAuslassungen:\n" + "\n".join(f"- {item}" for item in omissions) if omissions else ""
     )
+    # Stated, not implied. A commentary is a full perspective and belongs in the
+    # comparison -- but calling an argument a report would misdescribe both it
+    # and the story, and the newsroom counts beside it deliberately exclude it
+    # (CLAUDE.md 6). Naming the kind lets the synthesis write "X kommentiert"
+    # rather than "X berichtet", which is the honest sentence in either case.
+    kind = (
+        "\nArt: Kommentar zum Thema (kein Bericht ueber das Ereignis; "
+        "zaehlt nicht zur Redaktionszahl)"
+        if entry.get("is_commentary")
+        else ""
+    )
     return (
         f"### {slug} — {entry['outlet_name']} "
-        f"(Redaktion: {entry['newsroom']}, Sprachregion: {region}){rating}\n"
+        f"(Redaktion: {entry['newsroom']}, Sprachregion: {region}){rating}{kind}\n"
         f"Schlagzeile: {entry['title']}\n"
         f"Frame: {extraction.get('frame')}\n"
         f"Ton: {extraction.get('tone')}"
@@ -377,7 +485,24 @@ REGION_NAMES = {"de": "Deutschschweiz", "fr": "Romandie", "it": "italienischspra
 
 #: How a measured position is named to the model, so it can group outlets by
 #: it in prose without inventing a label of its own.
-BUCKET_LABELS = {"left": "links", "centre": "Mitte", "right": "rechts"}
+#: The measured side, written out in all three output languages at once.
+#:
+#: It used to be German only, and the synthesis is written in German, French or
+#: Italian -- so for two runs in three the model had to translate the label
+#: before using it, and translation is where it broke. The guardrail caught the
+#: results: `Corriere del Ticino centro` for an outlet classified *right*,
+#: `SRF News destra` for one classified *centre*, `NZZ Mitte` for a measured
+#: right. 24 stories exhausted their retries on that alone and published with no
+#: synthesis at all.
+#:
+#: Giving all three spellings costs a few tokens and removes the step that
+#: failed. Same reasoning as dropping the raw score from this line: do not ask
+#: the model to derive something it can be told.
+BUCKET_LABELS = {
+    "left": "links / gauche / sinistra",
+    "centre": "Mitte / centre / centro",
+    "right": "rechts / droite / destra",
+}
 REGION_LABELS = REGION_NAMES
 
 
@@ -390,8 +515,20 @@ def coverage_breakdown(story: Story) -> tuple[str, set[str]]:
     while RTS Info's block sat a few hundred tokens above it. The returned set
     is also what the mechanical guardrail checks the output against
     (CLAUDE.md 7.3), so the prompt and the check agree by construction.
+
+    **Commentary counts here too, and leaving it out reproduced the original
+    bug one layer down.** With commentary excluded, a synthesis wrote "keine der
+    beiden Sprachregionen Romandie oder italienischsprachige Schweiz ist
+    vertreten" for a story whose sidebar showed `1/2 Svizzera italiana` --
+    Corriere del Ticino had commented on it. Both halves were right about their
+    own set and the page contradicted itself in front of the reader, which is
+    exactly the failure that made commentary first-class in the first place.
+    The blocks below label a commentary as one, so the model can still say a
+    region only commented rather than reported.
     """
-    groups = group_sources([membership.article for membership in story.story_articles])
+    articles = [membership.article for membership in story.story_articles]
+    articles += [link.article for link in story.commentary]
+    groups = group_sources(articles)
     by_region: dict[str, list[str]] = {code: [] for code in REGION_NAMES}
     for group in groups:
         by_region.setdefault(group.article.language.value, []).append(group.outlet.newsroom.name)
@@ -464,11 +601,18 @@ def perspectives_for(
     """
     template, _version = load_prompt(PERSPECTIVE_PROMPT)
     model = f"openai/{settings.model_synthesis}"
-    written: list[PerspectiveParagraph] = []
 
-    for slug, entries in snapshot["outlets"].items():
-        if not entries:
-            continue
+    # Issued concurrently, and this is the one place in the pipeline where that
+    # is unambiguously safe: each call sees exactly one article *by design* --
+    # the isolation described above is what stops the model comparing newsrooms
+    # it was not asked about -- so they share no state and their order cannot
+    # matter. They also dominate the call count, 32 per story against ~7 for
+    # everything else, so serialising them was most of a story's wall time.
+    #
+    # Only the model calls run in threads. `record()` and the session stay on
+    # the calling thread: a SQLAlchemy Session is not thread-safe, and the
+    # ordering of the log rows is worth nothing next to the risk.
+    def call(slug: str, entries: list[dict[str, Any]]) -> tuple[str, Any, Any, Exception | None]:
         # The representative article: one paragraph per newsroom is what the
         # page keys by, and a second block from the same masthead would only
         # give the model something to compare against.
@@ -486,7 +630,20 @@ def perspectives_for(
                 schema=ArticlePerspective,
                 temperature=0.2,
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  # handed back to the caller, which records it in llm_call
+            return slug, None, None, exc
+        return slug, output, result, None
+
+    work = [(slug, entries) for slug, entries in snapshot["outlets"].items() if entries]
+    if not work:
+        return []
+
+    with ThreadPoolExecutor(max_workers=max(1, settings.llm_concurrency)) as pool:
+        done = list(pool.map(lambda pair: call(*pair), work))
+
+    written: list[PerspectiveParagraph] = []
+    for slug, output, result, exc in done:
+        if exc is not None:
             record(
                 session,
                 purpose="perspective",
@@ -511,8 +668,7 @@ def synthesise_story(
     """Produce and persist up to three syntheses. Never raises on model trouble."""
     built = build_input(story, settings)
     if built is None:
-        log.info("synthesis.skipped", story=story.slug, reason="fewer than two outlets")
-        return {"skipped": 1}
+        return {"skipped": 1}  # build_input logged the actual reason
 
     snapshot, sources = built
     template, prompt_version = load_prompt(PROMPT)
@@ -538,7 +694,16 @@ def synthesise_story(
         for slug, entries in snapshot["outlets"].items()
         if entries
     }
-    counts = {"published": 0, "rejected": 0, "failed": 0}
+    counts = {
+        "published": 0,
+        "rejected": 0,
+        "failed": 0,
+        "perspectives_failed": 0,
+        "insight_dropped": 0,
+        "blind_spots_dropped": 0,
+        "quotes_dropped": 0,
+        "lean_claims_stripped": 0,
+    }
 
     for language in ALL_LANGUAGES:
         user = render(
@@ -563,7 +728,7 @@ def synthesise_story(
             )
             counts["failed"] += 1
             continue
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  # recorded in llm_call, counted as failed; the asset raises when nothing worked
             record(session, purpose="synthesize", model=model, subject_id=story.id, error=str(exc))
             log.warning("synthesis.provider_error", story=story.slug, error=str(exc)[:200])
             counts["failed"] += 1
@@ -576,6 +741,8 @@ def synthesise_story(
         # outlet exists, quote verified, language correct -- still runs over one
         # complete synthesis.
         paragraphs = perspectives_for(session, story, snapshot, language, client, settings)
+        expected = sum(1 for entries in snapshot["outlets"].values() if entries)
+        counts["perspectives_failed"] += max(0, expected - len(paragraphs))
         output = output.model_copy(update={"perspectives": paragraphs})
 
         def check(candidate: StorySynthesis, target: Language = language) -> ValidationReport:
@@ -637,6 +804,23 @@ def synthesise_story(
                 if _is_better(second, report):
                     output, report = retried, second
 
+        # After the retry, a misstated lean that is the *only* remaining hard
+        # failure costs the sentence, not the synthesis (see strip_lean_claims).
+        if only_lean_failures(report):
+            stripped = strip_lean_claims(
+                output, language=language, covering_outlets=covering, outlet_leans=leans
+            )
+            second = check(stripped)
+            if not second.errors:
+                log.info(
+                    "synthesis.lean_claims_stripped",
+                    story=story.slug,
+                    language=language.value,
+                    removed=report.errors,
+                )
+                output, report = stripped, second
+                counts["lean_claims_stripped"] += 1
+
         # An insight that fails its own quality bar is cleared, and the rest of
         # the synthesis publishes without it. Discarding good perspectives
         # because the lead paragraph named no newsrooms was the wrong trade --
@@ -650,6 +834,7 @@ def synthesise_story(
                 reasons=report.insight_errors,
             )
             output = output.model_copy(update={"insight": ""})
+            counts["insight_dropped"] += 1
 
         # A blind-spots section that names a covered region as silent is false,
         # and the falsehood is confined to that section. Clearing it publishes a
@@ -663,6 +848,7 @@ def synthesise_story(
                 reasons=report.blind_spot_errors,
             )
             output = output.model_copy(update={"blind_spots": ""})
+            counts["blind_spots_dropped"] += 1
 
         # An unverifiable quote is removed rather than allowed to sink the
         # document. Attributing words to a newsroom that never wrote them is the
@@ -678,6 +864,7 @@ def synthesise_story(
                 reasons=report.quote_errors,
             )
             output = _without_quotes(output)
+            counts["quotes_dropped"] += 1
 
         # A synthesis that fails the mechanical checks is stored as rejected,
         # never silently dropped: the review UI needs to see what was wrong,
@@ -757,7 +944,10 @@ def _retry_with_errors(
         retried, result = client.structured(
             model=model, system=SYSTEM, user=retry_user, schema=StorySynthesis, temperature=0.2
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # the first attempt stands; the failure is recorded in llm_call, not dropped
+        record(
+            session, purpose="synthesize_retry", model=model, subject_id=story.id, error=str(exc)
+        )
         log.warning("synthesis.retry_failed", story=story.slug, error=str(exc)[:200])
         return None
     record(session, purpose="synthesize_retry", model=model, subject_id=story.id, result=result)

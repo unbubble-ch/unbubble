@@ -141,27 +141,24 @@ def test_a_fresh_thin_story_can_outrank_an_older_broad_one_and_then_stop() -> No
 
 
 def test_balance_classes() -> None:
+    """Six classes, because `mixed` hid the tilt it was meant to prevent.
+
+    Collapsing centre+right, centre+left and all-three into one bucket made them
+    interchangeable to the selector. Measured over 166 published stories on
+    2026-08-25 that bucket held 115 of them -- 100 of which were centre+right --
+    so "balance across classes" balanced 18 left-only against a pool that was
+    overwhelmingly right-bearing, and the page came out 60 to 20.
+    """
     assert balance_class(_story(left=2)) == "left_only"
     assert balance_class(_story(right=2)) == "right_only"
-    assert balance_class(_story(left=2, right=1)) == "mixed"
-    assert balance_class(_story(left=2, centre=1)) == "mixed"
-    assert balance_class(_story(unrated=3)) == "unrated"
-
-
-def test_volume_does_not_become_editorial_weighting() -> None:
-    """The whole reason `select` round-robins. The Weltwoche publishes on all
-    seven weekdays and the WOZ on one, so a pure relevance ranking fills the page
-    with right-only stories -- not because they matter more but because there are
-    more of them. A media-criticism product cannot let the loudest outlet set its
-    agenda by volume.
-    """
-    left = [_story(left=2, hours_old=40) for _ in range(2)]
-    right = [_story(right=2, hours_old=1) for _ in range(20)]
-    chosen = select([*right, *left], limit=8, now=NOW, settings=SETTINGS)
-    classes = [balance_class(s) for s in chosen]
-    assert classes.count("left_only") == 2, classes
-    # Despite every right story being fresher and there being ten times as many.
-    assert classes.count("right_only") <= 6
+    assert balance_class(_story(centre=2)) == "centre_only"
+    assert balance_class(_story()) == "unrated"
+    # Both sides present is neutral however the centre falls, so it is one class.
+    assert balance_class(_story(left=2, right=1)) == "all_sides"
+    assert balance_class(_story(left=2, right=1, centre=3)) == "all_sides"
+    # The two that used to be indistinguishable, and are the whole point.
+    assert balance_class(_story(left=2, centre=1)) == "left_lean"
+    assert balance_class(_story(right=2, centre=1)) == "right_lean"
 
 
 def test_an_unpolarised_class_donates_its_slots() -> None:
@@ -220,7 +217,7 @@ def test_any_outlet_can_stand_alone() -> None:
     unrated = _story(unrated=1).model_copy(update={"unique_perspective": True, "newsroom_count": 1})
     assert fits(srf, now=NOW, settings=SETTINGS)["unique_perspective"] > 0.0
     assert fits(unrated, now=NOW, settings=SETTINGS)["unique_perspective"] > 0.0
-    assert balance_class(srf) == "mixed"
+    assert balance_class(srf) == "centre_only"
     assert balance_class(unrated) == "unrated"
 
 

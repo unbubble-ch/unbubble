@@ -12,7 +12,7 @@ import uuid
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 
-from dagster import AssetExecutionContext, MetadataValue, Output, RetryPolicy, asset
+from dagster import AssetExecutionContext, Failure, MetadataValue, Output, RetryPolicy, asset
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -39,12 +39,12 @@ from unbubble_core.ratings import (
 )
 from unbubble_core.rerank import Reranker, RerankerUnavailableError
 from unbubble_core.sources import distinct_newsrooms
+from unbubble_core.topics import sport_share
 from unbubble_core.vectors import ArticlePoint, VectorStore
 from unbubble_pipeline.assets.ingestion import fetch_fulltext
 from unbubble_pipeline.clustering import (
     ClusterParams,
     Edge,
-    combined_score,
     group,
     ordered,
     score_pairs,
@@ -361,10 +361,22 @@ def cluster_stories(
             .order_by(Article.published_at.desc())
         ).all()
         if not articles:
-            return Output(0, metadata={"clusters": 0, "reason": "no articles in window"})
+            # A seven-day window with nothing in it is an ingestion outage, and a
+            # green run with a tidy reason string is how it stays unnoticed.
+            raise Failure(
+                f"cluster_stories: no titled articles in the last "
+                f"{settings.cluster_window_days} days -- ingestion has stopped"
+            )
 
         by_id = {a.id: a for a in articles}
         vectors = _fetch_vectors(store, list(by_id))
+        without_vectors = len(by_id) - len(vectors)
+        if without_vectors:
+            context.log.warning(
+                "%d of %d articles in the window have no vector and cannot cluster",
+                without_vectors,
+                len(by_id),
+            )
         context.log.info(
             "clustering %d articles (%d with vectors), threshold %.2f",
             len(articles),
@@ -512,6 +524,7 @@ def cluster_stories(
     return Output(
         created,
         metadata={
+            "articles_without_vectors": without_vectors,
             "clusters": created,
             "articles_in_window": len(articles),
             "candidate_pairs": len(candidates),
@@ -582,21 +595,10 @@ def _decide_edges(
     Returns the surviving edges *and* every score, because the splitting stage
     needs the full picture rather than only the pairs that passed.
     """
-    if not settings.rerank_enabled:
-        # Cosine-only fallback. Documented as inadequate (it scores real pairs
-        # 0.845 and junk pairs 0.843) and kept only for running without the
-        # reranker service.
-        edges = [
-            Edge(
-                a=a,
-                b=b,
-                score=combined_score(score, 0.0, entity_boost=settings.cluster_entity_boost),
-            )
-            for (a, b), score in candidates.items()
-            if score >= settings.cluster_similarity_threshold
-        ]
-        return edges, dict(candidates), {"reranked": False}
-
+    # No cosine-only fallback exists any more: it published incoherent stories
+    # (docs/decisions/0002), and a setting that could switch it on silently was a
+    # knob nothing read but the params hash. If the reranker is down, this asset
+    # fails and the last good clustering stands.
     reranker = Reranker(settings)
     texts = {article_id: embeddable_text(article) for article_id, article in by_id.items()}
     scores = score_pairs(
@@ -649,7 +651,8 @@ def story_gate(
     settings = get_settings()
     store = VectorStore(settings)
     client = llm.client()
-    promoted = updated = skipped = merges = 0
+    promoted = updated = skipped = merges = vanished = 0
+    sport_filtered = 0
 
     with db.session() as session:
         clusters = session.scalars(
@@ -790,6 +793,10 @@ def story_gate(
                 best, *others = matches
                 story = session.get(Story, best)
                 if story is None:
+                    # A membership pointing at a deleted story: the cluster is
+                    # lost for this run, and that has to be a number, not a gap.
+                    vanished += 1
+                    context.log.warning("cluster matched story %s, which no longer exists", best)
                     continue
                 added = article_ids - membership[best]
                 for article_id in added:
@@ -815,6 +822,16 @@ def story_gate(
                     merges += 1
                 continue
 
+            # The one topic this product excludes. Decided from the publisher's
+            # own section path before a slug is generated, so a sport cluster
+            # costs no model call at all. Re-evaluated every run and skipped
+            # again: cheaper than a held row, and the count below keeps the
+            # decision visible.
+            if settings.topic_filter_sport and (
+                sport_share(a.url for a in articles) >= settings.sport_share_threshold
+            ):
+                sport_filtered += 1
+                continue
             lead = _lead_article(articles, vectors)
             # Named after the event rather than after whichever headline sat
             # closest to the centroid (`docs/decisions/0006`). Falls back to
@@ -845,7 +862,11 @@ def story_gate(
         total = session.scalar(select(func.count()).select_from(Story)) or 0
 
     context.log.info(
-        "promoted %d new stories, updated %d, %d below the gate", promoted, updated, skipped
+        "promoted %d new stories, updated %d, %d below the gate, %d sport clusters filtered",
+        promoted,
+        updated,
+        skipped,
+        sport_filtered,
     )
     return Output(
         promoted,
@@ -853,7 +874,9 @@ def story_gate(
             "new_stories": promoted,
             "updated_stories": updated,
             "below_gate": skipped,
+            "sport_filtered": sport_filtered,
             "merge_proposals": merges,
+            "clusters_with_vanished_story": vanished,
             "min_newsrooms": settings.story_gate_min_newsrooms,
             "stories_total": total,
         },
@@ -1048,11 +1071,11 @@ def link_commentary(context: AssetExecutionContext, db: PostgresResource) -> Out
         # no link at all.
         raise RerankerUnavailableError(settings.reranker_api_base)
 
-    linked = 0
+    linked = members_without_vectors = 0
     with db.session() as session:
         stories = published_stories(session)
         for story in stories:
-            pool = commentary_candidates(
+            _, pool = commentary_candidates(
                 session,
                 story,
                 store,
@@ -1065,7 +1088,7 @@ def link_commentary(context: AssetExecutionContext, db: PostgresResource) -> Out
                 for member in story.story_articles
             }
             texts.update({article.id: embeddable_text(article) for article, _ in pool})
-            linked += link_story_commentary(
+            got, unvectorised = link_story_commentary(
                 session,
                 story,
                 store=store,
@@ -1073,8 +1096,19 @@ def link_commentary(context: AssetExecutionContext, db: PostgresResource) -> Out
                 reranker=reranker,
                 settings=settings,
             )
+            linked += got
+            members_without_vectors += unvectorised
         context.log.info("linked %d commentary articles across %d stories", linked, len(stories))
+        if members_without_vectors:
+            context.log.warning(
+                "%d story members had no vector; their stories drew fewer commentary candidates",
+                members_without_vectors,
+            )
     return Output(
         linked,
-        metadata={"linked": linked, "stories": len(stories)},
+        metadata={
+            "linked": linked,
+            "stories": len(stories),
+            "members_without_vectors": members_without_vectors,
+        },
     )

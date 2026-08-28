@@ -132,7 +132,7 @@
         "type": "object"
       },
       "BalanceReport": {
-        "description": "The page against the corpus it was drawn from.\n\nTwo scopes rather than one, because a single set of numbers cannot answer\nthe question that matters. \"The page is 60% right-covered\" means one thing\nif the corpus is 60% right-covered and the opposite if the corpus is 40%:\nthe first is a faithful sample, the second is selection amplifying a skew.\nOnly the comparison separates what Swiss media published from what unbubble\nchose to show.",
+        "description": "What the front page shows, counted.\n\nOne scope, not two. This used to carry a `corpus` scope beside `page` on the\nargument that \"the page is 60% right-covered\" means something different\nagainst a corpus that is 60% right-covered than against one that is 40% --\na faithful sample versus selection amplifying a skew.\n\nThat argument is sound and the field still lost its place. The dashboard's\njob is to let a reader audit what we put in front of them, and a second set\nof numbers describing stories no reader ever saw invites precisely the\nconfusion the audit exists to remove -- including from us: the first reading\nof \"balance got worse\" in this project came from quoting corpus composition\nat a question about page selection. Removed here rather than merely hidden\nin the template, so it cannot quietly come back as a chart.\n\nThe pool a story was drawn from is still reported, where it belongs: as\n`balance_classes`, which is what the selector actually had to choose from.",
         "properties": {
           "balance_classes": {
             "additionalProperties": {
@@ -141,34 +141,6 @@
             "default": {},
             "title": "Balance Classes",
             "type": "object"
-          },
-          "corpus": {
-            "$ref": "#/components/schemas/BalanceScope",
-            "default": {
-              "articles": 0,
-              "editorial_articles": 0,
-              "lean": {
-                "both_sides": 0,
-                "left_not_right": 0,
-                "neither_side": 0,
-                "right_not_left": 0,
-                "stories": 0,
-                "with_centre": 0,
-                "with_left": 0,
-                "with_right": 0,
-                "with_unrated": 0
-              },
-              "measured_articles": 0,
-              "newsrooms": 0,
-              "outlets": [],
-              "regions": {
-                "articles": {},
-                "newsrooms_tracked": {},
-                "only": {},
-                "stories": {}
-              },
-              "stories": 0
-            }
           },
           "generated_at": {
             "anyOf": [

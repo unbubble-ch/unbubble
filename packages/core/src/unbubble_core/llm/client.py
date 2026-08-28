@@ -8,6 +8,7 @@ change, not a code change.
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 from typing import Any, TypeVar
@@ -18,11 +19,47 @@ from litellm.exceptions import RateLimitError
 from pydantic import BaseModel, ValidationError
 
 from unbubble_core.config import Settings, get_settings
-from unbubble_core.llm.pricing import cost_chf
+from unbubble_core.llm.pricing import cost_usd
 
 log = structlog.get_logger(__name__)
 
 TModel = TypeVar("TModel", bound=BaseModel)
+
+
+#: A fenced block anywhere in the answer, with an optional language tag.
+_FENCED = re.compile(r"```[A-Za-z0-9_+-]*[ \t]*\r?\n?(.*?)```", re.DOTALL)
+
+
+def _unfence(raw: str) -> str:
+    """Return the JSON inside a markdown code fence, if the model used one.
+
+    Apertus wraps structured answers in ```json ... ``` a good share of the
+    time, and `model_validate_json` fails at "line 1 column 1" on the backticks
+    -- a parse error that looks exactly like a model that cannot follow a
+    schema. Measured on 2026-08-25 before this existed: **387 of 753 perspective
+    calls failed, 51.4%**, every one of them on a fence and nothing else. Each
+    failure cost two model attempts (the schema retry), then produced a
+    synthesis with no perspective paragraphs, which is a hard guardrail failure,
+    which cost a `synthesize_retry` on top. One misparsed delimiter was
+    responsible for about a third of all inference time.
+
+    Requesting `response_format=json_schema` does not prevent it: the gateway
+    forwards the constraint, but a fence is still what comes back often enough
+    to matter, so the parser has to be tolerant of it.
+
+    Deliberately narrow. It takes the *first* fenced block and only when the
+    text actually contains a fence, so a plain JSON answer is returned
+    byte-for-byte and nothing here can rescue genuinely malformed output --
+    which must still fail, loudly, rather than be guessed at.
+    """
+    if "```" not in raw:
+        return raw
+    match = _FENCED.search(raw)
+    if match is None:
+        return raw
+    inner = match.group(1).strip()
+    return inner or raw
+
 
 #: When the last model call went out, so calls can be paced across every
 #: LlmClient in the process. Module level on purpose: the provider's limit is
@@ -54,7 +91,9 @@ class CallResult(BaseModel):
     model: str
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
-    cost_chf: float | None = None
+    cost_usd: float | None = None
+    cached_prompt_tokens: int | None = None
+    provider: str | None = None
     latency_ms: int = 0
     attempts: int = 1
 
@@ -76,6 +115,49 @@ class LlmClient:
             # signatures (error 1010). An honest agent string is enough.
             "extra_headers": {"User-Agent": settings.user_agent},
         }
+        extra_body: dict[str, Any] = {}
+        profile = sampling_profile(settings)
+        if profile == "glm":
+            # Z.ai's recommendation for GLM 5.x: temperature 1.0, top_p 1.0
+            # (owner's instruction, 2026-08-28). Applied here so the call sites'
+            # low temperatures, tuned for Qwen and Apertus, do not reach it.
+            kwargs["temperature"] = 1.0
+            kwargs["top_p"] = 1.0
+        if profile == "qwen":
+            extra_body.update(
+                top_k=settings.llm_top_k,
+                min_p=settings.llm_min_p,
+                repetition_penalty=settings.llm_repetition_penalty,
+                presence_penalty=settings.llm_presence_penalty,
+            )
+            kwargs["top_p"] = settings.llm_top_p
+        if is_openrouter(settings.llm_api_base):
+            # OpenRouter prices per response, not per rate table: `usage.include`
+            # puts `usage.cost` (USD) on every reply, which `_response_cost`
+            # prefers over anything we could compute. Thinking is switched off
+            # through OpenRouter's normalised `reasoning` object; the vLLM
+            # chat-template flag below means nothing to it.
+            extra_body["usage"] = {"include": True}
+            if settings.llm_reasoning == "off":
+                extra_body["reasoning"] = {"enabled": False}
+            else:
+                extra_body["reasoning"] = {"effort": settings.llm_reasoning}
+            # Only hosts that implement every parameter we send -- above all the
+            # JSON-schema response format. Measured 2026-08-28: default routing
+            # put the synthesis schema on hosts answering in 18-19 s or never;
+            # with this flag a host answered validly in 4.3 s at the same price
+            # class.
+            provider: dict[str, Any] = {"require_parameters": True}
+            if settings.llm_openrouter_provider_order:
+                provider["order"] = list(settings.llm_openrouter_provider_order)
+            if settings.llm_openrouter_provider_ignore:
+                provider["ignore"] = list(settings.llm_openrouter_provider_ignore)
+            if settings.llm_openrouter_provider_sort is not None:
+                provider["sort"] = settings.llm_openrouter_provider_sort
+            extra_body["provider"] = provider
+        elif settings.llm_disable_thinking:
+            extra_body["chat_template_kwargs"] = {"enable_thinking": False}
+        kwargs["extra_body"] = extra_body
         if settings.llm_api_key is not None:
             kwargs["api_key"] = settings.llm_api_key.get_secret_value()
         if settings.llm_fallback_api_base is not None:
@@ -119,13 +201,17 @@ class LlmClient:
         for attempt in range(settings.llm_rate_limit_retries + 1):
             _pace(settings.llm_min_interval_seconds)
             try:
-                return litellm.completion(**kwargs, **self._completion_kwargs())
+                # Deployment-level settings win over the call site: a sampling
+                # profile that forces temperature 1.0 must beat the 0.2 a call
+                # site tuned for another model, and two `temperature` keys
+                # would otherwise be a TypeError.
+                return litellm.completion(**{**kwargs, **self._completion_kwargs()})
             except RateLimitError:
                 if attempt == settings.llm_rate_limit_retries:
                     raise
                 # The window is a minute; wait out a growing slice of one
                 # rather than hammering the edge of it.
-                delay = settings.llm_min_interval_seconds * 10 * (attempt + 1)
+                delay = settings.llm_rate_limit_backoff_seconds * (attempt + 1)
                 log.warning(
                     "llm.rate_limited",
                     model=kwargs.get("model"),
@@ -146,6 +232,7 @@ class LlmClient:
         schema: type[TModel],
         temperature: float = 0.2,
         max_retries: int = 1,
+        max_tokens: int | None = None,
     ) -> tuple[TModel, CallResult]:
         """Call a model and validate its JSON output against ``schema``.
 
@@ -171,10 +258,11 @@ class LlmClient:
                 # the prompt. Validation below still runs -- a schema-conformant
                 # answer can still name an outlet that does not exist.
                 response_format=_json_schema_format(schema),
+                max_tokens=max_tokens or self.settings.llm_max_output_tokens,
             )
             raw = response.choices[0].message.content or ""
             try:
-                parsed = schema.model_validate_json(raw)
+                parsed = schema.model_validate_json(_unfence(raw))
             except ValidationError as exc:
                 last_error = exc
                 log.warning(
@@ -196,11 +284,22 @@ class LlmClient:
             usage = getattr(response, "usage", None)
             prompt_tokens = getattr(usage, "prompt_tokens", None)
             completion_tokens = getattr(usage, "completion_tokens", None)
+            if prompt_tokens is None or completion_tokens is None:
+                # A missing usage block is a provider contract violation, not
+                # optionality: without token counts the call cannot be priced,
+                # an unpriced call reads as free, and the spend cap is disarmed.
+                raise LlmError(f"{model} returned no token usage; cannot price the call")
+            details = getattr(usage, "prompt_tokens_details", None)
+            cached = getattr(details, "cached_tokens", None)
+            if cached is None and isinstance(details, dict):
+                cached = details.get("cached_tokens")
             return parsed, CallResult(
                 model=model,
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
-                cost_chf=_response_cost(
+                cached_prompt_tokens=int(cached) if isinstance(cached, int) else None,
+                provider=getattr(response, "provider", None),
+                cost_usd=_response_cost(
                     response,
                     model=model,
                     prompt_tokens=prompt_tokens,
@@ -229,7 +328,23 @@ class LlmClient:
             api_key="not-required",
             timeout=self.settings.request_timeout_seconds,
         )
-        return [item["embedding"] for item in response.data]
+        vectors = [item["embedding"] for item in response.data]
+        # Shape is checked, not trusted. A server that drops or reorders items
+        # would otherwise zip every article to the wrong vector downstream, and a
+        # wrong base URL that happens to answer OpenAI-shaped JSON would be
+        # indistinguishable from success.
+        if len(vectors) != len(texts):
+            raise LlmError(
+                f"embedding service returned {len(vectors)} vectors for {len(texts)} texts"
+            )
+        want = self.settings.embedding_dim
+        bad = [len(v) for v in vectors if len(v) != want]
+        if bad:
+            raise LlmError(
+                f"embedding dimension {bad[0]} != configured {want} "
+                f"for {self.settings.model_embedding}"
+            )
+        return vectors
 
 
 #: JSON Schema keywords the constrained-decoding grammar upstream of Apertus
@@ -262,11 +377,38 @@ def _json_schema_format(schema: type[BaseModel]) -> dict[str, Any]:
     }
 
 
+def sampling_profile(settings: Settings) -> str:
+    """`qwen` or `none`: which family's sampling advice applies to this deployment."""
+    if settings.llm_sampling_profile != "auto":
+        return settings.llm_sampling_profile
+    name = settings.model_synthesis.lower()
+    if "qwen" in name:
+        return "qwen"
+    if "glm" in name:
+        return "glm"
+    return "none"
+
+
+def is_openrouter(api_base: str) -> bool:
+    return "openrouter.ai" in api_base.lower()
+
+
 def _response_cost(
     response: object, *, model: str, prompt_tokens: int | None, completion_tokens: int | None
 ) -> float | None:
-    """The provider's own figure when it has one, else our published rates."""
+    """The call's cost in USD, from the most authoritative source available.
+
+    1. The provider's own figure on the response -- OpenRouter's `usage.cost`.
+       That is the bill itself, so it wins.
+    2. litellm's price map, for providers it knows.
+    3. Our own rate table, for gateways neither of the above can price.
+    """
+    usage = getattr(response, "usage", None)
+    provider_cost = getattr(usage, "cost", None)
+    if isinstance(provider_cost, (int, float)) and not isinstance(provider_cost, bool):
+        return float(provider_cost)
     try:
         return float(litellm.completion_cost(completion_response=response))
-    except Exception:
-        return cost_chf(model, prompt_tokens, completion_tokens)
+    except Exception as exc:  # noqa: BLE001  # litellm has no price for this model; our own rate table answers, and says so if it cannot
+        log.debug("llm.provider_cost_unavailable", model=model, error=type(exc).__name__)
+        return cost_usd(model, prompt_tokens, completion_tokens)

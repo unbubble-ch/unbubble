@@ -56,7 +56,9 @@ for label, name, instruction in RUNS:
     model.max_seq_length = min(getattr(model, "max_seq_length", 1024) or 1024, 1024)
     vectors = model.encode(
         [text_for(CORPUS[t], instruction) for t in titles],
-        batch_size=4, normalize_embeddings=True, show_progress_bar=False,
+        batch_size=4,
+        normalize_embeddings=True,
+        show_progress_bar=False,
     )
     del model
     if device == "cuda":

@@ -112,8 +112,14 @@ def build_card(session: Session, slug: str, language: str | None = None) -> Card
     if len(body) > MAX_BODY:
         body = body[:MAX_BODY].rsplit("\n", 1)[0] + "\n\n[...] gekuerzt"
 
+    # Why a human is looking at this at all -- first, before the text, because
+    # on a phone the reason is what decides whether the text gets read.
+    raised = ""
+    if entry.verdict == "raise":
+        issues = "".join(f"\n- {issue}" for issue in entry.issues[:4])
+        raised = f"VORGELEGT: {entry.reason or 'ohne Begruendung'}{issues}\n\n"
     header = (
-        f"{draft.headline or story.slug}\n"
+        f"{raised}{draft.headline or story.slug}\n"
         f"{story.newsroom_count} Redaktionen - {story.article_count} Artikel - "
         f"{'/'.join(entry.languages)}\n"
         f"[ {shown.upper()} ]"
@@ -213,7 +219,9 @@ class Bot:
         response.raise_for_status()
         data = response.json()
         if not data.get("ok"):
-            log.warning("telegram.error", method=method, description=data.get("description"))
+            # A card Telegram refused was treated as delivered and the review
+            # flow moved on; the reviewer never saw the story.
+            raise RuntimeError(f"telegram {method}: {data.get('description')}")
         return data.get("result")
 
     def send(self, chat_id: int, text: str, keyboard: dict[str, Any] | None = None) -> None:
@@ -235,7 +243,11 @@ class Bot:
         qualified.
         """
         with session_scope() as session:
-            for entry in review_queue(session, ready_only=True):
+            # With auto-publish on, the LLM has already published what it did
+            # not object to; a human is only asked about what it raised.
+            for entry in review_queue(
+                session, ready_only=True, raised_only=self.settings.review_auto_publish
+            ):
                 if entry.slug in skip:
                     continue
                 card = build_card(session, entry.slug)

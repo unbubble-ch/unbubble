@@ -9,6 +9,9 @@ answer to private companies, and which ones, is better equipped than one who
 only sees a lean badge.
 """
 
+from typing import Any
+
+import structlog
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import Select, select
 from sqlalchemy.orm import selectinload
@@ -17,6 +20,8 @@ from unbubble_api.coverage import outlet_read
 from unbubble_api.deps import AppSettings, DbSession
 from unbubble_core.models import Newsroom, Outlet, Owner
 from unbubble_core.schemas import PublisherDetail, PublisherNewsroom
+
+log = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/publishers", tags=["publishers"])
 
@@ -49,10 +54,7 @@ def _detail(
         logo=owner.logo,
         shareholders=owner.shareholders or [],
         key_people=owner.key_people or [],
-        ties=[
-            {**tie, "name": (names or {}).get(str(tie.get("publisher")), tie.get("publisher"))}
-            for tie in owner.ties or []
-        ],
+        ties=[{**tie, "name": _tie_name(names, tie)} for tie in owner.ties or []],
         source_url=owner.source_url,
         notes_md=owner.notes_md,
         newsrooms=[
@@ -117,3 +119,17 @@ def get_publisher(slug: str, db: DbSession, settings: AppSettings) -> PublisherD
     if owner is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no publisher {slug!r}")
     return _detail(owner, settings, _names(db))
+
+
+def _tie_name(names: dict[str, str] | None, tie: dict[str, Any]) -> Any:
+    """The publisher's display name, or -- loudly -- its slug.
+
+    A dangling `publisher` slug in `owner.ties` is a data bug; the slug is still
+    rendered so the page stays whole, but never quietly.
+    """
+    slug = str(tie.get("publisher"))
+    name = (names or {}).get(slug)
+    if name is None:
+        log.warning("publisher.tie_unresolved", slug=slug)
+        return tie.get("publisher")
+    return name

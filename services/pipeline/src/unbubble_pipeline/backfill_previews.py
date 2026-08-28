@@ -52,7 +52,7 @@ def main() -> int:
             except DisallowedByRobotsError:
                 blocked += 1
                 continue
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001  # operator script; failures are counted and printed
                 log.warning("preview.fetch_failed", url=url, error=str(exc)[:120])
                 failed += 1
                 continue

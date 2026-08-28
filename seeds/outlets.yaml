@@ -1,67 +1,5 @@
-# The 11 launch mastheads (CLAUDE.md 3.2).
-#
-# Two rules this file exists to enforce:
-#
-#  1. A rating is never a bare number. Every entry carries the exact measured
-#     title, the study, the year and the URL. nzz.ch's score is NOT NZZ am
-#     Sonntag's score.
-#  2. An outlet fög did not measure carries no rating at all. The UI then says
-#     "no fög rating" honestly. Do not interpolate, do not borrow a sibling's
-#     number, do not guess. This applies to every Italian-language title: fög
-#     scored no Italian outlets.
-#
-# OPEN (CLAUDE.md 10.1): every `feed.url` below is a best-known starting point
-# and is marked `verified: false`, which seeds it INACTIVE so nothing polls a
-# guessed URL unattended.
-#
-# `probe:` records a single HTTP GET made on 2026-08-18. It says only whether
-# the URL resolved and how many entries feedparser found. It is NOT
-# verification: robots.txt has not been checked, feed depth and refresh rate
-# are unknown, and paywall behaviour is untested. Phase 1 does that work and
-# flips `verified` to true, feed by feed.
-#
-# Probe summary — 5 of 11 look usable as-is:
-#   working  srf-news (83), tages-anzeiger (50), blick (50), le-temps (21), nzz (16)
-#   200 but empty  rts-info, weltwoche          -> wrong path or JS-rendered
-#   404            rsi-news, woz, watson, corriere-del-ticino -> find the real URL
-# The two weeklies (woz, weltwoche) were always expected to need the sitemap
-# fallback, so their state is unsurprising.
-
-# `favicon_url` is each outlet's own icon, discovered by hand on 2026-08-21 from
-# its `<link rel="icon">` (or, absent one, its domain-root `/favicon.ico`,
-# which every one of the eleven serves). Hotlinked exactly like article
-# preview images (CLAUDE.md 8.2): the reader's browser fetches it from the
-# publisher, we never copy it. Re-check by hand if a redesign breaks one.
-#
-# An `embeddable` flag briefly lived here too, recording which outlets'
-# headers permit framing their article pages. It backed an inline "read here"
-# iframe on the story page that only ever worked for 6 of the 11 outlets and
-# was dropped (CLAUDE.md 4, Phase 4) -- the outbound link is the product's
-# primary action regardless (CLAUDE.md 1.3), and a feature that works for
-# barely half the launch set was not worth the header-checking upkeep.
-
-# `quality` ratings: MQR is primary, the fög Jahrbuch fills the gap.
-#
-# MQR (Medienqualitätsrating) 2024 publishes Gesamtqualität on a 0–100 scale
-# per Medienmarke, and it rates the broadcasters -- srf.ch/news and rts.ch/info
-# -- which the Jahrbuch table does not cover at all. It is also the study
-# CLAUDE.md 3.1 names for quality. So it backs nine of the eleven outlets.
-#
-# The fög Jahrbuch Qualität der Medien 2025 (Qualitätsscore 0–10) is kept for
-# exactly one outlet: Corriere del Ticino, which MQR has no row for. The two
-# are NOT mixed into a single number -- different methodologies on different
-# scales -- so every rating states its own `scale`, and the interface
-# normalises for display only, never storing or showing a converted value.
-# Measured where they overlap: Pearson r = 0.93, Spearman rank r = 0.93, with
-# MQR running about 5 points higher on the 100-scale. Same ordering, different
-# level.
-#
-# Only RSI News is unrated by either, and it carries nothing rather than an
-# invented middling score.
-#
-# Raw tables: seeds/sources/. See the README there.
-
 - slug: srf-news
+  active: true
   wikidata_qid: Q1441462
   name: SRF News
   newsroom: srf
@@ -70,6 +8,7 @@
   language: de
   region: national
   paywall_model: free
+  cadence: daily
   description_md:
     de: Nachrichtenportal des deutschsprachigen öffentlich-rechtlichen Rundfunks.
     fr: Portail d'information du diffuseur public alémanique.
@@ -116,6 +55,7 @@
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 
 - slug: rts-info
+  active: true
   wikidata_qid: Q3416973
   name: RTS Info
   newsroom: rts
@@ -124,6 +64,7 @@
   language: fr
   region: romandie
   paywall_model: free
+  cadence: daily
   feeds:
     # The parameter is `?flux=rss` ("flux" = feed), not `?format=rss`. Nothing
     # at /rss, /rss.xml or /news.xml exists; the 406s those return are gzipped
@@ -154,6 +95,17 @@
     - { url: "https://www.rts.ch/info/regions/neuchatel/?flux=rss", kind: rss, verified: true }
     - { url: "https://www.rts.ch/info/regions/jura/?flux=rss", kind: rss, verified: true }
     - { url: "https://www.rts.ch/info/regions/berne/?flux=rss", kind: rss, verified: true }
+    # Two sections that serve working 25-item feeds and were polled by nothing.
+    # `autres-cantons` is French-language reporting on German-speaking cantons,
+    # which is the cross-language material 1.1 calls the differentiator.
+    - url: https://www.rts.ch/info/regions/autres-cantons/?flux=rss
+      kind: rss
+      verified: true
+      probe: { date: 2026-08-24, status: 200, entries: 25 }
+    - url: https://www.rts.ch/info/dialogue/?flux=rss
+      kind: rss
+      verified: true
+      probe: { date: 2026-08-24, status: 200, entries: 25 }
   ratings:
     - dimension: left_right
       value: -2
@@ -184,6 +136,7 @@
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 
 - slug: rsi-news
+  active: true
   wikidata_qid: Q114794
   name: RSI News
   newsroom: rsi
@@ -192,6 +145,7 @@
   language: it
   region: ticino
   paywall_model: free
+  cadence: daily
   description_md:
     de: Nachrichtenportal des italienischsprachigen öffentlich-rechtlichen Rundfunks.
     fr: Portail d'information du diffuseur public italophone.
@@ -234,6 +188,7 @@
           misst. Bewusst ohne Zahl.
 
 - slug: nzz
+  active: true
   wikidata_qid: Q658945
   name: Neue Zürcher Zeitung
   newsroom: nzz
@@ -242,11 +197,50 @@
   language: de
   region: national
   paywall_model: metered
+  cadence: daily
   feeds:
     - url: https://www.nzz.ch/recent.rss
       kind: rss
       verified: true
       probe: { date: 2026-08-18, status: 200, entries: 16 }
+    # `recent.rss` holds 15 items covering ~4 hours of NZZ's output and returns
+    # a byte-identical response for `?page=2`, so it cannot be paginated deeper.
+    # Measured against NZZ's own sitemap: we were holding 25.6 articles a day
+    # against ~59 published -- the quality anchor was being read at under half.
+    #
+    # `exclude_pattern` is load-bearing, not hygiene. 12 of 147 entries here sit
+    # under /nzz-am-sonntag/ and every one declares
+    # <news:name>Neue Zürcher Zeitung</news:name>, so the sitemap cannot tell the
+    # two titles apart and the path is the only discriminator. NZZ am Sonntag is
+    # separately measured by fög; ingesting it here would attach nzz.ch's score
+    # to a different measured title, which 3.1 forbids. Verified 0 of 194 held
+    # articles were am-Sonntag before this feed was added, so the exclusion
+    # preserves the status quo rather than papering over a new leak.
+    - url: https://www.nzz.ch/sitemap/news0.xml
+      kind: sitemap
+      verified: true
+      probe: { date: 2026-08-24, status: 200, entries: 147 }
+      config: { lookback_days: 7, exclude_pattern: "/nzz-am-sonntag/" }
+    # The monthly archive, for depth. `news0.xml` above is a 3-day rolling
+    # window: it fixed the *rate* (25.6 -> 31.9 articles a day) and could not fix
+    # the *history*, which stayed at 7 days because that is all `recent.rss` had
+    # ever reached back. Against ~59 articles a day published, the quality anchor
+    # was still being read at about half.
+    #
+    # Children are `/sitemap/YYYY/MM-N/sitemap.xml` and the pattern excludes the
+    # 19xx ones -- NZZ's index runs back to 1970/01, and 28 of the 506 children
+    # are pre-2000. Measured on one call: 851 fresh entries from the two newest
+    # children, with 67 `/nzz-am-sonntag/` URLs dropped by the exclusion and none
+    # leaking through.
+    - url: https://www.nzz.ch/sitemap.xml
+      kind: sitemap
+      verified: true
+      probe: { date: 2026-08-24, status: 200, entries: 506 }
+      config:
+        lookback_days: 14
+        child_pattern: "/sitemap/20\\d\\d/\\d\\d-\\d/sitemap\\.xml"
+        max_children: 2
+        exclude_pattern: "/nzz-am-sonntag/"
   ratings:
     - dimension: left_right
       value: 20
@@ -277,6 +271,7 @@
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: tages-anzeiger
+  active: true
   wikidata_qid: Q677683
   name: Tages-Anzeiger
   newsroom: tamedia
@@ -285,12 +280,29 @@
   language: de
   region: zurich
   paywall_model: hard
+  cadence: daily
   feeds:
     - url: https://www.tagesanzeiger.ch/news.xml
       kind: sitemap
       verified: true
       probe: { date: 2026-08-18, status: 200, entries: 188 }
+    # RETIRED 2026-08-24, kept visible rather than deleted so the reason stays
+    # attached to the URL.
+    #
+    # `rss.html` 308-redirects to partner-feeds.publishing.tamedia.ch, whose
+    # channel is titled "Tages-Anzeiger News-Briefing". Its items are daily
+    # digests -- "24. August 2026: Das Wichtigste des Tages", five headlines
+    # pipe-separated in the description -- not articles. Five had already been
+    # stored as articles by the time this was found.
+    #
+    # A digest is uniquely bad input for this pipeline: its text *is* five
+    # unrelated stories, so it holds genuine topical similarity to every one of
+    # them and drags unrelated clusters together -- the blob-chaining failure
+    # CLAUDE.md 4.4 describes, handed a purpose-built seed. Nothing is lost by
+    # retiring it: news.xml carries the real stream at ~60-72/day with
+    # <news:name>Tages-Anzeiger</news:name> on every entry.
     - url: https://www.tagesanzeiger.ch/rss.html
+      active: false
       kind: rss
       verified: true
       probe: { date: 2026-08-18, status: 200, entries: 50 }
@@ -329,6 +341,7 @@
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: le-temps
+  active: true
   wikidata_qid: Q673324
   name: Le Temps
   newsroom: le-temps
@@ -337,6 +350,7 @@
   language: fr
   region: romandie
   paywall_model: metered
+  cadence: daily
   feeds:
     - url: https://www.letemps.ch/articles.rss
       kind: rss
@@ -345,6 +359,15 @@
       # Le Temps serves `Content-Signal: search=yes,ai-train=no,use=reference`.
       # unbubble trains nothing and links out, so `use=reference` describes
       # exactly what we do -- but raise it in the pre-launch legal session.
+    # `articles.rss` serves 21 items, ~8 hours of output. Pagination does work
+    # (`?page=2` returns 21 disjoint items) but the monthly sitemap is the
+    # sturdier path: 924 URLs for August alone, dated, back to 1998-03.
+    # Measured: we held 27.7 articles a day against ~49 published.
+    - url: https://www.letemps.ch/sitemap.xml
+      kind: sitemap
+      verified: true
+      probe: { date: 2026-08-24, status: 200, entries: 342 }
+      config: { lookback_days: 14, child_pattern: "/sitemap/20\\d\\d-\\d\\d\\.xml", max_children: 2 }
   ratings:
     - dimension: left_right
       value: -6
@@ -380,6 +403,7 @@
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: woz
+  active: true
   wikidata_qid: Q684726
   name: WOZ Die Wochenzeitung
   newsroom: woz
@@ -401,6 +425,34 @@
       kind: rss
       verified: true
       probe: { date: 2026-08-18, status: 200, entries: 50 }
+    # **A second path was added here and removed the same day. The measurement
+    # is worth more than the feed was.**
+    #
+    # The 50-item cap on the feed above is real and has no escape hatch --
+    # `?page=1` returns bytes identical to page 0, so unlike the WordPress
+    # outlets there is no pagination at all. That looked like a cliff worth
+    # insuring against with `sitemaps/editorial_content/sitemap.xml`.
+    #
+    # It is not a cliff, because the buffer is longer than the longest window in
+    # which a WOZ article is still usable. Measured: those 50 items span **35
+    # days** (2026-07-16 .. 2026-08-20), against `cluster_window_days` 7,
+    # `singleton_window_days` 21 and `fulltext_retention_days` 30. Anything that
+    # falls off the end is already too old to cluster, too old to promote alone,
+    # and its body would have been purged. The feed cannot lose us an article we
+    # could have used.
+    #
+    # The other half of the case was an "active /kolumnen/ stream the topic feed
+    # misses". Also wrong, and wrong in an instructive way: the evidence was 51
+    # URLs carrying 2026 `lastmod`s, but lastmod is when the CMS last touched a
+    # page. On `news:publication_date` the newest column is 2026-07-17 -- and it
+    # **is** in the RSS, as its oldest item. The columns come through fine; the
+    # WOZ is simply on its summer break.
+    #
+    # So the sitemap yielded 0 articles, would keep yielding 0, and cost two
+    # fetches a poll. Recorded rather than silently reverted, because "the feed
+    # is capped" and "the cap loses us something" are different claims and only
+    # the second one justifies a second feed. If WOZ history is ever wanted in
+    # bulk, that sitemap is the path -- as a one-off backfill, not an hourly poll.
   ratings:
     - dimension: left_right
       value: -80
@@ -435,7 +487,63 @@
         note: >-
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
+- slug: watson-romandie
+  active: true
+  name: watson Romandie
+  # Same newsroom as `watson`, for the same reason `blick-romandie` shares one
+  # with `blick`: this is a masthead, not a Redaktion. Keeping them one newsroom
+  # is also the conservative choice for the story gate -- it can only ever count
+  # watson once, so a German piece and its French counterpart can never inflate
+  # "3 Redaktionen" between them.
+  newsroom: watson
+  url: https://www.watson.ch/fr
+  favicon_url: https://www.watson.ch/favicon.ico
+  language: fr
+  region: Romandie
+  paywall_model: free
+  cadence: daily
+  feeds:
+    # watson's French edition, found in the 2026-08-24 audit alongside Blick
+    # Romandie and absent from the corpus for the same reason: we polled the
+    # German feed and never asked whether the house published in French. 102
+    # URLs dated 22-24 August 2026, every one declaring
+    # <news:language>fr</news:language>, so the language is the publisher's own
+    # claim and not our inference. Named in watson's robots.txt.
+    - url: https://www.watson.ch/fr/api/2.0/feed/googlesitemap.xml
+      kind: sitemap
+      verified: true
+      crawl_delay_seconds: 2
+      probe: { date: 2026-08-24, status: 200, entries: 102 }
+      config: { lookback_days: 3 }
+  ratings:
+    # Centre, by unbubble, without a score -- the same classification and the
+    # same reasoning as `watson`, which is the point: one newsroom should not
+    # hold two political positions because it publishes in two languages.
+    #
+    # Leaving it blank is not the neutral option. Per CLAUDE.md 3.3 unrated
+    # coverage "neither breaks nor establishes" a one-sided story, so a story
+    # carried by watson Romandie and one right-rated title would qualify as "the
+    # centre is not covering this" while a centre newsroom demonstrably was.
+    - dimension: left_right
+      side: centre
+      scale: unbubble_editorial
+      valid_from: 2026-08-24
+      citation:
+        study: unbubble – eigene Einstufung
+        measured_title: watson Romandie
+        year: 2026
+        url: https://unbubble.ch/methodik
+        note: >-
+          Keine fög-Messung. Eigene Einstufung von unbubble, bewusst ohne Zahl,
+          und identisch mit jener für watson: es handelt sich um dieselbe
+          Redaktion in einer zweiten Sprachregion, nicht um ein zweites
+          Medienhaus. Grundlage ist dieselbe wie dort -- der Reuters Institute
+          Digital News Report 2024 (Länderbericht Schweiz) verortet das
+          watson-Publikum praktisch im Durchschnitt aller Befragten. Jene
+          Erhebung misst das Publikum, nicht die redaktionelle Linie; sie stützt
+          die Einstufung, sie ersetzt keine Messung.
 - slug: weltwoche
+  active: true
   wikidata_qid: Q870443
   name: Die Weltwoche
   newsroom: weltwoche
@@ -450,16 +558,45 @@
   cadence: daily
   feeds:
     # /feed/ returns the SPA shell, not RSS. The sitemap index is the way in:
-    # its `daily-sitemap*` children hold the articles, paginated across 35
-    # files, so we take the freshest by lastmod rather than a fixed number.
+    # its numbered `daily-sitemap*` and `weekly-sitemap*` children hold the
+    # articles, so we take the freshest by lastmod rather than a fixed number.
     - url: https://weltwoche.ch/sitemap_index.xml
       kind: sitemap
       verified: true
       # robots.txt asks for Crawl-delay: 10 and we honour it.
       crawl_delay_seconds: 10
       config:
-        child_pattern: "daily-sitemap"
-        max_children: 2
+        # The `\d+` is doing two jobs, and both were live faults found in the
+        # 2026-08-24 ingestion audit.
+        #
+        # 1. **It admits the weekly tree.** The pattern used to be plain
+        #    "daily-sitemap", which excluded all 71 `weekly-sitemap*` children
+        #    -- the print magazine, published under /story/. Those are not an
+        #    archive: `weekly-sitemap71.xml` held 25 articles dated 23-24 August
+        #    2026 when this was checked. It cost roughly a quarter of
+        #    Weltwoche's output, and specifically the magazine-grade opinion
+        #    writing, from the only right-hand measured pole this product tracks
+        #    (fög +56). CLAUDE.md 4.4 records commentary linking as the feature
+        #    the poles need; half its supply was switched off right here.
+        #
+        # 2. **It excludes Yoast's page-1 aliases, which lie about their date.**
+        #    The un-numbered `daily-sitemap.xml` advertises a lastmod equal to
+        #    the newest child's -- both read 2026-08-24T15:30:06 -- while
+        #    *containing* 1000 URLs dated 2020-11 to 2022-02.
+        #    `weekly-sitemap.xml` is the same trick over 2002. Since `collect()`
+        #    ranks children by the index's lastmod, an alias always sorts
+        #    joint-first and burns a slot on content `lookback_days` then throws
+        #    away. Coverage survived only because one real child happened to
+        #    span 33 days; the day `daily-sitemap36` is created and starts
+        #    near-empty, the two "freshest" would have been the 2021 alias and
+        #    an empty file, and a week of Weltwoche would have vanished quietly.
+        #
+        # Ranking on an index's own lastmod is the weak link in both -- see the
+        # woz feed, where all fifteen children claim one generation timestamp.
+        # Trust it only where the numbers are verified.
+        child_pattern: "(daily|weekly)-sitemap\\d+\\.xml"
+        # Two streams now, so two slots each.
+        max_children: 4
         # A weekly needs a wider window than a daily, or nothing is ever fresh.
         lookback_days: 10
       probe: { date: 2026-08-18, status: 200, entries: 646 }
@@ -493,6 +630,7 @@
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: watson
+  active: true
   wikidata_qid: Q15677016
   name: Watson
   newsroom: watson
@@ -501,7 +639,26 @@
   language: de
   region: national
   paywall_model: free
+  cadence: daily
   feeds:
+    # watson's Google News sitemap, named in its own robots.txt. This is the
+    # primary path; the Front feed below is kept only for latency.
+    #
+    # `?tag=Front` is an *editorial front-page selection*, not the article
+    # stream, and it was the sole configured feed until the 2026-08-24 audit.
+    # Measured over the same 48 hours: 156 URLs in this sitemap against 85 in
+    # the feed, with 75 sitemap articles absent from the feed and only 4 the
+    # other way. Per section the feed held international 25 of 52 and schweiz 22
+    # of 35, and `blogs` never appeared at all. So about half of watson was
+    # structurally unreachable -- not a cap a longer window would fix, but a
+    # selection that would never contain those articles. The feed's window is
+    # also ~24h, so any gap of a day lost everything in it.
+    - url: https://www.watson.ch/api/2.0/feed/googlesitemap.xml
+      kind: sitemap
+      verified: true
+      crawl_delay_seconds: 2
+      probe: { date: 2026-08-24, status: 200, entries: 156 }
+      config: { lookback_days: 3 }
     - url: https://www.watson.ch/api/2.0/rss/index.xml?tag=Front
       kind: rss
       verified: true
@@ -551,6 +708,7 @@
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
 - slug: blick
+  active: true
   wikidata_qid: Q269300
   name: Blick
   newsroom: blick
@@ -559,6 +717,7 @@
   language: de
   region: national
   paywall_model: free
+  cadence: daily
   feeds:
     - url: https://www.blick.ch/news.xml
       kind: sitemap
@@ -618,7 +777,80 @@
         note: >-
           Gesamtqualität 0–100. Rohwerte in
           seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
+- slug: blick-romandie
+  active: true
+  wikidata_qid: Q269300
+  name: Blick Romandie
+  # Deliberately the SAME newsroom as `blick`. The Impressum puts "Chefredaktor
+  # Blick Romandie" inside the Leitungsteam Blick under Rolf Cavalli, alongside
+  # the print and SonntagsBlick chief editors, so this is one Redaktion putting
+  # out two mastheads -- exactly the newsroom-vs-masthead distinction in
+  # CLAUDE.md 6. The story gate therefore still counts Blick once however many of
+  # its mastheads cover a story, which is the syndication-transparency property.
+  newsroom: blick
+  url: https://www.blick.ch/fr
+  favicon_url: https://img.blick.ch/incoming/21486239-v0-favicon.png?ratio=free&imdensity=1
+  language: fr
+  region: Romandie
+  paywall_model: free
+  cadence: daily
+  feeds:
+    # ~73 articles a day that the product held **none** of until 2026-08-24. The
+    # German `news.xml` was complete (316 URLs vs our 156.8/day) while the French
+    # masthead of the same newsroom was 100% absent -- the largest single gap
+    # found in the ingestion audit, and the most damaging one, because it was
+    # missing from the cross-language dimension CLAUDE.md 1.1 calls the
+    # differentiator no competitor offers.
+    #
+    # Advertised in blick.ch/robots.txt as a `Sitemap:` line, and every one of
+    # the 155 entries declares <news:language>fr</news:language>, so the language
+    # is the publisher's own claim rather than our inference.
+    #
+    # `/fr/article.xml` is the monthly backfill index and is deliberately NOT
+    # used: its children are `.xml.gz`, which `crawl.sitemap._parse` reads as
+    # text and cannot decode. news.xml is a 3-day rolling window, which is ample
+    # at an hourly poll.
+    - url: https://www.blick.ch/fr/news.xml
+      kind: sitemap
+      verified: true
+      probe: { date: 2026-08-24, status: 200, entries: 155 }
+      config: { lookback_days: 3 }
+  ratings:
+    # Classified centre by unbubble, with **no score**, and the reason it carries
+    # a classification at all rather than staying unrated is a correctness one.
+    #
+    # fög measured `blick.ch` at -14 (centre) and measured SonntagsBlick
+    # separately at -33. It did not measure Blick Romandie, so there is no number
+    # to attach and inventing one -- or borrowing blick.ch's -- is the transfer
+    # 3.1 forbids and the reason SonntagsBlick is not an outlet here.
+    #
+    # But leaving it unrated is not the safe default it looks like. Per 3.3,
+    # unrated coverage "neither breaks nor establishes" a one-sided story, so a
+    # story covered by Blick Romandie and one right-rated title would qualify as
+    # "the centre is not covering this" while a centre newsroom demonstrably was.
+    # That is a falsifiable heading of exactly the kind 8.2b exists to prevent.
+    # Classifying it centre asserts less than leaving it blank does.
+    - dimension: left_right
+      side: centre
+      scale: unbubble_editorial
+      valid_from: 2026-08-24
+      citation:
+        study: unbubble – eigene Einstufung
+        measured_title: Blick Romandie
+        year: 2026
+        url: https://unbubble.ch/methodik
+        note: >-
+          Keine fög-Messung für Blick Romandie. Eigene Einstufung von unbubble,
+          bewusst ohne Zahl: fög misst blick.ch bei -14 und den SonntagsBlick
+          separat bei -33, also unterscheidet die Studie die Titel eines Hauses
+          sehr wohl -- eine Übertragung des blick.ch-Werts wäre daher keine
+          Messung, sondern eine Annahme. Grundlage der Einstufung ist die
+          gemeinsame Redaktion: Blick Romandie erscheint im Impressum als Teil
+          des Leitungsteams Blick, dessen deutschsprachiger Titel als
+          Mitte-Medium gemessen ist. Was gemessen ist und was unsere Einschätzung
+          ist, bleibt hier getrennt.
 - slug: corriere-del-ticino
+  active: true
   wikidata_qid: Q1135346
   name: Corriere del Ticino
   newsroom: corriere-del-ticino
@@ -627,6 +859,7 @@
   language: it
   region: ticino
   paywall_model: metered
+  cadence: daily
   feeds:
     # No RSS exists. The sitemap lives on a CDN host that serves 403 for
     # /robots.txt, which our fail-closed policy would refuse -- except that
@@ -676,6 +909,7 @@
           seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
 
 - slug: republik
+  active: true
   name: Republik
   newsroom: republik
   url: https://www.republik.ch
@@ -686,6 +920,7 @@
   # extractable characters, so full text is reachable for at least part of the
   # output; 'metered' rather than 'hard' records that without overstating it.
   paywall_model: metered
+  cadence: daily
   feeds:
     - url: https://www.republik.ch/feed.xml
       kind: rss
@@ -721,6 +956,7 @@
           unterscheiden.
 
 - slug: schaffhauser-az
+  active: true
   name: Schaffhauser AZ
   newsroom: schaffhauser-az
   url: https://www.shaz.ch
@@ -788,6 +1024,7 @@
           der Schaffhauser Arbeiter-Zeitung. Bewusst ohne Zahl.
 
 - slug: ps-zeitung
+  active: true
   name: P.S. Zeitung
   newsroom: ps-zeitung
   url: https://www.pszeitung.ch
@@ -810,6 +1047,17 @@
       kind: rss
       verified: true
       probe: { date: 2026-08-24, status: 200, entries: 10 }
+    # Same WordPress 10-item default, and here it clips the *current* issue: the
+    # sitemap lists 11 articles for 2026-08-21 and the feed served 10. Worse for
+    # a weekly, a feed one issue deep means a single missed poll loses a whole
+    # week -- and `cadence: weekly` makes monitoring expect that silence, so
+    # nothing would flag it. lookback_days matches the 30-day weekly embed
+    # look-back in CLAUDE.md 4.4.
+    - url: https://www.pszeitung.ch/sitemap_index.xml
+      kind: sitemap
+      verified: true
+      probe: { date: 2026-08-24, status: 200, entries: 5 }
+      config: { lookback_days: 30, child_pattern: "post-sitemap\\d*\\.xml", max_children: 2 }
   # Classified left by unbubble, with **no score**. Unlike the other two this one
   # rests on published fact rather than on tone: a member of the Redaktion sits
   # in the Nationalrat for the SP. Still our inference from that fact, so still
@@ -836,6 +1084,7 @@
           SP im Nationalrat. Bewusst ohne Zahl.
 
 - slug: le-courrier
+  active: true
   name: Le Courrier
   newsroom: le-courrier
   url: https://lecourrier.ch
@@ -862,6 +1111,19 @@
       kind: rss
       verified: true
       probe: { date: 2026-08-24, status: 200, entries: 10 }
+    # The RSS feed above is WordPress's `posts_per_rss` default of 10, which on a
+    # daily is roughly a 12-hour buffer -- it held 10 items for 2026-08-24 while
+    # the sitemap listed 19 for the same day, so the cap was already losing half
+    # of one day. Every article we held was from a single date.
+    #
+    # `post-sitemap` matches the 93 numbered article sitemaps plus the unnumbered
+    # one, and does not match `post_tag-sitemap` (underscore). Children all carry
+    # lastmod, so the two freshest are the two newest by construction.
+    - url: https://lecourrier.ch/sitemap_index.xml
+      kind: sitemap
+      verified: true
+      probe: { date: 2026-08-24, status: 200, entries: 119 }
+      config: { lookback_days: 14, child_pattern: "post-sitemap\\d*\\.xml", max_children: 2 }
   # Added because the balance measurement was decisive: of 734 articles linked on
   # the front page, 19 came from left-classified outlets -- 2.6%. A teaser-only
   # French daily clusters worse than a full-text source, and it is still the only

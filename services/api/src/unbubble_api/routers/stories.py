@@ -150,7 +150,20 @@ def get_story(
 
 
 def _published_stories() -> Select[tuple[Story]]:
-    return select(Story).where(Story.status == StoryStatus.PUBLISHED)
+    """Stories a reader may see: past the gate *and* carrying an approved synthesis.
+
+    Owner's decision, 2026-08-28: a story page without its synthesis offers
+    nothing an aggregator does not, so it is not shown at all rather than shown
+    with "Zusammenfassung folgt". Approval publishes all three languages at
+    once, so one published synthesis means the page works in every locale. The
+    same predicate serves the feed, the front page, the balance report and the
+    detail route, because a story that is absent from the list must also be
+    absent from its URL.
+    """
+    return select(Story).where(
+        Story.status == StoryStatus.PUBLISHED,
+        Story.syntheses.any(Synthesis.status == SynthesisStatus.PUBLISHED),
+    )
 
 
 def _latest_published_synthesis(
@@ -228,7 +241,9 @@ def _fallback_title(story: Story, language: Language) -> str:
     """
     articles = [membership.article for membership in story.story_articles]
     if not articles:
-        return story.slug.replace("-", " ")
+        # The gate cannot promote a story with no members; this is a broken row,
+        # and a de-slugified title would dress it up as content.
+        raise RuntimeError(f"published story {story.slug} has no member articles")
     same_language = [a for a in articles if a.language == language]
     return (same_language or articles)[0].title
 
@@ -241,22 +256,59 @@ def _summary(
     tracked: Mapping[str, int],
 ) -> StorySummary:
     headline, abstract = published if published else (None, None)
+    # Commentary is a perspective, so it belongs in the coverage picture.
+    #
+    # It used to be excluded here, and the page contradicted itself in front of
+    # the reader: the Neutralitätsinitiative story rendered Watson and SRF cards
+    # under "Mitte" and a Corriere del Ticino card in Italian, while the panel
+    # beside them read "Rechts: nzz, weltwoche · R 100%" and the region list
+    # said `0/2 Svizzera italiana`. Both halves were computed correctly from
+    # different sets, which is the failure mode `unbubble_core.sources` was
+    # written to end -- one rule, read by everyone.
+    #
+    # An argument about a story reveals a newsroom's position at least as well
+    # as another report of the event does, and the outlets that write mostly
+    # commentary are the measured poles -- exactly the voices a lean bucket that
+    # ignored them would systematically miss.
+    #
+    # `article_count` and `newsroom_count` above are deliberately untouched.
+    # They answer "how many newsrooms reported this event", which is the
+    # syndication-transparency figure and the gate's own arithmetic (CLAUDE.md
+    # 6); a commentary genuinely did not report the event.
+    covering = [membership.article for membership in story.story_articles]
+    covering += [link.article for link in story.commentary]
     outlets: dict[str, Outlet] = {}
-    for membership in story.story_articles:
-        outlets.setdefault(membership.article.outlet.slug, membership.article.outlet)
-    articles = [membership.article for membership in story.story_articles]
+    for article in covering:
+        outlets.setdefault(article.outlet.slug, article.outlet)
+    articles = covering
     return StorySummary(
         id=story.id,
         slug=story.slug,
         status=story.status,
         title=headline or _fallback_title(story, language),
         summary=abstract,
-        article_count=story.article_count,
-        newsroom_count=story.newsroom_count,
+        # Derived at read time from the members, not the denormalised columns:
+        # a stale 0 beside a populated source list is the contradiction
+        # `unbubble_core.sources` exists to end. Members only, on purpose -- this
+        # is the gate's "X Artikel, Y Redaktionen", and a commentary did not report.
+        article_count=len(story.story_articles),
+        newsroom_count=len(group_sources([m.article for m in story.story_articles])),
         # One newsroom and one article, which the gate only ever promotes on
         # purpose: `group()` never emits a single-member cluster, so this shape
         # exists because `clustering.singletons` chose it.
-        unique_perspective=(alone := story.newsroom_count == 1 and story.article_count == 1),
+        #
+        # Counted over `covering`, so a commentary breaks it. The badge claims
+        # nobody else went near the subject, and once commentary renders as
+        # coverage that claim is checkable by eye: a story with one Republik
+        # article and one NZZ commentary was still labelled "Einzigartige
+        # Perspektive" with the NZZ card sitting directly beneath it. The gate's
+        # own arithmetic is untouched -- `newsroom_count` and `article_count`
+        # above still count members, because they answer how many newsrooms
+        # *reported the event*. This answers a different question: whether the
+        # reader is looking at a lone voice.
+        unique_perspective=(
+            alone := len({a.outlet.newsroom_id for a in covering}) == 1 and len(covering) == 1
+        ),
         language_coverage=list(story.language_coverage),
         topic_tags=list(story.topic_tags),
         first_published_at=story.first_published_at,
@@ -277,17 +329,23 @@ def _preview(articles: list[Article], settings: Settings) -> str | None:
 
 
 def _synthesis(synthesis: Synthesis) -> SynthesisRead:
-    sections = synthesis.sections or {}
+    sections = synthesis.sections
+    # A *published* synthesis passed validation and review; a missing section is
+    # schema drift or a partial write, not a display case. Rendering it as an
+    # empty paragraph would be indistinguishable from a legitimately short one.
+    required = ("insight", "shared_facts", "perspectives", "blind_spots")
+    if not sections or any(key not in sections for key in required):
+        raise RuntimeError(
+            f"published synthesis {synthesis.id} is missing sections: {sorted(sections or {})}"
+        )
     return SynthesisRead(
         language=synthesis.language,
         version=synthesis.version,
         headline=synthesis.headline,
-        insight=str(sections.get("insight", "")),
-        shared_facts=str(sections.get("shared_facts", "")),
-        perspectives=[
-            Perspective.model_validate(item) for item in sections.get("perspectives", [])
-        ],
-        blind_spots=str(sections.get("blind_spots", "")),
+        insight=str(sections["insight"]),
+        shared_facts=str(sections["shared_facts"]),
+        perspectives=[Perspective.model_validate(item) for item in sections["perspectives"]],
+        blind_spots=str(sections["blind_spots"]),
         claims=synthesis.claims,
         model=synthesis.model,
         created_at=synthesis.created_at,

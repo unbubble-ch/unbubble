@@ -92,6 +92,12 @@ class QueueEntry:
     status: StoryStatus
     newsrooms: int
     languages: tuple[str, ...]
+    #: The LLM triage's decision on exactly these drafts: 'approve', 'raise' or
+    #: None when it has not run yet. With auto-publish on, only 'raise' reaches
+    #: a human; `reason` is its one-line summary for the top of the card.
+    verdict: str | None = None
+    reason: str | None = None
+    issues: tuple[str, ...] = ()
 
     @property
     def ready(self) -> bool:
@@ -99,7 +105,9 @@ class QueueEntry:
         return self.status == StoryStatus.PUBLISHED
 
 
-def review_queue(session: Session, *, ready_only: bool = False) -> list[QueueEntry]:
+def review_queue(
+    session: Session, *, ready_only: bool = False, raised_only: bool = False
+) -> list[QueueEntry]:
     """Stories awaiting approval, most-covered first, retracted ones excluded.
 
     Shared by the CLI and the Telegram bot so both count work the same way:
@@ -134,17 +142,44 @@ def review_queue(session: Session, *, ready_only: bool = False) -> list[QueueEnt
         )
         entry["languages"].append(language.value)
 
-    entries = [
-        QueueEntry(
-            slug=slug,
-            status=data["status"],
-            newsrooms=int(data["newsrooms"]),
-            languages=tuple(sorted(data["languages"])),
+    # The triage verdict on exactly the drafts a human would be shown. Loaded
+    # per story rather than joined above, because "newest draft per language"
+    # is a Python rule (`newest_drafts`) and the verdict must be read off those
+    # rows and no others.
+    from unbubble_pipeline.synthesis.triage import llm_verdict
+
+    verdicts: dict[str, tuple[str, dict[str, Any]] | None] = {}
+    if grouped:
+        stories = session.scalars(
+            select(Story)
+            .options(selectinload(Story.syntheses).selectinload(Synthesis.reviews))
+            .where(Story.slug.in_(grouped))
         )
-        for slug, data in grouped.items()
-    ]
+        for story in stories:
+            verdicts[story.slug] = llm_verdict(newest_drafts(story))
+    entries = []
+    for slug, data in grouped.items():
+        found = verdicts.get(slug)
+        verdict, notes = found if found else (None, {})
+        entries.append(
+            QueueEntry(
+                slug=slug,
+                status=data["status"],
+                newsrooms=int(data["newsrooms"]),
+                languages=tuple(sorted(data["languages"])),
+                verdict=verdict,
+                reason=notes.get("summary"),
+                issues=tuple(
+                    i["text"] for i in notes.get("issues", []) if i.get("severity") == "block"
+                ),
+            )
+        )
     entries.sort(key=lambda e: (not e.ready, -e.newsrooms, e.slug))
-    return [e for e in entries if e.ready] if ready_only else entries
+    if ready_only:
+        entries = [e for e in entries if e.ready]
+    if raised_only:
+        entries = [e for e in entries if e.verdict == "raise"]
+    return entries
 
 
 def _drafts_by_story() -> None:
@@ -154,12 +189,14 @@ def _drafts_by_story() -> None:
         if not entries:
             print("nothing awaiting review")
             return
-        print(f"{'newsrooms':>9} {'langs':>6} {'status':10} slug")
+        print(f"{'newsrooms':>9} {'langs':>6} {'status':10} {'triage':8} slug")
         for entry in entries:
             print(
                 f"{entry.newsrooms:>9} {len(entry.languages):>6} "
-                f"{entry.status.value:10} {entry.slug}"
+                f"{entry.status.value:10} {entry.verdict or '-':8} {entry.slug}"
             )
+            if entry.verdict == "raise" and entry.reason:
+                print(f"{'':37} -> {entry.reason}")
         ready = sum(1 for entry in entries if entry.ready)
         print(f"\n{ready} published stories awaiting review, {len(entries) - ready} candidates")
         rejected = session.scalar(

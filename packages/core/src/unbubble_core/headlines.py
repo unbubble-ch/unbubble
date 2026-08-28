@@ -18,8 +18,12 @@ Italian titles in the German slot, written by an intermediate prompt version.
 
 from __future__ import annotations
 
+import structlog
+
 from unbubble_core.enums import ALL_LANGUAGES, Language
 from unbubble_core.llm.langid import detect
+
+log = structlog.get_logger(__name__)
 
 
 def is_usable(candidate: str | None, *, original: str, target: Language) -> bool:
@@ -57,6 +61,7 @@ def usable(stored: dict[str, str] | None, *, original: str, language: Language) 
         try:
             target = Language(code)
         except ValueError:
+            log.warning("headlines.unknown_language_slot", code=code)
             continue
         if target == language:
             if text and text.strip():

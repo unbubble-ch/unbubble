@@ -6,23 +6,41 @@ feeding it the extracts in their original wording is what preserves the nuance
 the whole product is about (CLAUDE.md 7.1).
 """
 
-from dagster import AssetExecutionContext, Failure, MetadataValue, Output, RetryPolicy, asset
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+
+from dagster import (
+    AssetExecutionContext,
+    Config,
+    Failure,
+    MetadataValue,
+    Output,
+    RetryPolicy,
+    asset,
+)
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 
 from unbubble_core.config import get_settings
 from unbubble_core.enums import ALL_LANGUAGES, SynthesisStatus
+from unbubble_core.llm.budget import over_cap, spend_today
 from unbubble_core.llm.prompts import load_prompt
-from unbubble_core.models import Article, Synthesis
-from unbubble_pipeline.assets.clustering import story_gate
+from unbubble_core.models import Article, Story, Synthesis
+from unbubble_pipeline.assets.clustering import link_commentary, story_gate
 from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 from unbubble_pipeline.resources import LlmResource, PostgresResource
-from unbubble_pipeline.synthesis import stage1, stage2
+from unbubble_pipeline.synthesis import stage1, stage2, triage
 
 GROUP = "synthesis"
 RETRY = RetryPolicy(max_retries=1, delay=60)
 
 
-def _fail_if_nothing_worked(*, asset: str, done: int, failed: int) -> None:
+MIN_FAILED_FOR_OUTAGE = 3
+
+
+def _fail_if_nothing_worked(
+    *, asset: str, done: int, failed: int, min_failed: int = MIN_FAILED_FOR_OUTAGE
+) -> None:
     """Raise when a batch was attempted and every single call failed.
 
     This is the lesson of 2026-08-21/22, when an absent credential made every
@@ -34,8 +52,15 @@ def _fail_if_nothing_worked(*, asset: str, done: int, failed: int) -> None:
     Deliberately not a failure rate. Some failures are normal -- a model that
     will not produce valid JSON for one article is a dead letter, not an
     outage -- so only "attempted work, achieved none" is treated as broken.
+
+    And not on a sample of one. On 2026-08-28 a run with exactly one pending
+    article met a model that returned an empty body twice for it; "all 1 calls
+    failed" read as an outage, the step retried, failed again, and the whole
+    lane went red over one dead letter. Below `min_failed` attempts a total
+    loss is still reported in the metadata and the per-item logs, but it is a
+    bad item, not a broken provider.
     """
-    if done == 0 and failed > 0:
+    if done == 0 and failed >= min_failed:
         raise Failure(
             description=(
                 f"{asset}: all {failed} calls failed and nothing was produced. "
@@ -44,6 +69,35 @@ def _fail_if_nothing_worked(*, asset: str, done: int, failed: int) -> None:
             ),
             metadata={"attempted": failed, "succeeded": 0},
         )
+
+
+class SynthesizeConfig(Config):
+    """Per-run overrides, used by the `synthesis_backfill` job.
+
+    Both default to the settings, so the hourly schedule needs no config. A
+    backfill sets `limit` to scope the work and `max_usd` to put a ceiling under
+    the daily cap -- "twenty stories, at most two dollars" is a statement someone
+    can make before a prompt change goes to the whole corpus (CLAUDE.md 7.4).
+    """
+
+    limit: int | None = None
+    max_usd: float | None = None
+
+
+def _budget_left(
+    context: AssetExecutionContext, db: PostgresResource, max_usd: float | None
+) -> bool:
+    """False, with the reason logged, when today's spend has hit its ceiling."""
+    settings = get_settings()
+    cap = settings.llm_daily_spend_cap_usd
+    if max_usd is not None:
+        cap = min(cap, max_usd)
+    with db.session() as session:
+        spent = spend_today(session)
+    if over_cap(spent, cap):
+        context.log.warning("spend cap reached: USD %.2f of %.2f today; skipping batch", spent, cap)
+        return False
+    return True
 
 
 @asset(
@@ -65,23 +119,41 @@ def extract_article(
     a batch keeps the work already done.
     """
     settings = get_settings()
+    if not _budget_left(context, db, None):
+        return Output(0, metadata={"skipped": "daily spend cap reached"})
     client = llm.client()
-    done = failed = 0
+    done = failed = vanished = 0
 
     with db.session() as session:
         pending = stage1.pending_articles(session, settings.extract_batch_size)
         context.log.info("extracting %d articles", len(pending))
         article_ids = [article.id for article in pending]
 
-    for article_id in article_ids:
+    def one(article_id: uuid.UUID) -> str:
+        # One session and one transaction per article, so a provider failure
+        # on article 7 keeps articles 1-6.
         with db.session() as session:
             article = session.get(Article, article_id)
             if article is None:
-                continue
-            if stage1.extract_one(session, article, client, settings) is not None:
+                return "vanished"
+            return "done" if stage1.extract_one(session, article, client, settings) else "failed"
+
+    # Articles are independent, so they run `llm_concurrency` abreast -- the
+    # same pool the per-newsroom perspectives use. Sequential extraction made
+    # the lane's duration a multiple of the provider's latency: at 35 s a call
+    # (DeepSeek through OpenRouter's cheapest host) 300 articles took three
+    # hours; the pool brings it back to minutes without touching the model.
+    with ThreadPoolExecutor(max_workers=max(1, settings.llm_concurrency)) as pool:
+        for index, outcome in enumerate(pool.map(one, article_ids), start=1):
+            if outcome == "done":
                 done += 1
-            else:
+            elif outcome == "failed":
                 failed += 1
+            else:
+                vanished += 1
+            if index % 20 == 0 or index == len(article_ids):
+                # Keeps the run's event log warm for the zombie check; see synthesize.
+                context.log.info("extracted %d/%d (%d failed)", index, len(article_ids), failed)
 
     _fail_if_nothing_worked(asset="extract_article", done=done, failed=failed)
 
@@ -120,7 +192,7 @@ def translate_headlines(
     settings = get_settings()
     client = llm.client()
     model = f"openai/{settings.model_extraction}"
-    filled = 0
+    filled = vanished = attempted = provider_failures = rejected = 0
     per_language: dict[str, int] = {}
 
     with db.session() as session:
@@ -134,13 +206,27 @@ def translate_headlines(
         with db.session() as session:
             article = session.get(Article, article_id)
             if article is None:
+                vanished += 1
                 continue
-            for language in stage1.fill_missing_headlines(article, client, model, session):
+            fill = stage1.fill_missing_headlines(article, client, model, session)
+            for language in fill.filled:
                 per_language[language.value] = per_language.get(language.value, 0) + 1
                 filled += 1
+            attempted += fill.attempted
+            provider_failures += fill.provider_failures
+            rejected += fill.rejected
 
     with db.session() as session:
         remaining = len(stage1.articles_missing_headlines(session, 10_000))
+
+    # Outage, not quality: raise only when every call to the provider failed.
+    # Twenty successful calls whose answers were all rejected as unusable is a
+    # real finding, and it is reported below -- but it once failed the whole run.
+    _fail_if_nothing_worked(
+        asset="translate_headlines",
+        done=attempted - provider_failures,
+        failed=provider_failures,
+    )
 
     return Output(
         filled,
@@ -148,6 +234,10 @@ def translate_headlines(
             "filled": filled,
             **{f"filled_{code}": count for code, count in sorted(per_language.items())},
             "articles_seen": len(article_ids),
+            "attempted": attempted,
+            "provider_failures": provider_failures,
+            "rejected_as_unusable": rejected,
+            "vanished": vanished,
             "articles_still_incomplete": remaining,
             "model": settings.model_extraction,
         },
@@ -157,11 +247,18 @@ def translate_headlines(
 @asset(
     group_name=GROUP,
     compute_kind="apertus",
-    deps=[story_gate, extract_article, synthesis_prompt],
+    # `link_commentary` is a dependency because the synthesis reads commentary.
+    # Without it the two were siblings under `story_gate`, and the multiprocess
+    # executor could run this step before this run's commentary was linked --
+    # so a story was written up, then gained the card the text never mentions.
+    deps=[story_gate, link_commentary, extract_article, synthesis_prompt],
     retry_policy=RETRY,
 )
 def synthesize(
-    context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
+    context: AssetExecutionContext,
+    config: SynthesizeConfig,
+    db: PostgresResource,
+    llm: LlmResource,
 ) -> Output[int]:
     """Stage 2: one call per output language, same input each time.
 
@@ -177,34 +274,52 @@ def synthesize(
     everything" mode (CLAUDE.md 7.4).
     """
     settings = get_settings()
+    if not _budget_left(context, db, config.max_usd):
+        return Output(0, metadata={"skipped": "daily spend cap reached"})
     client = llm.client()
     _, prompt_version = load_prompt(stage2.PROMPT)
     totals = {"published": 0, "rejected": 0, "failed": 0, "skipped": 0}
+    limit = config.limit if config.limit is not None else settings.synthesis_batch_size
 
     with db.session() as session:
-        stories = stage2.stories_needing_synthesis(
-            session, prompt_version, settings.synthesis_batch_size
-        )
+        stories = stage2.stories_needing_synthesis(session, prompt_version, limit)
         story_ids = [story.id for story in stories]
         context.log.info("synthesising %d stories at prompt %s", len(story_ids), prompt_version)
 
-    for story_id in story_ids:
+    def one(story_id: uuid.UUID) -> tuple[str, dict[str, int]]:
         # One transaction per story: a provider failure on story 7 must not
         # discard the six syntheses already written.
         with db.session() as session:
-            from unbubble_core.models import Story
-
             story = session.get(Story, story_id)
             if story is None:
-                continue
-            for key, value in stage2.synthesise_story(session, story, client, settings).items():
+                return "?", {"vanished": 1}
+            return story.slug, stage2.synthesise_story(session, story, client, settings)
+
+    # Stories are independent, so several run abreast; each still fans its
+    # perspectives out over `llm_concurrency` workers of its own.
+    workers = max(1, settings.synthesis_story_concurrency)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for index, (slug, counts) in enumerate(pool.map(one, story_ids), start=1):
+            for key, value in counts.items():
                 totals[key] = totals.get(key, 0) + value
+            # Through `context.log`, not structlog, on purpose: this is the only
+            # thing that puts an event into Dagster's log while the step runs.
+            # The health check treats a STARTED run with no event for 30 minutes
+            # as a dead worker -- and a 40-story batch is an hour of otherwise
+            # silent work, which on 2026-08-27 made a perfectly healthy run look
+            # like a zombie.
+            context.log.info("synthesised %d/%d: %s", index, len(story_ids), slug)
 
     _fail_if_nothing_worked(
         asset="synthesize",
         done=totals["published"] + totals["rejected"],
         failed=totals["failed"],
     )
+    if story_ids and totals.get("skipped", 0) == len(story_ids):
+        # Every story skipped for a prerequisite -- no extractions, or one outlet
+        # after syndication. Zero items processed because something upstream is
+        # missing is the definition of a silent failure.
+        raise Failure(f"synthesize: all {len(story_ids)} selected stories were skipped")
 
     with db.session() as session:
         drafts = session.scalar(
@@ -227,5 +342,89 @@ def synthesize(
             "languages": [language.value for language in ALL_LANGUAGES],
             "drafts_awaiting_review": drafts or 0,
             "rejected_total": rejected or 0,
+        },
+    )
+
+
+@asset(
+    group_name=GROUP,
+    compute_kind="apertus",
+    deps=[synthesize],
+    retry_policy=RETRY,
+)
+def triage_syntheses(
+    context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
+) -> Output[int]:
+    """Read every fresh synthesis against its sources; publish or raise.
+
+    Owner's decision of 2026-08-28 (see `synthesis/triage.py`). One model call
+    per story covers all three languages. Approved stories publish here when
+    `review_auto_publish` is on; raised ones wait for a human with the reason
+    attached. A story whose review call failed is neither -- it stays
+    un-triaged and is retried next run, and if *every* call failed the asset
+    fails, because that is an outage and not a batch of hard cases.
+    """
+    from unbubble_pipeline.review import newest_drafts, review_queue
+
+    settings = get_settings()
+    if not _budget_left(context, db, None):
+        return Output(0, metadata={"skipped": "daily spend cap reached"})
+    client = llm.client()
+    approved = raised = failed = skipped = 0
+    with db.session() as session:
+        queue = [e.slug for e in review_queue(session, ready_only=True)]
+    context.log.info("%d stories awaiting review", len(queue))
+
+    def one(slug: str) -> tuple[str, str]:
+        with db.session() as session:
+            story = session.scalar(
+                select(Story)
+                .options(selectinload(Story.syntheses).selectinload(Synthesis.reviews))
+                .where(Story.slug == slug)
+            )
+            if story is None:
+                return "vanished", ""
+            drafts = newest_drafts(story)
+            if not drafts or triage.already_triaged(drafts):
+                return "skipped", ""
+            outcome = triage.triage_story(session, story, drafts, client, settings)
+            if outcome is None:
+                return "failed", ""
+            return outcome.verdict, outcome.summary
+
+    # Stories are independent; one call each, `llm_concurrency` abreast.
+    batch = queue[: settings.review_batch_size]
+    with ThreadPoolExecutor(max_workers=max(1, settings.llm_concurrency)) as pool:
+        for index, (slug, (outcome, summary)) in enumerate(
+            zip(batch, pool.map(one, batch), strict=True), 1
+        ):
+            if outcome == "approve":
+                approved += 1
+            elif outcome == "raise":
+                raised += 1
+                context.log.info("raised /%s: %s", slug, summary)
+            elif outcome == "failed":
+                failed += 1
+            else:
+                skipped += 1
+            if index % 10 == 0 or index == len(batch):
+                context.log.info(
+                    "triaged %d/%d (approved %d, raised %d, failed %d)",
+                    index,
+                    len(batch),
+                    approved,
+                    raised,
+                    failed,
+                )
+    _fail_if_nothing_worked(asset="triage_syntheses", done=approved + raised, failed=failed)
+    return Output(
+        approved + raised,
+        metadata={
+            "approved": approved,
+            "raised": raised,
+            "review_failed": failed,
+            "already_triaged": skipped,
+            "auto_publish": settings.review_auto_publish,
+            "model": settings.model_review or settings.model_synthesis,
         },
     )

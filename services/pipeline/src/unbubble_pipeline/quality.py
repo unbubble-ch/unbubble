@@ -30,6 +30,7 @@ from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus, SynthesisStatus
 from unbubble_core.llm.prompts import load_prompt
 from unbubble_core.models import LlmCall, Story, Synthesis, SynthesisReview
+from unbubble_pipeline.synthesis import stage2
 
 #: The buckets a validation report can fail into, in the order they matter: a
 #: hard error vetoes the document, the others clear one field.
@@ -68,7 +69,7 @@ def _acceptance(session: Session, since: datetime) -> None:
         print("  (no syntheses in the window)")
         return
 
-    _template, current = load_prompt("synthesis_v2")
+    _template, current = load_prompt(stage2.PROMPT)
     print(f"  {'prompt':18} {'n':>4} {'pub':>4} {'draft':>6} {'rej':>4} {'accept':>7}")
     for prompt, total, published, draft, rejected, _last in rows:
         accepted = total - rejected
@@ -118,7 +119,7 @@ def _retries(session: Session, since: datetime) -> None:
             LlmCall.purpose,
             func.count(),
             func.count().filter(LlmCall.ok.is_(True)),
-            func.sum(cast(LlmCall.cost_chf, Float)),
+            func.sum(cast(LlmCall.cost_usd, Float)),
         )
         .where(LlmCall.created_at >= since)
         .group_by(LlmCall.purpose)
@@ -130,8 +131,8 @@ def _retries(session: Session, since: datetime) -> None:
     by_purpose = {purpose: (n, ok, float(cost or 0.0)) for purpose, n, ok, cost in rows}
     spend = sum(cost for _n, _ok, cost in by_purpose.values())
     for purpose, (n, ok, cost) in sorted(by_purpose.items()):
-        print(f"  {purpose:20} {ok:>4}/{n:<4} ok   CHF {cost:6.3f}")
-    print(f"\n  spend: CHF {spend:.2f}   (CHF {spend * 30.4 / max(1, _days_in(since)):.0f}/month)")
+        print(f"  {purpose:20} {ok:>4}/{n:<4} ok   USD {cost:6.3f}")
+    print(f"\n  spend: USD {spend:.2f}   (USD {spend * 30.4 / max(1, _days_in(since)):.0f}/month)")
 
     # A retry is a guardrail failure the model was given a second chance at, so
     # the ratio is a direct measure of how often prompt and guardrails disagree.
@@ -188,7 +189,7 @@ def _reviews(session: Session, since: datetime) -> None:
 
 def _coverage(session: Session) -> None:
     _rule("what the site actually serves")
-    _template, current = load_prompt("synthesis_v2")
+    _template, current = load_prompt(stage2.PROMPT)
     published = (
         session.scalar(
             select(func.count()).select_from(Story).where(Story.status == StoryStatus.PUBLISHED)

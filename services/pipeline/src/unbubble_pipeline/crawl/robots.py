@@ -18,6 +18,11 @@ import httpx
 import structlog
 from protego import Protego
 
+
+class RobotsUnreadableError(RuntimeError):
+    """robots.txt was unreachable or 401/403/5xx, so nothing may be fetched *yet*."""
+
+
 log = structlog.get_logger(__name__)
 
 #: How long a fetched robots.txt is trusted before it is re-read.
@@ -64,7 +69,7 @@ class RobotsPolicy:
     def _fetch(self, origin: str, now: float) -> RobotsRecord:
         try:
             response = self.client.get(f"{origin}/robots.txt")
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001  # fail-closed: unusable robots means we do not fetch, and the feed failure is recorded
             log.warning("robots.unreachable", origin=origin, error=str(exc))
             return RobotsRecord(parser=None, fetched_at=now, usable=False)
 
@@ -90,7 +95,12 @@ class RobotsPolicy:
 
     def can_fetch(self, url: str) -> bool:
         record = self._record(url)
-        if not record.usable or record.parser is None:
+        if not record.usable:
+            # Unreadable is not forbidden. Both mean "do not fetch now"
+            # (fail-closed, CLAUDE.md 2.1), but a transient robots.txt failure
+            # must not be recorded as a permanent publisher refusal.
+            raise RobotsUnreadableError(f"robots.txt for {url} could not be read")
+        if record.parser is None:
             return False
         return bool(record.parser.can_fetch(url, self.user_agent))
 

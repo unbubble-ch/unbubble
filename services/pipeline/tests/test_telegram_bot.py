@@ -1,6 +1,7 @@
 """The bot's buttons publish to a live site, so the guards get tests."""
 
 import pytest
+from pydantic import ValidationError
 
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language, SynthesisStatus
@@ -40,7 +41,10 @@ class TestAuthorisation:
     username can message it. The allowlist is the entire authorisation model."""
 
     def test_it_refuses_to_start_without_an_allowlist(self) -> None:
-        with pytest.raises(SystemExit, match="ALLOWED_CHAT_IDS is empty"):
+        # Settings now refuse the combination before the bot ever starts.
+        with pytest.raises(
+            (SystemExit, ValidationError), match=r"allowed_chat_ids|ALLOWED_CHAT_IDS"
+        ):
             Bot(_settings(telegram_bot_token="123:abc", telegram_allowed_chat_ids=""))
 
     def test_no_token_disables_the_bot_cleanly(self) -> None:
@@ -52,9 +56,9 @@ class TestAuthorisation:
 
     def test_a_missing_allowlist_is_an_error_not_a_clean_exit(self) -> None:
         """The asymmetry is the point: off is fine, open is not."""
-        with pytest.raises(SystemExit) as exit_info:
-            Bot(_settings(telegram_bot_token="123:abc", telegram_allowed_chat_ids=""))
-        assert exit_info.value.code != 0
+        # Settings themselves refuse the combination now, before the bot starts.
+        with pytest.raises(ValidationError, match="allowed_chat_ids"):
+            _settings(telegram_bot_token="123:abc", telegram_allowed_chat_ids="")
 
     def test_the_allowlist_parses_a_comma_separated_list(self) -> None:
         settings = _settings(telegram_allowed_chat_ids=" 42, 77 ,")

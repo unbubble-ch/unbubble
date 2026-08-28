@@ -17,6 +17,7 @@ from unbubble_core.config import Settings
 from unbubble_core.llm.client import LlmClient
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.models import Story
+from unbubble_pipeline.synthesis.ledger import record
 
 log = structlog.get_logger(__name__)
 
@@ -149,7 +150,8 @@ def neutral_slug(
             # 0.8 from the model card is a creativity setting (decision 0006).
             temperature=0.0,
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001  # falls back to a headline slug; recorded in llm_call so health sees it
+        record(session, purpose="slug", model=model, subject_id=None, error=str(exc))
         log.warning("slug.model_failed", error=str(exc)[:160])
         return story_slug(fallback_title, session)
 

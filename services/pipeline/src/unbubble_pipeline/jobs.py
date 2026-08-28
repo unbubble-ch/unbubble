@@ -4,26 +4,157 @@ Two cadences: the ingest-to-synthesis chain runs hourly, and retention runs
 once a night. Everything else is a backfill someone triggers deliberately.
 """
 
+from collections.abc import Callable
+
 from dagster import (
     AssetSelection,
+    DagsterRunStatus,
     DefaultScheduleStatus,
+    RunsFilter,
     ScheduleDefinition,
+    ScheduleEvaluationContext,
     define_asset_job,
 )
 
-from unbubble_pipeline.assets import retention_purge
+from unbubble_pipeline.assets import (
+    cluster_stories,
+    embed,
+    extract_article,
+    fetch_fulltext,
+    link_commentary,
+    retention_purge,
+    rss_poll,
+    sitemap_poll,
+    story_gate,
+    syndication_detect,
+    synthesize,
+    translate_headlines,
+    triage_syntheses,
+)
 
+#: Run tag the coordinator limits to one at a time (deploy/dagster/dagster.yaml,
+#: `tag_concurrency_limits`). Its own key rather than `dagster/concurrency_key`,
+#: which newer Dagster versions also read for op-level pools.
+QUEUE_TAG = "unbubble/queue"
+#: The two lanes. Ingestion is network- and CPU-bound and wants to run often;
+#: synthesis is model-bound and wants a budget. Before 2026-08-27 they were one
+#: job, so a forty-minute synthesis batch delayed the next feed poll by forty
+#: minutes -- and a stalled model call stalled ingestion with it.
+INGEST_QUEUE = "ingest"
+HOURLY_QUEUE = "hourly"  # synthesis lane; the backfill job shares it
+
+#: A run in any of these states is occupying, or about to occupy, the pipeline.
+IN_FLIGHT = (
+    DagsterRunStatus.QUEUED,
+    DagsterRunStatus.NOT_STARTED,
+    DagsterRunStatus.STARTING,
+    DagsterRunStatus.STARTED,
+    DagsterRunStatus.CANCELING,
+)
+
+INGEST_ASSETS = AssetSelection.assets(
+    rss_poll,
+    sitemap_poll,
+    fetch_fulltext,
+    embed,
+    syndication_detect,
+    cluster_stories,
+    story_gate,
+    link_commentary,
+)
+SYNTHESIS_ASSETS = AssetSelection.assets(
+    extract_article, translate_headlines, synthesize, triage_syntheses
+)
+PROMPT_SOURCES = AssetSelection.keys("extract_prompt", "synthesis_prompt")
+
+# Feeds to stories, every half hour. No model calls anywhere in it, so its
+# duration is bounded by the crawl (fetch_fulltext at polite delays is the long
+# pole, ~2.5 min on average, 24 min worst case) and it can run twice an hour
+# without ever touching the spend cap.
+ingest_job = define_asset_job(
+    name="ingest",
+    selection=INGEST_ASSETS,
+    description="RSS/sitemaps -> full text -> embed -> cluster -> story gate -> commentary.",
+    tags={QUEUE_TAG: INGEST_QUEUE},
+)
+
+# Stories to syntheses, hourly, on its own lane. `include_sources` so the prompt
+# files are *observed* on every run: an observable source asset only reports a
+# new data version when something observes it, so without this the prompts would
+# be declared as inputs and then never read. Observing is a file read and a
+# sha256, free next to anything else here.
+synthesis_job = define_asset_job(
+    name="synthesise",
+    selection=SYNTHESIS_ASSETS | PROMPT_SOURCES,
+    description="Stage 1 extraction, headline gaps, Stage 2 synthesis -- the model-bound lane.",
+    tags={QUEUE_TAG: HOURLY_QUEUE},
+)
+
+# The whole chain in one run, for a manual end-to-end pass (`dagster job launch
+# -j hourly_pipeline`). Not scheduled since 2026-08-27; it carries both lane
+# tags so it serialises against both scheduled jobs.
 hourly_pipeline_job = define_asset_job(
     name="hourly_pipeline",
-    # `include_sources` so the prompt files are *observed* on every run.
-    #
-    # An observable source asset only reports a new data version when something
-    # observes it, so without this the prompts would be declared as inputs and
-    # then never read -- the assets downstream would never go unsynced and the
-    # whole signal would be decorative. Observing is a file read and a sha256,
-    # which is free next to anything else in this job.
     selection=AssetSelection.all(include_sources=True) - AssetSelection.assets(retention_purge),
-    description="RSS -> full text -> clustering -> story gate -> synthesis.",
+    description="Everything except retention, in one run. Manual use.",
+    tags={QUEUE_TAG: HOURLY_QUEUE, "unbubble/ingest": INGEST_QUEUE},
+)
+
+
+def skip_while_running(*job_names: str) -> Callable[[ScheduleEvaluationContext], bool]:
+    """A `should_execute` that declines the tick while any named job is in flight.
+
+    Two guards, because they fail differently. The coordinator's
+    `tag_concurrency_limits` stops two runs on one lane *executing* at once, but
+    a stalled run still lets every later tick pile up as QUEUED -- and when the
+    stall clears they all launch back to back, each doing the same work. On
+    2026-08-27 that was 69 queued ticks behind four dead runs, and the moment
+    the slots were freed, four identical runs began the same LLM batch.
+
+    Skipping is right because every job here is idempotent and selects its own
+    work: whatever this tick would have done, the next one does. A skipped tick
+    shows in the schedule's tick history as SKIPPED with this reason, and
+    `make health` alarms when successes stop arriving.
+    """
+
+    def guard(context: ScheduleEvaluationContext) -> bool:
+        for name in job_names:
+            in_flight = context.instance.get_runs(
+                filters=RunsFilter(job_name=name, statuses=list(IN_FLIGHT)), limit=1
+            )
+            if in_flight:
+                context.log.info(
+                    "skipping tick: %s run %s is %s",
+                    name,
+                    in_flight[0].run_id,
+                    in_flight[0].status.value,
+                )
+                return False
+        return True
+
+    return guard
+
+
+# RUNNING, not the Dagster default of STOPPED: a deployment whose schedules
+# have to be switched on by hand is a deployment that silently does nothing.
+ingest_schedule = ScheduleDefinition(
+    name="ingest_schedule",
+    job=ingest_job,
+    cron_schedule="7,37 * * * *",
+    execution_timezone="Europe/Zurich",
+    default_status=DefaultScheduleStatus.RUNNING,
+    should_execute=skip_while_running("ingest", "hourly_pipeline"),
+)
+
+# Five minutes after the ingest tick, so a normal ingest run has finished and
+# the new stories are already gated when synthesis looks for work.
+synthesis_schedule = ScheduleDefinition(
+    name="synthesis_schedule",
+    job=synthesis_job,
+    cron_schedule="12 * * * *",
+    execution_timezone="Europe/Zurich",
+    default_status=DefaultScheduleStatus.RUNNING,
+    should_execute=skip_while_running("synthesise", "synthesis_backfill", "hourly_pipeline"),
 )
 
 # Observing on its own, for the case the hourly run is not what you want: after
@@ -44,16 +175,6 @@ retention_job = define_asset_job(
     description="Nightly purge of the analysis store.",
 )
 
-# RUNNING, not the Dagster default of STOPPED: a deployment whose schedules
-# have to be switched on by hand is a deployment that silently does nothing.
-hourly_schedule = ScheduleDefinition(
-    name="hourly_pipeline_schedule",
-    job=hourly_pipeline_job,
-    cron_schedule="7 * * * *",
-    execution_timezone="Europe/Zurich",
-    default_status=DefaultScheduleStatus.RUNNING,
-)
-
 retention_schedule = ScheduleDefinition(
     name="nightly_retention_schedule",
     job=retention_job,
@@ -62,5 +183,27 @@ retention_schedule = ScheduleDefinition(
     default_status=DefaultScheduleStatus.RUNNING,
 )
 
-ALL_JOBS = [hourly_pipeline_job, observe_prompts_job, retention_job]
-ALL_SCHEDULES = [hourly_schedule, retention_schedule]
+# The deliberate backfill: the three LLM assets, nothing upstream, launched by
+# hand with a story limit and a franc ceiling (`make ops ARGS="backfill --limit
+# 20 --max-usd 2"`). Same queue key as the hourly run so the two never
+# synthesise the same stories at once. This is what a prompt change is tried on
+# before it reaches the corpus (CLAUDE.md 7.4): thirteen prompt versions in six
+# days each re-queued every published story, at about USD 20 a time.
+synthesis_backfill_job = define_asset_job(
+    name="synthesis_backfill",
+    selection=AssetSelection.assets(
+        extract_article, translate_headlines, synthesize, triage_syntheses
+    ),
+    description="Extract + synthesise a bounded batch; run by hand with limits.",
+    tags={QUEUE_TAG: HOURLY_QUEUE},
+)
+
+ALL_JOBS = [
+    ingest_job,
+    synthesis_job,
+    hourly_pipeline_job,
+    observe_prompts_job,
+    retention_job,
+    synthesis_backfill_job,
+]
+ALL_SCHEDULES = [ingest_schedule, synthesis_schedule, retention_schedule]

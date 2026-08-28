@@ -20,6 +20,7 @@ from unbubble_pipeline.assets.synthesis import (
     extract_article,
     synthesize,
     translate_headlines,
+    triage_syntheses,
 )
 
 #: Annotated because the list is heterogeneous: the prompt files are observable
@@ -39,6 +40,7 @@ ALL_ASSETS: list[AssetsDefinition | SourceAsset] = [
     extract_article,
     translate_headlines,
     synthesize,
+    triage_syntheses,
     retention_purge,
 ]
 
@@ -58,4 +60,5 @@ __all__ = [
     "synthesis_prompt",
     "synthesize",
     "translate_headlines",
+    "triage_syntheses",
 ]

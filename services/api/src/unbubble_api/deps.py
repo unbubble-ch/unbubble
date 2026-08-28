@@ -3,12 +3,15 @@
 from collections.abc import Iterator
 from typing import Annotated
 
+import structlog
 from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings, get_settings
 from unbubble_core.db import get_session_factory
 from unbubble_core.enums import Language
+
+log = structlog.get_logger(__name__)
 
 
 def get_db() -> Iterator[Session]:
@@ -38,6 +41,7 @@ def get_language(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail=f"Unsupported language {lang!r}. Supported: de, fr, it.",
             ) from None
+        log.info("language.fallback", accept_language=accept_language, served=Language.DE.value)
         return Language.DE
 
 

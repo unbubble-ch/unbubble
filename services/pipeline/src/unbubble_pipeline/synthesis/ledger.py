@@ -30,10 +30,11 @@ def record(
         LlmCall(
             purpose=purpose,
             model=model,
-            provider=provider,
+            provider=provider or (result.provider if result else None),
             prompt_tokens=result.prompt_tokens if result else None,
+            cached_prompt_tokens=result.cached_prompt_tokens if result else None,
             completion_tokens=result.completion_tokens if result else None,
-            cost_chf=result.cost_chf if result else None,
+            cost_usd=result.cost_usd if result else None,
             latency_ms=result.latency_ms if result else None,
             ok=error is None,
             error=error[:4000] if error else None,

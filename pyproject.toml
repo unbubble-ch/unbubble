@@ -48,6 +48,11 @@ select = [
     "ANN",    # annotations (strict typing is a project requirement)
     "ASYNC",
     "S",      # bandit
+    # Blind `except Exception` is how a misconfiguration becomes "no embeddings
+    # were created" with nothing red anywhere. Every remaining blind catch must
+    # carry `# noqa: BLE001 -- <why this is safe to swallow, and where it is
+    # made visible>`; the audit of 2026-08-27 reviewed each one.
+    "BLE",    # blind-except
     "PTH",    # use pathlib
 ]
 ignore = [
@@ -64,7 +69,7 @@ known-first-party = ["unbubble_core", "unbubble_api", "unbubble_pipeline"]
 [tool.ruff.lint.per-file-ignores]
 # Test fixtures quote real Swiss headlines, which legitimately contain en
 # dashes and typographic quotes. Flagging those is noise.
-"**/tests/**" = ["ANN", "S", "RUF001", "RUF003"]
+"**/tests/**" = ["ANN", "S", "BLE", "RUF001", "RUF003"]
 # Pydantic and SQLAlchemy copy field defaults per instance, so a list literal
 # as a model default is correct here, not a shared-mutable-state bug.
 "packages/core/src/unbubble_core/schemas/*.py" = ["RUF012"]
