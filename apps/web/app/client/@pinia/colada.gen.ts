@@ -4,8 +4,8 @@ import { type _JSONValue, defineQueryOptions } from '@pinia/colada';
 
 import { serializeQueryKeyValue } from '../client';
 import { client } from '../client.gen';
-import { balance, getOutlet, getPublisher, getStory, health, home, listOutlets, listPublishers, listStories, type Options } from '../sdk.gen';
-import type { BalanceData, BalanceError, BalanceResponse, GetOutletData, GetOutletError, GetOutletResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetStoryData, GetStoryError, GetStoryResponse, HealthData, HealthResponse, HomeData, HomeError, HomeResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse } from '../types.gen';
+import { balance, embeddingMap, getOutlet, getPublisher, getStory, health, home, listOutlets, listPublishers, listStories, methodology, type Options, pairRelationships, ready } from '../sdk.gen';
+import type { BalanceData, BalanceError, BalanceResponse, EmbeddingMapData, EmbeddingMapResponse, GetOutletData, GetOutletError, GetOutletResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetStoryData, GetStoryError, GetStoryResponse, HealthData, HealthResponse, HomeData, HomeError, HomeResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse, MethodologyData, MethodologyError, MethodologyResponse, PairRelationshipsData, PairRelationshipsResponse, ReadyData, ReadyResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'path'> & {
@@ -93,6 +93,69 @@ export const homeQuery = defineQueryOptions<Options<HomeData>, HomeResponse, Hom
     }
 }));
 
+export const methodologyQueryKey = (options?: Options<MethodologyData>) => createQueryKey('methodology', options);
+
+/**
+ * Live numbers behind the methodology page
+ */
+export const methodologyQuery = defineQueryOptions<Options<MethodologyData>, MethodologyResponse, MethodologyError>((options?: Options<MethodologyData>) => ({
+    key: methodologyQueryKey(options),
+    query: async (context) => {
+        const { data } = await methodology({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+export const embeddingMapQueryKey = (options?: Options<EmbeddingMapData>) => createQueryKey('embeddingMap', options);
+
+/**
+ * A dated sample of the embedding space
+ *
+ * The figure behind §3.3: where a real week of articles actually sits.
+ *
+ * Read straight from `embedding_map_point`, written by the pipeline-side
+ * `unbubble_pipeline.export_relationships` (never generated here -- the
+ * projection needs the vectors, and this service has no path to Qdrant).
+ */
+export const embeddingMapQuery = defineQueryOptions<Options<EmbeddingMapData>, EmbeddingMapResponse, Error>((options?: Options<EmbeddingMapData>) => ({
+    key: embeddingMapQueryKey(options),
+    query: async (context) => {
+        const { data } = await embeddingMap({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+export const pairRelationshipsQueryKey = (options?: Options<PairRelationshipsData>) => createQueryKey('pairRelationships', options);
+
+/**
+ * A dated sample of cosine vs. reranker scores
+ *
+ * The figure behind §3.4: what cosine says against what the reranker says.
+ *
+ * Same source as `embedding_map`: written by `export_relationships`, read
+ * here only. `same_story` is the ground truth neither score is -- the gate's
+ * own, already-published decision.
+ */
+export const pairRelationshipsQuery = defineQueryOptions<Options<PairRelationshipsData>, PairRelationshipsResponse, Error>((options?: Options<PairRelationshipsData>) => ({
+    key: pairRelationshipsQueryKey(options),
+    query: async (context) => {
+        const { data } = await pairRelationships({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
 export const listOutletsQueryKey = (options?: Options<ListOutletsData>) => createQueryKey('listOutlets', options);
 
 /**
@@ -153,6 +216,28 @@ export const getPublisherQuery = defineQueryOptions<Options<GetPublisherData>, G
     key: getPublisherQueryKey(options),
     query: async (context) => {
         const { data } = await getPublisher({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+export const readyQueryKey = (options?: Options<ReadyData>) => createQueryKey('ready', options);
+
+/**
+ * Ready
+ *
+ * Readiness: can this process serve *current* data right now.
+ *
+ * 503 on any failure, with the reason. `/health` stays a cheap liveness probe;
+ * this is what the compose healthcheck and any uptime monitor should hit.
+ */
+export const readyQuery = defineQueryOptions<Options<ReadyData>, ReadyResponse, Error>((options?: Options<ReadyData>) => ({
+    key: readyQueryKey(options),
+    query: async (context) => {
+        const { data } = await ready({
             ...options,
             ...context,
             throwOnError: true

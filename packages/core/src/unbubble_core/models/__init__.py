@@ -11,6 +11,7 @@ from unbubble_core.models.clustering import (
     StoryMerge,
 )
 from unbubble_core.models.content import Article, ArticleContent
+from unbubble_core.models.exports import EmbeddingMapPoint, PairRelationshipSample
 from unbubble_core.models.media import Feed, Newsroom, Outlet, OutletRating, Owner
 from unbubble_core.models.synthesis import DeadLetter, LlmCall, Synthesis, SynthesisReview
 
@@ -21,6 +22,7 @@ __all__ = [
     "Cluster",
     "ClusterMember",
     "DeadLetter",
+    "EmbeddingMapPoint",
     "Feed",
     "I18nText",
     "LlmCall",
@@ -28,6 +30,7 @@ __all__ = [
     "Outlet",
     "OutletRating",
     "Owner",
+    "PairRelationshipSample",
     "PairScore",
     "Story",
     "StoryArticle",

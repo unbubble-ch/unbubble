@@ -12,6 +12,7 @@ import pytest
 
 from unbubble_core.schemas import (
     ArticleTeaser,
+    MethodologyReport,
     OutletDetail,
     OutletRead,
     StoryDetail,
@@ -47,7 +48,15 @@ def test_api_package_never_names_the_analysis_store() -> None:
 
 @pytest.mark.parametrize(
     "schema",
-    [ArticleTeaser, OutletRead, OutletDetail, StorySummary, StoryDetail, SynthesisRead],
+    [
+        ArticleTeaser,
+        OutletRead,
+        OutletDetail,
+        StorySummary,
+        StoryDetail,
+        SynthesisRead,
+        MethodologyReport,
+    ],
 )
 def test_display_schemas_have_no_fulltext_field(schema: type) -> None:
     fields = set(schema.model_fields)

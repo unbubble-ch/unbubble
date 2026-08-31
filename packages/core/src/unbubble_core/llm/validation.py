@@ -18,6 +18,21 @@ from unbubble_core.enums import Language
 from unbubble_core.llm.langid import detect
 from unbubble_core.llm.schemas import StorySynthesis, repeated_sentences
 
+#: The buckets a validation report can fail into, in the order they matter: a
+#: hard error vetoes the document, the others clear one field. Shared between
+#: the pipeline's quality report and the methodology page's live guardrail
+#: table, so the two can never quietly disagree about what a "failure" is.
+BUCKETS = ("errors", "insight_errors", "insight_warnings", "blind_spot_errors")
+
+#: Quoted literals (outlet slugs, language codes) are what make otherwise-
+#: identical guardrail messages look like hundreds of one-offs.
+_LITERAL = re.compile(r"'[^']*'")
+
+
+def shape_of(message: str) -> str:
+    """ "quote from 'srf-news' not found..." -> "quote from X not found..."."""
+    return _LITERAL.sub("X", message)
+
 
 @dataclass(slots=True)
 class ValidationReport:

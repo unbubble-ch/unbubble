@@ -187,6 +187,157 @@ export type Citation = {
 };
 
 /**
+ * ClusteringParameters
+ *
+ * The two-stage decision: retrieval, then discrimination.
+ */
+export type ClusteringParameters = {
+    /**
+     * Blob Threshold
+     */
+    blob_threshold: number;
+    /**
+     * Distance Cut
+     */
+    distance_cut: number;
+    /**
+     * Entity Boost
+     */
+    entity_boost: number;
+    /**
+     * Max Cluster Size
+     */
+    max_cluster_size: number;
+    /**
+     * Rerank Batch
+     */
+    rerank_batch: number;
+    /**
+     * Rerank Threshold
+     */
+    rerank_threshold: number;
+    /**
+     * Reranker Model
+     */
+    reranker_model: string;
+    /**
+     * Similarity Threshold
+     */
+    similarity_threshold: number;
+    /**
+     * Syndication Similarity Threshold
+     */
+    syndication_similarity_threshold: number;
+};
+
+/**
+ * CommentaryParameters
+ *
+ * When an article is linked as commentary rather than counted as coverage.
+ */
+export type CommentaryParameters = {
+    /**
+     * Event Min
+     */
+    event_min: number;
+    /**
+     * Neighbours
+     */
+    neighbours: number;
+    /**
+     * Per Story
+     */
+    per_story: number;
+    /**
+     * Rerank Ceiling
+     */
+    rerank_ceiling: number;
+    /**
+     * Topic Min
+     */
+    topic_min: number;
+    /**
+     * Window Days
+     */
+    window_days: number;
+};
+
+/**
+ * CorpusStats
+ *
+ * The corpus right now, and what arrived in the last 24 hours.
+ */
+export type CorpusStats = {
+    /**
+     * Articles Last 24H
+     */
+    articles_last_24h?: number;
+    /**
+     * Articles Total
+     */
+    articles_total?: number;
+    outlets?: SourceStats;
+    stories?: StoryStats;
+    syntheses?: SynthesisStats;
+};
+
+/**
+ * CostByPurpose
+ *
+ * One call type's cost and cache behaviour.
+ */
+export type CostByPurpose = {
+    /**
+     * Cache Hit Share
+     */
+    cache_hit_share?: number | null;
+    /**
+     * Calls
+     */
+    calls?: number;
+    /**
+     * Cost Usd
+     */
+    cost_usd?: number;
+    /**
+     * Ok Calls
+     */
+    ok_calls?: number;
+    /**
+     * Purpose
+     */
+    purpose: string;
+};
+
+/**
+ * CostStats
+ *
+ * What the models have cost, over the window and today.
+ */
+export type CostStats = {
+    /**
+     * By Purpose
+     */
+    by_purpose?: Array<CostByPurpose>;
+    /**
+     * Daily Cap Usd
+     */
+    daily_cap_usd?: number;
+    /**
+     * Spend Today Usd
+     */
+    spend_today_usd?: number;
+    /**
+     * Spend Usd
+     */
+    spend_usd?: number;
+    /**
+     * Window Days
+     */
+    window_days: number;
+};
+
+/**
  * Coverage
  *
  * The shape of a story's coverage: political, linguistic, structural.
@@ -249,6 +400,203 @@ export type Coverage = {
      */
     right_share?: number;
     unrated?: LeanBucket;
+};
+
+/**
+ * EmbeddingMap
+ *
+ * A dated sample of the embedding space, for the methodology page's figure.
+ */
+export type EmbeddingMap = {
+    /**
+     * Generated At
+     */
+    generated_at?: string | null;
+    /**
+     * Points
+     */
+    points?: Array<EmbeddingPoint>;
+    /**
+     * Window Days
+     */
+    window_days?: number;
+};
+
+/**
+ * EmbeddingParameters
+ *
+ * The embedding space every story is found in.
+ */
+export type EmbeddingParameters = {
+    /**
+     * Backfill Days
+     */
+    backfill_days: number;
+    /**
+     * Body Chars
+     */
+    body_chars: number;
+    /**
+     * Dimensions
+     */
+    dimensions: number;
+    /**
+     * Model
+     */
+    model: string;
+    /**
+     * Neighbours
+     */
+    neighbours: number;
+    /**
+     * Window Days
+     */
+    window_days: number;
+};
+
+/**
+ * EmbeddingPoint
+ *
+ * One article's position in the projected embedding space.
+ *
+ * Named `EmbeddingPoint` rather than `EmbeddingMapPoint` -- the table it is
+ * read from is `unbubble_core.models.exports.EmbeddingMapPoint`, and a schema
+ * module and a model module defining the identical name is exactly what the
+ * model/schema naming convention elsewhere avoids (`Story` vs `StorySummary`).
+ */
+export type EmbeddingPoint = {
+    /**
+     * Language
+     */
+    language: string;
+    /**
+     * Outlet Slug
+     */
+    outlet_slug: string;
+    /**
+     * Story Slug
+     */
+    story_slug?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * X
+     */
+    x: number;
+    /**
+     * Y
+     */
+    y: number;
+};
+
+/**
+ * FrontpageParameters
+ *
+ * How the front page is assembled and balanced.
+ */
+export type FrontpageParameters = {
+    /**
+     * Contested Spread
+     */
+    contested_spread: number;
+    /**
+     * Lead Max Age Hours
+     */
+    lead_max_age_hours: number;
+    /**
+     * Lean Left Max
+     */
+    lean_left_max: number;
+    /**
+     * Lean Ratio
+     */
+    lean_ratio: number;
+    /**
+     * Lean Right Min
+     */
+    lean_right_min: number;
+    /**
+     * Quality When Unrated
+     */
+    quality_when_unrated: number;
+    /**
+     * Reach Full At
+     */
+    reach_full_at: number;
+    /**
+     * Recency Half Life Hours
+     */
+    recency_half_life_hours: number;
+    /**
+     * Section Cap
+     */
+    section_cap: number;
+    /**
+     * Weight Quality
+     */
+    weight_quality: number;
+    /**
+     * Weight Reach
+     */
+    weight_reach: number;
+    /**
+     * Weight Recency
+     */
+    weight_recency: number;
+};
+
+/**
+ * GuardrailFailure
+ *
+ * One recurring shape of mechanical guardrail failure.
+ *
+ * `shape` has its quoted literals (outlet slugs, language codes) replaced
+ * with `X`, which is what turns two hundred one-off messages into a ranked
+ * list of real causes (see `unbubble_core.llm.validation.shape_of`).
+ */
+export type GuardrailFailure = {
+    /**
+     * Bucket
+     */
+    bucket: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Shape
+     */
+    shape: string;
+    /**
+     * Share
+     */
+    share?: number;
+};
+
+/**
+ * GuardrailStats
+ *
+ * Guardrail failures over the reporting window, ranked.
+ */
+export type GuardrailStats = {
+    /**
+     * Syntheses Checked
+     */
+    syntheses_checked?: number;
+    /**
+     * Top
+     */
+    top?: Array<GuardrailFailure>;
+    /**
+     * Total Failures
+     */
+    total_failures?: number;
+    /**
+     * Window Days
+     */
+    window_days: number;
 };
 
 /**
@@ -322,6 +670,38 @@ export type I18nString = {
 };
 
 /**
+ * IngestionParameters
+ *
+ * What "fetching an article" means, and its limits.
+ */
+export type IngestionParameters = {
+    /**
+     * Article Retention Days
+     */
+    article_retention_days: number;
+    /**
+     * Crawl Delay Seconds
+     */
+    crawl_delay_seconds: number;
+    /**
+     * Fetch Batch Size
+     */
+    fetch_batch_size: number;
+    /**
+     * Request Timeout Seconds
+     */
+    request_timeout_seconds: number;
+    /**
+     * Teaser Max Chars
+     */
+    teaser_max_chars: number;
+    /**
+     * User Agent
+     */
+    user_agent: string;
+};
+
+/**
  * Language
  *
  * The three Swiss language regions unbubble covers. No English at launch.
@@ -389,6 +769,44 @@ export type LeanBucket = {
      * Outlets
      */
     outlets?: Array<string>;
+};
+
+/**
+ * MethodologyParameters
+ *
+ * Every threshold this page's prose refers to, read from the running config.
+ *
+ * Grouped by pipeline stage rather than alphabetically, so a reader can find
+ * a value next to the paragraph that explains it. If a number in the text
+ * and a number here ever disagree, this one is right -- it is not retyped by
+ * hand.
+ */
+export type MethodologyParameters = {
+    clustering: ClusteringParameters;
+    commentary: CommentaryParameters;
+    embedding: EmbeddingParameters;
+    frontpage: FrontpageParameters;
+    ingestion: IngestionParameters;
+    singletons: SingletonParameters;
+    story_gate: StoryGateParameters;
+    synthesis: SynthesisParameters;
+};
+
+/**
+ * MethodologyReport
+ *
+ * Everything the methodology page needs, live.
+ */
+export type MethodologyReport = {
+    corpus?: CorpusStats;
+    cost: CostStats;
+    /**
+     * Generated At
+     */
+    generated_at: string;
+    guardrails: GuardrailStats;
+    parameters: MethodologyParameters;
+    triage: TriageStats;
 };
 
 /**
@@ -697,6 +1115,30 @@ export type PageStorySummary = {
 };
 
 /**
+ * PairRelationship
+ *
+ * One scored pair: what cosine says, what the reranker says, and the truth.
+ */
+export type PairRelationship = {
+    /**
+     * Cosine
+     */
+    cosine: number;
+    /**
+     * Cross Language
+     */
+    cross_language: boolean;
+    /**
+     * Reranker Score
+     */
+    reranker_score: number;
+    /**
+     * Same Story
+     */
+    same_story: boolean;
+};
+
+/**
  * PaywallModel
  */
 export type PaywallModel = 'free' | 'metered' | 'hard';
@@ -901,6 +1343,32 @@ export type RegionBreakdown = {
 };
 
 /**
+ * RelationshipSample
+ *
+ * A dated sample of scored pairs, for the cosine-vs-reranker figure.
+ *
+ * Named without "Pair...Sample" on purpose: `unbubble_core.models.exports`
+ * already has a `PairRelationshipSample` table, and a schema module and a
+ * model module both defining that exact name is the kind of near-collision
+ * the model/schema naming convention elsewhere in this package exists to
+ * avoid (`Story` vs `StorySummary`, `Outlet` vs `OutletRead`).
+ */
+export type RelationshipSample = {
+    /**
+     * Generated At
+     */
+    generated_at?: string | null;
+    /**
+     * Pairs
+     */
+    pairs?: Array<PairRelationship>;
+    /**
+     * Window Days
+     */
+    window_days?: number;
+};
+
+/**
  * Section
  *
  * A titled list of stories, plus why these stories are in it.
@@ -926,6 +1394,54 @@ export type Section = {
      * Total
      */
     total?: number;
+};
+
+/**
+ * SingletonParameters
+ *
+ * When one newsroom's article stands alone as a story.
+ */
+export type SingletonParameters = {
+    /**
+     * Max Cluster Rate
+     */
+    max_cluster_rate: number;
+    /**
+     * Max Per Run
+     */
+    max_per_run: number;
+    /**
+     * Min Articles
+     */
+    min_articles: number;
+    /**
+     * Min Connectedness
+     */
+    min_connectedness: number;
+    /**
+     * Window Days
+     */
+    window_days: number;
+};
+
+/**
+ * SourceStats
+ *
+ * The launch set, in numbers rather than a claim.
+ */
+export type SourceStats = {
+    /**
+     * Newsrooms
+     */
+    newsrooms?: number;
+    /**
+     * Outlets Active
+     */
+    outlets_active?: number;
+    /**
+     * Owners
+     */
+    owners?: number;
 };
 
 /**
@@ -1025,6 +1541,30 @@ export type StoryDetail = {
 };
 
 /**
+ * StoryGateParameters
+ *
+ * When a cluster becomes a public story.
+ */
+export type StoryGateParameters = {
+    /**
+     * Min Newsrooms
+     */
+    min_newsrooms: number;
+    /**
+     * One Sided Min Newsrooms
+     */
+    one_sided_min_newsrooms: number;
+    /**
+     * Sport Filtered
+     */
+    sport_filtered: boolean;
+    /**
+     * Sport Share Threshold
+     */
+    sport_share_threshold: number;
+};
+
+/**
  * StorySource
  *
  * One counted newsroom's contribution to a story.
@@ -1055,6 +1595,34 @@ export type StorySource = {
      * Syndicated Copies
      */
     syndicated_copies?: Array<ArticleTeaser>;
+};
+
+/**
+ * StoryStats
+ *
+ * Stories by what stage of the pipeline they are at.
+ */
+export type StoryStats = {
+    /**
+     * Candidate
+     */
+    candidate?: number;
+    /**
+     * Held
+     */
+    held?: number;
+    /**
+     * Published
+     */
+    published?: number;
+    /**
+     * Retracted
+     */
+    retracted?: number;
+    /**
+     * Served
+     */
+    served?: number;
 };
 
 /**
@@ -1150,6 +1718,50 @@ export type SynthesisClaim = {
 };
 
 /**
+ * SynthesisParameters
+ *
+ * The models and rules behind the written comparison.
+ */
+export type SynthesisParameters = {
+    /**
+     * Auto Publish
+     */
+    auto_publish: boolean;
+    /**
+     * Batch Size
+     */
+    batch_size: number;
+    /**
+     * Daily Spend Cap Usd
+     */
+    daily_spend_cap_usd: number;
+    /**
+     * Model Extraction
+     */
+    model_extraction: string;
+    /**
+     * Model Review
+     */
+    model_review: string | null;
+    /**
+     * Model Synthesis
+     */
+    model_synthesis: string;
+    /**
+     * Quote Max Words
+     */
+    quote_max_words: number;
+    /**
+     * Resynthesis Cooldown Hours
+     */
+    resynthesis_cooldown_hours: number;
+    /**
+     * Story Concurrency
+     */
+    story_concurrency: number;
+};
+
+/**
  * SynthesisRead
  */
 export type SynthesisRead = {
@@ -1190,6 +1802,50 @@ export type SynthesisRead = {
      * Version
      */
     version: number;
+};
+
+/**
+ * SynthesisStats
+ *
+ * Syntheses -- one row per story, per language, per version -- by status.
+ */
+export type SynthesisStats = {
+    /**
+     * Draft
+     */
+    draft?: number;
+    /**
+     * Published
+     */
+    published?: number;
+    /**
+     * Rejected
+     */
+    rejected?: number;
+};
+
+/**
+ * TriageStats
+ *
+ * What the LLM triage decided over the reporting window.
+ */
+export type TriageStats = {
+    /**
+     * Approved
+     */
+    approved?: number;
+    /**
+     * Raise Rate
+     */
+    raise_rate?: number;
+    /**
+     * Raised
+     */
+    raised?: number;
+    /**
+     * Window Days
+     */
+    window_days: number;
 };
 
 /**
@@ -1316,6 +1972,68 @@ export type HomeResponses = {
 
 export type HomeResponse = HomeResponses[keyof HomeResponses];
 
+export type MethodologyData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window Days
+         */
+        window_days?: number;
+    };
+    url: '/methodology';
+};
+
+export type MethodologyErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type MethodologyError = MethodologyErrors[keyof MethodologyErrors];
+
+export type MethodologyResponses = {
+    /**
+     * Successful Response
+     */
+    200: MethodologyReport;
+};
+
+export type MethodologyResponse = MethodologyResponses[keyof MethodologyResponses];
+
+export type EmbeddingMapData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/methodology/embedding-map';
+};
+
+export type EmbeddingMapResponses = {
+    /**
+     * Successful Response
+     */
+    200: EmbeddingMap;
+};
+
+export type EmbeddingMapResponse = EmbeddingMapResponses[keyof EmbeddingMapResponses];
+
+export type PairRelationshipsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/methodology/pair-relationships';
+};
+
+export type PairRelationshipsResponses = {
+    /**
+     * Successful Response
+     */
+    200: RelationshipSample;
+};
+
+export type PairRelationshipsResponse = PairRelationshipsResponses[keyof PairRelationshipsResponses];
+
 export type ListOutletsData = {
     body?: never;
     path?: never;
@@ -1411,6 +2129,26 @@ export type GetPublisherResponses = {
 };
 
 export type GetPublisherResponse = GetPublisherResponses[keyof GetPublisherResponses];
+
+export type ReadyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/ready';
+};
+
+export type ReadyResponses = {
+    /**
+     * Response Ready
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: string;
+    };
+};
+
+export type ReadyResponse = ReadyResponses[keyof ReadyResponses];
 
 export type ListStoriesData = {
     body?: never;

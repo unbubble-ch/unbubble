@@ -277,6 +277,7 @@ def test_glm_profile_forces_zai_sampling_and_effort(monkeypatch: pytest.MonkeyPa
     monkeypatch.setenv("UNBUBBLE_LLM_OPENROUTER_PROVIDER_IGNORE", '["together"]')
     monkeypatch.setenv("UNBUBBLE_LLM_REASONING", "low")  # .env may say otherwise
     monkeypatch.delenv("UNBUBBLE_LLM_TEMPERATURE", raising=False)
+    monkeypatch.delenv("UNBUBBLE_LLM_OPENROUTER_PROVIDER_ORDER", raising=False)  # .env sets one
     kwargs = client_mod.LlmClient(_settings())._completion_kwargs()
     assert kwargs["temperature"] == 1.0 and kwargs["top_p"] == 1.0
     assert kwargs["extra_body"]["provider"] == {"require_parameters": True, "ignore": ["together"]}

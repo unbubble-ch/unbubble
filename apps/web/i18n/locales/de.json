@@ -343,5 +343,258 @@
     "right_only": "Nur rechts",
     "centre_only": "Nur Mitte",
     "unrated": "Ohne Einstufung"
+  },
+  "paper": {
+    "eyebrow": "unbubble.ch · Methodik",
+    "title": "Wie unbubble Perspektiven findet",
+    "subtitle": "Von der Ingestion bis zur Synthese: jeder Schritt, jede Schwelle, jede Zahl – gelesen aus der laufenden Konfiguration und der Datenbank, nicht von Hand eingetragen. Radikale Transparenz heisst hier: nichts auf dieser Seite kann vom Code abweichen, weil nichts abgetippt ist.",
+    "generatedAt": "Stand: {date}",
+    "skeleton": "Lade Live-Zahlen …",
+    "toc": {
+      "heading": "Inhalt",
+      "items": [
+        {
+          "id": "abstract",
+          "label": "Zusammenfassung"
+        },
+        {
+          "id": "einleitung",
+          "label": "1. Einleitung"
+        },
+        {
+          "id": "verwandte-arbeiten",
+          "label": "2. Verwandte Arbeiten"
+        },
+        {
+          "id": "methodik",
+          "label": "3. Methodik"
+        },
+        {
+          "id": "grenzen",
+          "label": "4. Grenzen"
+        },
+        {
+          "id": "zukunft",
+          "label": "5. Zukünftige Arbeit"
+        },
+        {
+          "id": "literatur",
+          "label": "6. Literatur"
+        }
+      ]
+    },
+    "stats": {
+      "outlets": "Aktive Titel",
+      "newsrooms": "Redaktionen",
+      "owners": "Verlagshäuser",
+      "articles24h": "Artikel, letzte 24 Std.",
+      "storiesServed": "Ausgespielte Storys",
+      "source": "Live von GET /methodology und GET /outlets",
+      "sampleDate": "Stichprobe vom {date}",
+      "loading": "Lädt …"
+    },
+    "abstract": {
+      "title": "Zusammenfassung",
+      "p": [
+        "unbubble sammelt Artikel aus 17 Schweizer Medientiteln in allen drei Landessprachen, gruppiert Artikel zum selben Ereignis mittels mehrsprachiger Embeddings und eines nachgeschalteten Cross-Encoder-Rerankings, lässt eine öffentliche «Story» erst ab einer Mindestzahl unabhängiger Redaktionen entstehen und erzeugt dafür eine dreisprachige, KI-geschriebene Synthese, die beschreibt – nie bewertet – wie unterschiedliche Redaktionen dasselbe Ereignis rahmen.",
+        "Politische Einordnungen stammen ausschliesslich aus einer publizierten, manuellen Inhaltsanalyse des fög (Universität Zürich); unbubble selbst fällt kein Urteil und misst nichts nach. Diese Seite legt jede Schwelle, jedes Modell und jede Zahl offen, die entscheidet, was ein Leser zu sehen bekommt – in der Überzeugung, dass nur so beurteilbar ist, welche Verzerrungen die Methode selbst einführt."
+      ]
+    },
+    "intro": {
+      "title": "1. Einleitung",
+      "p": [
+        "Die Schweiz hat drei grosse Sprachregionen, die einander kaum lesen: ein Ereignis, das die Deutschschweizer Presse tagelang beschäftigt, kann in der Romandie unbemerkt bleiben, und umgekehrt. Gleichzeitig stimmt die Schweizer Bevölkerung bis zu viermal im Jahr über komplexe Vorlagen ab, bei denen genau diese Rahmung – welche Fakten betont, welche Stimmen zitiert, welche Fragen gestellt werden – die Meinungsbildung mitprägt. Und der Schweizer Zeitungsmarkt ist stark konzentriert: Tamedia, CH Media und Ringier verantworten einen grossen Teil der Titel, wodurch derselbe Text häufig unter mehreren Köpfen erscheint und eine Vielfalt vortäuscht, die es redaktionell nicht gibt.",
+        "unbubble reagiert auf alle drei Befunde mit einem einzigen Produkt: es gruppiert Berichterstattung über dieselben Ereignisse redaktionsübergreifend und sprachübergreifend, macht Redaktionskonzentration sichtbar («X Artikel, Y Redaktionen» auf jeder Story), und beschreibt Framing-Unterschiede mit Attribution statt mit einem eigenen Urteil.",
+        "Drei Entwurfsentscheide sind dabei bindend. Erstens: unbubble ersetzt keinen Artikel, es erklärt Unterschiede zwischen ihnen; der Klick zum Original ist auf jeder Seite die primäre Handlung. Zweitens: sorgfältig recherchierter Journalismus bekommt Vorrang, Massenware dient höchstens als Erkennungsmaterial. Drittens: unbubble sagt nie in eigener Stimme, ein Titel sei links oder rechts – das sagt eine zitierte Studie, oder es steht «keine Einstufung» da."
+      ]
+    },
+    "related": {
+      "title": "2. Verwandte Arbeiten",
+      "research": {
+        "title": "2.1 Forschung",
+        "p": [
+          "Die politischen Einstufungen stammen aus einer Studie des fög (Forschungszentrum Öffentlichkeit und Gesellschaft, Universität Zürich, publiziert am 25. September 2023): eine manuelle Inhaltsanalyse der Abstimmungsberichterstattung zu 44 eidgenössischen Volksabstimmungen 2018–2023 in 23 Deutschschweizer und Westschweizer Medientiteln, ausgedrückt als Position auf einer Links-rechts-Achse von −100 bis +100. Qualitätswerte stammen ergänzend aus dem jährlichen fög-Jahrbuch Qualität der Medien (Skala 0–10, vier Dimensionen: Relevanz, Vielfalt, Einordnungsleistung, Professionalität) und aus dem Medienqualitätsrating MQR-24 des Vereins Medienqualität Schweiz, das Inhaltsanalyse mit einer repräsentativen Bevölkerungsbefragung kombiniert.",
+          "Framing als analytischer Begriff geht auf Entman (1993) zurück: Selektion und Salienz bestimmter Aspekte eines Themas, entlang der Achsen Problemdefinition, Ursachenzuschreibung, moralische Bewertung und Handlungsempfehlung. Der Media Frames Corpus (Card et al., ACL 2015) und der mehrsprachige SemEval-2023-Wettbewerb zur automatischen Framing-Erkennung zeigen, dass sich Rahmungsunterschiede systematisch annotieren und modellieren lassen – unbubble nutzt diese Erkenntnis, ohne selbst ein Bias-Schätzmodell zu trainieren: Baly et al. (2018, 2020) sagen die politische Ausrichtung einer Quelle aus einem Modell voraus, und genau das lehnt unbubble ab, weil es die eigene Regel verletzen würde, kein Urteil in eigener Stimme zu fällen.",
+          "Methodisch am nächsten steht Miranda et al. (2018), die Nachrichtenströme mehrsprachig in Echtzeit clustern – dieselbe Zwei-Schritt-Idee aus Retrieval und Verfeinerung, die unbubbles Story-Erkennung zugrunde liegt (Abschnitt 3). Auf grösserer Skala zeigt der Europe Media Monitor (EMM) der EU-Kommission, dass sprachübergreifendes Ereignis-Clustering im Produktivbetrieb funktioniert – an manchen Tagen über 200'000 Artikel aus tausenden Quellen in über 70 Sprachen. EMM ist jedoch ein Monitoring-Werkzeug für Analystinnen und Analysten: es misst keine politische Position, vergleicht kein Framing und richtet sich nicht an Bürgerinnen und Bürger."
+        ]
+      },
+      "products": {
+        "title": "2.2 Produkte",
+        "p": [
+          "Ground News ist das nächstliegende Vorbild: ein Aggregator mit Coverage-Vergleich, einer Bias-Bar pro Story und einem «Blindspot»-Feed für Stories, die eine Seite des Spektrums ignoriert. Die Bias-Werte sind dort der Durchschnitt dreier US-amerikanischer Bewertungssysteme – AllSides, Ad Fontes Media und Media Bias/Fact Check –, die selbst redaktionell oder algorithmisch urteilen und auf das US-Mediensystem geeicht sind. Eine unabhängige Analyse von Bias-Charts (Poynter, 2021) kritisiert genau das: die Bewertenden bringen eigene Vorurteile mit, ein statisches Diagramm erfasst keine Artikel-für-Artikel-Nuancen, und Bias wird häufig mit Verlässlichkeit verwechselt.",
+          "NewsGuard bewertet Quellen nach neun Kriterien zu Glaubwürdigkeit und Transparenz – ohne Framing- oder Perspektivenvergleich. Verity (früher Improve the News) klassiert Artikel per Modell nach politischer Ausrichtung und weiteren Achsen. In der Schweiz selbst gibt es dialög, das erste gemeinsame Angebot von SRF, RTS, RSI, RTR und SWI: moderierte Debatten, die per KI in alle Landessprachen übersetzt werden. dialög übersetzt und lässt diskutieren – es vergleicht keine Berichterstattung, und es bleibt eine einzelne Quelle, die SRG, statt fünfzehn unabhängige Redaktionen gegenüberzustellen."
+        ]
+      },
+      "gap": {
+        "title": "2.3 Die Lücke",
+        "p": [
+          "Aus diesem Bild ergibt sich eine Lücke entlang vier Achsen, die nebenstehende Tabelle zusammenfasst: Sprachvergleich innerhalb eines Landes (EMM clustert über Sprachen für Analysten, nicht für Bürger; Ground News vergleicht innerhalb des Englischen; dialög übersetzt eine einzelne Quelle), akademische Herkunft der Einstufung statt eines hauseigenen Bewertungspanels, Beschreibung statt Verdikt, und ein Fundament, das selbst aus Abstimmungsberichterstattung gewonnen wurde – also exakt zu dem Anlass passt, für den das Produkt gebaut ist."
+        ],
+        "tableCaption": "Vier Produkte bzw. Systeme im Vergleich zu unbubble.",
+        "table": {
+          "feature": "Kriterium",
+          "rows": [
+            {
+              "feature": "Vergleich über Sprachregionen hinweg",
+              "groundNews": "Nein (englischsprachig)",
+              "emm": "Ja, für Analysten",
+              "dialog": "Übersetzt eine Quelle",
+              "unbubble": "Ja, pro Ereignis"
+            },
+            {
+              "feature": "Herkunft der politischen Einstufung",
+              "groundNews": "Mittel aus 3 US-Systemen",
+              "emm": "keine",
+              "dialog": "keine",
+              "unbubble": "1 akademische Studie, zitiert"
+            },
+            {
+              "feature": "Eigenes Urteil über Bias",
+              "groundNews": "Ja (Rating-Panel)",
+              "emm": "–",
+              "dialog": "–",
+              "unbubble": "Nein, nur Attribution"
+            },
+            {
+              "feature": "An Direktdemokratie verankert",
+              "groundNews": "Nein",
+              "emm": "Nein",
+              "dialog": "Nein",
+              "unbubble": "Ja (Abstimmungs-Modus geplant)"
+            }
+          ]
+        }
+      }
+    },
+    "methodik": {
+      "title": "3. Methodik",
+      "intro": "Dieser Abschnitt beschreibt vier der acht Pipeline-Stufen im Detail; die übrigen (Story-Gate, Synthese-Guardrails im Detail, Triage, Front-page-Balancing) folgen in einer späteren Ausbaustufe dieser Seite. Bis dahin stehen ihre Schwellenwerte bereits live unter GET /methodology zur Verfügung.",
+      "sources": {
+        "title": "Quellen und Ingestion",
+        "p": [
+          "unbubble beobachtet einen von Hand kuratierten Satz von Schweizer Nachrichtenquellen – aktuell {outlets} aktive Titel, die {newsrooms} redaktionell unabhängige Redaktionen und {owners} Verlagshäuser abdecken. Neue Artikel kommen über RSS/Atom-Feeds oder Google-News-Sitemaps herein, je nachdem, was der Verlag tatsächlich verlässlich anbietet, und werden nur dann im Volltext geholt, wenn der Verlag den Artikel frei zugänglich macht; hinter einer Bezahlschranke bleibt es beim Teaser.",
+          "Der Crawler identifiziert sich ehrlich als UnbubbleBot und hält sich an robots.txt – im Zweifel restriktiv: kann die Datei nicht gelesen werden, wird nicht geladen. Ein Volltext lebt danach höchstens {retentionDays} Tage in einem separaten Analyse-Speicher ohne jeden API-Zugriffspfad; nach Ablauf wird er gelöscht. Nur Titel, Teaser (höchstens {teaserChars} Zeichen), URL und Metadaten verlassen diesen Speicher jemals – diese Trennung ist eine Eigenschaft des Datenbankschemas, keine blosse Absichtserklärung."
+        ]
+      },
+      "ratings": {
+        "title": "Einordnungen mit Herkunftsnachweis",
+        "p": [
+          "Jede politische Einordnung eines Titels ist entweder gemessen – mit Studie, gemessenem Titel und Jahr – oder trägt «keine Einstufung». Es gibt keine dritte Kategorie. Wo unbubble selbst eine redaktionelle Einordnung vornimmt (für Titel, die keine Studie erfasst hat), steht das ebenso sichtbar dabei wie die gemessenen Werte – nie unter derselben Marke wie eine akademische Messung.",
+          "Wo genau die Skala geschnitten wird – ab welchem Abstand zur Mitte ein Titel «links» oder «rechts» heisst –, sagt keine Studie: das ist unbubbles eigene Darstellungsentscheidung, aktuell bei {leanCut} Punkten Abstand zur Mitte auf der −100-bis-+100-Skala des fög. Die untenstehende Abbildung zeigt jeden aktiven Titel an genau der Position, die die zugrunde liegende Studie gemessen hat – unbubble fügt der Grafik keinen einzigen Wert hinzu."
+        ],
+        "figureCaption": "Abbildung 1 – Alle aktiven Titel auf der fög-Achse (−100 bis +100). Ausgefüllte Marken sind gemessen, umrandete Marken sind unbubbles eigene Einordnung an der Schnittstelle. Live von GET /outlets."
+      },
+      "embedding": {
+        "title": "Der Einbettungsraum",
+        "p": [
+          "Jeder Artikel wird durch ein mehrsprachiges Embedding-Modell ({model}, {dimensions} Dimensionen) in einen Vektor übersetzt, der die ersten {bodyChars} Zeichen des Volltexts (oder, hinter einer Bezahlschranke, den Teaser) erfasst. Ein deutscher und ein französischer Artikel über dasselbe Ereignis sollen dabei nah beieinander landen – das ist die riskanteste technische Annahme im ganzen Projekt, weil sie sich nicht direkt beobachten lässt.",
+          "Die untenstehende Abbildung macht sie sichtbar: eine echte Stichprobe der letzten Woche, auf zwei Dimensionen projiziert (Hauptkomponentenanalyse). Die Projektion ist eine Illustration des Raums, nicht die Entscheidung selbst – die eigentliche Gruppierung arbeitet in allen {dimensions} Dimensionen und mit einem nachgeschalteten Modell (nächster Abschnitt). Ausgefüllte Marken gehören zu einer veröffentlichten oder vorgeschlagenen Story, hohle Marken stehen für sich allein."
+        ],
+        "figureCaption": "Abbildung 2 – Stichprobe der letzten {days} Tage, auf zwei Dimensionen projiziert. Live von GET /methodology/embedding-map."
+      },
+      "clustering": {
+        "title": "Warum ein zweites Modell nötig ist",
+        "p": [
+          "Die Positionen im Einbettungsraum allein reichen nicht, um zu entscheiden, ob zwei Artikel dasselbe Ereignis behandeln. Die Kosinus-Ähnlichkeit zwischen zwei Vektoren bewertet echte Paare zum selben Ereignis kaum anders als völlig unabhängige Paare – die Zahl sagt in der Praxis fast nichts über die Frage, die sie beantworten soll. Deshalb prüft ein zweites, aufwendigeres Modell (ein Cross-Encoder-Reranker, {rerankerModel}) jedes Kandidatenpaar einzeln.",
+          "Die Abbildung zeigt eine echte Stichprobe bewerteter Paare: Kosinus-Ähnlichkeit auf der x-Achse, Reranker-Bewertung auf der y-Achse, ausgefüllt dort, wo beide Artikel tatsächlich in derselben Story gelandet sind. Die gestrichelten Linien markieren die tatsächlich verwendeten Schwellen ({cosineThreshold} bzw. {rerankThreshold}) – verschiebt sich einer der Werte in der Konfiguration, verschiebt sich die Linie beim nächsten Lauf mit."
+        ],
+        "figureCaption": "Abbildung 3 – Kosinus-Ähnlichkeit gegen Reranker-Bewertung, echte Stichprobe der letzten {days} Tage. Live von GET /methodology/pair-relationships."
+      }
+    },
+    "limits": {
+      "title": "4. Grenzen",
+      "p": [
+        "Bezahlschranken sind eine harte Grenze, keine technische Lücke: die Bias-Analyse liest für einen vollständig hinter einer Bezahlschranke liegenden Titel nur den Teaser, weil das Umgehen einer Bezahlschranke ausgeschlossen ist. Das betrifft aktuell insbesondere nzz.ch, einen der beiden gemessenen Pole der fög-Skala.",
+        "Von den Titeln, die unbubble aktuell verfolgt, liegt nur einer links des ±15-Schnitts. Die linke Seite des Spektrums kann darum fast nur über Einzelquellen-Storys sichtbar werden, nicht über einen zweiten gemessenen Gegenpol – das ist eine Eigenschaft des heutigen Quellensatzes, nicht der Methode.",
+        "Die abschliessende redaktionelle Prüfung, ob eine Synthese veröffentlicht wird, liegt derzeit ebenfalls bei einem Sprachmodell («Triage», Abschnitt 3.7 in einer späteren Ausbaustufe): mechanische Kontrollen bilden den harten Boden, aber die Instanz, die über die feineren Fälle entscheidet, ist selbst keine Person. Ein Mensch sieht nur, was das Modell zurückweist."
+      ]
+    },
+    "future": {
+      "title": "5. Zukünftige Arbeit",
+      "p": [
+        "Abstimmungs-Modus: für jede eidgenössische Volksabstimmung eine eigene Seite, die zeigt, wie jeder Titel in jeder Sprachregion die Vorlage rahmt – verankert an derselben fög-Methodik, die die Einstufungen dieser Seite liefert.",
+        "Wahl-Modus für eidgenössische und kantonale Wahlen, weitere Quellen (insbesondere ein zweiter links des Schnitts gemessener Titel, um die Grenze aus Abschnitt 4 zu schliessen), und die Veröffentlichung des Quellcodes, damit jede hier beschriebene Schwelle nicht nur gelesen, sondern geprüft werden kann."
+      ]
+    },
+    "references": {
+      "title": "6. Literatur",
+      "items": [
+        {
+          "label": "fög – Studie zur politischen Positionierung Schweizer Medien (2023)",
+          "url": "https://www.foeg.uzh.ch/de/news/2023/Studie-Abstimmungsberichterstattung.html"
+        },
+        {
+          "label": "fög – Jahrbuch Qualität der Medien, Methodik",
+          "url": "https://www.foeg.uzh.ch/de/jahrbuch-qdm/methodik.html"
+        },
+        {
+          "label": "Verein Medienqualität Schweiz – Medienqualitätsrating MQR-24",
+          "url": "https://medienqualitaet-schweiz.ch/medienqualitaetsrating-mqr-24/"
+        },
+        {
+          "label": "Entman, R. (1993). Framing: Toward Clarification of a Fractured Paradigm. Journal of Communication, 43(4).",
+          "url": "https://academic.oup.com/joc/article-abstract/43/4/51/4160153"
+        },
+        {
+          "label": "Card, D. et al. (2015). The Media Frames Corpus. ACL.",
+          "url": "https://aclanthology.org/P15-2072/"
+        },
+        {
+          "label": "Piskorski, J. et al. (2023). SemEval-2023 Task 3: Framing Detection in a Multilingual Setup.",
+          "url": "https://www.aclweb.org/portal/content/semeval-2023-shared-task-3-genre-framing-and-persuasion-techniques-detection-online-news-0"
+        },
+        {
+          "label": "Baly, R. et al. (2018). Predicting Factuality of Reporting and Bias of News Media Sources. EMNLP.",
+          "url": "https://aclanthology.org/D18-1389/"
+        },
+        {
+          "label": "Miranda, S. et al. (2018). Multilingual Clustering of Streaming News. EMNLP.",
+          "url": "https://aclanthology.org/D18-1483/"
+        },
+        {
+          "label": "Europe Media Monitor (EMM) – Überblick, Joint Research Centre",
+          "url": "https://emm.newsbrief.eu/overview.html"
+        },
+        {
+          "label": "Ground News – Rating System",
+          "url": "https://ground.news/rating-system"
+        },
+        {
+          "label": "Poynter (2021). Should you trust media bias charts?",
+          "url": "https://www.poynter.org/fact-checking/media-literacy/2021/should-you-trust-media-bias-charts/"
+        },
+        {
+          "label": "NewsGuard – Rating Process and Criteria",
+          "url": "https://www.newsguardtech.com/ratings/rating-process-criteria/"
+        },
+        {
+          "label": "SRG SSR – Lancierung des Pilotprojekts dialög",
+          "url": "https://www.srgssr.ch/de/news-medien/news/die-srg-ssr-lanciert-das-pilotprojekt-dialog"
+        }
+      ]
+    },
+    "embedding": {
+      "ariaLabel": "Streudiagramm der Artikel-Embeddings, zwei Dimensionen",
+      "legendDe": "Deutsch",
+      "legendFr": "Français",
+      "legendIt": "Italiano",
+      "legendFill": "ausgefüllt = in einer Story · hohl = allein",
+      "clustered": "in einer Story",
+      "standalone": "allein"
+    },
+    "relationships": {
+      "ariaLabel": "Streudiagramm: Kosinus-Ähnlichkeit gegen Reranker-Bewertung",
+      "xAxis": "Kosinus-Ähnlichkeit",
+      "yAxis": "Reranker-Bewertung",
+      "cosineLabel": "Kosinus",
+      "rerankLabel": "Reranker",
+      "sameStory": "gleiche Story",
+      "differentStory": "nicht gruppiert",
+      "crossLanguage": "sprachübergreifend",
+      "sameLanguage": "gleiche Sprache",
+      "legendFilled": "ausgefüllt = gleiche Story",
+      "legendHollow": "hohl = nicht gruppiert",
+      "legendDashed": "gestrichelt = tatsächlich verwendete Schwelle"
+    }
   }
 }

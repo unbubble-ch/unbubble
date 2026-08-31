@@ -96,7 +96,15 @@ class SynthesisReview(Base):
     """
 
     __tablename__ = "synthesis_review"
-    __table_args__ = (CheckConstraint("faithfulness BETWEEN 1 AND 5", name="faithfulness_range"),)
+    __table_args__ = (
+        CheckConstraint("faithfulness BETWEEN 1 AND 5", name="faithfulness_range"),
+        # Created by migration 4c1f0a2e7d55 but never declared here -- the model
+        # and the database disagreed about this table's shape, and only the
+        # database was right. The triage's `verdict == 'raise'` filter and
+        # `already_triaged()` both depend on it (found 2026-08-31, autogenerate
+        # tried to drop it as a side effect of an unrelated migration).
+        Index("ix_synthesis_review_verdict", "verdict"),
+    )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     synthesis_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("synthesis.id", ondelete="CASCADE"))

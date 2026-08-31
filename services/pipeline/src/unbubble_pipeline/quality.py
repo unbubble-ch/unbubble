@@ -19,7 +19,6 @@ causes.
 
 from __future__ import annotations
 
-import re
 import sys
 from datetime import UTC, datetime, timedelta
 
@@ -29,20 +28,9 @@ from sqlalchemy.orm import Session
 from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus, SynthesisStatus
 from unbubble_core.llm.prompts import load_prompt
+from unbubble_core.llm.validation import BUCKETS, shape_of
 from unbubble_core.models import LlmCall, Story, Synthesis, SynthesisReview
 from unbubble_pipeline.synthesis import stage2
-
-#: The buckets a validation report can fail into, in the order they matter: a
-#: hard error vetoes the document, the others clear one field.
-BUCKETS = ("errors", "insight_errors", "insight_warnings", "blind_spot_errors")
-
-#: Quoted literals are what make otherwise-identical messages unique.
-_LITERAL = re.compile(r"'[^']*'")
-
-
-def shape_of(message: str) -> str:
-    """ "quote from 'srf-news' not found..." -> "quote from X not found..."."""
-    return _LITERAL.sub("X", message)
 
 
 def _rule(title: str) -> None:

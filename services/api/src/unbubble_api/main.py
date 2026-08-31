@@ -12,7 +12,7 @@ from fastapi.routing import APIRoute
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from unbubble_api.routers import balance, health, home, outlets, publishers, stories
+from unbubble_api.routers import balance, health, home, methodology, outlets, publishers, stories
 from unbubble_core.config import get_settings
 from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus
@@ -120,6 +120,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(home.router)
     app.include_router(balance.router)
+    app.include_router(methodology.router)
     app.include_router(stories.router)
     app.include_router(outlets.router)
     app.include_router(publishers.router)

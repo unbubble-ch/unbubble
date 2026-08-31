@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { BalanceData, BalanceErrors, BalanceResponses, GetOutletData, GetOutletErrors, GetOutletResponses, GetPublisherData, GetPublisherErrors, GetPublisherResponses, GetStoryData, GetStoryErrors, GetStoryResponses, HealthData, HealthResponses, HomeData, HomeErrors, HomeResponses, ListOutletsData, ListOutletsResponses, ListPublishersData, ListPublishersResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses } from './types.gen';
+import type { BalanceData, BalanceErrors, BalanceResponses, EmbeddingMapData, EmbeddingMapResponses, GetOutletData, GetOutletErrors, GetOutletResponses, GetPublisherData, GetPublisherErrors, GetPublisherResponses, GetStoryData, GetStoryErrors, GetStoryResponses, HealthData, HealthResponses, HomeData, HomeErrors, HomeResponses, ListOutletsData, ListOutletsResponses, ListPublishersData, ListPublishersResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses, MethodologyData, MethodologyErrors, MethodologyResponses, PairRelationshipsData, PairRelationshipsResponses, ReadyData, ReadyResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -34,6 +34,33 @@ export const health = <ThrowOnError extends boolean = false>(options?: Options<H
 export const home = <ThrowOnError extends boolean = false>(options?: Options<HomeData, ThrowOnError>): RequestResult<HomeResponses, HomeErrors, ThrowOnError> => (options?.client ?? client).get<HomeResponses, HomeErrors, ThrowOnError>({ url: '/home', ...options });
 
 /**
+ * Live numbers behind the methodology page
+ */
+export const methodology = <ThrowOnError extends boolean = false>(options?: Options<MethodologyData, ThrowOnError>): RequestResult<MethodologyResponses, MethodologyErrors, ThrowOnError> => (options?.client ?? client).get<MethodologyResponses, MethodologyErrors, ThrowOnError>({ url: '/methodology', ...options });
+
+/**
+ * A dated sample of the embedding space
+ *
+ * The figure behind §3.3: where a real week of articles actually sits.
+ *
+ * Read straight from `embedding_map_point`, written by the pipeline-side
+ * `unbubble_pipeline.export_relationships` (never generated here -- the
+ * projection needs the vectors, and this service has no path to Qdrant).
+ */
+export const embeddingMap = <ThrowOnError extends boolean = false>(options?: Options<EmbeddingMapData, ThrowOnError>): RequestResult<EmbeddingMapResponses, unknown, ThrowOnError> => (options?.client ?? client).get<EmbeddingMapResponses, unknown, ThrowOnError>({ url: '/methodology/embedding-map', ...options });
+
+/**
+ * A dated sample of cosine vs. reranker scores
+ *
+ * The figure behind §3.4: what cosine says against what the reranker says.
+ *
+ * Same source as `embedding_map`: written by `export_relationships`, read
+ * here only. `same_story` is the ground truth neither score is -- the gate's
+ * own, already-published decision.
+ */
+export const pairRelationships = <ThrowOnError extends boolean = false>(options?: Options<PairRelationshipsData, ThrowOnError>): RequestResult<PairRelationshipsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<PairRelationshipsResponses, unknown, ThrowOnError>({ url: '/methodology/pair-relationships', ...options });
+
+/**
  * All covered outlets
  */
 export const listOutlets = <ThrowOnError extends boolean = false>(options?: Options<ListOutletsData, ThrowOnError>): RequestResult<ListOutletsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListOutletsResponses, unknown, ThrowOnError>({ url: '/outlets', ...options });
@@ -52,6 +79,16 @@ export const listPublishers = <ThrowOnError extends boolean = false>(options?: O
  * Publisher profile
  */
 export const getPublisher = <ThrowOnError extends boolean = false>(options: Options<GetPublisherData, ThrowOnError>): RequestResult<GetPublisherResponses, GetPublisherErrors, ThrowOnError> => (options.client ?? client).get<GetPublisherResponses, GetPublisherErrors, ThrowOnError>({ url: '/publishers/{slug}', ...options });
+
+/**
+ * Ready
+ *
+ * Readiness: can this process serve *current* data right now.
+ *
+ * 503 on any failure, with the reason. `/health` stays a cheap liveness probe;
+ * this is what the compose healthcheck and any uptime monitor should hit.
+ */
+export const ready = <ThrowOnError extends boolean = false>(options?: Options<ReadyData, ThrowOnError>): RequestResult<ReadyResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ReadyResponses, unknown, ThrowOnError>({ url: '/ready', ...options });
 
 /**
  * Story feed

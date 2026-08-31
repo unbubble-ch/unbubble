@@ -4,8 +4,14 @@ import regions from '~/assets/geo/language-regions.json'
  * The credibility surface (CLAUDE.md 8.3). It exists to answer, in the
  * reader's own language, "who are you to call NZZ right-leaning" — the answer
  * being that we do not, the study does, and here is which study.
+ *
+ * German gets the full research-paper treatment (`MethodikPaper`, owner's
+ * decision of 2026-08-31: "radical transparency" deserves more than a page of
+ * prose). French and Italian keep the short trilingual sections below until
+ * the paper is translated -- the route itself is identical in all three
+ * locales, so nothing in navigation, the footer or the sitemap needs to change.
  */
-const { t, tm, rt } = useI18n()
+const { t, tm, rt, locale } = useI18n()
 
 interface Section { h: string, p: string[] }
 
@@ -34,14 +40,26 @@ const licenceSuffix = computed(() =>
   attribution.required ? '.' : ` ${t('methodology.mapCredit.voluntary')}`
 )
 
+const isPaper = computed(() => locale.value === 'de')
+
 useSeoMeta({
-  title: () => t('methodology.title'),
-  description: () => t('methodology.intro')
+  title: () => t(isPaper.value ? 'paper.title' : 'methodology.title'),
+  description: () => t(isPaper.value ? 'paper.subtitle' : 'methodology.intro')
 })
 </script>
 
 <template>
-  <UContainer class="py-10 max-w-3xl space-y-10">
+  <UContainer
+    v-if="isPaper"
+    class="py-10"
+  >
+    <MethodikPaper />
+  </UContainer>
+
+  <UContainer
+    v-else
+    class="py-10 max-w-3xl space-y-10"
+  >
     <header class="space-y-3">
       <h1 class="headline text-3xl sm:text-4xl">
         {{ $t('methodology.title') }}

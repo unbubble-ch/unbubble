@@ -306,6 +306,219 @@
         "title": "Citation",
         "type": "object"
       },
+      "ClusteringParameters": {
+        "description": "The two-stage decision: retrieval, then discrimination.",
+        "properties": {
+          "blob_threshold": {
+            "title": "Blob Threshold",
+            "type": "number"
+          },
+          "distance_cut": {
+            "title": "Distance Cut",
+            "type": "number"
+          },
+          "entity_boost": {
+            "title": "Entity Boost",
+            "type": "number"
+          },
+          "max_cluster_size": {
+            "title": "Max Cluster Size",
+            "type": "integer"
+          },
+          "rerank_batch": {
+            "title": "Rerank Batch",
+            "type": "integer"
+          },
+          "rerank_threshold": {
+            "title": "Rerank Threshold",
+            "type": "number"
+          },
+          "reranker_model": {
+            "title": "Reranker Model",
+            "type": "string"
+          },
+          "similarity_threshold": {
+            "title": "Similarity Threshold",
+            "type": "number"
+          },
+          "syndication_similarity_threshold": {
+            "title": "Syndication Similarity Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "blob_threshold",
+          "similarity_threshold",
+          "reranker_model",
+          "rerank_threshold",
+          "rerank_batch",
+          "distance_cut",
+          "max_cluster_size",
+          "entity_boost",
+          "syndication_similarity_threshold"
+        ],
+        "title": "ClusteringParameters",
+        "type": "object"
+      },
+      "CommentaryParameters": {
+        "description": "When an article is linked as commentary rather than counted as coverage.",
+        "properties": {
+          "event_min": {
+            "title": "Event Min",
+            "type": "number"
+          },
+          "neighbours": {
+            "title": "Neighbours",
+            "type": "integer"
+          },
+          "per_story": {
+            "title": "Per Story",
+            "type": "integer"
+          },
+          "rerank_ceiling": {
+            "title": "Rerank Ceiling",
+            "type": "integer"
+          },
+          "topic_min": {
+            "title": "Topic Min",
+            "type": "number"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days",
+          "topic_min",
+          "event_min",
+          "per_story",
+          "neighbours",
+          "rerank_ceiling"
+        ],
+        "title": "CommentaryParameters",
+        "type": "object"
+      },
+      "CorpusStats": {
+        "description": "The corpus right now, and what arrived in the last 24 hours.",
+        "properties": {
+          "articles_last_24h": {
+            "default": 0,
+            "title": "Articles Last 24H",
+            "type": "integer"
+          },
+          "articles_total": {
+            "default": 0,
+            "title": "Articles Total",
+            "type": "integer"
+          },
+          "outlets": {
+            "$ref": "#/components/schemas/SourceStats",
+            "default": {
+              "newsrooms": 0,
+              "outlets_active": 0,
+              "owners": 0
+            }
+          },
+          "stories": {
+            "$ref": "#/components/schemas/StoryStats",
+            "default": {
+              "candidate": 0,
+              "held": 0,
+              "published": 0,
+              "retracted": 0,
+              "served": 0
+            }
+          },
+          "syntheses": {
+            "$ref": "#/components/schemas/SynthesisStats",
+            "default": {
+              "draft": 0,
+              "published": 0,
+              "rejected": 0
+            }
+          }
+        },
+        "title": "CorpusStats",
+        "type": "object"
+      },
+      "CostByPurpose": {
+        "description": "One call type's cost and cache behaviour.",
+        "properties": {
+          "cache_hit_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Hit Share"
+          },
+          "calls": {
+            "default": 0,
+            "title": "Calls",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "default": 0.0,
+            "title": "Cost Usd",
+            "type": "number"
+          },
+          "ok_calls": {
+            "default": 0,
+            "title": "Ok Calls",
+            "type": "integer"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          }
+        },
+        "required": [
+          "purpose"
+        ],
+        "title": "CostByPurpose",
+        "type": "object"
+      },
+      "CostStats": {
+        "description": "What the models have cost, over the window and today.",
+        "properties": {
+          "by_purpose": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CostByPurpose"
+            },
+            "title": "By Purpose",
+            "type": "array"
+          },
+          "daily_cap_usd": {
+            "default": 0.0,
+            "title": "Daily Cap Usd",
+            "type": "number"
+          },
+          "spend_today_usd": {
+            "default": 0.0,
+            "title": "Spend Today Usd",
+            "type": "number"
+          },
+          "spend_usd": {
+            "default": 0.0,
+            "title": "Spend Usd",
+            "type": "number"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days"
+        ],
+        "title": "CostStats",
+        "type": "object"
+      },
       "Coverage": {
         "description": "The shape of a story's coverage: political, linguistic, structural.\n\nThis is unbubble's substitute for a photograph. A newspaper front page\nranks stories by editorial judgement; this ranks them by who covered them,\nwhich is information no front page carries.\n\n``unrated`` is displayed, never hidden. f\u00f6g measured no Italian-language\ntitle and did not measure Watson under that name, so a story can be\ngenuinely well covered and still have a large unrated share. Normalising\nthat away would turn an honest gap into an implied claim.",
         "properties": {
@@ -412,6 +625,252 @@
         "title": "Coverage",
         "type": "object"
       },
+      "EmbeddingMap": {
+        "description": "A dated sample of the embedding space, for the methodology page's figure.",
+        "properties": {
+          "generated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "points": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EmbeddingPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "window_days": {
+            "default": 0,
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "title": "EmbeddingMap",
+        "type": "object"
+      },
+      "EmbeddingParameters": {
+        "description": "The embedding space every story is found in.",
+        "properties": {
+          "backfill_days": {
+            "title": "Backfill Days",
+            "type": "integer"
+          },
+          "body_chars": {
+            "title": "Body Chars",
+            "type": "integer"
+          },
+          "dimensions": {
+            "title": "Dimensions",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "neighbours": {
+            "title": "Neighbours",
+            "type": "integer"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "dimensions",
+          "body_chars",
+          "window_days",
+          "backfill_days",
+          "neighbours"
+        ],
+        "title": "EmbeddingParameters",
+        "type": "object"
+      },
+      "EmbeddingPoint": {
+        "description": "One article's position in the projected embedding space.\n\nNamed `EmbeddingPoint` rather than `EmbeddingMapPoint` -- the table it is\nread from is `unbubble_core.models.exports.EmbeddingMapPoint`, and a schema\nmodule and a model module defining the identical name is exactly what the\nmodel/schema naming convention elsewhere avoids (`Story` vs `StorySummary`).",
+        "properties": {
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "outlet_slug": {
+            "title": "Outlet Slug",
+            "type": "string"
+          },
+          "story_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Slug"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "language",
+          "title",
+          "outlet_slug"
+        ],
+        "title": "EmbeddingPoint",
+        "type": "object"
+      },
+      "FrontpageParameters": {
+        "description": "How the front page is assembled and balanced.",
+        "properties": {
+          "contested_spread": {
+            "title": "Contested Spread",
+            "type": "number"
+          },
+          "lead_max_age_hours": {
+            "title": "Lead Max Age Hours",
+            "type": "number"
+          },
+          "lean_left_max": {
+            "title": "Lean Left Max",
+            "type": "number"
+          },
+          "lean_ratio": {
+            "title": "Lean Ratio",
+            "type": "number"
+          },
+          "lean_right_min": {
+            "title": "Lean Right Min",
+            "type": "number"
+          },
+          "quality_when_unrated": {
+            "title": "Quality When Unrated",
+            "type": "number"
+          },
+          "reach_full_at": {
+            "title": "Reach Full At",
+            "type": "integer"
+          },
+          "recency_half_life_hours": {
+            "title": "Recency Half Life Hours",
+            "type": "number"
+          },
+          "section_cap": {
+            "title": "Section Cap",
+            "type": "integer"
+          },
+          "weight_quality": {
+            "title": "Weight Quality",
+            "type": "number"
+          },
+          "weight_reach": {
+            "title": "Weight Reach",
+            "type": "number"
+          },
+          "weight_recency": {
+            "title": "Weight Recency",
+            "type": "number"
+          }
+        },
+        "required": [
+          "section_cap",
+          "lean_ratio",
+          "lead_max_age_hours",
+          "recency_half_life_hours",
+          "reach_full_at",
+          "weight_recency",
+          "weight_quality",
+          "weight_reach",
+          "quality_when_unrated",
+          "lean_left_max",
+          "lean_right_min",
+          "contested_spread"
+        ],
+        "title": "FrontpageParameters",
+        "type": "object"
+      },
+      "GuardrailFailure": {
+        "description": "One recurring shape of mechanical guardrail failure.\n\n`shape` has its quoted literals (outlet slugs, language codes) replaced\nwith `X`, which is what turns two hundred one-off messages into a ranked\nlist of real causes (see `unbubble_core.llm.validation.shape_of`).",
+        "properties": {
+          "bucket": {
+            "title": "Bucket",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "shape": {
+            "title": "Shape",
+            "type": "string"
+          },
+          "share": {
+            "default": 0.0,
+            "title": "Share",
+            "type": "number"
+          }
+        },
+        "required": [
+          "bucket",
+          "shape",
+          "count"
+        ],
+        "title": "GuardrailFailure",
+        "type": "object"
+      },
+      "GuardrailStats": {
+        "description": "Guardrail failures over the reporting window, ranked.",
+        "properties": {
+          "syntheses_checked": {
+            "default": 0,
+            "title": "Syntheses Checked",
+            "type": "integer"
+          },
+          "top": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/GuardrailFailure"
+            },
+            "title": "Top",
+            "type": "array"
+          },
+          "total_failures": {
+            "default": 0,
+            "title": "Total Failures",
+            "type": "integer"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days"
+        ],
+        "title": "GuardrailStats",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -500,6 +959,45 @@
         "title": "I18nString",
         "type": "object"
       },
+      "IngestionParameters": {
+        "description": "What \"fetching an article\" means, and its limits.",
+        "properties": {
+          "article_retention_days": {
+            "title": "Article Retention Days",
+            "type": "integer"
+          },
+          "crawl_delay_seconds": {
+            "title": "Crawl Delay Seconds",
+            "type": "number"
+          },
+          "fetch_batch_size": {
+            "title": "Fetch Batch Size",
+            "type": "integer"
+          },
+          "request_timeout_seconds": {
+            "title": "Request Timeout Seconds",
+            "type": "number"
+          },
+          "teaser_max_chars": {
+            "title": "Teaser Max Chars",
+            "type": "integer"
+          },
+          "user_agent": {
+            "title": "User Agent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "crawl_delay_seconds",
+          "request_timeout_seconds",
+          "fetch_batch_size",
+          "teaser_max_chars",
+          "article_retention_days",
+          "user_agent"
+        ],
+        "title": "IngestionParameters",
+        "type": "object"
+      },
       "Language": {
         "description": "The three Swiss language regions unbubble covers. No English at launch.",
         "enum": [
@@ -580,6 +1078,102 @@
           }
         },
         "title": "LeanBucket",
+        "type": "object"
+      },
+      "MethodologyParameters": {
+        "description": "Every threshold this page's prose refers to, read from the running config.\n\nGrouped by pipeline stage rather than alphabetically, so a reader can find\na value next to the paragraph that explains it. If a number in the text\nand a number here ever disagree, this one is right -- it is not retyped by\nhand.",
+        "properties": {
+          "clustering": {
+            "$ref": "#/components/schemas/ClusteringParameters"
+          },
+          "commentary": {
+            "$ref": "#/components/schemas/CommentaryParameters"
+          },
+          "embedding": {
+            "$ref": "#/components/schemas/EmbeddingParameters"
+          },
+          "frontpage": {
+            "$ref": "#/components/schemas/FrontpageParameters"
+          },
+          "ingestion": {
+            "$ref": "#/components/schemas/IngestionParameters"
+          },
+          "singletons": {
+            "$ref": "#/components/schemas/SingletonParameters"
+          },
+          "story_gate": {
+            "$ref": "#/components/schemas/StoryGateParameters"
+          },
+          "synthesis": {
+            "$ref": "#/components/schemas/SynthesisParameters"
+          }
+        },
+        "required": [
+          "ingestion",
+          "embedding",
+          "clustering",
+          "story_gate",
+          "singletons",
+          "commentary",
+          "frontpage",
+          "synthesis"
+        ],
+        "title": "MethodologyParameters",
+        "type": "object"
+      },
+      "MethodologyReport": {
+        "description": "Everything the methodology page needs, live.",
+        "properties": {
+          "corpus": {
+            "$ref": "#/components/schemas/CorpusStats",
+            "default": {
+              "articles_last_24h": 0,
+              "articles_total": 0,
+              "outlets": {
+                "newsrooms": 0,
+                "outlets_active": 0,
+                "owners": 0
+              },
+              "stories": {
+                "candidate": 0,
+                "held": 0,
+                "published": 0,
+                "retracted": 0,
+                "served": 0
+              },
+              "syntheses": {
+                "draft": 0,
+                "published": 0,
+                "rejected": 0
+              }
+            }
+          },
+          "cost": {
+            "$ref": "#/components/schemas/CostStats"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "guardrails": {
+            "$ref": "#/components/schemas/GuardrailStats"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/MethodologyParameters"
+          },
+          "triage": {
+            "$ref": "#/components/schemas/TriageStats"
+          }
+        },
+        "required": [
+          "parameters",
+          "guardrails",
+          "triage",
+          "cost",
+          "generated_at"
+        ],
+        "title": "MethodologyReport",
         "type": "object"
       },
       "NewsroomRead": {
@@ -1179,6 +1773,35 @@
         "title": "Page[StorySummary]",
         "type": "object"
       },
+      "PairRelationship": {
+        "description": "One scored pair: what cosine says, what the reranker says, and the truth.",
+        "properties": {
+          "cosine": {
+            "title": "Cosine",
+            "type": "number"
+          },
+          "cross_language": {
+            "title": "Cross Language",
+            "type": "boolean"
+          },
+          "reranker_score": {
+            "title": "Reranker Score",
+            "type": "number"
+          },
+          "same_story": {
+            "title": "Same Story",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cosine",
+          "reranker_score",
+          "same_story",
+          "cross_language"
+        ],
+        "title": "PairRelationship",
+        "type": "object"
+      },
       "PaywallModel": {
         "enum": [
           "free",
@@ -1497,6 +2120,38 @@
         "title": "RegionBreakdown",
         "type": "object"
       },
+      "RelationshipSample": {
+        "description": "A dated sample of scored pairs, for the cosine-vs-reranker figure.\n\nNamed without \"Pair...Sample\" on purpose: `unbubble_core.models.exports`\nalready has a `PairRelationshipSample` table, and a schema module and a\nmodel module both defining that exact name is the kind of near-collision\nthe model/schema naming convention elsewhere in this package exists to\navoid (`Story` vs `StorySummary`, `Outlet` vs `OutletRead`).",
+        "properties": {
+          "generated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generated At"
+          },
+          "pairs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PairRelationship"
+            },
+            "title": "Pairs",
+            "type": "array"
+          },
+          "window_days": {
+            "default": 0,
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "title": "RelationshipSample",
+        "type": "object"
+      },
       "Section": {
         "description": "A titled list of stories, plus why these stories are in it.",
         "properties": {
@@ -1542,6 +2197,62 @@
           "key"
         ],
         "title": "Section",
+        "type": "object"
+      },
+      "SingletonParameters": {
+        "description": "When one newsroom's article stands alone as a story.",
+        "properties": {
+          "max_cluster_rate": {
+            "title": "Max Cluster Rate",
+            "type": "number"
+          },
+          "max_per_run": {
+            "title": "Max Per Run",
+            "type": "integer"
+          },
+          "min_articles": {
+            "title": "Min Articles",
+            "type": "integer"
+          },
+          "min_connectedness": {
+            "title": "Min Connectedness",
+            "type": "number"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days",
+          "max_cluster_rate",
+          "min_articles",
+          "min_connectedness",
+          "max_per_run"
+        ],
+        "title": "SingletonParameters",
+        "type": "object"
+      },
+      "SourceStats": {
+        "description": "The launch set, in numbers rather than a claim.",
+        "properties": {
+          "newsrooms": {
+            "default": 0,
+            "title": "Newsrooms",
+            "type": "integer"
+          },
+          "outlets_active": {
+            "default": 0,
+            "title": "Outlets Active",
+            "type": "integer"
+          },
+          "owners": {
+            "default": 0,
+            "title": "Owners",
+            "type": "integer"
+          }
+        },
+        "title": "SourceStats",
         "type": "object"
       },
       "StoryCommentaryRead": {
@@ -1748,6 +2459,35 @@
         "title": "StoryDetail",
         "type": "object"
       },
+      "StoryGateParameters": {
+        "description": "When a cluster becomes a public story.",
+        "properties": {
+          "min_newsrooms": {
+            "title": "Min Newsrooms",
+            "type": "integer"
+          },
+          "one_sided_min_newsrooms": {
+            "title": "One Sided Min Newsrooms",
+            "type": "integer"
+          },
+          "sport_filtered": {
+            "title": "Sport Filtered",
+            "type": "boolean"
+          },
+          "sport_share_threshold": {
+            "title": "Sport Share Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "min_newsrooms",
+          "one_sided_min_newsrooms",
+          "sport_filtered",
+          "sport_share_threshold"
+        ],
+        "title": "StoryGateParameters",
+        "type": "object"
+      },
       "StorySource": {
         "description": "One counted newsroom's contribution to a story.\n\nThe story page renders one row per entry, so the seven rows under\n\"7 Redaktionen\" are the same seven the gate counted -- by construction,\nnot because two pieces of code agree. Grouping in the browser instead\nproduced a list where Watson appeared twice and the filter counted eleven\nsources beside a sidebar saying seven.",
         "properties": {
@@ -1807,6 +2547,38 @@
           "article"
         ],
         "title": "StorySource",
+        "type": "object"
+      },
+      "StoryStats": {
+        "description": "Stories by what stage of the pipeline they are at.",
+        "properties": {
+          "candidate": {
+            "default": 0,
+            "title": "Candidate",
+            "type": "integer"
+          },
+          "held": {
+            "default": 0,
+            "title": "Held",
+            "type": "integer"
+          },
+          "published": {
+            "default": 0,
+            "title": "Published",
+            "type": "integer"
+          },
+          "retracted": {
+            "default": 0,
+            "title": "Retracted",
+            "type": "integer"
+          },
+          "served": {
+            "default": 0,
+            "title": "Served",
+            "type": "integer"
+          }
+        },
+        "title": "StoryStats",
         "type": "object"
       },
       "StoryStatus": {
@@ -1994,6 +2766,67 @@
         "title": "SynthesisClaim",
         "type": "object"
       },
+      "SynthesisParameters": {
+        "description": "The models and rules behind the written comparison.",
+        "properties": {
+          "auto_publish": {
+            "title": "Auto Publish",
+            "type": "boolean"
+          },
+          "batch_size": {
+            "title": "Batch Size",
+            "type": "integer"
+          },
+          "daily_spend_cap_usd": {
+            "title": "Daily Spend Cap Usd",
+            "type": "number"
+          },
+          "model_extraction": {
+            "title": "Model Extraction",
+            "type": "string"
+          },
+          "model_review": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Review"
+          },
+          "model_synthesis": {
+            "title": "Model Synthesis",
+            "type": "string"
+          },
+          "quote_max_words": {
+            "title": "Quote Max Words",
+            "type": "integer"
+          },
+          "resynthesis_cooldown_hours": {
+            "title": "Resynthesis Cooldown Hours",
+            "type": "integer"
+          },
+          "story_concurrency": {
+            "title": "Story Concurrency",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model_extraction",
+          "model_synthesis",
+          "model_review",
+          "auto_publish",
+          "batch_size",
+          "story_concurrency",
+          "resynthesis_cooldown_hours",
+          "quote_max_words",
+          "daily_spend_cap_usd"
+        ],
+        "title": "SynthesisParameters",
+        "type": "object"
+      },
       "SynthesisRead": {
         "properties": {
           "blind_spots": {
@@ -2056,6 +2889,57 @@
           "created_at"
         ],
         "title": "SynthesisRead",
+        "type": "object"
+      },
+      "SynthesisStats": {
+        "description": "Syntheses -- one row per story, per language, per version -- by status.",
+        "properties": {
+          "draft": {
+            "default": 0,
+            "title": "Draft",
+            "type": "integer"
+          },
+          "published": {
+            "default": 0,
+            "title": "Published",
+            "type": "integer"
+          },
+          "rejected": {
+            "default": 0,
+            "title": "Rejected",
+            "type": "integer"
+          }
+        },
+        "title": "SynthesisStats",
+        "type": "object"
+      },
+      "TriageStats": {
+        "description": "What the LLM triage decided over the reporting window.",
+        "properties": {
+          "approved": {
+            "default": 0,
+            "title": "Approved",
+            "type": "integer"
+          },
+          "raise_rate": {
+            "default": 0.0,
+            "title": "Raise Rate",
+            "type": "number"
+          },
+          "raised": {
+            "default": 0,
+            "title": "Raised",
+            "type": "integer"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days"
+        ],
+        "title": "TriageStats",
         "type": "object"
       },
       "ValidationError": {
@@ -2214,7 +3098,7 @@
             "name": "per_section",
             "required": false,
             "schema": {
-              "default": 4,
+              "default": 12,
               "maximum": 12,
               "minimum": 1,
               "title": "Per Section",
@@ -2279,6 +3163,95 @@
         "summary": "Front page",
         "tags": [
           "home"
+        ]
+      }
+    },
+    "/methodology": {
+      "get": {
+        "operationId": "methodology",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "window_days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 90,
+              "minimum": 1,
+              "title": "Window Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodologyReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Live numbers behind the methodology page",
+        "tags": [
+          "methodology"
+        ]
+      }
+    },
+    "/methodology/embedding-map": {
+      "get": {
+        "description": "The figure behind \u00a73.3: where a real week of articles actually sits.\n\nRead straight from `embedding_map_point`, written by the pipeline-side\n`unbubble_pipeline.export_relationships` (never generated here -- the\nprojection needs the vectors, and this service has no path to Qdrant).",
+        "operationId": "embedding_map",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingMap"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "A dated sample of the embedding space",
+        "tags": [
+          "methodology"
+        ]
+      }
+    },
+    "/methodology/pair-relationships": {
+      "get": {
+        "description": "The figure behind \u00a73.4: what cosine says against what the reranker says.\n\nSame source as `embedding_map`: written by `export_relationships`, read\nhere only. `same_story` is the ground truth neither score is -- the gate's\nown, already-published decision.",
+        "operationId": "pair_relationships",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationshipSample"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "A dated sample of cosine vs. reranker scores",
+        "tags": [
+          "methodology"
         ]
       }
     },
@@ -2413,6 +3386,32 @@
         "summary": "Publisher profile",
         "tags": [
           "publishers"
+        ]
+      }
+    },
+    "/ready": {
+      "get": {
+        "description": "Readiness: can this process serve *current* data right now.\n\n503 on any failure, with the reason. `/health` stays a cheap liveness probe;\nthis is what the compose healthcheck and any uptime monitor should hit.",
+        "operationId": "ready",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Ready",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ready",
+        "tags": [
+          "meta"
         ]
       }
     },
