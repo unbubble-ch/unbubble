@@ -98,6 +98,7 @@ module = [
     "dagster.*",
     "scipy.*",
     "spacy.*",
+    "umap.*",
 ]
 ignore_missing_imports = true
 

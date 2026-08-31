@@ -46,13 +46,21 @@ from unbubble_core.vectors import VectorStore
 
 #: A week is `cluster_window_days` (the "is this the same event" horizon) plus
 #: enough slack that the scatter is not just one day's news. Capped so the
-#: figure stays a figure: nobody reads 5,000 overlapping points, and PCA on a
-#: window this size runs in well under a second.
+#: figure stays a figure: nobody reads 5,000 overlapping points, and UMAP on a
+#: window this size runs in a few seconds.
 WINDOW_DAYS = 7
 MAX_POINTS = 500
 MAX_PAIRS = 250
 
 RNG_SEED = 20260831
+
+#: UMAP's own knobs, held fixed and named here rather than left as the
+#: library's defaults, so a change to either is a deliberate, reviewable
+#: decision rather than whatever a version bump ships. `n_neighbors` trades
+#: local detail against global shape; at 500 points there is not enough data
+#: to ask for more structure than the default already assumes.
+UMAP_N_NEIGHBORS = 15
+UMAP_MIN_DIST = 0.1
 
 
 def _fetch_vectors(store: VectorStore, ids: list[uuid.UUID]) -> dict[uuid.UUID, list[float]]:
@@ -70,24 +78,37 @@ def _fetch_vectors(store: VectorStore, ids: list[uuid.UUID]) -> dict[uuid.UUID, 
 
 
 def project_2d(vectors: dict[uuid.UUID, list[float]]) -> dict[uuid.UUID, tuple[float, float]]:
-    """PCA to two dimensions -- centre, then the top two singular directions.
+    """UMAP to two dimensions.
 
     Not the clustering decision (that happens in the full-dimensional space
     with a cross-encoder reranker on top, CLAUDE.md 4.4); this is a picture of
-    the space the reranker works in, nothing more. Plain SVD rather than a new
-    dependency: numpy is already a transitive dependency of scipy, which
-    `clustering/grouping.py` already imports.
+    the space the reranker works in, nothing more -- UMAP is a better picture
+    than a linear projection (PCA, used here until 2026-08-31) precisely
+    because it bends space to keep genuinely nearby points nearby, which is
+    also the reason to say so plainly: a tight-looking group in this figure is
+    UMAP's rendering of proximity, not evidence of what the reranker would
+    decide about that group. `random_state` is fixed so re-running this script
+    on the same vectors reproduces the same layout -- UMAP's default is
+    stochastic, and a figure that rearranges itself on every export would be
+    unreviewable.
     """
-    if not vectors:
+    if len(vectors) < UMAP_N_NEIGHBORS + 1:
+        # UMAP needs more neighbours than points to look at; fall back to
+        # nothing rather than to a misleading, degenerate projection when the
+        # sampled window is too thin (a cold start, an unusually quiet week).
         return {}
+    from umap import UMAP
+
     ids = list(vectors)
     matrix = np.array([vectors[i] for i in ids], dtype=np.float64)
-    centred = matrix - matrix.mean(axis=0)
-    # full_matrices=False: only need the first two right-singular vectors, not
-    # a square U -- and it is the difference between O(n^2) and O(n*d) memory
-    # on a 500x1024 matrix.
-    _u, _s, vt = np.linalg.svd(centred, full_matrices=False)
-    coords = centred @ vt[:2].T
+    reducer = UMAP(
+        n_components=2,
+        n_neighbors=UMAP_N_NEIGHBORS,
+        min_dist=UMAP_MIN_DIST,
+        metric="cosine",
+        random_state=RNG_SEED,
+    )
+    coords = reducer.fit_transform(matrix)
     return {
         article_id: (float(coords[i, 0]), float(coords[i, 1])) for i, article_id in enumerate(ids)
     }

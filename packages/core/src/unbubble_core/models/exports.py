@@ -30,7 +30,7 @@ from unbubble_core.models.base import Base, enum_column, uuid_pk
 class EmbeddingMapPoint(Base):
     """One article, projected to two dimensions.
 
-    The projection (PCA, computed in `unbubble_pipeline.export_relationships`)
+    The projection (UMAP, computed in `unbubble_pipeline.export_relationships`)
     is descriptive, not the clustering decision itself -- the real pipeline
     reranks in the full-dimensional space (CLAUDE.md 4.4). This table exists so
     a reader can see the shape of the space the reranker works in, not so
