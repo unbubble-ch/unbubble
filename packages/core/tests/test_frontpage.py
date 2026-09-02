@@ -151,3 +151,68 @@ def test_a_section_nothing_fits_is_left_empty_rather_than_spun_on() -> None:
     assert placed["for_the_left"] == []
     assert placed["most_contested"] == []
     assert sum(len(rows) for rows in placed.values()) == len(ids)
+
+
+# -- section floors ----------------------------------------------------------
+#
+# The blind spots are the page's centrepiece (owner, 2026-09-02): each side is
+# guaranteed a minimum whenever enough stories qualify. Entry stays gated by
+# the hard exclusion -- a floor never makes the heading false.
+
+
+def _placed(fits: dict, sections=None):
+    from unbubble_core.frontpage import distribute
+
+    return distribute(fits, sections=sections or ("for_the_left", "for_the_right", "top", "latest"))
+
+
+def test_a_floor_pulls_qualifying_stories_out_of_generic_sections() -> None:
+    from unbubble_core.frontpage import enforce_floors, loads
+
+    a, b, c, d = _ids(4)
+    fits = {
+        # Two stories that qualify for the left blind spot but fit `top` better.
+        a: {"for_the_left": 0.4, "top": 0.9, "latest": 0.1},
+        b: {"for_the_left": 0.5, "top": 0.8, "latest": 0.1},
+        # Filler so the generic sections are not floored sources themselves.
+        c: {"top": 0.7, "latest": 0.2},
+        d: {"latest": 0.3},
+    }
+    placed = enforce_floors(_placed(fits), fits, {"for_the_left": 2})
+    assert loads(placed)["for_the_left"] == 2
+    assert {p.story_id for p in placed["for_the_left"]} == {a, b}
+
+
+def test_a_floor_never_admits_a_story_with_zero_fit() -> None:
+    """An unmet floor is a smaller failure than a false heading: with only one
+    qualifying story anywhere, the section holds one, not two."""
+    from unbubble_core.frontpage import enforce_floors, loads
+
+    a, b, c = _ids(3)
+    fits = {
+        a: {"for_the_left": 0.5, "latest": 0.2},
+        b: {"top": 0.9, "latest": 0.1},
+        c: {"latest": 0.3},
+    }
+    placed = enforce_floors(_placed(fits), fits, {"for_the_left": 2})
+    assert loads(placed)["for_the_left"] == 1
+
+
+def test_one_floor_does_not_drain_the_other_below_its_own() -> None:
+    """A story qualifying for both sides cannot exist (a blind spot needs the
+    other side present), but a floored section must still never be robbed
+    below its floor to fill its mirror."""
+    from unbubble_core.frontpage import enforce_floors, loads
+
+    a, b, c = _ids(3)
+    fits = {
+        a: {"for_the_right": 0.5, "latest": 0.1},
+        b: {"for_the_right": 0.4, "latest": 0.1},
+        c: {"latest": 0.3},
+    }
+    placed = enforce_floors(
+        _placed(fits), fits, {"for_the_left": 2, "for_the_right": 2}
+    )
+    counts = loads(placed)
+    assert counts["for_the_right"] == 2
+    assert counts["for_the_left"] == 0

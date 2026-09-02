@@ -135,6 +135,15 @@
         ]
       },
       {
+        "h": "Wie die Startseite entsteht",
+        "p": [
+          "Die Startseite zeigt bewusst wenig – rund 25 bis 30 Storys. Kandidatin ist jede veröffentlichte Story mit geprüfter Synthese; um einen Platz konkurriert sie in den ersten 72 Stunden nach der Veröffentlichung, Storys für die blinden Flecken und die Einzelstimmen sieben Tage lang, weil sich diese Bestände in Wochenrhythmen füllen.",
+          "Ausgewählt wird nicht einfach nach Relevanz. Die Seite wechselt reihum zwischen Abdeckungsklassen – nur links berichtet, nur rechts, beide Seiten, nur Mitte, unbewertet –, damit das Publikationsvolumen des lautesten Titels nicht die Agenda setzt. Die Bilanz dieser Auswahl steht am Fuss jeder Startseite.",
+          "Damit die Seite sich täglich erneuert, erhält jede Story pro Kalendertag einen kleinen, aus Story und Datum berechneten Zufallswert. Die Seite ist für alle gleich und über den Tag stabil – keine Personalisierung –, am nächsten Tag gewinnt eine andere Auswahl. Zusätzlich zeigt jede Ausgabe genau eine von vier wechselnden Facetten-Rubriken.",
+          "Die beiden blinden Flecken sind garantiert: mindestens zwei Storys pro Spalte, wann immer so viele qualifizieren – notfalls ältere, denn ein blinder Fleck hört nicht nach einer Woche auf, einer zu sein. Eine Story fällt von der Seite, wenn ihr Zeitfenster abläuft, frischere sie verdrängen oder die Tagesrotation sie auslost; über ihre eigene Seite bleibt sie erreichbar."
+        ]
+      },
+      {
         "h": "Wie die Karte die Sprachregionen zuordnet",
         "p": [
           "Die Karte zeigt, in welchen Sprachregionen über eine Story berichtet wurde: hell, wenn keine Redaktion der Region sie aufgegriffen hat, mittel bei einer, dunkel bei mehreren.",
@@ -389,7 +398,7 @@
       "owners": "Verlagshäuser",
       "articles24h": "Artikel, letzte 24 Std.",
       "storiesServed": "Ausgespielte Storys",
-      "source": "Live von GET /methodology und GET /outlets",
+      "source": "Live aus dem laufenden System gelesen",
       "sampleDate": "Stichprobe vom {date}",
       "loading": "Lädt …"
     },
@@ -468,7 +477,7 @@
     },
     "methodik": {
       "title": "3. Methodik",
-      "intro": "Dieser Abschnitt beschreibt vier der acht Pipeline-Stufen im Detail; die übrigen (Story-Gate, Synthese-Guardrails im Detail, Triage, Front-page-Balancing) folgen in einer späteren Ausbaustufe dieser Seite. Bis dahin stehen ihre Schwellenwerte bereits live unter GET /methodology zur Verfügung.",
+      "intro": "Dieser Abschnitt folgt dem Weg eines Artikels durch das System: von der Quelle über den Einbettungsraum und die Gruppierung zum selben Ereignis, durch das Story-Gate und die geprüfte Synthese bis auf die Startseite. Jede Schwelle in diesem Text wird live aus der laufenden Konfiguration gelesen – ändert sie sich dort, ändert sich dieser Text mit.",
       "sources": {
         "title": "Quellen und Ingestion",
         "p": [
@@ -482,7 +491,7 @@
           "Jede politische Einordnung eines Titels ist entweder gemessen – mit Studie, gemessenem Titel und Jahr – oder trägt «keine Einstufung». Es gibt keine dritte Kategorie. Wo unbubble selbst eine redaktionelle Einordnung vornimmt (für Titel, die keine Studie erfasst hat), steht das ebenso sichtbar dabei wie die gemessenen Werte – nie unter derselben Marke wie eine akademische Messung.",
           "Wo genau die Skala geschnitten wird – ab welchem Abstand zur Mitte ein Titel «links» oder «rechts» heisst –, sagt keine Studie: das ist unbubbles eigene Darstellungsentscheidung, aktuell bei {leanCut} Punkten Abstand zur Mitte auf der −100-bis-+100-Skala des fög. Die untenstehende Abbildung zeigt jeden aktiven Titel an genau der Position, die die zugrunde liegende Studie gemessen hat – unbubble fügt der Grafik keinen einzigen Wert hinzu."
         ],
-        "figureCaption": "Abbildung 1 – Alle aktiven Titel auf der fög-Achse (−100 bis +100). Ausgefüllte Marken sind gemessen, umrandete Marken sind unbubbles eigene Einordnung an der Schnittstelle. Live von GET /outlets."
+        "figureCaption": "Abbildung 1 – Alle aktiven Titel auf der fög-Achse (−100 bis +100). Ausgefüllte Marken sind gemessen, umrandete Marken sind unbubbles eigene Einordnung an der Schnittstelle. Live aus dem laufenden System."
       },
       "embedding": {
         "title": "Der Einbettungsraum",
@@ -490,7 +499,7 @@
           "Jeder Artikel wird durch ein mehrsprachiges Embedding-Modell ({model}, {dimensions} Dimensionen) in einen Vektor übersetzt, der die ersten {bodyChars} Zeichen des Volltexts (oder, hinter einer Bezahlschranke, den Teaser) erfasst. Ein deutscher und ein französischer Artikel über dasselbe Ereignis sollen dabei nah beieinander landen – das ist die riskanteste technische Annahme im ganzen Projekt, weil sie sich nicht direkt beobachten lässt.",
           "Die untenstehende Abbildung macht sie sichtbar: eine echte Stichprobe der letzten Woche, mit UMAP auf zwei Dimensionen projiziert – ein Verfahren, das den Raum verzerrt, um wirklich benachbarte Punkte auch benachbart darzustellen. Genau das macht eine Warnung nötig: eine eng wirkende Gruppe in dieser Abbildung ist UMAPs Darstellung von Nähe, kein Beleg dafür, was der Reranker über diese Gruppe entscheiden würde – die eigentliche Gruppierung arbeitet in allen {dimensions} Dimensionen und mit einem nachgeschalteten Modell (nächster Abschnitt). Ausgefüllte Marken gehören zu einer veröffentlichten oder vorgeschlagenen Story, hohle Marken stehen für sich allein."
         ],
-        "figureCaption": "Abbildung 2 – Stichprobe der letzten {days} Tage, auf zwei Dimensionen projiziert. Live von GET /methodology/embedding-map."
+        "figureCaption": "Abbildung 2 – Stichprobe der letzten {days} Tage, auf zwei Dimensionen projiziert."
       },
       "clustering": {
         "title": "Warum ein zweites Modell nötig ist",
@@ -498,7 +507,27 @@
           "Die Positionen im Einbettungsraum allein reichen nicht, um zu entscheiden, ob zwei Artikel dasselbe Ereignis behandeln. Die Kosinus-Ähnlichkeit zwischen zwei Vektoren bewertet echte Paare zum selben Ereignis kaum anders als völlig unabhängige Paare – die Zahl sagt in der Praxis fast nichts über die Frage, die sie beantworten soll. Deshalb prüft ein zweites, aufwendigeres Modell (ein Cross-Encoder-Reranker, {rerankerModel}) jedes Kandidatenpaar einzeln.",
           "Die Abbildung zeigt eine echte Stichprobe bewerteter Paare: Kosinus-Ähnlichkeit auf der x-Achse, Reranker-Bewertung auf der y-Achse, ausgefüllt dort, wo beide Artikel tatsächlich in derselben Story gelandet sind. Die gestrichelten Linien markieren die tatsächlich verwendeten Schwellen ({cosineThreshold} bzw. {rerankThreshold}) – verschiebt sich einer der Werte in der Konfiguration, verschiebt sich die Linie beim nächsten Lauf mit."
         ],
-        "figureCaption": "Abbildung 3 – Kosinus-Ähnlichkeit gegen Reranker-Bewertung, echte Stichprobe der letzten {days} Tage. Live von GET /methodology/pair-relationships."
+        "figureCaption": "Abbildung 3 – Kosinus-Ähnlichkeit gegen Reranker-Bewertung, echte Stichprobe der letzten {days} Tage."
+      },
+      "gate": {
+        "title": "Vom Cluster zur öffentlichen Story",
+        "p": [
+          "Ein Cluster wird erst zur öffentlichen Story, wenn Artikel aus mindestens {minNewsrooms} unabhängigen Redaktionen vorliegen. Gezählt werden Redaktionen, nicht Zeitungsköpfe: syndizierte Kopien – derselbe Text unter mehreren Mastheads – zählen als eine. Jede Story-Seite zeigt darum beide Zahlen, «X Artikel, Y Redaktionen»; die Differenz ist die Medienkonzentration, sichtbar gemacht.",
+          "Eine Ausnahme kehrt die Logik bewusst um. Liegt die gesamte bewertete Berichterstattung eines Clusters auf einer Seite des politischen Spektrums, genügen {oneSidedMinNewsrooms} Redaktionen: ein Ereignis, das nur rechts- oder nur linkseingestufte Titel tragen, ist kein dünner Nachrichtenstoff, sondern ein gemessener blinder Fleck – und für den existiert diese Seite. Berichtet auch die Mitte, gilt wieder die normale Schwelle. Dasselbe gilt für die Sprachdimension: eine Story, die nur in einer Sprachregion erschienen ist, wird mit derselben abgesenkten Schwelle behandelt, weil sie sonst strukturell nie sichtbar würde.",
+          "Veröffentlicht wird eine Story erst, wenn ihre dreisprachige Synthese vorliegt und geprüft ist. Mechanische Kontrollen bilden den harten Boden: jedes im Text genannte Medium muss die Story tatsächlich tragen, jedes Zitat muss wörtlich in der Quelle stehen, eine behauptete Abdeckungslücke muss mit der tatsächlichen Abdeckung übereinstimmen. Danach liest ein zweites Sprachmodell jede Synthese gegen die Quellenauszüge und gibt sie frei – oder legt sie mit Begründung einem Menschen vor."
+        ]
+      },
+      "frontpage": {
+        "title": "Die Startseite: Auswahl, Rotation, Verfall",
+        "p": [
+          "Die Startseite zeigt bewusst wenig: rund 25 bis 30 Storys, nicht alles, was veröffentlicht ist. Das ist eine Entscheidung, keine Beschränkung – wer weniger auf einmal zeigt, macht Veränderung sichtbar. Bei rund zwei Dutzend neuen Storys pro Tag wäre eine Seite mit hundert Einträgen am nächsten Morgen fast identisch; eine Seite mit dreissig ist es nicht. Kandidatin ist jede veröffentlichte Story mit geprüfter Synthese.",
+          "Eine Story konkurriert {maxAgeHours} Stunden ab ihrer Erstveröffentlichung um einen Platz. Storys für die knappen Rubriken – die blinden Flecken und die Einzelstimmen – erhalten {scarceDays} Tage, weil sich diese Bestände in Wochenrhythmen füllen: die WOZ erscheint donnerstags. Bleiben innerhalb der Fenster weniger als {minPool} Kandidatinnen übrig, greift die Seite auf die neuesten Storys unabhängig vom Alter zurück. Ein ruhiges Wochenende führt so zu etwas älteren Nachrichten, nie zu einer leeren Seite.",
+          "Innerhalb des Fensters ordnet eine Relevanzzahl aus drei Teilen: Aktualität (der Wert halbiert sich alle {halfLife} Stunden), die beste Qualitätsbewertung unter den berichtenden Titeln (das Maximum, nicht der Durchschnitt – ein sorgfältig recherchierter Beitrag macht eine Story lesenswert, und ein Schwarm von Agenturübernahmen soll ihn nicht herunterziehen) und die Breite der Berichterstattung, deren Beitrag ab {reachFull} Redaktionen nicht weiter wächst.",
+          "Die Seite nimmt aber nicht einfach die relevantesten dreissig. Die Auswahl wechselt reihum zwischen Abdeckungsklassen – nur links berichtet, nur rechts, beide Seiten, nur Mitte, unbewertet –, damit Publikationsvolumen nicht unbemerkt zu redaktioneller Gewichtung wird: die Weltwoche publiziert an sieben Wochentagen, die WOZ an einem, und eine Seite über Medienperspektiven darf ihre Agenda nicht vom lautesten Titel diktieren lassen. Was diese Auswahl ergab, steht als Bilanz am Fuss jeder Startseite – eine Zahl, die nachprüfbar ist, wiegt mehr als ein Versprechen auf dieser Seite hier.",
+          "Damit die Seite sich täglich erneuert, erhält jede Story pro Kalendertag einen kleinen Zufallswert zusätzlich zur Relevanz, deterministisch aus Story und Datum berechnet. Innerhalb eines Tages ist die Seite dadurch stabil und für alle Leserinnen identisch – es gibt keine Personalisierung und kein Gedächtnis darüber, wer was gesehen hat. Am nächsten Tag gewinnt unter vergleichbar relevanten Storys eine andere Auswahl, und die Seite sieht anders aus, auch wenn der Nachrichtenbestand sich kaum bewegt hat.",
+          "Vier Rubriken bilden das feste Gerüst jeder Ausgabe: der Aufmacher (bevorzugt jünger als {leadMaxAgeHours} Stunden), die breit berichteten Storys, die beiden blinden Flecken und «Zuletzt». Dazu kommt täglich genau eine von {facetCount} wechselnden Facetten – die am weitesten auseinanderliegenden Positionen, die Sprachgrenzen, die Einzelstimmen oder die Storys, die nur die öffentlichen Rundfunkredaktionen trugen. Jede Story erscheint genau einmal, in der Rubrik, zu der sie am besten passt. Eine Null in dieser Passung ist ein harter Ausschluss, nie eine tiefe Punktzahl: eine Story, über die links berichtet wurde, kann unter «Von links nicht berichtet» nicht auftauchen, wie leer die Spalte auch wäre – eine leere Rubrik ist ein kleinerer Fehler als eine falsche Überschrift.",
+          "Die blinden Flecken sind das Herzstück der Seite und erhalten als einzige Rubrik eine Garantie: jede Ausgabe hält mindestens {blindSpotFloor} Storys pro Spalte, wann immer irgendwo im Bestand so viele qualifizieren – notfalls auch ältere, denn ein blinder Fleck hört nicht nach einer Woche auf, einer zu sein. Aus der Seite fällt eine Story, wenn ihr Zeitfenster abläuft, wenn frischere oder für die Ausgewogenheit nötige Storys sie verdrängen oder wenn die Tagesrotation sie auslost. Sie bleibt dabei über ihre eigene Seite erreichbar und kann an einem späteren Tag zurückkehren."
+        ]
       }
     },
     "limits": {
@@ -506,7 +535,7 @@
       "p": [
         "Bezahlschranken sind eine harte Grenze, keine technische Lücke: die Bias-Analyse liest für einen vollständig hinter einer Bezahlschranke liegenden Titel nur den Teaser, weil das Umgehen einer Bezahlschranke ausgeschlossen ist. Das betrifft aktuell insbesondere nzz.ch, einen der beiden gemessenen Pole der fög-Skala.",
         "Von den Titeln, die unbubble aktuell verfolgt, liegt nur einer links des ±15-Schnitts. Die linke Seite des Spektrums kann darum fast nur über Einzelquellen-Storys sichtbar werden, nicht über einen zweiten gemessenen Gegenpol – das ist eine Eigenschaft des heutigen Quellensatzes, nicht der Methode.",
-        "Die abschliessende redaktionelle Prüfung, ob eine Synthese veröffentlicht wird, liegt derzeit ebenfalls bei einem Sprachmodell («Triage», Abschnitt 3.7 in einer späteren Ausbaustufe): mechanische Kontrollen bilden den harten Boden, aber die Instanz, die über die feineren Fälle entscheidet, ist selbst keine Person. Ein Mensch sieht nur, was das Modell zurückweist."
+        "Die abschliessende redaktionelle Prüfung, ob eine Synthese veröffentlicht wird, liegt derzeit ebenfalls bei einem Sprachmodell (der Triage aus Abschnitt 3): mechanische Kontrollen bilden den harten Boden, aber die Instanz, die über die feineren Fälle entscheidet, ist selbst keine Person. Ein Mensch sieht nur, was das Modell zurückweist."
       ]
     },
     "future": {

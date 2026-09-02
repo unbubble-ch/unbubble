@@ -27,14 +27,37 @@ const props = defineProps<{
   size?: 'md' | 'lg' | 'compact'
   /** Row variant: instruments beneath the text, whatever the width. */
   stacked?: boolean
-  /** Row variant: a two-line summary under the headline, where one exists. */
-  withSummary?: boolean
+  /**
+   * How many lines the abstract may run. The default of two suits a list; a
+   * tile sharing a column with a tall neighbour (the feature split's side
+   * stories) gets a larger budget from its parent, so the text runs on until
+   * the available height stops it instead of stopping mid-sentence above a
+   * blank. Static class names, because Tailwind only ships what it can see.
+   */
+  summaryLines?: 2 | 3 | 4 | 6
+  /**
+   * Drop the per-story Swiss map. For tiles inside a section that already
+   * states the language dimension in its own head (the Sprachgrenzen
+   * columns, the trilingual block), a second map per story repeats the
+   * heading in miniature.
+   */
+  noMap?: boolean
 }>()
+
+const CLAMP: Record<number, string> = {
+  2: 'line-clamp-2',
+  3: 'line-clamp-3',
+  4: 'line-clamp-4',
+  6: 'line-clamp-6'
+}
 
 const localePath = useLocalePath()
 const variant = computed(() => props.variant ?? 'card')
 const size = computed(() => props.size ?? 'md')
 const to = computed(() => localePath(`/story/${props.story.slug}`))
+const rowClamp = computed(() =>
+  CLAMP[props.summaryLines ?? (size.value === 'lg' ? 3 : 2)]!
+)
 
 const { t, locale } = useI18n()
 const age = computed(() => relativeAge(props.story.first_published_at, locale.value))
@@ -79,8 +102,8 @@ const kicker = computed(() => {
     class="@container"
   >
     <div
-      class="grid grid-cols-1 items-center gap-3"
-      :class="size === 'compact' || stacked ? '' : '@lg:grid-cols-[minmax(0,1fr)_minmax(180px,240px)] @lg:gap-6'"
+      class="grid grid-cols-1 items-center gap-4"
+      :class="size === 'compact' || stacked ? '' : '@lg:grid-cols-[minmax(0,1fr)_minmax(180px,240px)] @lg:gap-8'"
     >
       <div class="min-w-0">
         <div class="flex items-baseline justify-between gap-3 text-[11px] text-muted">
@@ -92,17 +115,21 @@ const kicker = computed(() => {
         </div>
         <NuxtLink
           :to="to"
-          class="group mt-1 block"
+          class="group mt-1.5 block"
         >
           <h3
             class="headline transition-colors group-hover:text-ink-600"
-            :class="[size === 'compact' ? 'text-[16px]' : size === 'lg' ? 'text-[22px]' : 'text-[17px]', seen ? 'text-muted' : '']"
+            :class="[size === 'compact' ? 'text-[16px]' : size === 'lg' ? 'text-[22px]' : 'text-[18px]', seen ? 'text-muted' : '']"
           >
             {{ story.title }}
           </h3>
+          <!-- The abstract is not optional decoration: a title-only row reads
+               as an index entry, and the reader has read none of the articles
+               this story compares. Clamped, never absent where one exists. -->
           <p
-            v-if="(size === 'lg' || withSummary) && story.summary"
-            class="mt-1.5 text-[13.5px] leading-snug text-muted line-clamp-2"
+            v-if="story.summary"
+            class="mt-2 text-[14px] leading-normal text-muted"
+            :class="rowClamp"
           >
             {{ story.summary }}
           </p>
@@ -116,6 +143,7 @@ const kicker = computed(() => {
           size="sm"
         />
         <RegionMap
+          v-if="!noMap"
           :by-language="story.coverage?.by_language"
           :tracked="story.coverage?.newsrooms_tracked"
           :size="40"
@@ -127,7 +155,7 @@ const kicker = computed(() => {
 
   <article
     v-else
-    class="flex h-full flex-col gap-2.5"
+    class="flex h-full flex-col gap-3.5"
   >
     <NuxtLink
       v-if="image"
@@ -157,7 +185,7 @@ const kicker = computed(() => {
     >
       <h3
         class="headline transition-colors group-hover:text-ink-600"
-        :class="[size === 'lg' ? 'text-[26px] sm:text-[30px]' : 'text-[19px] line-clamp-3', seen ? 'text-muted' : '']"
+        :class="[size === 'lg' ? 'text-[26px] sm:text-[30px]' : 'text-[20px] line-clamp-3', seen ? 'text-muted' : '']"
       >
         {{ story.title }}
       </h3>
@@ -165,13 +193,13 @@ const kicker = computed(() => {
 
     <p
       v-if="story.summary"
-      class="leading-snug text-muted"
-      :class="size === 'lg' ? 'prose-serif text-[16px] text-default line-clamp-3' : 'text-[13.5px] line-clamp-3'"
+      class="leading-normal text-muted"
+      :class="size === 'lg' ? 'prose-serif text-[16px] text-default line-clamp-3' : 'text-[14px] line-clamp-3'"
     >
       {{ story.summary }}
     </p>
 
-    <div class="mt-auto flex items-center gap-3 pt-1">
+    <div class="mt-auto flex items-center gap-3 pt-2">
       <LeanDots
         class="min-w-0 flex-1"
         :outlets="story.outlets"

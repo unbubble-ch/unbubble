@@ -531,8 +531,39 @@ class Settings(BaseSettings):
     singleton_max_per_run: int = 30
 
     # --- front page ---------------------------------------------------------
-    #: Stories shown per section. Ten sections, so at most 120 on the page.
+    #: Hard ceiling on stories per section; the request may ask for fewer. The
+    #: per-section *defaults* live in `frontpage.SECTION_CAPS`, sized so the
+    #: whole page holds roughly 25-30 stories (owner's decision, 2026-09-02):
+    #: the previous page held 133 and read as ten front pages glued together,
+    #: and with ~25 stories publishing a day it was also 90% identical the next
+    #: morning. Fewer at once is what makes daily change visible at all.
     frontpage_section_cap: int = 12
+    #: How old a story may be and still compete for the page. A hard window,
+    #: not a decay: prestige and breadth outlive the recency term by design, so
+    #: without a cut-off a strong two-week-old story lingers indefinitely and
+    #: the page reads as abandoned. 72 hours keeps "what is Switzerland reading
+    #: now" literal.
+    frontpage_max_age_hours: float = 72.0
+    #: The window for stories feeding the scarce sections -- the two blind spots
+    #: and the single voices. Those pools refill on weekly cadences (the WOZ
+    #: publishes on Thursdays; one-sided stories arrive in ones), so the general
+    #: window would empty them most days of the week. Same reasoning as
+    #: `singleton_window_days`: standing alone is a different question with a
+    #: longer natural timescale.
+    frontpage_scarce_max_age_hours: float = 168.0
+    #: If the fresh pool falls below this, the page falls back to the newest
+    #: stories regardless of the window. A pipeline outage or a quiet weekend
+    #: must degrade to "slightly older news", never to a thin front page --
+    #: sized to the page budget (~28 stories), not below it: at 12 the first
+    #: stale morning served a half-empty page, which read as broken rather
+    #: than as quiet.
+    frontpage_min_pool: int = 28
+    #: Weight of the day-seeded jitter added to relevance when selecting which
+    #: stories reach the page. Deterministic per (story, day): the page is
+    #: stable across reloads within a day and rotates comparable candidates
+    #: between days, statelessly. 0.25 against a relevance range of ~2.5 moves
+    #: mid-ranked candidates without ever dethroning a clear leader. 0 disables.
+    frontpage_daily_jitter: float = 0.25
     #: How many *centre-plus-one-side* stories the better-supplied side may show
     #: per story the other side contributes. 1.0 is parity; raise it to carry
     #: more of the news at the cost of a tilt; a huge value disables the cap.

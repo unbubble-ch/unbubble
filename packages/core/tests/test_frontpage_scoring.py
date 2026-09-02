@@ -367,3 +367,141 @@ def test_an_unrated_single_source_story_lands_in_the_unique_row() -> None:
     assert scores["for_the_left"] == 0.0
     assert scores["for_the_right"] == 0.0
     assert scores["unique_perspective"] > scores["top"]
+
+
+# -- freshness, rotation and the daily seed ---------------------------------
+#
+# Owner's decision 2026-09-02: the page holds ~25-30 stories instead of 133,
+# stories compete only while young (72h, 7 days for the scarce sections), a
+# day-seeded jitter rotates comparable candidates between days, and exactly one
+# facet section appears per day. These tests pin each mechanism.
+
+
+def test_active_sections_always_carry_the_skeleton() -> None:
+    from datetime import date
+
+    from unbubble_core.frontpage import SKELETON, active_sections
+
+    for ordinal in range(730000, 730008):
+        active = active_sections(date.fromordinal(ordinal))
+        assert set(SKELETON) <= set(active)
+
+
+def test_active_sections_cycle_through_every_facet() -> None:
+    """Each facet appears exactly once over one full cycle of days, so no facet
+    is unreachable and none appears twice as often as another."""
+    from datetime import date
+
+    from unbubble_core.frontpage import FACETS, SKELETON, active_sections
+
+    seen: set[tuple[str, ...]] = set()
+    for ordinal in range(730000, 730000 + len(FACETS)):
+        active = active_sections(date.fromordinal(ordinal))
+        seen.add(tuple(sorted(name for name in active if name not in SKELETON)))
+    assert seen == {tuple(sorted(facet)) for facet in FACETS}
+
+
+def test_active_sections_keep_reading_order() -> None:
+    from datetime import date
+
+    from unbubble_core.frontpage import SECTIONS, active_sections
+
+    active = active_sections(date(2026, 9, 2))
+    assert list(active) == [name for name in SECTIONS if name in set(active)]
+
+
+def test_daily_jitter_is_deterministic_within_a_day_and_moves_between_days() -> None:
+    from datetime import date
+
+    from unbubble_core.frontpage import daily_jitter
+
+    story = uuid.UUID("00000000-0000-0000-0000-000000000001")
+    today = date(2026, 9, 2)
+    tomorrow = date(2026, 9, 3)
+    assert daily_jitter(story, today) == daily_jitter(story, today)
+    assert 0.0 <= daily_jitter(story, today) < 1.0
+    assert daily_jitter(story, today) != daily_jitter(story, tomorrow)
+
+
+def test_select_is_reproducible_within_a_day() -> None:
+    """The jitter is a rotation, not randomness: two identical requests on the
+    same day must produce the identical page."""
+    from unbubble_core.frontpage import select as _select
+
+    stories = [_story(centre=3, hours_old=float(h)) for h in range(1, 20)]
+    first = _select(stories, limit=8, now=NOW, settings=SETTINGS)
+    second = _select(stories, limit=8, now=NOW, settings=SETTINGS)
+    assert [s.id for s in first] == [s.id for s in second]
+
+
+def test_the_daily_seed_changes_the_page_between_days() -> None:
+    """Among many near-equal candidates, a different subset must win on a
+    different day -- that is the whole point of the seed."""
+    from unbubble_core.frontpage import select as _select
+
+    stories = [_story(centre=3, hours_old=5.0) for _ in range(40)]
+    today = _select(stories, limit=8, now=NOW, settings=SETTINGS)
+    tomorrow = _select(stories, limit=8, now=NOW + timedelta(days=1), settings=SETTINGS)
+    # Ages differ by a day between the calls, but all candidates age equally,
+    # so any change in the chosen set is the seed's doing.
+    assert {s.id for s in today} != {s.id for s in tomorrow}
+
+
+def test_fresh_pool_drops_the_old_and_keeps_the_scarce() -> None:
+    from unbubble_core.frontpage import fresh_pool
+
+    fresh = [_story(centre=3, hours_old=float(h + 1)) for h in range(SETTINGS.frontpage_min_pool)]
+    stale = _story(centre=3, hours_old=200.0)
+    old_blind_spot = _story(right=2, hours_old=100.0)
+    kept = fresh_pool([*fresh, stale, old_blind_spot], now=NOW, settings=SETTINGS)
+    ids = {s.id for s in kept}
+    assert stale.id not in ids
+    assert old_blind_spot.id in ids
+    assert all(s.id in ids for s in fresh)
+
+
+def test_fresh_pool_keeps_an_old_single_voice() -> None:
+    """A WOZ essay from five days ago is still the only voice on its subject;
+    the scarce window is what keeps the voices section alive between Thursdays."""
+    from unbubble_core.frontpage import fresh_pool
+
+    voice = _story(unrated=1, hours_old=120.0).model_copy(update={"unique_perspective": True})
+    fresh = [_story(centre=3, hours_old=float(h + 1)) for h in range(SETTINGS.frontpage_min_pool)]
+    kept = fresh_pool([*fresh, voice], now=NOW, settings=SETTINGS)
+    assert voice.id in {s.id for s in kept}
+
+
+def test_fresh_pool_falls_back_to_the_newest_rather_than_empty() -> None:
+    """A pipeline outage degrades to slightly older news, never to a blank
+    page. The newest stale stories fill up to the floor, newest first."""
+    from unbubble_core.frontpage import fresh_pool
+
+    stale = [_story(centre=3, hours_old=100.0 + 10 * h) for h in range(40)]
+    kept = fresh_pool(stale, now=NOW, settings=SETTINGS)
+    assert len(kept) == SETTINGS.frontpage_min_pool
+    ages = [(NOW - s.first_published_at).total_seconds() for s in kept if s.first_published_at]
+    assert ages == sorted(ages)
+
+
+def test_the_scarce_window_is_still_a_window() -> None:
+    """Scarce does not mean immortal: a blind-spot story older than the scarce
+    window drops too, once the pool is healthy without it."""
+    from unbubble_core.frontpage import fresh_pool
+
+    fresh = [_story(centre=3, hours_old=float(h + 1)) for h in range(SETTINGS.frontpage_min_pool)]
+    ancient = _story(right=2, hours_old=SETTINGS.frontpage_scarce_max_age_hours + 24.0)
+    kept = fresh_pool([*fresh, ancient], now=NOW, settings=SETTINGS)
+    assert ancient.id not in {s.id for s in kept}
+
+
+def test_a_stalled_lean_gate_fills_the_page_rather_than_starving_it() -> None:
+    """The lean ratio shapes composition while supply lasts. On a lopsided
+    fresh pool it used to stall the round-robin with most of the budget
+    unspent -- a ten-story front page enforcing balance by emptiness. Once the
+    balanced pass has taken all it may, the rest fills openly and the balance
+    footer reports the tilt."""
+    corpus = [_story(right=2, centre=1) for _ in range(10)] + [_story(left=2)]
+    chosen = select(corpus, limit=8, now=NOW, settings=SETTINGS)
+    assert len(chosen) == 8
+    # The balanced pass still leads: the scarce side's story is always shown.
+    assert any(balance_class(s) == "left_only" for s in chosen)

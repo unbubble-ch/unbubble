@@ -135,6 +135,15 @@
         ]
       },
       {
+        "h": "Comment se construit la une",
+        "p": [
+          "La une montre volontairement peu: 25 à 30 sujets environ. Tout sujet publié avec une synthèse vérifiée est candidat; il concourt pendant les 72 heures qui suivent sa publication – sept jours pour les angles morts et les voix uniques, car ces réserves se remplissent au rythme hebdomadaire.",
+          "La sélection ne suit pas simplement la pertinence. La page alterne entre classes de couverture – couvert seulement à gauche, seulement à droite, des deux côtés, seulement au centre, non classé – afin que le volume de publication du titre le plus prolifique ne dicte pas l'agenda. Le bilan de cette sélection figure au bas de chaque une.",
+          "Pour que la page se renouvelle chaque jour, chaque sujet reçoit par jour calendaire une petite valeur aléatoire, calculée de manière déterministe à partir du sujet et de la date. La page est identique pour tout le monde et stable au fil de la journée – aucune personnalisation; le lendemain, une autre sélection l'emporte. Chaque édition montre en outre exactement une des quatre rubriques tournantes.",
+          "Les deux angles morts sont garantis: au moins deux sujets par colonne dès que ce nombre existe quelque part dans le corpus – au besoin des sujets plus anciens, car un angle mort ne cesse pas d'en être un après une semaine. Un sujet quitte la une quand sa fenêtre expire, quand des sujets plus récents le remplacent ou quand la rotation quotidienne l'écarte; il reste accessible par sa propre page."
+        ]
+      },
+      {
         "h": "Comment la carte répartit les régions linguistiques",
         "p": [
           "La carte montre dans quelles régions linguistiques un sujet a été traité: clair si aucune rédaction de la région ne l'a couvert, intermédiaire pour une, foncé pour plusieurs.",

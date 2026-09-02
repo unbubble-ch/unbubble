@@ -35,7 +35,7 @@ const seen = computed(() => isStorySeen(props.story.slug))
 </script>
 
 <template>
-  <article class="grid grid-cols-1 gap-4 py-4 md:grid-cols-[minmax(0,1fr)_280px] md:gap-10">
+  <article class="grid grid-cols-1 gap-4 py-7 md:grid-cols-[minmax(0,1fr)_280px] md:gap-12">
     <div class="min-w-0">
       <p class="flex items-baseline justify-between gap-3 text-[11px] text-muted">
         <span>
@@ -59,7 +59,7 @@ const seen = computed(() => isStorySeen(props.story.slug))
       </NuxtLink>
       <p
         v-if="story.summary"
-        class="mt-1.5 text-[13.5px] leading-snug text-muted line-clamp-2"
+        class="mt-2 text-[14px] leading-normal text-muted line-clamp-2"
       >
         {{ story.summary }}
       </p>

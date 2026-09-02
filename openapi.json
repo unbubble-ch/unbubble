@@ -744,9 +744,21 @@
       "FrontpageParameters": {
         "description": "How the front page is assembled and balanced.",
         "properties": {
+          "blind_spot_floor": {
+            "title": "Blind Spot Floor",
+            "type": "integer"
+          },
           "contested_spread": {
             "title": "Contested Spread",
             "type": "number"
+          },
+          "daily_jitter": {
+            "title": "Daily Jitter",
+            "type": "number"
+          },
+          "facet_count": {
+            "title": "Facet Count",
+            "type": "integer"
           },
           "lead_max_age_hours": {
             "title": "Lead Max Age Hours",
@@ -764,6 +776,14 @@
             "title": "Lean Right Min",
             "type": "number"
           },
+          "max_age_hours": {
+            "title": "Max Age Hours",
+            "type": "number"
+          },
+          "min_pool": {
+            "title": "Min Pool",
+            "type": "integer"
+          },
           "quality_when_unrated": {
             "title": "Quality When Unrated",
             "type": "number"
@@ -774,6 +794,10 @@
           },
           "recency_half_life_hours": {
             "title": "Recency Half Life Hours",
+            "type": "number"
+          },
+          "scarce_max_age_hours": {
+            "title": "Scarce Max Age Hours",
             "type": "number"
           },
           "section_cap": {
@@ -805,7 +829,13 @@
           "quality_when_unrated",
           "lean_left_max",
           "lean_right_min",
-          "contested_spread"
+          "contested_spread",
+          "max_age_hours",
+          "scarce_max_age_hours",
+          "min_pool",
+          "daily_jitter",
+          "blind_spot_floor",
+          "facet_count"
         ],
         "title": "FrontpageParameters",
         "type": "object"

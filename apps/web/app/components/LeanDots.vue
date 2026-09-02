@@ -38,10 +38,13 @@ const { t } = useI18n()
 
 const model = computed(() => spectrumModel(props.outlets))
 const size = computed(() => props.size ?? 'md')
+// `maxW` caps the whole tally: callers stretch it with flex-1, and on a
+// full-width card the three fields drifted so far apart they stopped reading
+// as one element. A tally is one glyph group, not a page-wide axis.
 const dims = computed(() => ({
-  sm: { dot: 6, gap: 3, perRow: 5, minH: 14 },
-  md: { dot: 8, gap: 4, perRow: 6, minH: 18 },
-  lg: { dot: 11, gap: 5, perRow: 6, minH: 24 }
+  sm: { dot: 6, gap: 3, perRow: 5, minH: 14, maxW: 210 },
+  md: { dot: 8, gap: 4, perRow: 6, minH: 18, maxW: 270 },
+  lg: { dot: 11, gap: 5, perRow: 6, minH: 24, maxW: 360 }
 }[size.value]))
 
 type Zone = 'left' | 'centre' | 'right'
@@ -98,6 +101,7 @@ const aria = computed(() =>
 <template>
   <div
     class="grid grid-cols-3 text-ink-950"
+    :style="{ maxWidth: `${dims.maxW}px` }"
     role="img"
     :aria-label="aria"
     :title="model.unmeasured.length ? `${$t('spectrum.unmeasured')}: ${model.unmeasured.map(p => p.name).join(', ')}` : undefined"

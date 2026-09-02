@@ -16,12 +16,13 @@ import { embeddingMapQuery, listOutletsQuery, methodologyQuery, pairRelationship
  * Qdrant vectors, which only `unbubble_pipeline.export_relationships` reads;
  * the API itself never touches Qdrant), dated and said to be so.
  *
- * This is v1 of the paper: sections 1, 2, part of 3 (sources, ratings,
- * embedding space, why clustering needs a second model), 4, 5 and the
- * literature. The remaining methodology subsections (the story gate itself,
- * synthesis guardrails in detail, triage, front-page balancing) are planned as
- * later figures on this same page -- `paper.methodik.intro` says so to the
- * reader directly rather than pretending the page is finished.
+ * §3 follows an article's whole path: sources, ratings, the embedding space,
+ * the reranker, the story gate with synthesis and triage, and the front page
+ * (selection, daily rotation, expiry -- the section the owner asked to be
+ * written with particular care, 2026-09-02). Chapter heads use the site's
+ * rubric grammar: `.section-bar` + `.section-tag`, the same marks the front
+ * page teaches the reader. Endpoint names stay out of the reader-facing
+ * text; "live from the running system" is the claim that matters.
  */
 const { t, tm, rt } = useI18n()
 
@@ -111,6 +112,33 @@ const clusteringFigures = computed(() => {
   }
 })
 const clusteringCaptionParams = computed(() => ({ days: pairRelationships.value?.window_days ?? '…' }))
+
+const gateFigures = computed(() => {
+  const gate = data.value?.parameters.story_gate
+  return {
+    minNewsrooms: gate?.min_newsrooms ?? '…',
+    oneSidedMinNewsrooms: gate?.one_sided_min_newsrooms ?? '…'
+  }
+})
+
+/**
+ * The front-page section's numbers, live. Hours stay hours where the text
+ * speaks in hours; the scarce window reads better in days, so it is divided
+ * here rather than asking the prose to do arithmetic.
+ */
+const frontpageFigures = computed(() => {
+  const fp = data.value?.parameters.frontpage
+  return {
+    maxAgeHours: fp ? Math.round(fp.max_age_hours) : '…',
+    scarceDays: fp ? Math.round(fp.scarce_max_age_hours / 24) : '…',
+    minPool: fp?.min_pool ?? '…',
+    halfLife: fp ? Math.round(fp.recency_half_life_hours) : '…',
+    reachFull: fp?.reach_full_at ?? '…',
+    leadMaxAgeHours: fp ? Math.round(fp.lead_max_age_hours) : '…',
+    blindSpotFloor: fp?.blind_spot_floor ?? '…',
+    facetCount: fp?.facet_count ?? '…'
+  }
+})
 </script>
 
 <template>
@@ -174,9 +202,9 @@ const clusteringCaptionParams = computed(() => ({ days: pairRelationships.value?
       <!-- Abstract -->
       <section
         id="abstract"
-        class="space-y-3 scroll-mt-24"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
       >
-        <h2 class="headline text-2xl">
+        <h2 class="section-tag">
           {{ t('paper.abstract.title') }}
         </h2>
         <p
@@ -191,9 +219,9 @@ const clusteringCaptionParams = computed(() => ({ days: pairRelationships.value?
       <!-- 1. Einleitung -->
       <section
         id="einleitung"
-        class="section-rule space-y-3 pt-6 scroll-mt-24"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
       >
-        <h2 class="headline text-2xl">
+        <h2 class="section-tag">
           {{ t('paper.intro.title') }}
         </h2>
         <p
@@ -208,9 +236,9 @@ const clusteringCaptionParams = computed(() => ({ days: pairRelationships.value?
       <!-- 2. Verwandte Arbeiten -->
       <section
         id="verwandte-arbeiten"
-        class="section-rule space-y-8 pt-6 scroll-mt-24"
+        class="section-bar space-y-8 pt-3 scroll-mt-24"
       >
-        <h2 class="headline text-2xl">
+        <h2 class="section-tag">
           {{ t('paper.related.title') }}
         </h2>
 
@@ -307,10 +335,10 @@ const clusteringCaptionParams = computed(() => ({ days: pairRelationships.value?
       <!-- 3. Methodik -->
       <section
         id="methodik"
-        class="section-rule space-y-8 pt-6 scroll-mt-24"
+        class="section-bar space-y-8 pt-3 scroll-mt-24"
       >
         <div class="space-y-2">
-          <h2 class="headline text-2xl">
+          <h2 class="section-tag">
             {{ t('paper.methodik.title') }}
           </h2>
           <p class="text-sm text-muted">
@@ -403,14 +431,40 @@ const clusteringCaptionParams = computed(() => ({ days: pairRelationships.value?
             />
           </PaperFigure>
         </div>
+
+        <div class="space-y-3">
+          <h3 class="headline text-xl">
+            {{ t('paper.methodik.gate.title') }}
+          </h3>
+          <p
+            v-for="(paragraph, i) in (tm('paper.methodik.gate.p') as string[])"
+            :key="i"
+            class="leading-relaxed text-default"
+          >
+            {{ rt(paragraph, gateFigures) }}
+          </p>
+        </div>
+
+        <div class="space-y-3">
+          <h3 class="headline text-xl">
+            {{ t('paper.methodik.frontpage.title') }}
+          </h3>
+          <p
+            v-for="(paragraph, i) in (tm('paper.methodik.frontpage.p') as string[])"
+            :key="i"
+            class="leading-relaxed text-default"
+          >
+            {{ rt(paragraph, frontpageFigures) }}
+          </p>
+        </div>
       </section>
 
       <!-- 4. Grenzen -->
       <section
         id="grenzen"
-        class="section-rule space-y-3 pt-6 scroll-mt-24"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
       >
-        <h2 class="headline text-2xl">
+        <h2 class="section-tag">
           {{ t('paper.limits.title') }}
         </h2>
         <p
@@ -425,9 +479,9 @@ const clusteringCaptionParams = computed(() => ({ days: pairRelationships.value?
       <!-- 5. Zukünftige Arbeit -->
       <section
         id="zukunft"
-        class="section-rule space-y-3 pt-6 scroll-mt-24"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
       >
-        <h2 class="headline text-2xl">
+        <h2 class="section-tag">
           {{ t('paper.future.title') }}
         </h2>
         <p
@@ -442,9 +496,9 @@ const clusteringCaptionParams = computed(() => ({ days: pairRelationships.value?
       <!-- 6. Literatur -->
       <section
         id="literatur"
-        class="section-rule space-y-3 pt-6 scroll-mt-24"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
       >
-        <h2 class="headline text-2xl">
+        <h2 class="section-tag">
           {{ t('paper.references.title') }}
         </h2>
         <ol class="space-y-1.5 text-sm">

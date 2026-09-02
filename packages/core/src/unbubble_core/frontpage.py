@@ -26,11 +26,12 @@ halves of that sentence are inspectable.
 
 from __future__ import annotations
 
+import hashlib
 import uuid
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 from unbubble_core.config import Settings
 from unbubble_core.enums import RatingDimension
@@ -59,6 +60,65 @@ SECTIONS: tuple[str, ...] = (
     "region_it",
     "latest",
 )
+
+#: The sections every page carries: the product thesis. The hero and the broad
+#: stories are why a reader comes, the two blind spots are the claim no
+#: competitor makes, and `latest` is the catch-all that guarantees placement.
+SKELETON: tuple[str, ...] = ("top", "for_the_left", "for_the_right", "latest")
+
+#: The facet blocks, exactly one of which appears per day, cycling in this
+#: order. Rotation instead of stacking is the owner's decision (2026-09-02):
+#: all four at once made the page ten sections long, and a facet that appears
+#: one day in four is fresh where a facet that is always there is furniture.
+#: The language group rotates as one unit because the frontend renders it as
+#: one block on one tinted ground.
+FACETS: tuple[tuple[str, ...], ...] = (
+    ("most_contested",),
+    ("all_three_languages", "region_de", "region_fr", "region_it"),
+    ("unique_perspective",),
+    ("public_only",),
+)
+
+#: Stories each section shows by default, sized for a ~25-30 story page:
+#: 1 hero + 6 broad + 3 + 3 blind spots + one facet (3-9) + 8 latest. The
+#: request's `per_section` can lower these, never raise them.
+SECTION_CAPS: dict[str, int] = {
+    "top": 6,
+    "for_the_left": 3,
+    "for_the_right": 3,
+    "most_contested": 4,
+    "unique_perspective": 4,
+    "public_only": 4,
+    "all_three_languages": 3,
+    "region_de": 2,
+    "region_fr": 2,
+    "region_it": 2,
+    "latest": 8,
+}
+
+
+def active_sections(day: date) -> tuple[str, ...]:
+    """The sections today's page renders: the skeleton plus one facet.
+
+    Keyed on the calendar date, not on request time, so every reader sees the
+    same page all day and the rotation needs no stored state. Returned in
+    `SECTIONS` order because reading order is decided there, not here.
+    """
+    facet = FACETS[day.toordinal() % len(FACETS)]
+    chosen = set(SKELETON) | set(facet)
+    return tuple(name for name in SECTIONS if name in chosen)
+
+
+def daily_jitter(story_id: uuid.UUID, day: date) -> float:
+    """Deterministic pseudo-random value in [0, 1) for one story on one day.
+
+    Hashed rather than drawn, so the page is reproducible: the same request on
+    the same day ranks identically, and the next day every story gets a fresh
+    draw. This is what rotates comparable candidates through the page without
+    the server remembering what it showed yesterday.
+    """
+    digest = hashlib.sha256(f"{story_id}:{day.isoformat()}".encode()).digest()
+    return int.from_bytes(digest[:8], "big") / 2**64
 
 
 @dataclass(frozen=True)
@@ -190,6 +250,69 @@ def distribute(
     return out
 
 
+#: The blind spots are the section the product is named for (owner,
+#: 2026-09-02): each side should hold at least this many stories whenever
+#: that many qualify anywhere on the page. A floor, not a quota -- zero fits
+#: stay hard exclusions, so a corpus without two qualifying stories leaves
+#: the floor unmet rather than the heading false.
+SECTION_FLOORS: dict[str, int] = {"for_the_left": 2, "for_the_right": 2}
+
+
+def enforce_floors(
+    placed: dict[str, list[Placement]],
+    fits: Mapping[uuid.UUID, Mapping[str, float]],
+    floors: Mapping[str, int],
+    *,
+    order: Callable[[uuid.UUID], float] | None = None,
+) -> dict[str, list[Placement]]:
+    """Move qualifying stories into under-floor sections, cheapest move first.
+
+    `distribute` seats every story where it fits best and then evens out, and
+    both steps can leave a scarce section under its floor while stories that
+    *qualify* for it sit in generic rows -- a blind-spot story is usually also
+    a decent `latest` entry. This pass runs after distribution: while a
+    floored section holds fewer than its floor, take the placed story that
+    loses the least fit by moving, among those with a positive fit for the
+    section. Nothing is admitted on a zero fit (the heading stays true), and
+    no floored section is drained below its own floor to fill another.
+
+    This is the safe form of "scarce sections choose first" (CLAUDE.md 1.4):
+    protection stays protection because entry is still gated by the hard
+    exclusion, not by need.
+    """
+    rank = order or (lambda story_id: 0.0)
+    for section in floors:
+        placed.setdefault(section, [])
+    for section, floor in floors.items():
+        while len(placed[section]) < floor:
+            best: tuple[tuple[float, float, str], str, Placement] | None = None
+            for source, rows in placed.items():
+                if source == section:
+                    continue
+                if len(rows) <= floors.get(source, 0):
+                    continue
+                for row in rows:
+                    gain = fits[row.story_id].get(section, 0.0)
+                    if gain <= 0.0:
+                        continue
+                    key = (row.score - gain, rank(row.story_id), str(row.story_id))
+                    if best is None or key < best[0]:
+                        best = (key, source, row)
+            if best is None:
+                break
+            _key, source, row = best
+            placed[source].remove(row)
+            placed[section].append(
+                Placement(
+                    story_id=row.story_id,
+                    section=section,
+                    score=fits[row.story_id].get(section, 0.0),
+                )
+            )
+        placed[section].sort(key=lambda p: (-p.score, rank(p.story_id), str(p.story_id)))
+    return placed
+
+
 def loads(placed: Mapping[str, Sequence[Placement]]) -> dict[str, int]:
     """How many stories each section ended up with. For logging and tests."""
     return {section: len(rows) for section, rows in placed.items()}
@@ -227,15 +350,23 @@ def by_section(
 
 __all__ = [
     "BALANCE_CLASSES",
+    "FACETS",
     "MIN_RATED_FOR_LEAN_CLAIM",
     "QUALITY_SCALE_MAX",
     "SECTIONS",
+    "SECTION_CAPS",
+    "SECTION_FLOORS",
+    "SKELETON",
     "Placement",
+    "active_sections",
     "balance_class",
     "balance_shortfall",
     "by_section",
+    "daily_jitter",
     "distribute",
+    "enforce_floors",
     "fits",
+    "fresh_pool",
     "loads",
     "prestige",
     "reach",
@@ -391,6 +522,56 @@ def balance_class(summary: StorySummary) -> str:
     return "unrated"
 
 
+def fresh_pool(
+    summaries: Sequence[StorySummary],
+    *,
+    now: datetime,
+    settings: Settings,
+) -> list[StorySummary]:
+    """The stories still young enough to compete for today's page.
+
+    A hard window, applied before selection, because the decay term alone
+    cannot retire anything: prestige and breadth outlive recency by design, so
+    once a week runs quiet the sections back-fill with two-week-old stories and
+    the page reads as abandoned -- which is exactly what it looked like when
+    this was written.
+
+    Two windows, not one. Stories that feed the scarce sections -- a measured
+    blind spot, or a single voice nobody else carried -- get
+    `frontpage_scarce_max_age_hours`, because those pools refill on weekly
+    cadences and the general window would empty them most days.
+
+    If fewer than `frontpage_min_pool` stories survive, the newest stories fill
+    the pool back up to that floor regardless of age: a pipeline outage or a
+    quiet weekend degrades to slightly older news, never to an empty page.
+    """
+    general = settings.frontpage_max_age_hours
+    scarce = settings.frontpage_scarce_max_age_hours
+
+    def is_scarce(summary: StorySummary) -> bool:
+        return bool(
+            summary.unique_perspective
+            or _blind_spot(summary, "left") > 0.0
+            or _blind_spot(summary, "right") > 0.0
+        )
+
+    def age_hours(summary: StorySummary) -> float:
+        if summary.first_published_at is None:
+            return float("inf")
+        return (now - summary.first_published_at).total_seconds() / 3600.0
+
+    kept = [s for s in summaries if age_hours(s) <= (scarce if is_scarce(s) else general)]
+    floor = settings.frontpage_min_pool
+    if len(kept) < floor:
+        have = {s.id for s in kept}
+        by_age = sorted(
+            (s for s in summaries if s.id not in have),
+            key=lambda s: (age_hours(s), str(s.id)),
+        )
+        kept.extend(by_age[: floor - len(kept)])
+    return kept
+
+
 def select(
     summaries: Sequence[StorySummary],
     *,
@@ -423,8 +604,19 @@ def select(
     for summary in summaries:
         pools[balance_class(summary)].append(summary)
 
+    # The day-seeded jitter is what makes tomorrow's page differ from today's
+    # even when the corpus barely moved: among candidates of comparable
+    # relevance a different subset wins each day, deterministically within the
+    # day. It perturbs *entry* only -- section fit and the hero stay unjittered,
+    # so the biggest story of the day is still the biggest story.
+    day = now.date()
+    jitter = settings.frontpage_daily_jitter
+
     def rank(summary: StorySummary) -> tuple[float, str]:
-        return (-relevance(summary, now=now, settings=settings), str(summary.id))
+        score = relevance(summary, now=now, settings=settings)
+        if jitter:
+            score += jitter * daily_jitter(summary.id, day)
+        return (-score, str(summary.id))
 
     for rows in pools.values():
         rows.sort(key=rank)
@@ -480,6 +672,29 @@ def select(
                 break
             index = cursors[name]
             if index < len(pools[name]) and lean_allowed(name):
+                chosen.append(pools[name][index])
+                cursors[name] = index + 1
+                taken[name] += 1
+                progressed = True
+        if not progressed:
+            break
+
+    # The lean gate shapes the page's composition while supply lasts; it must
+    # not convert one side's scarcity into an empty page. With the freshness
+    # window in front of this (fresh_pool), a quiet day can leave the pool
+    # lopsided -- mostly centre+right -- and the gate then stalls the round-robin
+    # with most of the page budget unspent, which showed as a ten-story front
+    # page. So once the balanced pass has taken everything it may, the rest of
+    # the budget fills openly, still in round-robin relevance order. The
+    # balance footer prints what resulted, which is the honest form of the
+    # constraint: a visible tilt beats an empty page claiming balance.
+    while len(chosen) < limit:
+        progressed = False
+        for name in BALANCE_CLASSES:
+            if len(chosen) >= limit:
+                break
+            index = cursors[name]
+            if index < len(pools[name]):
                 chosen.append(pools[name][index])
                 cursors[name] = index + 1
                 taken[name] += 1

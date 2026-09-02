@@ -69,12 +69,14 @@ useSeoMeta({
       </p>
     </header>
 
+    <!-- The same rubric grammar the front page teaches: thick bar, the
+         section name as an inverted tag. -->
     <section
       v-for="section in sections"
       :key="section.h"
-      class="space-y-3"
+      class="section-bar space-y-4 pt-3"
     >
-      <h2 class="headline text-2xl">
+      <h2 class="section-tag">
         {{ section.h }}
       </h2>
       <p

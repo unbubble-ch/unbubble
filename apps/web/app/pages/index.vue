@@ -17,8 +17,11 @@ const { t, te, locale } = useI18n()
 const localePath = useLocalePath()
 const { isStorySeen } = useReadMarks()
 
+// No `per_section`: the server's per-section caps (frontpage.SECTION_CAPS)
+// size the page to ~25-30 stories. The parameter remains an override ceiling
+// for tools like /balance, not something the reader-facing page tunes.
 const { data, isLoading, error, refresh } = useQuery(
-  () => homeQuery({ query: { lang: locale.value, per_section: 12 } })
+  () => homeQuery({ query: { lang: locale.value } })
 )
 
 useSeoMeta({
@@ -62,14 +65,21 @@ function hintFor(key: string): string | undefined {
  * Each block in the form its data asks for. The API's own `layout` hint
  * (carousel / list) is the fallback for anything not named here.
  */
-const LAYOUT: Record<string, 'feature' | 'spread' | 'trilingual' | 'voices' | 'classic' | 'ledger' | 'carousel'> = {
+const LAYOUT: Record<string, 'feature' | 'spread' | 'trilingual' | 'voices' | 'classic' | 'ledger' | 'carousel' | 'rhythm'> = {
   top: 'feature',
   most_contested: 'spread',
   all_three_languages: 'trilingual',
   unique_perspective: 'voices',
-  latest: 'classic',
+  // A steady 2-1-2-1 cadence: the classic one-line list read as an
+  // afterthought, and the picture-led feature split looked wrong without
+  // pictures -- which stay reserved for the lead and the broad block
+  // (decision 2026-08-28). Order stays purely chronological.
+  latest: 'rhythm',
   public_only: 'ledger'
 }
+
+/** Publisher images only on the broad block. */
+const IMAGES: Record<string, boolean> = { top: true }
 
 const REGION_OF: Record<string, 'de' | 'fr' | 'it'> = { region_de: 'de', region_fr: 'fr', region_it: 'it' }
 
@@ -128,14 +138,52 @@ const sectionRows = computed<Row[]>(() => {
  * The three region columns as one grid, so row n of every column sits on the
  * same line: heads on the first row, then story one of each region, and so on.
  * Three independent lists could never align, because headlines wrap.
+ *
+ * Only *complete* rows render. A row with a story under Deutschschweiz and
+ * blanks under the other two shows two holes exactly the shape of missing
+ * stories (owner's rule: no slot may look like it is waiting for content), so
+ * the row count is the smallest column, and a region with nothing hides the
+ * whole grid rather than standing as an empty column between full ones.
  */
-const REGION_ROWS = 3
+const REGION_ROWS = 2
+function regionRowCount(sections: Section[]): number {
+  if (!sections.length) return 0
+  return Math.min(REGION_ROWS, ...sections.map(s => s.stories?.length ?? 0))
+}
 function regionCells(sections: Section[]) {
-  const cells: { key: string, section: Section, story: NonNullable<Section['stories']>[number] | null }[] = []
-  for (let row = 0; row < REGION_ROWS; row++) {
+  const cells: { key: string, section: Section, story: NonNullable<Section['stories']>[number] }[] = []
+  for (let row = 0; row < regionRowCount(sections); row++) {
     for (const section of sections) {
-      const story = section.stories?.[row] ?? null
-      cells.push({ key: `${section.key}-${row}`, section, story })
+      cells.push({ key: `${section.key}-${row}`, section, story: section.stories![row]! })
+    }
+  }
+  return cells
+}
+
+/**
+ * The blind-spot pair shows the same number of stories on both sides -- the
+ * smaller side's count, at least one. Two columns of different length read
+ * as one side missing a story, and with the fold gone (nothing on the home
+ * page hides behind a click) equal counts are what keeps the pair level.
+ * What falls over the shared count waits for another day's rotation.
+ */
+function pairCount(sections: Section[]): number {
+  return Math.max(1, Math.min(...sections.map(s => s.stories?.length ?? 0)))
+}
+
+/** The pair's cells, row-major, so both columns share every grid row. */
+function pairCells(sections: Section[]) {
+  const rows = pairCount(sections)
+  const cells: {
+    key: string
+    story: NonNullable<Section['stories']>[number]
+    column: number
+    last: boolean
+  }[] = []
+  for (let row = 0; row < rows; row++) {
+    for (const [column, section] of sections.entries()) {
+      const story = section.stories?.[row]
+      if (story) cells.push({ key: `${section.key}-${row}`, story, column, last: row === rows - 1 })
     }
   }
   return cells
@@ -152,7 +200,7 @@ const balanceRows = computed(() =>
 </script>
 
 <template>
-  <div class="space-y-12 py-8">
+  <div class="space-y-24 py-12">
     <UAlert
       v-if="error"
       color="error"
@@ -181,15 +229,16 @@ const balanceRows = computed(() =>
            button, because a button says the reader is not there yet. -->
       <section
         v-if="data.lead"
-        class="grid gap-8 border-b border-default pb-10"
+        class="grid gap-10 border-b border-default pb-14"
         :class="showLeadImage ? 'md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]' : ''"
       >
         <div
           class="flex flex-col justify-center gap-5"
           :class="showLeadImage ? 'order-2 md:order-1' : ''"
         >
-          <p class="eyebrow">
-            {{ $t('home.lead') }} · {{ $t('story.newsroomCount', { n: data.lead.newsroom_count }, data.lead.newsroom_count) }}
+          <p class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span class="section-tag">{{ $t('home.lead') }}</span>
+            <span class="text-[13.5px] text-muted">{{ $t('story.newsroomCount', { n: data.lead.newsroom_count }, data.lead.newsroom_count) }}</span>
           </p>
           <NuxtLink
             :to="localePath(`/story/${data.lead.slug}`)"
@@ -253,26 +302,54 @@ const balanceRows = computed(() =>
              by side they are the comparison this product exists to make. -->
         <section
           v-if="row.kind === 'pair'"
-          class="section-rule pt-4"
+          class="section-bar pt-3"
         >
-          <header class="flex flex-wrap items-baseline gap-x-4 gap-y-1 pb-5">
-            <h2 class="text-[13px] font-semibold uppercase tracking-[0.08em]">
+          <header class="flex flex-wrap items-center gap-x-4 gap-y-2 pb-6">
+            <h2 class="section-tag">
               {{ $t('home.blindSpots') }}
             </h2>
-            <p class="text-[13px] text-muted">
+            <p class="text-[13.5px] text-muted">
               {{ $t('home.blindSpotsHint') }}
             </p>
           </header>
-          <div class="grid items-start gap-10 lg:grid-cols-2 lg:[&>*+*]:border-l lg:[&>*+*]:border-default lg:[&>*+*]:pl-10 lg:[&>*+*]:-ml-5">
-            <HomeSection
-              v-for="section in row.sections"
-              :key="section.key"
-              :title="$t(`home.${sectionKey(section.key)}`)"
-              :stories="section.stories ?? []"
-              layout="ledger"
-              :fold="4"
-              minor
-            />
+          <!-- Both sides as ONE grid, like the region block: row n left and
+               row n right share a grid row, so every hairline runs straight
+               across both columns. Two independent columns could never
+               align, because headlines and abstracts wrap differently. Both
+               carry the same number of stories (pairCount); no fold --
+               nothing on the home page hides behind a click, and what falls
+               over the shared count waits for another day's rotation. -->
+          <div
+            class="grid"
+            style="grid-template-columns: repeat(2, minmax(0, 1fr))"
+          >
+            <h3
+              v-for="(section, index) in row.sections"
+              :key="`head-${section.key}`"
+              class="border-b border-default pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted"
+              :class="index ? 'border-l pl-12' : 'pr-12'"
+            >
+              {{ $t(`home.${sectionKey(section.key)}`) }}<span class="font-normal normal-case tracking-normal"> · {{ $t('home.storyCount', { n: pairCount(row.sections) }, pairCount(row.sections)) }}</span>
+            </h3>
+            <template
+              v-for="cell in pairCells(row.sections)"
+              :key="cell.key"
+            >
+              <div
+                class="py-6"
+                :class="[
+                  cell.column ? 'border-l border-default pl-12' : 'pr-12',
+                  cell.last ? 'pb-0' : 'border-b border-default'
+                ]"
+              >
+                <StoryTile
+                  :story="cell.story"
+                  variant="row"
+                  stacked
+                  class="flex h-full flex-col justify-center"
+                />
+              </div>
+            </template>
           </div>
         </section>
 
@@ -281,7 +358,7 @@ const balanceRows = computed(() =>
              grid -- the border a story did or did not cross, read across. -->
         <div
           v-else-if="row.kind === 'languages'"
-          class="-mx-5 space-y-10 bg-[var(--color-paper-2)] px-5 py-8 sm:-mx-8 sm:px-8"
+          class="-mx-5 space-y-14 bg-[var(--color-paper-2)] px-5 py-12 sm:-mx-8 sm:px-8"
         >
           <HomeSection
             v-if="row.trilingual"
@@ -289,21 +366,22 @@ const balanceRows = computed(() =>
             :hint="hintFor('all_three_languages')"
             :stories="row.trilingual.stories ?? []"
             layout="trilingual"
+            region="all"
           />
           <section
-            v-if="row.sections.length"
-            class="section-rule pt-4"
+            v-if="regionRowCount(row.sections) > 0"
+            class="section-bar pt-3"
           >
-            <header class="flex flex-wrap items-baseline gap-x-4 gap-y-1 pb-5">
-              <h2 class="text-[13px] font-semibold uppercase tracking-[0.08em]">
+            <header class="flex flex-wrap items-center gap-x-4 gap-y-2 pb-6">
+              <h2 class="section-tag">
                 {{ $t('home.languageBorders') }}
               </h2>
-              <p class="text-[13px] text-muted">
+              <p class="text-[13.5px] text-muted">
                 {{ $t('home.languageBordersHint') }}
               </p>
             </header>
             <div
-              class="grid gap-x-8 gap-y-0"
+              class="grid gap-x-10 gap-y-0"
               :style="{ gridTemplateColumns: `repeat(${row.sections.length}, minmax(0, 1fr))` }"
             >
               <div
@@ -320,16 +398,20 @@ const balanceRows = computed(() =>
                   {{ $t(`home.${sectionKey(section.key)}`) }}
                 </h3>
               </div>
+              <!-- No per-story map -- the column head already names the
+                   region -- and a four-line abstract, so each story earns
+                   its height with text rather than repeated iconography. -->
               <div
                 v-for="cell in regionCells(row.sections)"
                 :key="cell.key"
-                class="border-b border-default py-4"
+                class="border-b border-default py-7"
               >
                 <StoryTile
-                  v-if="cell.story"
                   :story="cell.story"
                   variant="row"
                   stacked
+                  no-map
+                  :summary-lines="4"
                 />
               </div>
             </div>
@@ -342,6 +424,7 @@ const balanceRows = computed(() =>
           :hint="hintFor(row.sections[0]!.key)"
           :stories="row.sections[0]!.stories ?? []"
           :layout="LAYOUT[row.sections[0]!.key] ?? 'carousel'"
+          :image="IMAGES[row.sections[0]!.key] ?? false"
         />
       </template>
 

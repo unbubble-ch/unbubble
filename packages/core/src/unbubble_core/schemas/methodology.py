@@ -107,6 +107,19 @@ class FrontpageParameters(DisplaySchema):
     lean_left_max: float
     lean_right_min: float
     contested_spread: float
+    #: The freshness windows and the daily rotation (owner's decision
+    #: 2026-09-02): stories compete for the page only while young, scarce
+    #: sections get a longer window, a day-seeded jitter rotates comparable
+    #: candidates, and one facet section appears per day.
+    max_age_hours: float
+    scarce_max_age_hours: float
+    min_pool: int
+    daily_jitter: float
+    #: The blind-spot guarantee and the facet cycle length, so the
+    #: methodology page reads them live instead of hard-coding prose that
+    #: drifts when the constants move.
+    blind_spot_floor: int
+    facet_count: int
 
 
 class SynthesisParameters(DisplaySchema):

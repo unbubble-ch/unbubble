@@ -12,70 +12,107 @@ import type { StorySummary } from '~/client'
  * band for single voices, a classic list for the latest. The header grammar
  * stays the same throughout; the variety is in the bodies.
  *
- * No "and N more" in the heads any more: a block shows what it was given,
- * and where a column is long it offers to unfold rather than to count.
+ * No "and N more" in the heads, and no fold either (owner, 2026-09-02):
+ * nothing on the home page hides behind a click. A block shows everything it
+ * was given, so the caller decides the count -- which is also how the
+ * blind-spot pair stays level: both columns receive the same number.
  */
 const props = defineProps<{
   title: string
   hint?: string
   stories: StorySummary[]
-  layout?: 'carousel' | 'feature' | 'spread' | 'trilingual' | 'voices' | 'classic' | 'ledger'
+  layout?: 'carousel' | 'feature' | 'spread' | 'trilingual' | 'voices' | 'classic' | 'ledger' | 'rhythm'
   /** Show preview images on the tiles (carousel only; feature has its own rule). */
   image?: boolean
-  /** A smaller head, for a column inside a wider block. */
-  minor?: boolean
-  /** Head the column with the map, one region lit. */
-  region?: 'de' | 'fr' | 'it'
-  /** Ledger: how many entries before the fold. */
-  fold?: number
+  /** Head the column with the map: one region lit, or all three ('all'). */
+  region?: 'de' | 'fr' | 'it' | 'all'
 }>()
+
+/** The map beside the head: every named region fully lit. */
+const regionShare = computed(() => {
+  if (!props.region) return null
+  const codes = props.region === 'all' ? (['de', 'fr', 'it'] as const) : [props.region]
+  return Object.fromEntries(codes.map(code => [code, 1]))
+})
 
 const layout = computed(() => props.layout ?? 'carousel')
 
-/** Ledger: everything after the fold is one click away, never a count. */
-const unfolded = ref(false)
-const foldAt = computed(() => props.fold ?? 4)
-const ledgerEntries = computed(() =>
-  unfolded.value ? props.stories : props.stories.slice(0, foldAt.value)
-)
-const folded = computed(() => Math.max(0, props.stories.length - foldAt.value))
-watch(() => props.stories.map(s => s.id).join(), () => {
-  unfolded.value = false
+/**
+ * Grid sections size their columns to what they actually hold. A four-column
+ * grid holding three stories shows a hole exactly the shape of a missing
+ * story, which reads as a bug, not as scarcity (owner's rule: no slot may
+ * look like it is waiting for content). Stacking on small screens is fine --
+ * a single column has no holes -- so only the wide layouts vary.
+ */
+const GRID_COLS: Record<number, string> = {
+  1: 'grid-cols-1',
+  2: 'sm:grid-cols-2',
+  3: 'sm:grid-cols-3',
+  4: 'sm:grid-cols-2 lg:grid-cols-4'
+}
+
+function gridFor(n: number): string {
+  return GRID_COLS[Math.max(1, Math.min(4, n))]!
+}
+
+/**
+ * The rhythm layout: rows of two, then one wide, alternating until the
+ * stories run out (owner, 2026-09-02 -- the picture-less feature split
+ * looked wrong, a steady 2-1-2-1 cadence does not need one). A "two" row
+ * left with a single story renders wide instead: no pair may show a hole
+ * where its partner would sit.
+ */
+const rhythmRows = computed<StorySummary[][]>(() => {
+  const rows: StorySummary[][] = []
+  let index = 0
+  let pair = true
+  while (index < props.stories.length) {
+    const take = pair ? Math.min(2, props.stories.length - index) : 1
+    rows.push(props.stories.slice(index, index + take))
+    index += take
+    pair = !pair
+  }
+  return rows
 })
+
 </script>
 
 <template>
   <section
     v-if="stories.length"
     :class="[
-      minor ? 'space-y-3' : 'space-y-5',
-      layout === 'voices' ? 'bg-ink-950 text-[var(--color-paper)] px-6 py-7 -mx-5 sm:-mx-8 sm:px-8' : ''
+      // Tight below the head, wide above the section (the page's space-y):
+      // the asymmetry is what makes a head visually own its stories instead
+      // of floating between two sections belonging to neither.
+      'space-y-6',
+      layout === 'voices' ? 'bg-ink-950 text-[var(--color-paper)] px-6 py-10 -mx-5 sm:-mx-8 sm:px-8' : ''
     ]"
   >
+    <!-- The head is a rubric: thick bar, then the section name as an
+         inverted tag -- paper-on-ink, the one treatment no story ever wears,
+         so it reads as chrome rather than competing with headlines -- and
+         the hint in its quiet line beside it. -->
     <header
-      class="flex flex-wrap items-baseline gap-x-4 gap-y-1"
-      :class="minor ? 'border-b border-default pb-2' : layout === 'voices' ? 'border-t border-[var(--color-paper)]/30 pt-4' : 'section-rule pt-4'"
+      class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3"
+      :class="layout === 'voices' ? 'border-t-[3px] border-[var(--color-paper)]' : 'section-bar'"
     >
       <RegionMap
-        v-if="region"
-        :by-language="{ [region]: 1 }"
-        :tracked="{ [region]: 1 }"
-        :size="44"
-        class="-mt-1 mr-1"
+        v-if="regionShare"
+        :by-language="regionShare"
+        :tracked="regionShare"
+        :size="40"
+        class="-my-1"
       />
       <h2
-        class="font-semibold uppercase tracking-[0.08em]"
-        :class="minor ? 'text-[11px] text-muted' : 'text-[13px]'"
+        class="section-tag"
+        :class="layout === 'voices' ? 'section-tag--paper' : ''"
       >
-        {{ title }}<span
-          v-if="minor"
-          class="font-normal normal-case tracking-normal"
-        > · {{ $t('home.storyCount', { n: stories.length }, stories.length) }}</span>
+        {{ title }}
       </h2>
       <p
-        v-if="hint && !minor"
-        class="text-[13px]"
-        :class="layout === 'voices' ? 'opacity-70' : 'text-muted'"
+        v-if="hint"
+        class="text-[13.5px]"
+        :class="layout === 'voices' ? 'opacity-75' : 'text-muted'"
       >
         {{ hint }}
       </p>
@@ -84,6 +121,7 @@ watch(() => props.stories.map(s => s.id).join(), () => {
     <StoryFeatureSplit
       v-if="layout === 'feature'"
       :stories="stories"
+      :image="image"
     />
 
     <div
@@ -99,7 +137,8 @@ watch(() => props.stories.map(s => s.id).join(), () => {
 
     <div
       v-else-if="layout === 'trilingual'"
-      class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4 [&>*+*]:border-l [&>*+*]:border-default [&>*+*]:pl-6 [&>*]:-ml-1"
+      class="grid gap-10 [&>*+*]:border-l [&>*+*]:border-default [&>*+*]:pl-8 [&>*]:-ml-1"
+      :class="gridFor(Math.min(stories.length, 4))"
     >
       <StoryTrilingualTile
         v-for="story in stories.slice(0, 4)"
@@ -110,7 +149,8 @@ watch(() => props.stories.map(s => s.id).join(), () => {
 
     <div
       v-else-if="layout === 'voices'"
-      class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4"
+      class="grid gap-10"
+      :class="gridFor(Math.min(stories.length, 4))"
     >
       <StoryVoice
         v-for="story in stories.slice(0, 4)"
@@ -132,28 +172,54 @@ watch(() => props.stories.map(s => s.id).join(), () => {
       </li>
     </ol>
 
-    <!-- A blind spot's ledger: stacked entries, instruments beneath, a fold. -->
+    <!-- The rhythm: two side by side, then one wide, repeating. The wide
+         row uses the two-column row tile (text left, instruments right),
+         so the cadence alternates in form as well as in count. -->
+    <div
+      v-else-if="layout === 'rhythm'"
+      class="divide-y divide-default"
+    >
+      <div
+        v-for="(group, index) in rhythmRows"
+        :key="index"
+        class="py-8 first:pt-0 last:pb-0"
+      >
+        <div
+          v-if="group.length === 2"
+          class="grid gap-10 md:grid-cols-2 md:[&>*+*]:border-l md:[&>*+*]:border-default md:[&>*+*]:pl-10"
+        >
+          <StoryTile
+            v-for="story in group"
+            :key="story.id"
+            :story="story"
+            variant="card"
+          />
+        </div>
+        <StoryTile
+          v-else
+          :story="group[0]!"
+          variant="row"
+          size="lg"
+        />
+      </div>
+    </div>
+
+    <!-- A ledger: stacked entries, instruments beneath. All of them, always
+         -- nothing on the home page hides behind a click. (The blind-spot
+         pair no longer renders through this: it is one shared grid on the
+         page itself, so its hairlines align across both columns.) -->
     <div
       v-else-if="layout === 'ledger'"
       class="divide-y divide-default"
     >
       <StoryTile
-        v-for="story in ledgerEntries"
+        v-for="story in stories"
         :key="story.id"
         :story="story"
         variant="row"
         stacked
-        with-summary
-        class="py-4 first:pt-0"
+        class="py-6 first:pt-0 last:pb-0"
       />
-      <button
-        v-if="folded && !unfolded"
-        type="button"
-        class="w-full py-3 text-left text-[13px] text-muted hover:text-default"
-        @click="unfolded = true"
-      >
-        + {{ $t('home.showAll', { n: stories.length }) }}
-      </button>
     </div>
 
     <StoryCarousel

@@ -498,9 +498,21 @@ export type EmbeddingPoint = {
  */
 export type FrontpageParameters = {
     /**
+     * Blind Spot Floor
+     */
+    blind_spot_floor: number;
+    /**
      * Contested Spread
      */
     contested_spread: number;
+    /**
+     * Daily Jitter
+     */
+    daily_jitter: number;
+    /**
+     * Facet Count
+     */
+    facet_count: number;
     /**
      * Lead Max Age Hours
      */
@@ -518,6 +530,14 @@ export type FrontpageParameters = {
      */
     lean_right_min: number;
     /**
+     * Max Age Hours
+     */
+    max_age_hours: number;
+    /**
+     * Min Pool
+     */
+    min_pool: number;
+    /**
      * Quality When Unrated
      */
     quality_when_unrated: number;
@@ -529,6 +549,10 @@ export type FrontpageParameters = {
      * Recency Half Life Hours
      */
     recency_half_life_hours: number;
+    /**
+     * Scarce Max Age Hours
+     */
+    scarce_max_age_hours: number;
     /**
      * Section Cap
      */

@@ -33,11 +33,15 @@ from unbubble_core.config import Settings
 from unbubble_core.enums import Language
 from unbubble_core.frontpage import (
     BALANCE_CLASSES,
-    SECTIONS,
+    SECTION_CAPS,
+    SECTION_FLOORS,
+    active_sections,
     balance_class,
     balance_shortfall,
     distribute,
+    enforce_floors,
     fits,
+    fresh_pool,
     relevance,
     select,
     unplaced,
@@ -166,10 +170,22 @@ def assemble(
 
     now = datetime.now(UTC)
 
+    # Today's sections: the fixed skeleton plus one facet, rotating daily
+    # (frontpage.FACETS). The page budget follows from what actually renders,
+    # so a facet with big caps does not inflate the pool on days it is absent.
+    active = active_sections(now.date())
+    budget = sum(min(cap, SECTION_CAPS.get(name, cap)) for name in active) + 1  # +1 hero
+
+    # Step zero: only stories young enough to compete. A hard window (72h,
+    # 7 days for blind-spot and single-voice stories) with a floor: a quiet day
+    # falls back to the newest stories rather than an empty page.
+    candidates = fresh_pool(summaries, now=now, settings=settings)
+
     # Step one: which stories reach the page at all. Balanced across left-only,
     # right-only, mixed and unrated coverage, and within each class ranked by
     # relevance -- recency, the best quality score among its outlets, and how
-    # broadly it was covered.
+    # broadly it was covered -- plus a small day-seeded jitter so comparable
+    # candidates rotate between days.
     #
     # The balancing is the point. The Weltwoche publishes on all seven weekdays
     # and the WOZ on one, so ranking purely by relevance fills the page with
@@ -177,11 +193,51 @@ def assemble(
     # more of them. A product about media bias cannot let the highest-volume
     # outlet set its agenda by volume.
     pool = select(
-        summaries,
-        limit=len(SECTIONS) * cap + 1,  # +1 for the hero
+        candidates,
+        limit=budget,
         now=now,
         settings=settings,
     )
+
+    # The blind spots are the page's centrepiece (owner, 2026-09-02): each
+    # side is guaranteed SECTION_FLOORS stories whenever that many qualify
+    # anywhere in the published corpus. The balanced selection has no notion
+    # of section fit, so a day whose round-robin happens to skip the
+    # qualifying stories would leave the pair thin however rich the corpus --
+    # here the missing qualifiers join the pool, most relevant first, and
+    # `enforce_floors` below makes sure distribution actually seats them.
+    #
+    # The search widens in two rings: the fresh candidates first, then the
+    # whole corpus regardless of age. A blind spot does not stop being one
+    # after a week -- the sections feed on weekly cadences (the WOZ publishes
+    # on Thursdays), and an older one-sided story is a truer example of the
+    # heading than an empty column (same reasoning as the scarce window and
+    # `singleton_window_days`).
+    candidate_fits = {c.id: fits(c, now=now, settings=settings) for c in candidates}
+    pooled = {summary.id for summary in pool}
+
+    def section_fit(summary: StorySummary, section: str) -> float:
+        if summary.id not in candidate_fits:
+            candidate_fits[summary.id] = fits(summary, now=now, settings=settings)
+        return candidate_fits[summary.id].get(section, 0.0)
+
+    for section, floor in SECTION_FLOORS.items():
+        have = sum(1 for summary in pool if section_fit(summary, section) > 0.0)
+        for ring in (candidates, summaries):
+            if have >= floor:
+                break
+            missing = sorted(
+                (
+                    s
+                    for s in ring
+                    if s.id not in pooled and section_fit(s, section) > 0.0
+                ),
+                key=lambda s: (-relevance(s, now=now, settings=settings), str(s.id)),
+            )
+            for extra in missing[: floor - have]:
+                pool.append(extra)
+                pooled.add(extra.id)
+                have += 1
 
     # The hero is the most relevant story in the balanced pool, and it is removed
     # before placement so it cannot also appear inside a row.
@@ -205,9 +261,18 @@ def assemble(
     # Step two: where each story goes. Fit scores per section, then an even
     # distribution that keeps stories in sections they score well for.
     by_id = {summary.id: summary for summary in rest}
-    matrix = {summary.id: fits(summary, now=now, settings=settings) for summary in rest}
+    matrix = {summary.id: candidate_fits[summary.id] for summary in rest}
     freshness = {summary.id: -relevance(summary, now=now, settings=settings) for summary in rest}
-    placed = distribute(matrix, order=lambda story_id: freshness.get(story_id, 0.0))
+    placed = distribute(
+        matrix, sections=active, order=lambda story_id: freshness.get(story_id, 0.0)
+    )
+    # Distribution seats a blind-spot story wherever it fits best, which is
+    # often a generic row; the floor pass moves the cheapest qualifying
+    # stories back until each blind-spot side holds its minimum (or nothing
+    # more qualifies -- zero fit stays a hard exclusion).
+    placed = enforce_floors(
+        placed, matrix, SECTION_FLOORS, order=lambda story_id: freshness.get(story_id, 0.0)
+    )
 
     stranded = unplaced(matrix, placed)
     if stranded:
@@ -216,23 +281,26 @@ def assemble(
         # scoring gap stays invisible.
         log.warning("frontpage.unplaced", count=len(stranded))
 
+    def section_cap(key: str) -> int:
+        return min(cap, SECTION_CAPS.get(key, cap))
+
     sections = [
         Section(
             key=key,
-            stories=[by_id[row.story_id] for row in rows[:cap]],
+            stories=[by_id[row.story_id] for row in rows[: section_cap(key)]],
             total=len(rows),
             layout="list" if key in _VERTICAL else "carousel",
             rated_newsrooms=(
                 sum(
                     1
-                    for summary in (by_id[row.story_id] for row in rows[:cap])
+                    for summary in (by_id[row.story_id] for row in rows[: section_cap(key)])
                     if summary.coverage.lean_spread is not None
                 )
                 if key in _RATED_SECTIONS
                 else None
             ),
         )
-        for key, rows in ((name, placed.get(name, [])) for name in SECTIONS)
+        for key, rows in ((name, placed.get(name, [])) for name in active)
     ]
 
     counts: dict[str, int] = dict.fromkeys(BALANCE_CLASSES, 0)

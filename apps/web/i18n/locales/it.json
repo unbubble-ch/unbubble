@@ -135,6 +135,15 @@
         ]
       },
       {
+        "h": "Come nasce la prima pagina",
+        "p": [
+          "La prima pagina mostra volutamente poco: circa 25–30 storie. È candidata ogni storia pubblicata con una sintesi verificata; concorre per un posto nelle 72 ore successive alla pubblicazione – sette giorni per i punti ciechi e le voci singole, perché queste riserve si riempiono a ritmo settimanale.",
+          "La selezione non segue semplicemente la rilevanza. La pagina alterna le classi di copertura – coperto solo a sinistra, solo a destra, da entrambe le parti, solo al centro, non classificato – perché il volume di pubblicazione della testata più prolifica non detti l'agenda. Il bilancio di questa selezione è riportato in fondo a ogni prima pagina.",
+          "Perché la pagina si rinnovi ogni giorno, ogni storia riceve per ogni giorno di calendario un piccolo valore casuale, calcolato in modo deterministico da storia e data. La pagina è uguale per tutti e stabile durante la giornata – nessuna personalizzazione; il giorno dopo vince una selezione diversa. Ogni edizione mostra inoltre esattamente una delle quattro rubriche a rotazione.",
+          "I due punti ciechi sono garantiti: almeno due storie per colonna ogni volta che ne esistono altrettante nel corpus – se necessario più vecchie, perché un punto cieco non smette di esserlo dopo una settimana. Una storia esce dalla prima pagina quando la sua finestra scade, quando storie più fresche la sostituiscono o quando la rotazione quotidiana la esclude; resta raggiungibile dalla sua pagina."
+        ]
+      },
+      {
         "h": "Come la mappa assegna le regioni linguistiche",
         "p": [
           "La mappa mostra in quali regioni linguistiche una notizia è stata trattata: chiaro se nessuna redazione della regione l'ha ripresa, intermedio per una, scuro per più di una.",

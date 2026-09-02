@@ -61,7 +61,7 @@ watch(() => props.stories.map(s => s.id).join(), () => nextTick(measure))
   <div class="relative">
     <div
       ref="track"
-      class="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-2
+      class="flex snap-x snap-mandatory gap-8 overflow-x-auto scroll-smooth pb-2
              [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       @scroll.passive="measure"
     >
@@ -71,7 +71,7 @@ watch(() => props.stories.map(s => s.id).join(), () => nextTick(measure))
         :story="story"
         variant="card"
         :image="image"
-        class="w-[17rem] shrink-0 snap-start border-l border-default pl-5 first:border-l-0 first:pl-0 sm:w-[19rem]"
+        class="w-[19rem] shrink-0 snap-start border-l border-default pl-8 first:border-l-0 first:pl-0 sm:w-[21rem]"
       />
     </div>
 

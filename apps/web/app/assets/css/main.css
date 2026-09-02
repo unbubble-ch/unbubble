@@ -124,6 +124,39 @@ body {
   border-top: 1px solid var(--color-rule-strong);
 }
 
+/*
+ * A major section head: the thick Ressort bar and an inverted tag.
+ *
+ * Two designs failed before this one (owner, 2026-09-02). The 13px caps
+ * label was invisible next to 18-22px serif headlines -- readers ranked
+ * every story above the section it sat in. Scaling the title to display
+ * serif then competed with the hero: size is an arms race the content
+ * always wins, because the content has photographs. The tag steps out of
+ * the race entirely -- nothing else on the page is paper-on-ink, so it
+ * reads as chrome at any size, the way a newspaper rubric mark does.
+ */
+.section-bar {
+  border-top: 3px solid var(--color-ink-950);
+}
+
+.section-tag {
+  display: inline-block;
+  background: var(--color-ink-950);
+  color: var(--color-paper);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  line-height: 1;
+  padding: 0.4rem 0.6rem 0.35rem;
+}
+
+/* The same mark on the page's one ink ground: inverted twice is upright. */
+.section-tag--paper {
+  background: var(--color-paper);
+  color: var(--color-ink-950);
+}
+
 /* The template's cards have no chrome: whitespace and a hairline do the work. */
 .tile {
   border-top: 1px solid var(--color-hairline);
