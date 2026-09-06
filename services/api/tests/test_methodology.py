@@ -25,7 +25,7 @@ def test_build_parameters_reads_every_group_from_settings() -> None:
         story_gate_min_newsrooms=3,
         lean_left_max=-15.0,
         lean_right_min=15.0,
-        model_synthesis="deepseek/deepseek-v4-flash",
+        UNBUBBLE_MODEL_SYNTHESIS="deepseek/deepseek-v4-flash",
     )
     parameters = build_parameters(settings)
 
