@@ -151,7 +151,9 @@ def test_calls_are_paced_to_the_allowed_rate(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(client_mod, "_last_call_at", 1000.0)
     monkeypatch.setattr(litellm, "completion", lambda **_k: _response('{"headline": "x"}'))
 
-    LlmClient(Settings(llm_min_interval_seconds=2.0)).structured(
+    LlmClient(
+        Settings(_env_file=None, UNBUBBLE_LLM_API_KEY="sk-test", llm_min_interval_seconds=2.0)
+    ).structured(
         model="openai/m", system="s", user="u", schema=Answer
     )
     assert slept == [2.0]
