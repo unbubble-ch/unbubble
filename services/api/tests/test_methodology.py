@@ -17,7 +17,7 @@ from unbubble_core.config import Settings
 
 
 def _settings(**overrides: object) -> Settings:
-    return Settings(**overrides)  # type: ignore[arg-type]
+    return Settings(_env_file=None, **overrides)  # type: ignore[arg-type]
 
 
 def test_build_parameters_reads_every_group_from_settings() -> None:

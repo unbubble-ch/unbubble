@@ -42,7 +42,10 @@ def _no_pacing(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _settings(**over: Any) -> Settings:
-    return Settings(llm_min_interval_seconds=0.0, **over)
+    # Keep these unit tests independent of a developer's .env (and of any
+    # repository-level Actions variables).  The client only needs a value to
+    # get past its credential guard; requests are mocked below.
+    return Settings(_env_file=None, llm_api_key="sk-test", llm_min_interval_seconds=0.0, **over)
 
 
 def test_a_rate_limit_is_waited_out_not_raised(monkeypatch: pytest.MonkeyPatch) -> None:
