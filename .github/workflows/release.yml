@@ -79,7 +79,7 @@ jobs:
       # single-commit bundle over the already authenticated deployment SSH
       # channel instead of asking the server to clone the private repository.
       - name: Create source bundle
-        run: git bundle create unbubble.bundle "${GITHUB_SHA}"
+        run: git bundle create unbubble.bundle HEAD
 
       - name: Copy source bundle to the VPS
         uses: appleboy/scp-action@v0.1.7
