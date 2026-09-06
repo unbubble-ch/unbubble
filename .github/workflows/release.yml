@@ -109,7 +109,7 @@ jobs:
             # The initial bootstrap may have left an unpacked source tree in
             # this directory. Remove only untracked files from that tree;
             # production secrets and backup state are deliberately preserved.
-            git clean -fd -e .env -e backups
+            git clean -fd -e .env -e backups -e unbubble.bundle
             git fetch --no-tags ./unbubble.bundle ${{ github.sha }}
             git checkout --detach ${{ github.sha }}
             rm -f ./unbubble.bundle
