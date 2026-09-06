@@ -73,6 +73,24 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
+      - uses: actions/checkout@v4
+
+      # The VPS intentionally has no long-lived GitHub credential.  Ship a
+      # single-commit bundle over the already authenticated deployment SSH
+      # channel instead of asking the server to clone the private repository.
+      - name: Create source bundle
+        run: git bundle create unbubble.bundle "${GITHUB_SHA}"
+
+      - name: Copy source bundle to the VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          source: "unbubble.bundle"
+          target: "/opt/unbubble"
+
       - name: Pull and restart on the VPS
         uses: appleboy/ssh-action@v1
         with:
@@ -83,6 +101,8 @@ jobs:
           script: |
             set -euo pipefail
             cd /opt/unbubble
-            git fetch --no-tags origin ${{ github.sha }}
+            if [ ! -d .git ]; then git init -q; fi
+            git fetch --no-tags ./unbubble.bundle ${{ github.sha }}
             git checkout --detach ${{ github.sha }}
+            rm -f ./unbubble.bundle
             ./deploy/scripts/deploy-release.sh ${{ github.sha }}
