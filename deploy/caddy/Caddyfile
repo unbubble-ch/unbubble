@@ -36,9 +36,9 @@
 # Ops surface: Dagster's UI can trigger runs and read every table, so it sits
 # behind basic auth on its own hostname (CLAUDE.md 5). WireGuard-only is the
 # stricter alternative -- if you take it, delete this block entirely.
-{$OPS_DOMAIN} {
+	{$OPS_DOMAIN} {
 	basic_auth {
-		ops {$OPS_BASICAUTH_HASH}
+		alpha {$OPS_BASICAUTH_HASH}
 	}
 	reverse_proxy dagster-webserver:3001
 }
