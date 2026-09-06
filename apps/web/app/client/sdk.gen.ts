@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { BalanceData, BalanceErrors, BalanceResponses, EmbeddingMapData, EmbeddingMapResponses, GetOutletData, GetOutletErrors, GetOutletResponses, GetPublisherData, GetPublisherErrors, GetPublisherResponses, GetStoryData, GetStoryErrors, GetStoryResponses, HealthData, HealthResponses, HomeData, HomeErrors, HomeResponses, ListOutletsData, ListOutletsResponses, ListPublishersData, ListPublishersResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses, MethodologyData, MethodologyErrors, MethodologyResponses, PairRelationshipsData, PairRelationshipsResponses, ReadyData, ReadyResponses } from './types.gen';
+import type { BalanceData, BalanceErrors, BalanceResponses, EmbeddingMapData, EmbeddingMapResponses, FlagStoryData, FlagStoryErrors, FlagStoryResponses, GetOutletData, GetOutletErrors, GetOutletResponses, GetPublisherData, GetPublisherErrors, GetPublisherResponses, GetStoryData, GetStoryErrors, GetStoryResponses, HealthData, HealthResponses, HomeData, HomeErrors, HomeResponses, ListOutletsData, ListOutletsResponses, ListPublishersData, ListPublishersResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses, MethodologyData, MethodologyErrors, MethodologyResponses, PairRelationshipsData, PairRelationshipsResponses, ReadyData, ReadyResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -105,3 +105,21 @@ export const listStories = <ThrowOnError extends boolean = false>(options?: Opti
  * Story detail
  */
 export const getStory = <ThrowOnError extends boolean = false>(options: Options<GetStoryData, ThrowOnError>): RequestResult<GetStoryResponses, GetStoryErrors, ThrowOnError> => (options.client ?? client).get<GetStoryResponses, GetStoryErrors, ThrowOnError>({ url: '/stories/{slug}', ...options });
+
+/**
+ * Flag Story
+ *
+ * Private tester feedback, pinned to the version actually read.
+ *
+ * Caddy authenticates the entire origin. The custom header rejects cross-site
+ * form submissions using a browser's ambient Basic credentials. CORS does not
+ * permit cross-origin POSTs. This route cannot publish or unpublish anything.
+ */
+export const flagStory = <ThrowOnError extends boolean = false>(options: Options<FlagStoryData, ThrowOnError>): RequestResult<FlagStoryResponses, FlagStoryErrors, ThrowOnError> => (options.client ?? client).post<FlagStoryResponses, FlagStoryErrors, ThrowOnError>({
+    url: '/stories/{slug}/feedback',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});

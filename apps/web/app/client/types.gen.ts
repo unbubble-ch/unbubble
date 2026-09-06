@@ -5,6 +5,21 @@ export type ClientOptions = {
 };
 
 /**
+ * AlphaFeedback
+ */
+export type AlphaFeedback = {
+    language: Language;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Version
+     */
+    version: number;
+};
+
+/**
  * ArticleTeaser
  *
  * A member article as it appears on the story page.
@@ -2266,3 +2281,43 @@ export type GetStoryResponses = {
 };
 
 export type GetStoryResponse = GetStoryResponses[keyof GetStoryResponses];
+
+export type FlagStoryData = {
+    body: AlphaFeedback;
+    headers?: {
+        /**
+         * X-Alpha-Feedback
+         */
+        'x-alpha-feedback'?: string | null;
+    };
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/stories/{slug}/feedback';
+};
+
+export type FlagStoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type FlagStoryError = FlagStoryErrors[keyof FlagStoryErrors];
+
+export type FlagStoryResponses = {
+    /**
+     * Response Flag Story
+     *
+     * Successful Response
+     */
+    201: {
+        [key: string]: string;
+    };
+};
+
+export type FlagStoryResponse = FlagStoryResponses[keyof FlagStoryResponses];
