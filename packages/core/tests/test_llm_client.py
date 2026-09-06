@@ -153,9 +153,7 @@ def test_calls_are_paced_to_the_allowed_rate(monkeypatch: pytest.MonkeyPatch) ->
 
     LlmClient(
         Settings(_env_file=None, UNBUBBLE_LLM_API_KEY="sk-test", llm_min_interval_seconds=2.0)
-    ).structured(
-        model="openai/m", system="s", user="u", schema=Answer
-    )
+    ).structured(model="openai/m", system="s", user="u", schema=Answer)
     assert slept == [2.0]
 
 
