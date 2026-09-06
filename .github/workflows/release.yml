@@ -106,6 +106,10 @@ jobs:
             set -euo pipefail
             cd /opt/unbubble
             if [ ! -d .git ]; then git init -q; fi
+            # The initial bootstrap may have left an unpacked source tree in
+            # this directory. Remove only untracked files from that tree;
+            # production secrets and backup state are deliberately preserved.
+            git clean -fd -e .env -e backups
             git fetch --no-tags ./unbubble.bundle ${{ github.sha }}
             git checkout --detach ${{ github.sha }}
             rm -f ./unbubble.bundle
