@@ -75,7 +75,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          # The bundle must contain every reachable parent object so the VPS
+          # can initialize a complete repository without GitHub credentials.
+          fetch-depth: 0
 
       # The VPS intentionally has no long-lived GitHub credential.  Ship a
       # single-commit bundle over the already authenticated deployment SSH
