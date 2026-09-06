@@ -88,7 +88,12 @@ for service in api dagster-code; do
 		[[ "${running}" == "${SHA}" ]] && break
 		sleep 2
 	done
-	[[ "${running}" == "${SHA}" ]] || { echo "${service} runs '${running}', expected '${SHA}'" >&2; exit 1; }
+	if [[ "${running}" != "${SHA}" ]]; then
+		echo "${service} runs '${running}', expected '${SHA}'" >&2
+		"${COMPOSE[@]}" ps >&2 || true
+		"${COMPOSE[@]}" logs --tail=120 "${service}" >&2 || true
+		exit 1
+	fi
 done
 
 for _ in $(seq 1 60); do
@@ -103,8 +108,16 @@ done
 
 SITE_DOMAIN="$(sed -n 's/^SITE_DOMAIN=//p' .env | tail -n 1)"
 [[ -n "${SITE_DOMAIN}" ]] || { echo "SITE_DOMAIN is missing" >&2; exit 1; }
-curl --fail --silent --show-error --max-time 15 "https://${SITE_DOMAIN}/api/ready" >/dev/null
-curl --fail --silent --show-error --max-time 15 "https://${SITE_DOMAIN}/" >/dev/null
+for path in /api/ready /; do
+	status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 15 "https://${SITE_DOMAIN}${path}")"
+	# Private-alpha deliberately protects both routes with Basic Auth. A 401
+	# therefore proves that Caddy/TLS is serving; the internal API check above
+	# remains the authoritative application readiness check.
+	if [[ "${status}" != 200 && "${status}" != 401 ]]; then
+		echo "public readiness ${path} returned HTTP ${status}" >&2
+		exit 1
+	fi
+done
 
 ./deploy/scripts/install-backup-cron.sh
 
