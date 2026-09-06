@@ -478,6 +478,7 @@ def cluster_stories(
             len(by_id),
         )
 
+        singleton_reranker = Reranker(settings)
         picked = choose_singletons(
             pool,
             # Membership in *any* story counts as clustered, not just this run's
@@ -489,7 +490,7 @@ def cluster_stories(
             recurring_heads,
             rates,
             settings,
-            reranker=Reranker(settings),
+            reranker=singleton_reranker,
             member_texts=member_texts,
             candidate_texts={a_id: embeddable_text(a) for a_id, a in pool.items()},
         )
@@ -530,6 +531,7 @@ def cluster_stories(
             "candidate_pairs": len(candidates),
             "edges": len(edges),
             **rerank_stats,
+            "singleton_reranker_tokens": singleton_reranker.total_tokens,
             "size_histogram": MetadataValue.json(grouping.sizes),
             "params_hash": params.hash(),
             "threshold": settings.cluster_similarity_threshold,
@@ -626,6 +628,7 @@ def _decide_edges(
             "reranker": reranker.model,
             "rerank_threshold": settings.rerank_threshold,
             "pairs_rejected": len(scores) - kept,
+            "reranker_tokens": reranker.total_tokens,
         },
     )
 

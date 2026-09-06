@@ -74,7 +74,6 @@ const rhythmRows = computed<StorySummary[][]>(() => {
   }
   return rows
 })
-
 </script>
 
 <template>

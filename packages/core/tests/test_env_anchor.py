@@ -15,6 +15,21 @@ from pydantic import AliasChoices
 from unbubble_core.config import Settings
 
 COMPOSE = Path(__file__).resolve().parents[3] / "docker-compose.yml"
+DAGSTER = Path(__file__).resolve().parents[3] / "deploy/dagster/dagster.yaml"
+
+PIPELINE_CONTROLS = {
+    "UNBUBBLE_EXTRACT_BATCH_SIZE",
+    "UNBUBBLE_HEADLINE_BATCH_SIZE",
+    "UNBUBBLE_SYNTHESIS_BATCH_SIZE",
+    "UNBUBBLE_LLM_CONCURRENCY",
+    "UNBUBBLE_LLM_MIN_INTERVAL_SECONDS",
+    "UNBUBBLE_LLM_RATE_LIMIT_BACKOFF_SECONDS",
+    "UNBUBBLE_LLM_RATE_LIMIT_RETRIES",
+    "UNBUBBLE_RERANKER_MIN_INTERVAL_SECONDS",
+    "UNBUBBLE_RERANKER_RATE_LIMIT_BACKOFF_SECONDS",
+    "UNBUBBLE_RERANKER_RATE_LIMIT_RETRIES",
+    "UNBUBBLE_RERANK_BATCH",
+}
 
 
 def _explicit_aliases() -> set[str]:
@@ -33,3 +48,29 @@ def test_every_explicit_alias_is_forwarded_by_the_compose_anchor() -> None:
     anchor = compose["x-python-env"]
     missing = sorted(_explicit_aliases() - set(anchor))
     assert not missing, f"add to x-python-env in docker-compose.yml: {missing}"
+
+
+def test_public_api_does_not_receive_inference_or_publishing_secrets() -> None:
+    compose = yaml.safe_load(COMPOSE.read_text())
+    api_environment = set(compose["services"]["api"]["environment"])
+    forbidden = {
+        "UNBUBBLE_LLM_API_KEY",
+        "OPENAI_API_KEY",
+        "UNBUBBLE_LLM_FALLBACK_API_KEY",
+        "UNBUBBLE_EMBEDDINGS_API_KEY",
+        "UNBUBBLE_RERANKER_API_KEY",
+        "UNBUBBLE_TELEGRAM_BOT_TOKEN",
+    }
+    assert api_environment.isdisjoint(forbidden)
+
+
+def test_pipeline_cost_and_rate_controls_reach_dagster_run_containers() -> None:
+    compose = yaml.safe_load(COMPOSE.read_text())
+    anchor = set(compose["x-python-env"])
+    launcher = set(yaml.safe_load(DAGSTER.read_text())["run_launcher"]["config"]["env_vars"])
+    assert anchor >= PIPELINE_CONTROLS
+    assert launcher >= PIPELINE_CONTROLS
+
+
+def test_publication_requires_explicit_opt_in() -> None:
+    assert Settings(_env_file=None).review_auto_publish is False

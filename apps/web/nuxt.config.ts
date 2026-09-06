@@ -48,7 +48,8 @@ export default defineNuxtConfig({
     // never back out through Caddy.
     apiInternalBase: 'http://localhost:8000',
     public: {
-      apiBase: '/api'
+      apiBase: '/api',
+      privateAlpha: false
     }
   },
 

@@ -69,12 +69,8 @@ class PairRelationshipSample(Base):
     __tablename__ = "pair_relationship_sample"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    article_a_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("article.id", ondelete="CASCADE")
-    )
-    article_b_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("article.id", ondelete="CASCADE")
-    )
+    article_a_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("article.id", ondelete="CASCADE"))
+    article_b_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("article.id", ondelete="CASCADE"))
     cosine: Mapped[float] = mapped_column(Float)
     reranker_score: Mapped[float] = mapped_column(Float)
     same_story: Mapped[bool] = mapped_column(Boolean)

@@ -2,6 +2,10 @@
 
 {$SITE_DOMAIN} {
 	encode zstd gzip
+	# Private alpha: protect BOTH the app and /api. Empty/missing hash fails closed.
+	basic_auth {
+		alpha {$ALPHA_BASICAUTH_HASH}
+	}
 
 	# The API lives under /api on the same origin, so the browser never makes
 	# a cross-origin request and no CORS preflight is needed in production.

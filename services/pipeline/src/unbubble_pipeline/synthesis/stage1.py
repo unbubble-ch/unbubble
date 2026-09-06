@@ -7,16 +7,18 @@ the publisher's text, which is why it is display-safe while the full text it
 was derived from is not.
 """
 
+import hashlib
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 import structlog
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from unbubble_core.config import Settings
-from unbubble_core.enums import Language
+from unbubble_core.config import Settings, get_settings
+from unbubble_core.enums import FulltextStatus, Language
 from unbubble_core.headlines import missing as missing_headlines
 from unbubble_core.headlines import usable as usable_headlines
 from unbubble_core.llm.client import LlmClient, LlmError
@@ -46,7 +48,7 @@ MAX_BODY_CHARS = 20000
 
 
 def pending_articles(session: Session, limit: int) -> list[Article]:
-    """Story members that have no extraction yet, best-covered stories first.
+    """Ready story members with missing or stale input, best-covered first.
 
     Only story members: an article that never reached a story needs no
     extraction, and extracting everything ingested would spend most of the
@@ -80,16 +82,20 @@ def pending_articles(session: Session, limit: int) -> list[Article]:
         .subquery()
     )
 
-    return list(
-        session.scalars(
-            select(Article)
-            .join(linked, linked.c.article_id == Article.id)
-            .options(selectinload(Article.outlet), selectinload(Article.content))
-            .where(Article.extraction.is_(None), Article.title != "")
-            .order_by(linked.c.rank.desc(), Article.published_at.desc().nullslast())
-            .limit(limit)
-        ).unique()
-    )
+    candidates = session.scalars(
+        select(Article)
+        .join(linked, linked.c.article_id == Article.id)
+        .options(selectinload(Article.outlet), selectinload(Article.content))
+        .where(Article.fulltext_status != FulltextStatus.PENDING, Article.title != "")
+        .order_by(linked.c.rank.desc(), Article.published_at.desc().nullslast())
+    ).unique()
+    selected = []
+    for article in candidates:
+        if needs_extraction(article, get_settings()):
+            selected.append(article)
+            if len(selected) >= limit:
+                break
+    return selected if limit > 0 else []
 
 
 def articles_missing_headlines(session: Session, limit: int) -> list[Article]:
@@ -142,17 +148,63 @@ def body_for(article: Article, content: ArticleContent | None) -> str:
     return article.teaser or article.title
 
 
+def input_metadata(article: Article) -> dict[str, str | bool]:
+    body = body_for(article, article.content)
+    full = article.content.fulltext if article.content else None
+    return {
+        "scope": "retrieved_text" if full else "teaser_or_title",
+        "truncated": bool(full and len(full) > MAX_BODY_CHARS),
+        "content_hash": hashlib.sha256(
+            f"{article.title}\n{article.language}\n{article.published_at}\n{body}".encode()
+        ).hexdigest(),
+    }
+
+
+def needs_extraction(article: Article, settings: Settings | None = None) -> bool:
+    from unbubble_pipeline.framing_review import source_risk
+
+    if article.content and source_risk(article.content.fulltext):
+        return False
+    if article.fulltext_status == FulltextStatus.PENDING:
+        return False
+    if not article.extraction:
+        return True
+    # Retention expiry must not replace a full-text analysis with a teaser.
+    if article.fulltext_status == FulltextStatus.PURGED:
+        return False
+    if (
+        settings
+        and settings.release_policy == "private_alpha"
+        and article.extraction.get("framing_prompt_version")
+        != load_prompt("framing_evidence_v2")[1]
+    ):
+        return True
+    return article.extraction.get("input") != input_metadata(article)
+
+
 def extract_one(
     session: Session, article: Article, client: LlmClient, settings: Settings
 ) -> ArticleExtraction | None:
+    if article.fulltext_status == FulltextStatus.PENDING:
+        return None
     template, prompt_version = load_prompt(PROMPT)
+    source = input_metadata(article)
+    from unbubble_pipeline.framing_review import source_risk
+
+    if article.content and source_risk(article.content.fulltext):
+        # Do not infer claims/framing from an excerpt plus related-story teasers.
+        return None
     user = render(
         template,
         outlet_name=article.outlet.name,
         article_language=article.language.value,
         published_at=article.published_at.isoformat() if article.published_at else "unknown",
         title=article.title,
-        fulltext=body_for(article, article.content),
+        fulltext=(
+            f"Input scope: {source['scope']}; truncated: {source['truncated']}. "
+            "Retrieval does not independently establish completeness.\n"
+            + body_for(article, article.content)
+        ),
     )
     model = f"openai/{settings.model_extraction}"
     try:
@@ -182,7 +234,18 @@ def extract_one(
 
     record(session, purpose="extract", model=model, subject_id=article.id, result=result)
     _apply(article, extraction, prompt_version, had_fulltext=_has_fulltext(article))
+    article.extraction = {
+        **(article.extraction or {}),
+        "input": source,
+        "extracted_at": datetime.now(UTC).isoformat(),
+    }
+    if source["truncated"]:
+        article.extraction = {**article.extraction, "omissions": []}
     fill_missing_headlines(article, client, model, session)
+    if settings.release_policy == "private_alpha":
+        from unbubble_pipeline.synthesis.framing import enrich
+
+        enrich(session, article, client, settings)
     return extraction
 
 

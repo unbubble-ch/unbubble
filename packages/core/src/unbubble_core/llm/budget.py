@@ -24,7 +24,7 @@ from unbubble_core.models import LlmCall
 
 
 def spend_today(session: Session) -> float:
-    """CHF spent since midnight UTC, unpriced calls counted as zero."""
+    """USD spent since midnight UTC, unpriced calls counted as zero."""
     start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
     total = session.scalar(
         select(func.coalesce(func.sum(cast(LlmCall.cost_usd, Float)), 0.0)).where(

@@ -15,6 +15,7 @@ than reconstructed afterwards.
 """
 
 import hashlib
+import json
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -344,6 +345,33 @@ def reject_story(slug: str, reviewer: str, note: str) -> str:
         return f"/{slug}: rejected {reviewed} syntheses{tail}, story held"
 
 
+def unpublish_story(slug: str, reviewer: str, note: str) -> str:
+    """Retract without deleting history; automated pipelines cannot revive it."""
+    if not note.strip():
+        raise ValueError("Unpublishing requires a reason")
+    with session_scope() as session:
+        story = session.scalar(
+            select(Story)
+            .options(selectinload(Story.syntheses))
+            .where(Story.slug == slug)
+            .with_for_update()
+        )
+        if story is None:
+            return f"no story {slug!r}"
+        for synthesis in story.syntheses:
+            if synthesis.status == SynthesisStatus.PUBLISHED:
+                session.add(
+                    SynthesisReview(
+                        synthesis_id=synthesis.id,
+                        reviewer=reviewer,
+                        verdict="raise",
+                        notes=f"Retracted: {note}",
+                    )
+                )
+        story.status = StoryStatus.RETRACTED
+        return f"/{slug}: retracted; publication history preserved"
+
+
 def main() -> int:
     args: list[str] = sys.argv[1:]
     options: dict[str, Any] = {}
@@ -359,7 +387,29 @@ def main() -> int:
 
     command = positional[0] if positional else "list"
     reviewer = str(options.get("reviewer", "cli"))
-    if command == "list":
+    if command == "feedback":
+        with session_scope() as session:
+            rows = session.execute(
+                select(Story.slug, Synthesis.language, Synthesis.version, SynthesisReview.notes)
+                .join(Synthesis, Synthesis.story_id == Story.id)
+                .join(SynthesisReview, SynthesisReview.synthesis_id == Synthesis.id)
+                .where(SynthesisReview.reviewer == "alpha:feedback")
+                .order_by(SynthesisReview.created_at.desc())
+                .limit(50)
+            )
+            for slug, language, version, notes in rows:
+                print(
+                    json.dumps(
+                        {
+                            "slug": slug,
+                            "language": language.value,
+                            "version": version,
+                            "feedback": notes,
+                        },
+                        ensure_ascii=False,
+                    )
+                )
+    elif command == "list":
         _drafts_by_story()
     elif command == "show" and len(positional) > 1:
         _show(positional[1], show_all="all" in options)
@@ -375,6 +425,12 @@ def main() -> int:
                 print(f"--faithfulness must be 1-5, got {score}")
                 return 2
         print(approve_story(positional[1], reviewer, score))
+    elif command == "unpublish" and len(positional) > 1:
+        note = str(options.get("note", "")).strip()
+        if not note:
+            print("unpublish requires --note with a reason")
+            return 2
+        print(unpublish_story(positional[1], reviewer, note))
     elif command == "reject" and len(positional) > 1:
         print(reject_story(positional[1], reviewer, str(options.get("note", "rejected via CLI"))))
     else:

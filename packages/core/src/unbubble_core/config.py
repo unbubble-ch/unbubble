@@ -38,17 +38,22 @@ class Settings(BaseSettings):
     qdrant_api_key: SecretStr | None = None
     qdrant_collection: str = "articles"
 
-    # --- Inference (litellm in front of Infomaniak, see CLAUDE.md 4.2) -----
+    # --- Inference ---------------------------------------------------------
     #: Also accepts the plain OPENAI_* names, because that is what an
     #: OpenAI-compatible gateway hands you and what ends up in .env.
     llm_api_base: str = Field(
         default="https://api.infomaniak.com/1/ai",
         validation_alias=AliasChoices("UNBUBBLE_LLM_API_BASE", "OPENAI_API_BASE_URL"),
     )
-    #: Embeddings are self-hosted (see docs/decisions/0002); generation is not.
-    embeddings_api_base: str = "http://localhost:8080"
+    #: Exact OpenAI-compatible base URL (including ``/v1``). Production uses
+    #: OVHcloud; local development can opt into the TEI Compose profile.
+    embeddings_api_base: str = "http://localhost:8080/v1"
+    embeddings_api_key: SecretStr | None = None
     #: Cross-encoder that decides "same event?" for retrieved candidate pairs.
+    #: The base excludes the final ``/rerank`` path for both supported APIs.
     reranker_api_base: str = "http://localhost:8081"
+    reranker_api_key: SecretStr | None = None
+    reranker_api_format: Literal["tei", "cohere_v2"] = "tei"
     llm_api_key: SecretStr | None = Field(
         default=None,
         validation_alias=AliasChoices("UNBUBBLE_LLM_API_KEY", "OPENAI_API_KEY"),
@@ -162,12 +167,14 @@ class Settings(BaseSettings):
     #: three texts against their sources and say what, if anything, a human
     #: must look at.
     model_review: str | None = None
-    #: Owner's decision of 2026-08-28: an LLM triages every fresh synthesis and
-    #: publishes the ones it raises no blocking concern about; only *raised*
-    #: stories reach the Telegram queue, with the reason on the card. False
-    #: restores "a human approves everything" -- the triage still runs and its
-    #: notes still appear on the card, but nothing publishes without a tap.
-    review_auto_publish: bool = True
+    #: An LLM triages every fresh synthesis, but launch is fail-closed: nothing
+    #: publishes until a human approves it. After the editorial soak this can
+    #: be enabled explicitly, at which point only *raised* stories reach the
+    #: Telegram queue and clean reviews publish automatically. A missing env
+    #: var must never silently opt a deployment into publication.
+    review_auto_publish: bool = False
+    # Explicit opt-in: advisory LLM reviews must not gate private-alpha release.
+    release_policy: Literal["reviewed", "private_alpha"] = "reviewed"
     #: Stories triaged per synthesise run.
     review_batch_size: int = 100
     model_embedding: str = "bge-m3"
@@ -307,6 +314,8 @@ class Settings(BaseSettings):
     """Filesystem `make health` measures free space on. Inside `ops-monitor`
     the container's own root says nothing about the VPS, so compose mounts the
     host root read-only at /hostfs and points this at it."""
+    backup_success_path: str | None = None
+    backup_max_age_hours: float = 26.0
     #: In USD since 2026-08-28 (owner's decision): OpenRouter bills in dollars
     #: and reports the exact figure per response, so the ledger keeps the
     #: provider's currency rather than converting it. Rows written before that
@@ -668,6 +677,15 @@ class Settings(BaseSettings):
     rerank_threshold: float = 0.15
     #: Candidates scored per article in one call to the reranker.
     rerank_batch: int = 32
+    #: Infomaniak documents a general ceiling of 60 API requests/minute. Keep
+    #: a small margin for health probes and another process sharing the token;
+    #: local TEI calls are not paced.
+    reranker_min_interval_seconds: float = 1.3
+    #: A 429 can still occur when another process uses the same account. Retry
+    #: that request locally instead of making Dagster restart the whole asset
+    #: and repay every uncached score from the rolled-back transaction.
+    reranker_rate_limit_backoff_seconds: float = 10.0
+    reranker_rate_limit_retries: int = 3
     #: Average-linkage cut used to split each blob, in reranker distance
     #: (1 - score), NOT cosine. Splitting on cosine undid the reranker's work.
     cluster_distance_cut: float = 0.90

@@ -27,7 +27,6 @@ from sqlalchemy.orm import Session
 
 from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus, SynthesisStatus
-from unbubble_core.llm.prompts import load_prompt
 from unbubble_core.llm.validation import BUCKETS, shape_of
 from unbubble_core.models import LlmCall, Story, Synthesis, SynthesisReview
 from unbubble_pipeline.synthesis import stage2
@@ -57,7 +56,7 @@ def _acceptance(session: Session, since: datetime) -> None:
         print("  (no syntheses in the window)")
         return
 
-    _template, current = load_prompt(stage2.PROMPT)
+    current = stage2.current_prompt_version()
     print(f"  {'prompt':18} {'n':>4} {'pub':>4} {'draft':>6} {'rej':>4} {'accept':>7}")
     for prompt, total, published, draft, rejected, _last in rows:
         accepted = total - rejected
@@ -177,7 +176,7 @@ def _reviews(session: Session, since: datetime) -> None:
 
 def _coverage(session: Session) -> None:
     _rule("what the site actually serves")
-    _template, current = load_prompt(stage2.PROMPT)
+    current = stage2.current_prompt_version()
     published = (
         session.scalar(
             select(func.count()).select_from(Story).where(Story.status == StoryStatus.PUBLISHED)

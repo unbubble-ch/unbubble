@@ -2,7 +2,9 @@
 
 from typing import ClassVar
 
-from unbubble_pipeline.slugs import invented_words, slugify
+from unbubble_core.config import Settings
+from unbubble_core.llm.client import CallResult
+from unbubble_pipeline.slugs import SlugTitle, invented_words, neutral_slug, slugify
 
 
 def test_umlauts_transliterate_the_german_way() -> None:
@@ -73,3 +75,65 @@ class TestInventedWords:
         """`slugify` writes ä as ae, so the comparison has to happen after it --
         otherwise every German compound looks invented."""
         assert invented_words("Fuenf Personen vermisst", self.HEADLINES) == []
+
+
+class _Session:
+    def __init__(self, *scalar_results: object) -> None:
+        self.scalar_results = list(scalar_results)
+        self.added: list[object] = []
+
+    def scalar(self, _statement: object) -> object:
+        return self.scalar_results.pop(0)
+
+    def add(self, value: object) -> None:
+        self.added.append(value)
+
+
+class _Client:
+    called = False
+
+    def structured(self, **_kwargs: object) -> tuple[SlugTitle, CallResult]:
+        self.called = True
+        return SlugTitle(title="Brand in Thusis"), CallResult(model="openai/test", cost_usd=0.01)
+
+
+def test_slug_success_is_recorded_in_the_cost_ledger() -> None:
+    # unpriced count, spend, then slug uniqueness lookup.
+    session = _Session(0, 0.0, None)
+    client = _Client()
+
+    slug = neutral_slug(
+        ["Brand in Thusis"],
+        "Fallback",
+        session,  # type: ignore[arg-type]
+        client,  # type: ignore[arg-type]
+        Settings(_env_file=None, model_extraction="test"),  # type: ignore[call-arg]
+    )
+
+    assert slug == "brand-in-thusis"
+    assert client.called
+    assert len(session.added) == 1
+    assert session.added[0].purpose == "slug"  # type: ignore[attr-defined]
+    assert session.added[0].cost_usd == 0.01  # type: ignore[attr-defined]
+
+
+def test_slug_falls_back_without_calling_model_after_spend_cap() -> None:
+    # unpriced count, spend at cap, then fallback slug uniqueness lookup.
+    session = _Session(0, 0.25, None)
+    client = _Client()
+
+    slug = neutral_slug(
+        ["Brand in Thusis"],
+        "Fallback title",
+        session,  # type: ignore[arg-type]
+        client,  # type: ignore[arg-type]
+        Settings(  # type: ignore[call-arg]
+            _env_file=None,
+            model_extraction="test",
+            UNBUBBLE_LLM_DAILY_SPEND_CAP_USD=0.25,
+        ),
+    )
+
+    assert slug == "fallback-title"
+    assert not client.called
+    assert not session.added

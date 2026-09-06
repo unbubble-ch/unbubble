@@ -227,11 +227,7 @@ def assemble(
             if have >= floor:
                 break
             missing = sorted(
-                (
-                    s
-                    for s in ring
-                    if s.id not in pooled and section_fit(s, section) > 0.0
-                ),
+                (s for s in ring if s.id not in pooled and section_fit(s, section) > 0.0),
                 key=lambda s: (-relevance(s, now=now, settings=settings), str(s.id)),
             )
             for extra in missing[: floor - have]:

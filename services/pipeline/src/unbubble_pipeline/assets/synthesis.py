@@ -23,8 +23,7 @@ from sqlalchemy.orm import selectinload
 
 from unbubble_core.config import get_settings
 from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
-from unbubble_core.llm.budget import over_cap, spend_today
-from unbubble_core.llm.prompts import load_prompt
+from unbubble_core.llm.budget import over_cap, spend_today, unpriced_today
 from unbubble_core.models import Article, Story, Synthesis
 from unbubble_pipeline.assets.clustering import link_commentary, story_gate
 from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
@@ -93,7 +92,15 @@ def _budget_left(
     if max_usd is not None:
         cap = min(cap, max_usd)
     with db.session() as session:
+        unpriced = unpriced_today(session)
         spent = spend_today(session)
+    if unpriced:
+        context.log.error(
+            "%d successful model calls today have no price; skipping batch so the spend cap "
+            "cannot be bypassed",
+            unpriced,
+        )
+        return False
     if over_cap(spent, cap):
         context.log.warning("spend cap reached: USD %.2f of %.2f today; skipping batch", spent, cap)
         return False
@@ -277,7 +284,7 @@ def synthesize(
     if not _budget_left(context, db, config.max_usd):
         return Output(0, metadata={"skipped": "daily spend cap reached"})
     client = llm.client()
-    _, prompt_version = load_prompt(stage2.PROMPT)
+    prompt_version = stage2.current_prompt_version()
     totals = {"published": 0, "rejected": 0, "failed": 0, "skipped": 0}
     limit = config.limit if config.limit is not None else settings.synthesis_batch_size
 
@@ -367,7 +374,8 @@ def triage_syntheses(
     from unbubble_pipeline.review import newest_drafts, review_queue
 
     settings = get_settings()
-    if not _budget_left(context, db, None):
+    advisory_enabled = _budget_left(context, db, None)
+    if not advisory_enabled and settings.release_policy != "private_alpha":
         return Output(0, metadata={"skipped": "daily spend cap reached"})
     client = llm.client()
     approved = raised = failed = skipped = 0
@@ -398,13 +406,16 @@ def triage_syntheses(
                 select(Story)
                 .options(selectinload(Story.syntheses).selectinload(Synthesis.reviews))
                 .where(Story.slug == slug)
+                .with_for_update()
             )
             if story is None:
                 return "vanished", ""
             drafts = newest_drafts(story)
             if not drafts or triage.already_triaged(drafts):
                 return "skipped", ""
-            outcome = triage.triage_story(session, story, drafts, client, settings)
+            outcome = triage.triage_story(
+                session, story, drafts, client, settings, advisory_enabled=advisory_enabled
+            )
             if outcome is None:
                 return "failed", ""
             return outcome.verdict, outcome.summary

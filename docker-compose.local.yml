@@ -1,6 +1,6 @@
 # Run the full production stack on a laptop.
 #
-#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+#   docker compose --profile local-inference -f docker-compose.yml -f docker-compose.local.yml up -d
 #
 # Caddy is left out: it exists to terminate TLS for real hostnames, and there
 # are none here. Instead the services it would front are published directly,

@@ -21,6 +21,7 @@ class FakeReranker:
     """Records what it was asked, so tests can assert the cache prevented calls."""
 
     model = "fake-reranker"
+    total_tokens = 0
 
     def __init__(self, value: float = 0.9) -> None:
         self.value = value
@@ -42,12 +43,16 @@ class FakeSession:
     def __init__(self, cached: dict[tuple[uuid.UUID, uuid.UUID], float] | None = None) -> None:
         self._cached = cached or {}
         self.written: list[dict[str, object]] = []
+        self.commits = 0
 
     def scalars(self, _stmt: object) -> "FakeResult":
         return FakeResult()
 
     def execute(self, _stmt: object) -> None:
         self.written.append({"executed": True})
+
+    def commit(self) -> None:
+        self.commits += 1
 
 
 @pytest.fixture
@@ -98,6 +103,32 @@ def test_no_pairs_means_no_calls(reranker: FakeReranker) -> None:
     assert reranker.calls == []
 
 
+def test_final_scores_are_checkpointed_before_a_later_provider_failure() -> None:
+    query, *others = ids(502)
+    texts = {i: f"text {i.int}" for i in [query, *others]}
+    pairs = {ordered(query, other) for other in others}
+    session = FakeSession()
+
+    class FailsSecondBatch(FakeReranker):
+        def score(self, query: str, candidates: list[str]) -> list[RerankResult]:
+            if self.calls:
+                raise RuntimeError("provider outage")
+            return super().score(query, candidates)
+
+    with pytest.raises(RuntimeError, match="provider outage"):
+        score_pairs(  # type: ignore[arg-type]
+            session,
+            pairs,
+            texts,
+            FailsSecondBatch(value=0.01),
+            batch=500,
+            confirm_above=0.15,
+        )
+
+    assert session.commits == 1
+    assert session.written, "the first 500 final rejections must survive the failed request"
+
+
 class TestSymmetry:
     """A cross-encoder is not symmetric, and the cache key pretends it is.
 
@@ -111,6 +142,7 @@ class TestSymmetry:
         """Scores depend on which article is the query, like the real thing."""
 
         model = "fake"
+        total_tokens = 0
 
         def __init__(self, table: dict[tuple[str, str], float]) -> None:
             self.table = table

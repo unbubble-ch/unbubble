@@ -27,7 +27,7 @@ from unbubble_core.enums import (
     StoryStatus,
     SynthesisStatus,
 )
-from unbubble_core.llm.client import LlmClient, LlmError
+from unbubble_core.llm.client import LlmClient, LlmError, is_scaleway
 from unbubble_core.llm.langid import detect
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.llm.schemas import (
@@ -45,18 +45,48 @@ from unbubble_core.llm.validation import (
 from unbubble_core.models import Article, Story, StoryArticle, Synthesis
 from unbubble_core.ratings import bucket_of
 from unbubble_core.sources import distinct_newsrooms, group_sources
+from unbubble_pipeline.framing_inputs import profile_for, stable
 from unbubble_pipeline.synthesis.ledger import dead_letter, record
 
 log = structlog.get_logger(__name__)
 
 PROMPT = "synthesis_v5"
 #: The per-article paragraph, generated one call per newsroom.
-PERSPECTIVE_PROMPT = "perspective_v2"
+PERSPECTIVE_PROMPT = "perspective_v3"
+# A perspective is at most 600 characters by prompt and 900 by the defensive
+# validator. Do not give it the global 12k-token synthesis allowance: a model
+# ignoring the prose instruction can otherwise spend minutes and thousands of
+# tokens filling an unconstrained JSON string before the application rejects
+# it. 512 tokens comfortably holds the requested paragraph plus JSON.
+PERSPECTIVE_MAX_OUTPUT_TOKENS = 512
 SYSTEM = (
     "Du vergleichst, wie verschiedene Redaktionen dasselbe Ereignis rahmen. "
     "Du urteilst nie darueber, wer recht hat. Du antwortest ausschliesslich "
     "mit JSON nach dem vorgegebenen Schema."
 )
+
+
+def current_prompt_version() -> str:
+    """Version the complete Stage 2 artefact, not only its main prompt.
+
+    A synthesis contains per-newsroom paragraphs produced by a separate
+    prompt. Tracking only ``PROMPT`` made Dagster notice a perspective prompt
+    change while ``stories_needing_synthesis`` still considered every old row
+    delivered. The combined digest is also stable and compact enough for the
+    database column.
+    """
+    if get_settings().release_policy == "private_alpha":
+        import hashlib
+
+        return hashlib.sha256(
+            "|".join(
+                load_prompt(p)[1]
+                for p in ("synthesis_alpha_v1", "framing_evidence_v2", "framing_perspective_v2")
+            ).encode()
+        ).hexdigest()[:32]
+    return "+".join((load_prompt(PROMPT)[1], load_prompt(PERSPECTIVE_PROMPT)[1]))
+
+
 LANGUAGE_NAMES = {Language.DE: "Deutsch", Language.FR: "français", Language.IT: "italiano"}
 
 
@@ -298,6 +328,14 @@ def outgrown(story: Story, since: datetime) -> str | None:
     linked = [(m.article, m.added_at) for m in story.story_articles]
     linked += [(c.article, c.added_at) for c in story.commentary]
     for article, added in linked:
+        extracted_at = (article.extraction or {}).get("extracted_at")
+        if extracted_at:
+            try:
+                refreshed = datetime.fromisoformat(extracted_at)
+                if refreshed.tzinfo is not None and refreshed > since:
+                    return "article evidence refreshed since the last synthesis"
+            except (TypeError, ValueError):
+                pass  # Legacy metadata is not a trustworthy refresh timestamp.
         current.append(article)
         if added is not None and added <= since:
             before.append(article)
@@ -343,7 +381,9 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
     members = [(m.article, False) for m in story.story_articles]
     members += [(link.article, True) for link in story.commentary]
     for article, is_commentary in members:
-        if not article.extraction:
+        from unbubble_pipeline.framing_review import source_risk
+
+        if not article.extraction or (article.content and source_risk(article.content.fulltext)):
             continue
         # Syndicated copies add nothing to a comparison of newsrooms.
         if article.syndication_group_id and not article.is_syndication_primary:
@@ -360,6 +400,7 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
                 "lean_bucket": bucket_of(article.outlet, settings),
                 "title": article.title,
                 "extraction": article.extraction,
+                "profile": profile_for(article.outlet, settings),
                 "ratings": [
                     {
                         "dimension": rating.dimension.value,
@@ -519,12 +560,25 @@ def extract_block(slug: str, entry: dict[str, Any]) -> str:
         f"### {slug} — {entry['outlet_name']} "
         f"(Redaktion: {entry['newsroom']}, Sprachregion: {region}){rating}{kind}\n"
         f"Schlagzeile: {entry['title']}\n"
+        f"Analysegrundlage: {extraction.get('input', {'scope': 'unknown'})}. "
+        "Bei Teaser, gekuerztem oder unbekanntem Text keine Auslassungen "
+        "des Gesamtartikels behaupten.\n"
         f"Frame: {extraction.get('frame')}\n"
         f"Ton: {extraction.get('tone')}"
         f"{diction_line}\n"
         f"Kernaussagen:\n"
         + "\n".join(f"- {claim}" for claim in extraction.get("key_claims") or [])
         + omissions_line
+        + (
+            "\nFraming observations (inferences, not quotations): " + stable(extraction["framing"])
+            if extraction.get("framing")
+            else ""
+        )
+        + (
+            "\nSourced outlet context (not evidence of article stance): " + stable(entry["profile"])
+            if entry.get("profile")
+            else ""
+        )
         + quotable_line
     )
 
@@ -648,6 +702,8 @@ def perspectives_for(
     existed.
     """
     template, _version = load_prompt(PERSPECTIVE_PROMPT)
+    if settings.release_policy == "private_alpha":
+        template, _version = load_prompt("framing_perspective_v2")
     model = f"openai/{settings.model_synthesis}"
 
     # Issued concurrently, and this is the one place in the pipeline where that
@@ -664,12 +720,25 @@ def perspectives_for(
         # The representative article: one paragraph per newsroom is what the
         # page keys by, and a second block from the same masthead would only
         # give the model something to compare against.
-        user = render(
-            template,
-            target_language=language.value,
-            target_language_name=LANGUAGE_NAMES[language],
-            extract=extract_block(slug, entries[0]),
-        )
+        if settings.release_policy == "private_alpha":
+            evidence = entries[0]["extraction"].get("framing")
+            if not evidence:
+                return slug, None, None, ValueError("No usable full-text framing evidence")
+            user = render(
+                template,
+                evidence=stable(evidence),
+                profile=stable(
+                    {**entries[0].get("profile", {}), "article_headline": entries[0]["title"]}
+                ),
+                language=LANGUAGE_NAMES[language],
+            )
+        else:
+            user = render(
+                template,
+                target_language=language.value,
+                target_language_name=LANGUAGE_NAMES[language],
+                extract=extract_block(slug, entries[0]),
+            )
         # The paragraph must be in the requested language. GLM answered one
         # perspective in Chinese (2026-08-28) and nothing checked: the section
         # checks cover insight, shared facts and blind spots, and a perspective
@@ -684,6 +753,15 @@ def perspectives_for(
                     user=prompt,
                     schema=ArticlePerspective,
                     temperature=0.2,
+                    max_tokens=PERSPECTIVE_MAX_OUTPUT_TOKENS,
+                    # Scaleway's schema decoder expanded this short paragraph
+                    # until the token limit; the identical prompt with JSON
+                    # object mode finished in 70 tokens (2026-09-05 canary).
+                    # Pydantic still validates every answer and corrective
+                    # retries keep the original cacheable message prefix.
+                    response_format=(
+                        "json_object" if is_scaleway(settings.llm_api_base) else "json_schema"
+                    ),
                 )
             except Exception as exc:  # noqa: BLE001  # handed back to the caller, which records it in llm_call
                 return slug, None, None, exc
@@ -741,7 +819,10 @@ def synthesise_story(
         return {"skipped": 1}  # build_input logged the actual reason
 
     snapshot, sources = built
-    template, prompt_version = load_prompt(PROMPT)
+    template, _main_prompt_version = load_prompt(
+        "synthesis_alpha_v1" if settings.release_policy == "private_alpha" else PROMPT
+    )
+    prompt_version = current_prompt_version()
     extracts = render_extracts(snapshot)
     region_lines, covered_languages = coverage_breakdown(story)
     coverage = (

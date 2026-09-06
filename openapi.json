@@ -1,6 +1,31 @@
 {
   "components": {
     "schemas": {
+      "AlphaFeedback": {
+        "properties": {
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "note": {
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Note",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "language",
+          "version",
+          "note"
+        ],
+        "title": "AlphaFeedback",
+        "type": "object"
+      },
       "ArticleTeaser": {
         "description": "A member article as it appears on the story page.\n\n``title`` is always exactly what the publisher printed. ``title_translated``\nis the same headline in the reader's language, and it is what the page\nleads with: an untranslated French headline shown to a reader who does not\nread French keeps them inside precisely the bubble this product exists to\nopen. The original stays on the page underneath it -- seeing that a French\nnewsroom said this, in French, is the other half of the point -- but it is\nno longer the only thing offered.",
         "properties": {
@@ -3636,6 +3661,79 @@
           }
         },
         "summary": "Story detail",
+        "tags": [
+          "stories"
+        ]
+      }
+    },
+    "/stories/{slug}/feedback": {
+      "post": {
+        "description": "Private tester feedback, pinned to the version actually read.\n\nCaddy authenticates the entire origin. The custom header rejects cross-site\nform submissions using a browser's ambient Basic credentials. CORS does not\npermit cross-origin POSTs. This route cannot publish or unpublish anything.",
+        "operationId": "flag_story",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-alpha-feedback",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Alpha-Feedback"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlphaFeedback"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Flag Story",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Flag Story",
         "tags": [
           "stories"
         ]

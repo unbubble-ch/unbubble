@@ -28,6 +28,12 @@ dist/
 .env
 .env.*
 !.env.example
+# OpenStack credential exports contain passwords/application secrets.
+*-openrc.sh
+clouds.yaml
+clouds.yml
+/clouds.yaml
+/app-cred-unbubble-deploy-openrc.sh
 
 # Local data
 data/

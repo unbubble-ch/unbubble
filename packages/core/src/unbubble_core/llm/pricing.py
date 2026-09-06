@@ -33,6 +33,17 @@ RATES: dict[str, tuple[float, float]] = {
     # reasoning tokens are billed as output, and a probe measured 1028 output
     # tokens with thinking on against 44 with it off for the same question.
     "qwen/qwen3.5-122b-a10b-fp8": (0.40, 3.20),
+    # Scaleway publishes EUR 0.40 / 0.80. The ledger is historically USD, so
+    # use a deliberately conservative fixed ceiling rather than understating
+    # spend when the exchange rate moves; the provider invoice remains exact.
+    "deepseek-v4-flash-0731": (0.50, 1.00),
+    # Scaleway EUR input/output rates checked 2026-09-06 at
+    # https://www.scaleway.com/en/pricing/model-as-a-service/
+    # Same fixed 1.25 conversion buffer as DeepSeek; estimates, not invoice USD.
+    "mistral-small-3.2-24b-instruct-2506": (0.1875, 0.4375),
+    "qwen3.6-35b-a3b": (0.3125, 1.875),
+    "qwen3.5-397b-a17b": (0.75, 4.50),
+    "glm-5.2": (2.25, 6.875),
 }
 
 

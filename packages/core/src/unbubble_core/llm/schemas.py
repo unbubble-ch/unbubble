@@ -109,7 +109,14 @@ class ArticlePerspective(BaseModel):
     #: answered the perspective call with the literal `{"text": "..."}` twice in
     #: three tries -- valid JSON, empty card. The schema retry then feeds this
     #: error back and, failing twice, the perspective is dropped rather than shown.
-    text: str = Field(min_length=60, max_length=2400)
+    # Do not put ``max_length`` on the Field.  OpenAI-compatible constrained
+    # decoding exposes it as JSON Schema ``maxLength`` and DeepSeek v4 flash
+    # responded by filling that boundary exactly: 21 of 25 apparently valid
+    # production canary paragraphs were 2,400 characters long and ended in the
+    # middle of a word.  Keep the limit in the application validator instead,
+    # where exceeding it causes a corrective retry rather than server-side
+    # truncation that still parses as JSON.
+    text: str = Field(min_length=60)
 
     @field_validator("text")
     @classmethod
@@ -117,6 +124,13 @@ class ArticlePerspective(BaseModel):
         letters = sum(ch.isalpha() for ch in value)
         if letters < 40 or value.strip().strip(".…") == "":
             raise ValueError("perspective text is a placeholder, not a paragraph")
+        if len(value) > 900:
+            raise ValueError(
+                f"perspective is {len(value)} characters; write 2 to 3 sentences "
+                "and no more than 600 characters"
+            )
+        if value.rstrip()[-1:] not in ".!?…\"'»”":
+            raise ValueError("perspective ends mid-sentence; finish with terminal punctuation")
         repeated = repeated_sentences(value)
         if repeated:
             # A repetition loop. Measured 2026-08-28 on DeepSeek v4 flash via

@@ -1,0 +1,95 @@
+#cloud-config
+# Initial, secret-free bootstrap for the single production VPS. Application
+# credentials are installed later through the protected /opt/unbubble/.env.
+
+hostname: unbubble-prod-1
+timezone: Europe/Zurich
+
+package_update: true
+package_upgrade: true
+packages:
+  - ca-certificates
+  - curl
+  - docker-compose-v2
+  - docker.io
+  - fail2ban
+  - git
+  - jq
+  - rclone
+  - unattended-upgrades
+  - ufw
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/99-unbubble-hardening.conf
+    owner: root:root
+    permissions: "0644"
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin no
+      PubkeyAuthentication yes
+      X11Forwarding no
+      AllowAgentForwarding no
+      AllowTcpForwarding no
+      MaxAuthTries 3
+      LoginGraceTime 30
+
+  - path: /etc/fail2ban/jail.d/unbubble-sshd.local
+    owner: root:root
+    permissions: "0644"
+    content: |
+      [sshd]
+      enabled = true
+      mode = aggressive
+      maxretry = 5
+      findtime = 10m
+      bantime = 1h
+
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root:root
+    permissions: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+
+  - path: /etc/docker/daemon.json
+    owner: root:root
+    permissions: "0644"
+    content: |
+      {
+        "live-restore": true,
+        "log-driver": "local",
+        "log-opts": {
+          "max-size": "20m",
+          "max-file": "3"
+        }
+      }
+
+runcmd:
+  - [mkdir, -p, /opt/unbubble, /opt/unbubble/backups]
+  - [chown, -R, "ubuntu:ubuntu", /opt/unbubble]
+  - [chmod, "0750", /opt/unbubble]
+  - [usermod, -aG, docker, ubuntu]
+  - [sshd, -t]
+  - [systemctl, reload, ssh]
+  - [systemctl, enable, --now, docker]
+  - [systemctl, enable, --now, fail2ban]
+  - [systemctl, enable, --now, unattended-upgrades]
+  - [systemctl, enable, --now, fstrim.timer]
+  - [ufw, default, deny, incoming]
+  - [ufw, default, allow, outgoing]
+  - [ufw, allow, "22/tcp"]
+  - [ufw, allow, "80/tcp"]
+  - [ufw, allow, "443/tcp"]
+  - [ufw, --force, enable]
+  - |
+      if ! swapon --show=NAME --noheadings | grep -qx /swapfile; then
+        fallocate -l 4G /swapfile
+        chmod 0600 /swapfile
+        mkswap /swapfile
+        swapon /swapfile
+        printf '/swapfile none swap sw 0 0\n' >> /etc/fstab
+      fi
+
+final_message: "unbubble production bootstrap completed after $UPTIME seconds"

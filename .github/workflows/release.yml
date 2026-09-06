@@ -16,7 +16,11 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  quality:
+    uses: ./.github/workflows/ci.yml
+
   images:
+    needs: quality
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -44,7 +48,7 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/unbubble-${{ matrix.name }}
           tags: |
-            type=sha,format=long
+            type=sha,format=long,prefix=
             type=ref,event=tag
             type=raw,value=latest,enable={{is_default_branch}}
 
@@ -57,6 +61,8 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          sbom: true
+          provenance: mode=max
           # Stamped into the image so `make health` can compare the running
           # commit against HEAD (deploy/scripts/deploy.sh does the same locally).
           build-args: |
@@ -73,24 +79,10 @@ jobs:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
+          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
           script: |
             set -euo pipefail
             cd /opt/unbubble
-            git pull --ff-only
-            export IMAGE_TAG=${{ github.sha }}
-            docker compose pull
-            # Migrations run from the new image before anything serves traffic.
-            docker compose run --rm dagster-code \
-              sh -c "cd packages/core && uv run alembic upgrade head"
-            # Run workers are children of dagster-code. Recreating it with a run
-            # in flight leaves that run STARTED forever, holding its concurrency
-            # slot (CLAUDE.md 5, Deployment) -- so cancel first, every time.
-            docker compose exec -T dagster-webserver \
-              uv run --no-sync python -m unbubble_pipeline.ops cancel-in-flight \
-              --reason "deploy ${{ github.sha }}" || true
-            docker compose up -d --remove-orphans
-            # The container says which commit it runs; anything else is a failed deploy.
-            sleep 5
-            running=$(docker compose exec -T dagster-code sh -c 'echo "$UNBUBBLE_GIT_SHA"')
-            test "$running" = "${{ github.sha }}" || { echo "dagster-code runs $running, expected ${{ github.sha }}"; exit 1; }
-            docker compose ps
+            git fetch --no-tags origin ${{ github.sha }}
+            git checkout --detach ${{ github.sha }}
+            ./deploy/scripts/deploy-release.sh ${{ github.sha }}

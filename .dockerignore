@@ -16,4 +16,7 @@ docs
 .pytest_cache
 .env
 .env.*
+clouds.yaml
+clouds.yml
+*-openrc.sh
 !.env.example

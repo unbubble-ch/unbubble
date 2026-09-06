@@ -210,9 +210,7 @@ def test_one_floor_does_not_drain_the_other_below_its_own() -> None:
         b: {"for_the_right": 0.4, "latest": 0.1},
         c: {"latest": 0.3},
     }
-    placed = enforce_floors(
-        _placed(fits), fits, {"for_the_left": 2, "for_the_right": 2}
-    )
+    placed = enforce_floors(_placed(fits), fits, {"for_the_left": 2, "for_the_right": 2})
     counts = loads(placed)
     assert counts["for_the_right"] == 2
     assert counts["for_the_left"] == 0

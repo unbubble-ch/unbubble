@@ -5,6 +5,7 @@ from unbubble_pipeline.crawl.fetcher import (
     DisallowedByRobotsError,
     FetchResult,
     PoliteFetcher,
+    UnsafeUrlError,
     polite_client,
 )
 from unbubble_pipeline.crawl.limiter import HostRateLimiter
@@ -21,6 +22,7 @@ __all__ = [
     "PoliteFetcher",
     "RobotsPolicy",
     "SitemapEntry",
+    "UnsafeUrlError",
     "collect",
     "detect",
     "extract",

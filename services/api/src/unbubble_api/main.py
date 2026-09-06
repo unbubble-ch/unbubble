@@ -68,7 +68,7 @@ def assert_ready(session: Session) -> dict[str, str]:
     published = session.scalar(
         select(func.count()).select_from(Story).where(Story.status == StoryStatus.PUBLISHED)
     )
-    if not published:
+    if not published and get_settings().release_policy != "private_alpha":
         raise RuntimeError("zero published stories; the front page would be empty")
     outlets = session.scalar(
         select(func.count()).select_from(Outlet).where(Outlet.active.is_(True))

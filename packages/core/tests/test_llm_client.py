@@ -93,6 +93,47 @@ def test_other_provider_errors_are_not_retried(monkeypatch: pytest.MonkeyPatch) 
     assert calls["n"] == 1
 
 
+def test_schema_retry_appends_history_without_changing_the_cacheable_prefix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    requests: list[list[dict[str, str]]] = []
+    responses = iter((_response('{"wrong": true}'), _response('{"headline": "Fertig"}')))
+
+    def fake(**kwargs: Any) -> Any:
+        requests.append([dict(message) for message in kwargs["messages"]])
+        return next(responses)
+
+    monkeypatch.setattr(litellm, "completion", fake)
+    got, result = LlmClient(_settings()).structured(
+        model="openai/m",
+        system="stable system",
+        user="stable instructions then variable data",
+        schema=Answer,
+    )
+
+    assert got.headline == "Fertig"
+    assert result.attempts == 2
+    assert requests[1][:2] == requests[0]
+    assert len(requests[1]) == 4
+
+
+def test_json_object_mode_still_validates_and_retries(monkeypatch: pytest.MonkeyPatch) -> None:
+    requests: list[dict[str, Any]] = []
+
+    def fake(**kwargs: Any) -> Any:
+        requests.append({**kwargs, "messages": [dict(m) for m in kwargs["messages"]]})
+        return _response('{"wrong": true}' if len(requests) == 1 else '{"headline": "Fertig"}')
+
+    monkeypatch.setattr(litellm, "completion", fake)
+    answer, result = LlmClient(_settings()).structured(
+        model="openai/m", system="s", user="u", schema=Answer, response_format="json_object"
+    )
+    assert answer.headline == "Fertig"
+    assert result.attempts == 2
+    assert all(r["response_format"] == {"type": "json_object"} for r in requests)
+    assert requests[1]["messages"][:2] == requests[0]["messages"]
+
+
 def test_calls_are_paced_to_the_allowed_rate(monkeypatch: pytest.MonkeyPatch) -> None:
     """Pacing is what stops the burst happening at all; the retry only covers
     what pacing cannot see, since the limit is shared per account."""
@@ -135,6 +176,25 @@ def test_a_blank_env_var_does_not_shadow_a_real_key(monkeypatch: pytest.MonkeyPa
     assert settings.llm_api_key is not None
     assert settings.llm_api_key.get_secret_value() == "sk-real"
     assert settings.llm_api_base == "https://gateway.example/api/"
+
+
+def test_production_embeddings_require_their_own_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        environment="production",
+        database_url="postgresql+psycopg://u:p@postgres:5432/db",
+        qdrant_url="http://qdrant:6333",
+        embeddings_api_base="https://embeddings.example/v1",
+        reranker_api_base="https://reranker.example/v2",
+        sentry_dsn="https://public@example/1",
+    )
+    monkeypatch.setattr(
+        litellm,
+        "embedding",
+        lambda **_kwargs: pytest.fail("must fail before making a provider request"),
+    )
+    with pytest.raises(LlmError, match="No embedding API key configured"):
+        LlmClient(settings).embed(["text"])
 
 
 class TestUnfence:
@@ -263,6 +323,32 @@ def test_qwen_keeps_its_sampling_profile_and_template_flag(
     assert "usage" not in body
 
 
+def test_scaleway_uses_its_documented_no_reasoning_field(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "UNBUBBLE_LLM_API_BASE",
+        "https://api.scaleway.ai/project-id/v1",
+    )
+    monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "deepseek-v4-flash-0731")
+    body = client_mod.LlmClient(_settings())._completion_kwargs()["extra_body"]
+    assert body["reasoning_effort"] == "none"
+    assert "chat_template_kwargs" not in body
+
+
+def test_scaleway_reasoning_can_be_enabled_explicitly(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "UNBUBBLE_LLM_API_BASE",
+        "https://api.scaleway.ai/project-id/v1",
+    )
+    monkeypatch.setenv("UNBUBBLE_LLM_DISABLE_THINKING", "false")
+    monkeypatch.setenv("UNBUBBLE_LLM_REASONING", "high")
+    body = client_mod.LlmClient(_settings())._completion_kwargs()["extra_body"]
+    assert body["reasoning_effort"] == "high"
+
+
 def test_auto_profile_follows_the_model_name(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "Qwen/Qwen3.5-122B-A10B-FP8")
     assert client_mod.sampling_profile(_settings()) == "qwen"
@@ -277,7 +363,9 @@ def test_glm_profile_forces_zai_sampling_and_effort(monkeypatch: pytest.MonkeyPa
     monkeypatch.setenv("UNBUBBLE_LLM_OPENROUTER_PROVIDER_IGNORE", '["together"]')
     monkeypatch.setenv("UNBUBBLE_LLM_REASONING", "low")  # .env may say otherwise
     monkeypatch.delenv("UNBUBBLE_LLM_TEMPERATURE", raising=False)
-    monkeypatch.delenv("UNBUBBLE_LLM_OPENROUTER_PROVIDER_ORDER", raising=False)  # .env sets one
+    # Explicitly override a developer's .env: this test is about the GLM
+    # profile, not the machine it happens to run on.
+    monkeypatch.setenv("UNBUBBLE_LLM_OPENROUTER_PROVIDER_ORDER", "[]")
     kwargs = client_mod.LlmClient(_settings())._completion_kwargs()
     assert kwargs["temperature"] == 1.0 and kwargs["top_p"] == 1.0
     assert kwargs["extra_body"]["provider"] == {"require_parameters": True, "ignore": ["together"]}

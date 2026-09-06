@@ -21,7 +21,7 @@ from unbubble_core.llm.client import CallResult, LlmClient
 from unbubble_core.llm.langid import detect
 from unbubble_core.llm.prompts import load_prompt, render
 
-PROMPT = "translate_headline_v1"
+PROMPT = "translate_headline_v2"
 SYSTEM = (
     "Du uebersetzt Schlagzeilen zwischen Deutsch, Franzoesisch und Italienisch. "
     "Du antwortest ausschliesslich mit JSON nach dem vorgegebenen Schema."

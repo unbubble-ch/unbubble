@@ -8,8 +8,12 @@ so no caller can forget; indices must still refer to the caller's full list.
 
 from typing import Any
 
+import httpx
+import pytest
+
+from unbubble_core import rerank as rerank_mod
 from unbubble_core.config import Settings
-from unbubble_core.rerank import Reranker
+from unbubble_core.rerank import Reranker, RerankerUnavailableError
 
 
 def test_long_candidate_lists_are_split_and_reindexed(monkeypatch) -> None:  # type: ignore[no-untyped-def]
@@ -35,3 +39,124 @@ def test_empty_candidates_make_no_request(monkeypatch) -> None:  # type: ignore[
 
     monkeypatch.setattr(reranker, "_post", never)
     assert reranker.score("q", []) == []
+
+
+def test_infomaniak_cohere_request_and_response(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        reranker_api_base="https://api.infomaniak.test/2/ai/42/cohere/v2",
+        reranker_api_key="secret",
+        reranker_api_format="cohere_v2",
+        reranker_min_interval_seconds=0,
+        model_reranker="BAAI/bge-reranker-v2-m3",
+    )
+    captured: dict[str, Any] = {}
+
+    def fake_post(url: str, **kwargs: Any) -> httpx.Response:
+        captured.update(url=url, **kwargs)
+        return httpx.Response(
+            200,
+            json={
+                "usage": {"total_tokens": 123},
+                "results": [
+                    {"index": 1, "relevance_score": 0.25},
+                    {"index": 0, "relevance_score": 0.75},
+                ],
+            },
+            request=httpx.Request("POST", url),
+        )
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    reranker = Reranker(settings)
+    results = reranker.score("query", ["first", "second"])
+
+    assert captured["url"].endswith("/cohere/v2/rerank")
+    assert captured["headers"] == {"Authorization": "Bearer secret"}
+    assert captured["json"] == {
+        "query": "query",
+        "documents": ["first", "second"],
+        "model": "BAAI/bge-reranker-v2-m3",
+        "top_n": 2,
+    }
+    assert [(result.index, result.score) for result in results] == [(1, 0.25), (0, 0.75)]
+    assert reranker.total_tokens == 123
+
+
+def test_infomaniak_health_uses_authenticated_canary(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    settings = Settings(_env_file=None, reranker_api_format="cohere_v2")  # type: ignore[call-arg]
+    reranker = Reranker(settings)
+    monkeypatch.setattr(reranker, "_post", lambda query, texts: [{"index": 0, "score": 1.0}])
+    assert reranker.health()
+
+
+def test_infomaniak_requires_a_key() -> None:
+    settings = Settings(_env_file=None, reranker_api_format="cohere_v2")  # type: ignore[call-arg]
+    with pytest.raises(RerankerUnavailableError, match="No reranker API key"):
+        Reranker(settings).score("query", ["candidate"])
+
+
+def test_hosted_calls_are_paced(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        reranker_api_format="cohere_v2",
+        reranker_api_key="secret",
+        reranker_min_interval_seconds=1.1,
+    )
+    slept: list[float] = []
+    monkeypatch.setattr(rerank_mod, "_last_hosted_call_at", 100.0)
+    monkeypatch.setattr(rerank_mod.time, "monotonic", lambda: 100.0)
+    monkeypatch.setattr(rerank_mod.time, "sleep", slept.append)
+    monkeypatch.setattr(
+        httpx,
+        "post",
+        lambda url, **_kwargs: httpx.Response(
+            200,
+            json={"results": [{"index": 0, "relevance_score": 1.0}]},
+            request=httpx.Request("POST", url),
+        ),
+    )
+
+    Reranker(settings).score("query", ["candidate"])
+
+    assert slept == [pytest.approx(1.1)]
+
+
+def test_429_retries_only_the_throttled_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        reranker_api_format="cohere_v2",
+        reranker_api_key="secret",
+        reranker_min_interval_seconds=0,
+        reranker_rate_limit_backoff_seconds=10,
+        reranker_rate_limit_retries=2,
+    )
+    responses = iter(
+        [
+            httpx.Response(
+                429,
+                headers={"Retry-After": "12"},
+                request=httpx.Request("POST", "https://reranker.test/rerank"),
+            ),
+            httpx.Response(
+                200,
+                json={"results": [{"index": 0, "relevance_score": 0.75}]},
+                request=httpx.Request("POST", "https://reranker.test/rerank"),
+            ),
+        ]
+    )
+    calls = 0
+
+    def fake_post(_url: str, **_kwargs: Any) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return next(responses)
+
+    slept: list[float] = []
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(rerank_mod.time, "sleep", slept.append)
+
+    results = Reranker(settings).score("query", ["candidate"])
+
+    assert calls == 2
+    assert slept == [12.0]
+    assert results[0].score == 0.75

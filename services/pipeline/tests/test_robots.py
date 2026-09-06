@@ -8,7 +8,7 @@ import httpx
 import pytest
 
 from unbubble_core.config import Settings
-from unbubble_pipeline.crawl.fetcher import DisallowedByRobotsError, PoliteFetcher
+from unbubble_pipeline.crawl.fetcher import DisallowedByRobotsError, PoliteFetcher, UnsafeUrlError
 from unbubble_pipeline.crawl.robots import RobotsPolicy, RobotsUnreadableError
 
 UA = "UnbubbleBot/0.1 (+https://unbubble.ch/bot)"
@@ -142,7 +142,11 @@ def _fetcher_with_cdn() -> PoliteFetcher:
         return routes.get(str(request.url), httpx.Response(200, text="<urlset/>"))
 
     client = httpx.Client(transport=httpx.MockTransport(handler))
-    return PoliteFetcher(client, Settings(crawl_delay_seconds=0.0, user_agent=UA))
+    return PoliteFetcher(
+        client,
+        Settings(crawl_delay_seconds=0.0, user_agent=UA),
+        resolver=lambda _host: {"93.184.216.34"},
+    )
 
 
 def test_cdn_sitemap_is_refused_without_a_grant() -> None:
@@ -175,3 +179,57 @@ def test_get_raises_rather_than_fetching_a_disallowed_url() -> None:
     fetcher = _fetcher_with_cdn()
     with pytest.raises(DisallowedByRobotsError):
         fetcher.get(f"{ORIGIN}/api/v2/secret")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://news.example.ch/story",
+        "https://127.0.0.1/story",
+        "https://169.254.169.254/latest/meta-data/",
+        "https://[::1]/story",
+        "file:///etc/passwd",
+    ],
+)
+def test_unsafe_urls_are_rejected_before_any_request(url: str) -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        return httpx.Response(200)
+
+    fetcher = PoliteFetcher(
+        httpx.Client(transport=httpx.MockTransport(handler)),
+        Settings(crawl_delay_seconds=0.0, user_agent=UA),
+        resolver=lambda host: {host},
+    )
+    with pytest.raises(UnsafeUrlError):
+        fetcher.get(url, check_robots=False)
+    assert calls == []
+
+
+def test_hostname_resolving_to_private_address_is_rejected() -> None:
+    fetcher = PoliteFetcher(
+        httpx.Client(transport=httpx.MockTransport(lambda _request: httpx.Response(200))),
+        Settings(crawl_delay_seconds=0.0, user_agent=UA),
+        resolver=lambda _host: {"10.0.0.7"},
+    )
+    with pytest.raises(UnsafeUrlError, match="non-public"):
+        fetcher.get("https://publisher.example/story", check_robots=False)
+
+
+def test_redirect_target_is_validated_before_following() -> None:
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(str(request.url))
+        return httpx.Response(302, headers={"location": "http://169.254.169.254/metadata"})
+
+    fetcher = PoliteFetcher(
+        httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=False),
+        Settings(crawl_delay_seconds=0.0, user_agent=UA),
+        resolver=lambda host: {"93.184.216.34"} if host == "news.example.ch" else {host},
+    )
+    with pytest.raises(UnsafeUrlError):
+        fetcher.get("https://news.example.ch/story", check_robots=False)
+    assert calls == ["https://news.example.ch/story"]

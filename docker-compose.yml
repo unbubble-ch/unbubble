@@ -16,6 +16,7 @@ x-logging: &logging
 
 x-python-env: &python-env
   UNBUBBLE_ENVIRONMENT: ${UNBUBBLE_ENVIRONMENT:-local}
+  UNBUBBLE_DEBUG: ${UNBUBBLE_DEBUG:-false}
   # Dagster's own run/event storage config in deploy/dagster/dagster.yaml
   # resolves these by name, so they must be present in the container.
   POSTGRES_USER: ${POSTGRES_USER:-unbubble}
@@ -24,8 +25,10 @@ x-python-env: &python-env
   # Dagster's run/event storage lives in its own database so its ~20 internal
   # tables never appear in unbubble's Alembic autogenerate diffs.
   DAGSTER_POSTGRES_DB: ${DAGSTER_POSTGRES_DB:-unbubble_dagster}
+  DAGSTER_DOCKER_NETWORK: ${DAGSTER_DOCKER_NETWORK:-unbubble_default}
   UNBUBBLE_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-unbubble}:${POSTGRES_PASSWORD:-unbubble}@postgres:5432/${POSTGRES_DB:-unbubble}
   UNBUBBLE_QDRANT_URL: http://qdrant:6333
+  UNBUBBLE_QDRANT_COLLECTION: ${UNBUBBLE_QDRANT_COLLECTION:-articles}
   UNBUBBLE_LLM_API_BASE: ${UNBUBBLE_LLM_API_BASE:-}
   UNBUBBLE_LLM_API_KEY: ${UNBUBBLE_LLM_API_KEY:-}
   OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL:-}
@@ -48,6 +51,14 @@ x-python-env: &python-env
   UNBUBBLE_LLM_OPENROUTER_PROVIDER_IGNORE: ${UNBUBBLE_LLM_OPENROUTER_PROVIDER_IGNORE:-}
   UNBUBBLE_LLM_OPENROUTER_PROVIDER_SORT: ${UNBUBBLE_LLM_OPENROUTER_PROVIDER_SORT:-}
   UNBUBBLE_LLM_MAX_OUTPUT_TOKENS: ${UNBUBBLE_LLM_MAX_OUTPUT_TOKENS:-}
+  UNBUBBLE_LLM_MIN_INTERVAL_SECONDS: ${UNBUBBLE_LLM_MIN_INTERVAL_SECONDS:-}
+  UNBUBBLE_LLM_RATE_LIMIT_BACKOFF_SECONDS: ${UNBUBBLE_LLM_RATE_LIMIT_BACKOFF_SECONDS:-}
+  UNBUBBLE_LLM_RATE_LIMIT_RETRIES: ${UNBUBBLE_LLM_RATE_LIMIT_RETRIES:-}
+  UNBUBBLE_LLM_CONCURRENCY: ${UNBUBBLE_LLM_CONCURRENCY:-}
+  UNBUBBLE_SYNTHESIS_STORY_CONCURRENCY: ${UNBUBBLE_SYNTHESIS_STORY_CONCURRENCY:-}
+  UNBUBBLE_EXTRACT_BATCH_SIZE: ${UNBUBBLE_EXTRACT_BATCH_SIZE:-}
+  UNBUBBLE_HEADLINE_BATCH_SIZE: ${UNBUBBLE_HEADLINE_BATCH_SIZE:-}
+  UNBUBBLE_SYNTHESIS_BATCH_SIZE: ${UNBUBBLE_SYNTHESIS_BATCH_SIZE:-}
   UNBUBBLE_MODEL_REVIEW: ${UNBUBBLE_MODEL_REVIEW:-}
   UNBUBBLE_REVIEW_AUTO_PUBLISH: ${UNBUBBLE_REVIEW_AUTO_PUBLISH:-}
   UNBUBBLE_REVIEW_BATCH_SIZE: ${UNBUBBLE_REVIEW_BATCH_SIZE:-}
@@ -62,14 +73,65 @@ x-python-env: &python-env
   UNBUBBLE_DAGSTER_DATABASE_NAME: ${UNBUBBLE_DAGSTER_DATABASE_NAME:-}
   UNBUBBLE_LLM_FALLBACK_API_BASE: ${UNBUBBLE_LLM_FALLBACK_API_BASE:-}
   UNBUBBLE_LLM_FALLBACK_API_KEY: ${UNBUBBLE_LLM_FALLBACK_API_KEY:-}
-  UNBUBBLE_EMBEDDINGS_API_BASE: http://embeddings:8080
-  UNBUBBLE_RERANKER_API_BASE: http://reranker:8080
+  UNBUBBLE_EMBEDDINGS_API_BASE: ${UNBUBBLE_EMBEDDINGS_API_BASE:-http://embeddings:8080/v1}
+  UNBUBBLE_EMBEDDINGS_API_KEY: ${UNBUBBLE_EMBEDDINGS_API_KEY:-}
+  UNBUBBLE_RERANKER_API_BASE: ${UNBUBBLE_RERANKER_API_BASE:-http://reranker:8080}
+  UNBUBBLE_RERANKER_API_KEY: ${UNBUBBLE_RERANKER_API_KEY:-}
+  UNBUBBLE_RERANKER_API_FORMAT: ${UNBUBBLE_RERANKER_API_FORMAT:-tei}
+  UNBUBBLE_RERANKER_MIN_INTERVAL_SECONDS: ${UNBUBBLE_RERANKER_MIN_INTERVAL_SECONDS:-1.3}
+  UNBUBBLE_RERANKER_RATE_LIMIT_BACKOFF_SECONDS: ${UNBUBBLE_RERANKER_RATE_LIMIT_BACKOFF_SECONDS:-10}
+  UNBUBBLE_RERANKER_RATE_LIMIT_RETRIES: ${UNBUBBLE_RERANKER_RATE_LIMIT_RETRIES:-3}
+  UNBUBBLE_RERANK_BATCH: ${UNBUBBLE_RERANK_BATCH:-}
+  UNBUBBLE_MODEL_EMBEDDING: ${UNBUBBLE_MODEL_EMBEDDING:-bge-m3}
+  UNBUBBLE_MODEL_RERANKER: ${UNBUBBLE_MODEL_RERANKER:-bge-reranker-v2-m3}
+  UNBUBBLE_EMBEDDING_DIM: ${UNBUBBLE_EMBEDDING_DIM:-1024}
+  UNBUBBLE_USER_AGENT: ${UNBUBBLE_USER_AGENT:-UnbubbleBot/0.1 (+https://unbubble.ch/bot)}
+  UNBUBBLE_CRAWL_DELAY_SECONDS: ${UNBUBBLE_CRAWL_DELAY_SECONDS:-2.0}
+  UNBUBBLE_FULLTEXT_RETENTION_DAYS: ${UNBUBBLE_FULLTEXT_RETENTION_DAYS:-30}
+  UNBUBBLE_CLUSTER_WINDOW_DAYS: ${UNBUBBLE_CLUSTER_WINDOW_DAYS:-7}
+  UNBUBBLE_CLUSTER_SIMILARITY_THRESHOLD: ${UNBUBBLE_CLUSTER_SIMILARITY_THRESHOLD:-0.78}
+  UNBUBBLE_STORY_GATE_MIN_NEWSROOMS: ${UNBUBBLE_STORY_GATE_MIN_NEWSROOMS:-3}
+  UNBUBBLE_RELEASE_POLICY: ${UNBUBBLE_RELEASE_POLICY:-reviewed}
   UNBUBBLE_SENTRY_DSN: ${UNBUBBLE_SENTRY_DSN:-}
+  UNBUBBLE_ALLOW_MISSING_SENTRY: ${UNBUBBLE_ALLOW_MISSING_SENTRY:-false}
   UNBUBBLE_TELEGRAM_BOT_TOKEN: ${UNBUBBLE_TELEGRAM_BOT_TOKEN:-}
   UNBUBBLE_TELEGRAM_ALLOWED_CHAT_IDS: ${UNBUBBLE_TELEGRAM_ALLOWED_CHAT_IDS:-}
   # Hours of silence before the bot offers the next story unprompted.
   # 0 restores reply-only behaviour. Quiet hours default to 22-08 local.
   UNBUBBLE_TELEGRAM_NUDGE_HOURS: ${UNBUBBLE_TELEGRAM_NUDGE_HOURS:-4}
+
+# The public API reads the database and publishes configuration metadata, but
+# it never calls an inference provider or Telegram. Keeping those credentials
+# out means an API compromise cannot spend model credit or publish a story.
+x-api-env: &api-env
+  UNBUBBLE_ENVIRONMENT: ${UNBUBBLE_ENVIRONMENT:-local}
+  UNBUBBLE_DEBUG: ${UNBUBBLE_DEBUG:-false}
+  UNBUBBLE_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-unbubble}:${POSTGRES_PASSWORD:-unbubble}@postgres:5432/${POSTGRES_DB:-unbubble}
+  UNBUBBLE_QDRANT_URL: http://qdrant:6333
+  UNBUBBLE_QDRANT_COLLECTION: ${UNBUBBLE_QDRANT_COLLECTION:-articles}
+  UNBUBBLE_EMBEDDINGS_API_BASE: ${UNBUBBLE_EMBEDDINGS_API_BASE:-http://embeddings:8080/v1}
+  UNBUBBLE_RERANKER_API_BASE: ${UNBUBBLE_RERANKER_API_BASE:-http://reranker:8080}
+  UNBUBBLE_MODEL_SYNTHESIS: ${UNBUBBLE_MODEL_SYNTHESIS:-}
+  UNBUBBLE_MODEL_EXTRACTION: ${UNBUBBLE_MODEL_EXTRACTION:-}
+  UNBUBBLE_MODEL_REVIEW: ${UNBUBBLE_MODEL_REVIEW:-}
+  UNBUBBLE_MODEL_EMBEDDING: ${UNBUBBLE_MODEL_EMBEDDING:-bge-m3}
+  UNBUBBLE_MODEL_RERANKER: ${UNBUBBLE_MODEL_RERANKER:-bge-reranker-v2-m3}
+  UNBUBBLE_EMBEDDING_DIM: ${UNBUBBLE_EMBEDDING_DIM:-1024}
+  UNBUBBLE_USER_AGENT: ${UNBUBBLE_USER_AGENT:-UnbubbleBot/0.1 (+https://unbubble.ch/bot)}
+  UNBUBBLE_CRAWL_DELAY_SECONDS: ${UNBUBBLE_CRAWL_DELAY_SECONDS:-2.0}
+  UNBUBBLE_FULLTEXT_RETENTION_DAYS: ${UNBUBBLE_FULLTEXT_RETENTION_DAYS:-30}
+  UNBUBBLE_CLUSTER_WINDOW_DAYS: ${UNBUBBLE_CLUSTER_WINDOW_DAYS:-7}
+  UNBUBBLE_CLUSTER_SIMILARITY_THRESHOLD: ${UNBUBBLE_CLUSTER_SIMILARITY_THRESHOLD:-0.78}
+  UNBUBBLE_STORY_GATE_MIN_NEWSROOMS: ${UNBUBBLE_STORY_GATE_MIN_NEWSROOMS:-3}
+  UNBUBBLE_REVIEW_AUTO_PUBLISH: ${UNBUBBLE_REVIEW_AUTO_PUBLISH:-}
+  UNBUBBLE_REVIEW_BATCH_SIZE: ${UNBUBBLE_REVIEW_BATCH_SIZE:-}
+  UNBUBBLE_TOPIC_FILTER_SPORT: ${UNBUBBLE_TOPIC_FILTER_SPORT:-}
+  UNBUBBLE_SPORT_SHARE_THRESHOLD: ${UNBUBBLE_SPORT_SHARE_THRESHOLD:-}
+  UNBUBBLE_LLM_DAILY_SPEND_CAP_USD: ${UNBUBBLE_LLM_DAILY_SPEND_CAP_USD:-}
+  UNBUBBLE_LLM_DAILY_SPEND_CAP_CHF: ${UNBUBBLE_LLM_DAILY_SPEND_CAP_CHF:-}
+  UNBUBBLE_RELEASE_POLICY: ${UNBUBBLE_RELEASE_POLICY:-reviewed}
+  UNBUBBLE_SENTRY_DSN: ${UNBUBBLE_SENTRY_DSN:-}
+  UNBUBBLE_ALLOW_MISSING_SENTRY: ${UNBUBBLE_ALLOW_MISSING_SENTRY:-false}
 
 services:
   postgres:
@@ -100,7 +162,7 @@ services:
   qdrant:
     # Vectors only, and fully rebuildable: this volume is deliberately not
     # backed up. One Dagster backfill regenerates it.
-    image: qdrant/qdrant:latest
+    image: qdrant/qdrant:v1.18.2
     restart: unless-stopped
     logging: *logging
     volumes:
@@ -113,10 +175,8 @@ services:
           memory: 2g
 
   embeddings:
-    # Self-hosted embeddings (docs/decisions/0002). Generation still runs on
-    # Infomaniak; only embeddings are local, which also means article text never
-    # leaves the box to be vectorised -- and that matters more now that the input
-    # is the article body rather than a headline.
+    # Optional local development profile. Production uses OVHcloud's hosted
+    # BGE-M3 endpoint and does not start this 6 GiB service.
     #
     # bge-m3 rather than mpnet, and bodies rather than teasers, because the two
     # together are what the re-run measured: best F1 0.929 against 0.854, and --
@@ -129,6 +189,7 @@ services:
     # tokens, and the longer window costs quadratic attention for text almost no
     # article has.
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
+    profiles: ["local-inference"]
     restart: unless-stopped
     logging: *logging
     command: >-
@@ -153,11 +214,10 @@ services:
           memory: 6g
 
   reranker:
-    # Cross-encoder that decides whether two candidate articles are the same
-    # event. The bi-encoder above retrieves; this one discriminates. Cosine
-    # similarity cannot do this job at all: it scores real pairs 0.845 and junk
-    # pairs 0.843 (docs/decisions/0002).
+    # Optional local development profile. Production uses Infomaniak's hosted
+    # BAAI/bge-reranker-v2-m3 endpoint and does not start this 6 GiB service.
     image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
+    profiles: ["local-inference"]
     restart: unless-stopped
     logging: *logging
     command: --model-id BAAI/bge-reranker-v2-m3 --port 8080
@@ -186,7 +246,7 @@ services:
     restart: unless-stopped
     logging: *logging
     environment:
-      <<: *python-env
+      <<: *api-env
       UNBUBBLE_API_CORS_ORIGINS: '["https://unbubble.ch","http://localhost:3000"]'
     depends_on:
       postgres:
@@ -213,6 +273,7 @@ services:
       NUXT_PUBLIC_API_BASE: ${NUXT_PUBLIC_API_BASE:-https://unbubble.ch/api}
       # Server-side rendering talks to the API over the Compose network.
       NUXT_API_INTERNAL_BASE: http://api:8000
+      NUXT_PUBLIC_PRIVATE_ALPHA: ${UNBUBBLE_PRIVATE_ALPHA_UI:-false}
       NITRO_PORT: 3000
     depends_on:
       - api
@@ -235,11 +296,14 @@ services:
       args:
         GIT_SHA: ${GIT_SHA:-unknown}
     image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-pipeline:${IMAGE_TAG:-latest}
-    restart: unless-stopped
+    # No Telegram token intentionally disables the bot with exit code 0.
+    # Restart only crashes; `unless-stopped` turns the disabled state into a
+    # tight restart loop that needlessly consumes CPU and floods Docker logs.
+    restart: on-failure:5
     logging: *logging
     environment:
       <<: *python-env
-    command: uv run python -m unbubble_pipeline.telegram_bot
+    command: uv run --no-sync python -m unbubble_pipeline.telegram_bot
     depends_on:
       postgres:
         condition: service_healthy
@@ -264,7 +328,7 @@ services:
       # from -- the same one this container runs, so a deploy moves both.
       DAGSTER_CURRENT_IMAGE: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-pipeline:${IMAGE_TAG:-latest}
     command: >-
-      uv run dagster api grpc -h 0.0.0.0 -p 4000
+      uv run --no-sync dagster api grpc -h 0.0.0.0 -p 4000
       -m unbubble_pipeline.definitions
     volumes:
       # Config is bind-mounted from the repo. A named volume over
@@ -294,7 +358,7 @@ services:
     group_add:
       - "${DOCKER_GID:-999}"
     command: >-
-      uv run dagster-webserver -h 0.0.0.0 -p 3001 -w /opt/dagster/workspace.yaml
+      uv run --no-sync dagster-webserver -h 0.0.0.0 -p 3001 -w /opt/dagster/workspace.yaml
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./deploy/dagster/dagster.yaml:/opt/dagster/home/dagster.yaml:ro
@@ -319,7 +383,7 @@ services:
     # docker group to be allowed to; DOCKER_GID is the host's, default 999.
     group_add:
       - "${DOCKER_GID:-999}"
-    command: uv run dagster-daemon run -w /opt/dagster/workspace.yaml
+    command: uv run --no-sync dagster-daemon run -w /opt/dagster/workspace.yaml
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./deploy/dagster/dagster.yaml:/opt/dagster/home/dagster.yaml:ro
@@ -342,6 +406,8 @@ services:
     logging: *logging
     environment:
       UNBUBBLE_DISK_PATH: /hostfs
+      UNBUBBLE_BACKUP_SUCCESS_PATH: /hostfs/opt/unbubble/backups/latest-success
+      UNBUBBLE_BACKUP_MAX_AGE_HOURS: ${UNBUBBLE_BACKUP_MAX_AGE_HOURS:-26}
       <<: *python-env
     command: >-
       sh -c 'while true; do uv run --no-sync python -m unbubble_pipeline.alert; sleep 900; done'
@@ -356,7 +422,7 @@ services:
       - /:/hostfs:ro
 
   caddy:
-    image: caddy:2-alpine
+    image: caddy:2.11.3-alpine
     restart: unless-stopped
     logging: *logging
     ports:
@@ -367,6 +433,7 @@ services:
       OPS_DOMAIN: ${OPS_DOMAIN:-ops.unbubble.ch}
       # bcrypt hash, generated with: docker run --rm caddy caddy hash-password
       OPS_BASICAUTH_HASH: ${OPS_BASICAUTH_HASH:-}
+      ALPHA_BASICAUTH_HASH: ${ALPHA_BASICAUTH_HASH:-}
     volumes:
       - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

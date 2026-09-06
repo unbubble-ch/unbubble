@@ -20,6 +20,7 @@ from unbubble_core.rerank import Reranker
 log = structlog.get_logger(__name__)
 
 Pair = tuple[uuid.UUID, uuid.UUID]
+CHECKPOINT_PAIRS = 500
 
 
 def ordered(a: uuid.UUID, b: uuid.UUID) -> Pair:
@@ -109,7 +110,25 @@ def score_pairs(
         by_query[a].append(b)
 
     fresh: dict[Pair, float] = {}
+    checkpoint: dict[Pair, float] = {}
     calls = 0
+
+    def persist_final(scores: dict[Pair, float], *, force: bool = False) -> None:
+        """Commit only scores whose symmetry decision is final.
+
+        A cold backfill can spend close to an hour behind a hosted request
+        limit. Checkpointing means a provider outage or deploy near the end
+        loses at most one small buffer rather than every paid request. Forward
+        scores above ``confirm_above`` are deliberately excluded until their
+        reverse direction has been scored.
+        """
+        checkpoint.update(scores)
+        if not checkpoint or (len(checkpoint) < CHECKPOINT_PAIRS and not force):
+            return
+        store(session, checkpoint, model)
+        session.commit()
+        checkpoint.clear()
+
     for query_id, candidate_ids in by_query.items():
         query_text = texts.get(query_id)
         if query_text is None:
@@ -119,8 +138,13 @@ def score_pairs(
             chunk = usable[start : start + batch]
             results = reranker.score(query_text, [texts[c] for c in chunk])
             calls += 1
+            final: dict[Pair, float] = {}
             for result in results:
-                fresh[ordered(query_id, chunk[result.index])] = result.score
+                key = ordered(query_id, chunk[result.index])
+                fresh[key] = result.score
+                if confirm_above is None or result.score < confirm_above:
+                    final[key] = result.score
+            persist_final(final)
 
     confirmed = 0
     if confirm_above is not None:
@@ -141,13 +165,16 @@ def score_pairs(
                 chunk = usable[start : start + batch]
                 results = reranker.score(query_text, [texts[c] for c in chunk])
                 calls += 1
+                final = {}
                 for result in results:
                     key = ordered(query_id, chunk[result.index])
                     if result.score < fresh[key]:
                         fresh[key] = result.score
+                    final[key] = fresh[key]
                     confirmed += 1
+                persist_final(final)
 
-    store(session, fresh, model)
+    persist_final({}, force=True)
     log.info(
         "rerank.scored",
         pairs=len(pairs),
@@ -155,5 +182,6 @@ def score_pairs(
         scored=len(fresh),
         confirmed=confirmed,
         calls=calls,
+        total_tokens=reranker.total_tokens,
     )
     return {**cached, **fresh}

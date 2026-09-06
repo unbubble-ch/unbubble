@@ -747,3 +747,24 @@ def test_a_repetition_loop_fails_the_perspective_schema() -> None:
         assert "repeats itself" in str(exc)
     else:  # pragma: no cover
         raise AssertionError("a looped perspective must not validate")
+
+
+def test_an_overlong_or_cut_off_perspective_fails_the_schema() -> None:
+    import pydantic
+
+    from unbubble_core.llm.schemas import ArticlePerspective
+
+    overlong = ("Der Artikel nennt die beschlossenen Massnahmen und ihre Folgen. " * 20).strip()
+    for text, expected in (
+        (overlong, "write 2 to 3 sentences"),
+        (
+            "Der Artikel nennt die beschlossenen Massnahmen und beschreibt ihre Folgen",
+            "mid-sentence",
+        ),
+    ):
+        try:
+            ArticlePerspective(text=text, quote=None)
+        except pydantic.ValidationError as exc:
+            assert expected in str(exc)
+        else:  # pragma: no cover
+            raise AssertionError("an overlong or cut-off perspective must not validate")

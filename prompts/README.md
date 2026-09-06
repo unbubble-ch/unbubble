@@ -31,6 +31,22 @@ for the three language calls of one story (synthesis, perspectives), so a
 provider's prompt cache can serve it. `llm_call.cached_prompt_tokens` records
 whether it does; `make health` prints the hit share.
 
+Scaleway follow-up (2026-09-05): `perspective_v3` and
+`translate_headline_v2` keep all examples before the input data and the target
+language after it. Schema correction history is appended to the original
+messages, preserving their prefix. Stage 2 records both the main and perspective
+prompt hashes so either change selects new drafts. Cache hits are automatic and
+not guaranteed; do not add unsupported cache-control parameters or pad prompts
+solely to increase cached-token counts.
+
+The Scaleway perspective canary returned unfinished JSON with `json_schema`
+but a complete 70-token paragraph with `json_object` for the identical prompt.
+Perspective calls therefore use JSON-object mode on Scaleway, retain Pydantic
+validation and retries, and have a 512-token output ceiling. Other providers
+retain schema mode. Three language canaries passed; two reported 1,024 cached
+tokens out of 1,284 input tokens. This small sample proves cache compatibility,
+not a guaranteed savings rate.
+
 ## synthesis_v5 (2026-08-28)
 
 v4 with one change: the insight no longer opens by re-telling the event. On the

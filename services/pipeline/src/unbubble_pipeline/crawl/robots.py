@@ -11,8 +11,9 @@ up in a publisher's complaint email.
 """
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 import structlog
@@ -46,6 +47,7 @@ class RobotsPolicy:
     client: httpx.Client
     ttl_seconds: float = DEFAULT_TTL_SECONDS
     default_crawl_delay: float = 2.0
+    validate_url: Callable[[str], None] | None = None
     _cache: dict[str, RobotsRecord] = field(default_factory=dict, repr=False)
 
     # -- internals ---------------------------------------------------------
@@ -67,8 +69,18 @@ class RobotsPolicy:
         return record
 
     def _fetch(self, origin: str, now: float) -> RobotsRecord:
+        url = f"{origin}/robots.txt"
         try:
-            response = self.client.get(f"{origin}/robots.txt")
+            for redirects in range(6):
+                if self.validate_url is not None:
+                    self.validate_url(url)
+                response = self.client.get(url)
+                if response.status_code not in {301, 302, 303, 307, 308}:
+                    break
+                location = response.headers.get("location")
+                if not location or redirects == 5:
+                    return RobotsRecord(None, now, usable=False, status=response.status_code)
+                url = urljoin(url, location)
         except Exception as exc:  # noqa: BLE001  # fail-closed: unusable robots means we do not fetch, and the feed failure is recorded
             log.warning("robots.unreachable", origin=origin, error=str(exc))
             return RobotsRecord(parser=None, fetched_at=now, usable=False)

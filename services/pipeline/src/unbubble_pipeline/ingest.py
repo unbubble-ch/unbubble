@@ -14,6 +14,7 @@ from uuid import UUID
 import feedparser
 import structlog
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from unbubble_core.config import get_settings
@@ -131,8 +132,13 @@ def upsert_article(
             existing.published_at = published_at
         return False
 
-    session.add(
-        Article(
+    # RSS and sitemap assets execute concurrently. A select-then-add here can
+    # therefore let both transactions observe a missing URL and make the loser
+    # abort on the unique constraint. PostgreSQL arbitrates that race at the
+    # constraint itself; RETURNING tells us which transaction inserted it.
+    inserted_id = session.scalar(
+        pg_insert(Article)
+        .values(
             outlet_id=outlet_id,
             feed_id=feed_id,
             url=canonical,
@@ -143,8 +149,24 @@ def upsert_article(
             published_at=published_at,
             fulltext_status=FulltextStatus.PENDING,
         )
+        .on_conflict_do_nothing(index_elements=[Article.url])
+        .returning(Article.id)
     )
-    return True
+    if inserted_id is not None:
+        return True
+
+    # The competing transaction has committed by the time ON CONFLICT returns,
+    # so its row is now visible and can receive any metadata this source adds.
+    existing = session.scalar(select(Article).where(Article.url == canonical))
+    if existing is None:
+        raise RuntimeError(f"article disappeared after URL conflict: {canonical}")
+    if not existing.title and title:
+        existing.title = title
+    if existing.teaser is None and teaser:
+        existing.teaser = teaser
+    if existing.published_at is None and published_at is not None:
+        existing.published_at = published_at
+    return False
 
 
 def record_feed_success(feed: Feed) -> None:

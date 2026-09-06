@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Activate the immutable images for one already-checked-out Git commit.
+# Invoked by GitHub Actions after it fetches and checks out that exact SHA.
+set -euo pipefail
+
+SHA="${1:?usage: deploy-release.sh <40-character-git-sha>}"
+[[ "${SHA}" =~ ^[0-9a-f]{40}$ ]] || { echo "invalid commit SHA: ${SHA}" >&2; exit 1; }
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "${REPO_DIR}"
+[[ "$(git rev-parse HEAD)" == "${SHA}" ]] || { echo "checkout does not match ${SHA}" >&2; exit 1; }
+[[ -f .env ]] || { echo ".env is missing" >&2; exit 1; }
+[[ "$(stat -c %a .env)" == "600" ]] || { echo ".env must have mode 600" >&2; exit 1; }
+
+COMPOSE=(docker compose --project-directory "${REPO_DIR}" -f docker-compose.yml)
+PREVIOUS_TAG="$(sed -n 's/^IMAGE_TAG=//p' .env | tail -n 1)"
+MIGRATED=false
+
+restore_previous_images() {
+	status=$?
+	if [[ "${status}" -ne 0 && "${MIGRATED}" == false && -n "${PREVIOUS_TAG}" ]]; then
+		echo "deploy failed before migration; restoring IMAGE_TAG=${PREVIOUS_TAG}" >&2
+		sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=${PREVIOUS_TAG}|" .env
+		IMAGE_TAG="${PREVIOUS_TAG}" "${COMPOSE[@]}" up -d --remove-orphans || true
+	fi
+	exit "${status}"
+}
+trap restore_previous_images EXIT
+
+echo "== canceling runs and quiescing writers"
+"${COMPOSE[@]}" exec -T dagster-webserver \
+	uv run --no-sync python -m unbubble_pipeline.ops cancel-in-flight \
+	--reason "deploy ${SHA}" || true
+"${COMPOSE[@]}" stop api review-bot dagster-code dagster-webserver dagster-daemon ops-monitor
+
+echo "== creating verified pre-migration backup"
+# On the first release there is no application stack yet. Starting only
+# PostgreSQL initializes both empty databases, after which the same mandatory
+# backup path used by every later release can run without a special bypass.
+"${COMPOSE[@]}" up -d postgres
+for _ in $(seq 1 30); do
+	if "${COMPOSE[@]}" exec -T postgres pg_isready -U "$("${COMPOSE[@]}" exec -T postgres sh -euc 'printf %s "$POSTGRES_USER"')"; then
+		break
+	fi
+	sleep 2
+done
+"${COMPOSE[@]}" exec -T postgres pg_isready -U \
+	"$("${COMPOSE[@]}" exec -T postgres sh -euc 'printf %s "$POSTGRES_USER"')"
+set -a
+# shellcheck disable=SC1091
+source .env
+set +a
+./deploy/scripts/configure-backup-remote.sh
+./deploy/scripts/backup.sh
+
+echo "== pinning and pulling ${SHA}"
+if grep -q '^IMAGE_TAG=' .env; then
+	sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=${SHA}|" .env
+else
+	printf '\nIMAGE_TAG=%s\n' "${SHA}" >> .env
+fi
+export IMAGE_TAG="${SHA}"
+"${COMPOSE[@]}" pull
+
+echo "== checking inference provider contracts"
+"${COMPOSE[@]}" run --rm dagster-code \
+	uv run --no-sync python -m unbubble_pipeline.provider_check
+
+echo "== migrating"
+"${COMPOSE[@]}" run --rm dagster-code sh -c \
+	'cd packages/core && uv run --no-sync alembic upgrade head'
+MIGRATED=true
+
+echo "== seeding reference data"
+# The loader is idempotent and belongs in every release: a fresh database
+# otherwise has the schema but no outlets, feeds or ratings, while an existing
+# deployment would never receive reference-data updates committed with code.
+"${COMPOSE[@]}" run --rm dagster-code uv run --no-sync unbubble-seed
+
+echo "== activating"
+"${COMPOSE[@]}" up -d --remove-orphans
+
+echo "== waiting for readiness"
+for service in api dagster-code; do
+	running=""
+	for _ in $(seq 1 60); do
+		running="$("${COMPOSE[@]}" exec -T "${service}" sh -c 'printf %s "$UNBUBBLE_GIT_SHA"' 2>/dev/null || true)"
+		[[ "${running}" == "${SHA}" ]] && break
+		sleep 2
+	done
+	[[ "${running}" == "${SHA}" ]] || { echo "${service} runs '${running}', expected '${SHA}'" >&2; exit 1; }
+done
+
+for _ in $(seq 1 60); do
+	if "${COMPOSE[@]}" exec -T api python -c \
+		"import urllib.request; urllib.request.urlopen('http://localhost:8000/ready', timeout=3)"; then
+		break
+	fi
+	sleep 2
+done
+"${COMPOSE[@]}" exec -T api python -c \
+	"import urllib.request; urllib.request.urlopen('http://localhost:8000/ready', timeout=3)"
+
+SITE_DOMAIN="$(sed -n 's/^SITE_DOMAIN=//p' .env | tail -n 1)"
+[[ -n "${SITE_DOMAIN}" ]] || { echo "SITE_DOMAIN is missing" >&2; exit 1; }
+curl --fail --silent --show-error --max-time 15 "https://${SITE_DOMAIN}/api/ready" >/dev/null
+curl --fail --silent --show-error --max-time 15 "https://${SITE_DOMAIN}/" >/dev/null
+
+./deploy/scripts/install-backup-cron.sh
+
+trap - EXIT
+"${COMPOSE[@]}" ps
+echo "deployed and verified ${SHA}"

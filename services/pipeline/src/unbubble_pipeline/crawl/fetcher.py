@@ -5,10 +5,12 @@ accidentally fetch impolitely. Assets take a ``PoliteFetcher``; nothing in the
 pipeline creates a bare ``httpx.Client`` for article content.
 """
 
-from collections.abc import Iterator
+import ipaddress
+import socket
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 import structlog
@@ -22,6 +24,10 @@ log = structlog.get_logger(__name__)
 
 class DisallowedByRobotsError(RuntimeError):
     """Raised when robots.txt forbids a URL. Never caught and retried."""
+
+
+class UnsafeUrlError(RuntimeError):
+    """Raised before a crawler request could reach a non-public network."""
 
 
 @dataclass(slots=True)
@@ -41,13 +47,22 @@ class FetchResult:
 class PoliteFetcher:
     """Identified, rate-limited, robots-respecting HTTP."""
 
-    def __init__(self, client: httpx.Client, settings: Settings | None = None) -> None:
+    def __init__(
+        self,
+        client: httpx.Client,
+        settings: Settings | None = None,
+        *,
+        resolver: Callable[[str], set[str]] | None = None,
+    ) -> None:
         self.settings = settings or get_settings()
         self.client = client
+        self._resolver = resolver or _resolve
+        self._resolved: dict[str, set[str]] = {}
         self.robots = RobotsPolicy(
             user_agent=self.settings.user_agent,
             client=client,
             default_crawl_delay=self.settings.crawl_delay_seconds,
+            validate_url=self.validate_url,
         )
         self.limiter = HostRateLimiter(default_delay=self.settings.crawl_delay_seconds)
         self._granted_prefixes: set[str] = set()
@@ -76,8 +91,64 @@ class PoliteFetcher:
     def _is_granted(self, url: str) -> bool:
         return any(url.startswith(prefix) for prefix in self._granted_prefixes)
 
+    def validate_url(self, url: str) -> None:
+        """Require HTTPS and a hostname whose every address is globally routable."""
+        parts = urlsplit(url)
+        if parts.scheme != "https" or not parts.hostname:
+            raise UnsafeUrlError(f"crawler only permits HTTPS URLs: {url}")
+        if parts.username is not None or parts.password is not None:
+            raise UnsafeUrlError(f"crawler URL must not contain credentials: {url}")
+        host = parts.hostname.rstrip(".").lower()
+        addresses = self._resolved.get(host)
+        if addresses is None:
+            try:
+                addresses = self._resolver(host)
+            except OSError as exc:
+                raise UnsafeUrlError(f"could not resolve crawler host {host}: {exc}") from exc
+            if not addresses:
+                raise UnsafeUrlError(f"crawler host has no addresses: {host}")
+            self._resolved[host] = addresses
+        unsafe = [address for address in addresses if not ipaddress.ip_address(address).is_global]
+        if unsafe:
+            raise UnsafeUrlError(f"crawler host {host} resolves to a non-public address")
+
     def allowed(self, url: str) -> bool:
+        self.validate_url(url)
         return self._is_granted(url) or self.robots.can_fetch(url)
+
+    def _get(
+        self,
+        url: str,
+        *,
+        headers: dict[str, str] | None,
+        check_robots: bool,
+        override_delay: float | None,
+    ) -> tuple[httpx.Response, str]:
+        current = url
+        for redirects in range(6):
+            self.validate_url(current)
+            if check_robots and not self.allowed(current):
+                raise DisallowedByRobotsError(current)
+
+            delay = override_delay
+            if delay is None:
+                delay = (
+                    self.robots.crawl_delay(current)
+                    if check_robots
+                    else self.settings.crawl_delay_seconds
+                )
+            self.limiter.wait(current, delay)
+            response = self.client.get(current, headers=headers or {})
+
+            if response.status_code not in {301, 302, 303, 307, 308}:
+                return response, current
+            location = response.headers.get("location")
+            if not location:
+                return response, current
+            if redirects == 5:
+                raise httpx.TooManyRedirects("more than 5 redirects", request=response.request)
+            current = urljoin(current, location)
+        raise AssertionError("redirect loop escaped its bound")
 
     def get(
         self,
@@ -87,21 +158,18 @@ class PoliteFetcher:
         check_robots: bool = True,
         override_delay: float | None = None,
     ) -> FetchResult:
-        if check_robots and not self.allowed(url):
-            raise DisallowedByRobotsError(url)
-
-        delay = override_delay
-        if delay is None:
-            delay = self.robots.crawl_delay(url)
-        self.limiter.wait(url, delay)
-
-        response = self.client.get(url, headers=headers or {})
+        response, final_url = self._get(
+            url,
+            headers=headers,
+            check_robots=check_robots,
+            override_delay=override_delay,
+        )
         return FetchResult(
             url=url,
             status_code=response.status_code,
             text=response.text,
             content_type=response.headers.get("content-type", "").split(";")[0].strip(),
-            final_url=str(response.url),
+            final_url=final_url,
         )
 
     def head_only(self, url: str, headers: dict[str, str] | None = None) -> httpx.Response:
@@ -110,10 +178,22 @@ class PoliteFetcher:
         Feeds are the site's own invitation to poll, but they are still fetched
         under robots.txt and the crawl delay.
         """
-        if not self.allowed(url):
-            raise DisallowedByRobotsError(url)
-        self.limiter.wait(url, self.robots.crawl_delay(url))
-        return self.client.get(url, headers=headers or {})
+        response, _ = self._get(
+            url,
+            headers=headers,
+            check_robots=True,
+            override_delay=None,
+        )
+        return response
+
+
+def _resolve(host: str) -> set[str]:
+    return {
+        str(address[0])
+        for _family, _type, _proto, _canonname, address in socket.getaddrinfo(
+            host, 443, type=socket.SOCK_STREAM
+        )
+    }
 
 
 @contextmanager
@@ -129,7 +209,7 @@ def polite_client(settings: Settings | None = None) -> Iterator[PoliteFetcher]:
             "Accept-Language": "de-CH, fr-CH;q=0.9, it-CH;q=0.9",
         },
         timeout=resolved.request_timeout_seconds,
-        follow_redirects=True,
-        max_redirects=5,
+        # PoliteFetcher follows redirects so every target is checked first.
+        follow_redirects=False,
     ) as client:
         yield PoliteFetcher(client, resolved)

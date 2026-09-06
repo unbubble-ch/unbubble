@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
 from unbubble_core.enums import StoryStatus, SynthesisStatus
-from unbubble_core.llm.client import LlmClient, LlmError
+from unbubble_core.llm.client import LlmClient, LlmError, is_scaleway
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.models import Story, Synthesis, SynthesisReview
 from unbubble_pipeline.synthesis import stage2
@@ -38,7 +38,7 @@ from unbubble_pipeline.synthesis.ledger import record
 
 log = structlog.get_logger(__name__)
 
-PROMPT = "review_v1"
+PROMPT = "review_v2"
 SYSTEM = (
     "Du bist eine sorgfältige, knappe Qualitätskontrolle. Du antwortest ausschliesslich "
     "mit JSON nach dem vorgegebenen Schema."
@@ -161,37 +161,76 @@ def triage_story(
     drafts: dict[str, Synthesis],
     client: LlmClient,
     settings: Settings,
+    *,
+    advisory_enabled: bool = True,
 ) -> TriageOutcome | None:
     """Review one story's newest drafts; publish on approve if allowed.
 
-    Returns None when the model call failed -- recorded in `llm_call`, the story
+    Private alpha publishes valid drafts independently of advisory review.
+    In reviewed mode, returns None when the model call failed; the story
     stays un-triaged and the next run tries again. A failed review must never
     publish and must never raise: silence to the human is the correct reading
     of "I could not check this", because the queue would otherwise fill with
     stories carrying no reason.
     """
+    alpha = settings.release_policy == "private_alpha"
+    if story.status in (StoryStatus.HELD, StoryStatus.RETRACTED):
+        return None
+    if not drafts or any(d.status != SynthesisStatus.DRAFT for d in drafts.values()):
+        return None
+    if alpha:
+        # Only technically validated DRAFT rows reach here. Record publication
+        # independently of the fallible advisory verdict; never revive a hold.
+        for draft in drafts.values():
+            draft.status = SynthesisStatus.PUBLISHED
+            session.add(
+                SynthesisReview(
+                    synthesis_id=draft.id,
+                    reviewer="policy:private_alpha",
+                    verdict="approve",
+                    notes=json.dumps({"policy": "private_alpha", "review": "advisory"}),
+                )
+            )
+        story.status = StoryStatus.PUBLISHED
     model_name = settings.model_review or settings.model_synthesis
+    if alpha and not advisory_enabled:
+        _record_alpha_review_failure(session, drafts, model_name)
+        return TriageOutcome(
+            story.slug, "approve", True, "Published; advisory review budget exhausted"
+        )
     model = f"openai/{model_name}"
     user, prompt_version = build_input(story, drafts)
     try:
         verdict, result = client.structured(
-            model=model, system=SYSTEM, user=user, schema=ReviewVerdict, temperature=0.0
+            model=model,
+            system=SYSTEM,
+            user=user,
+            schema=ReviewVerdict,
+            temperature=0.0,
+            response_format="json_object" if is_scaleway(settings.llm_api_base) else "json_schema",
         )
     except LlmError as exc:
         record(session, purpose="review", model=model, subject_id=story.id, error=str(exc))
+        if alpha:
+            _record_alpha_review_failure(session, drafts, model_name)
+            return TriageOutcome(story.slug, "approve", True, "Published; advisory review failed")
         return None
     except Exception as exc:  # noqa: BLE001  # recorded in llm_call and counted by the asset, which raises when nothing worked
         record(session, purpose="review", model=model, subject_id=story.id, error=str(exc))
         log.warning("triage.provider_error", story=story.slug, error=str(exc)[:200])
+        if alpha:
+            _record_alpha_review_failure(session, drafts, model_name)
+            return TriageOutcome(story.slug, "approve", True, "Published; advisory review failed")
         return None
     record(session, purpose="review", model=model, subject_id=story.id, result=result)
 
     blocking = verdict.blocking()
     decision = "approve" if verdict.approve else "raise"
-    publish = verdict.approve and settings.review_auto_publish
+    publish = alpha or (verdict.approve and settings.review_auto_publish)
     for code, draft in drafts.items():
         per_language = getattr(verdict, code)
         notes = {
+            "release_policy": settings.release_policy,
             "summary": verdict.summary,
             "issues": [i.model_dump() for i in per_language.issues] if per_language else [],
             "blocking_languages": sorted(blocking),
@@ -212,6 +251,22 @@ def triage_story(
     return TriageOutcome(
         slug=story.slug, verdict=decision, published=publish, summary=verdict.summary
     )
+
+
+def _record_alpha_review_failure(
+    session: Session, drafts: dict[str, Synthesis], model: str
+) -> None:
+    for draft in drafts.values():
+        session.add(
+            SynthesisReview(
+                synthesis_id=draft.id,
+                reviewer=reviewer_name(model),
+                verdict="raise",
+                notes=json.dumps(
+                    {"release_policy": "private_alpha", "review_failed": True, "advisory": True}
+                ),
+            )
+        )
 
 
 def llm_verdict(drafts: dict[str, Synthesis]) -> tuple[str, dict[str, Any]] | None:

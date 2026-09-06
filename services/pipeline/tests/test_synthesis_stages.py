@@ -81,6 +81,11 @@ def test_the_rating_reaches_the_model_as_a_label_and_never_as_a_number() -> None
     assert "foeg_-100_100" not in rendered, "and no scale, which is numbers too"
 
 
+def test_perspective_output_budget_is_bounded_independently() -> None:
+    """A short card must never inherit the 12k-token full-synthesis ceiling."""
+    assert stage2.PERSPECTIVE_MAX_OUTPUT_TOKENS <= 512
+
+
 def test_claims_are_offered_but_never_as_quotable() -> None:
     rendered = render_extracts(snapshot(quote=None))
     assert "Die Vorlage kostet zwei Milliarden." in rendered
@@ -173,6 +178,48 @@ def test_full_text_is_capped() -> None:
     article = Article(url="https://x.ch/a", title="Titel", teaser="t")
     content = ArticleContent(article_id=uuid.uuid4(), fulltext="x" * 50_000)
     assert len(body_for(article, content)) == MAX_BODY_CHARS
+
+
+def test_extraction_waits_for_pending_retrieval() -> None:
+    from unbubble_core.enums import FulltextStatus
+    from unbubble_pipeline.synthesis.stage1 import needs_extraction
+
+    article = Article(title="Titel", fulltext_status=FulltextStatus.PENDING)
+    assert not needs_extraction(article)
+    article.fulltext_status = FulltextStatus.TEASER_ONLY
+    assert needs_extraction(article)
+
+
+def test_extraction_refreshes_when_fulltext_arrives_or_changes() -> None:
+    from unbubble_core.enums import FulltextStatus
+    from unbubble_core.models import ArticleContent
+    from unbubble_pipeline.synthesis.stage1 import input_metadata, needs_extraction
+
+    article = Article(title="Titel", teaser="Teaser", fulltext_status=FulltextStatus.TEASER_ONLY)
+    article.extraction = {"input": input_metadata(article)}
+    assert not needs_extraction(article)
+    article.fulltext_status = FulltextStatus.FETCHED
+    article.content = ArticleContent(fulltext="Complete body")
+    assert needs_extraction(article)
+    article.extraction = {"input": input_metadata(article)}
+    assert not needs_extraction(article)
+    article.content.fulltext += " More text"
+    assert needs_extraction(article)
+    article.content = None
+    article.fulltext_status = FulltextStatus.PURGED
+    assert not needs_extraction(article)
+
+
+def test_legacy_extraction_refresh_and_truncation_scope() -> None:
+    from unbubble_core.enums import FulltextStatus
+    from unbubble_core.models import ArticleContent
+    from unbubble_pipeline.synthesis.stage1 import MAX_BODY_CHARS, input_metadata, needs_extraction
+
+    article = Article(title="Titel", fulltext_status=FulltextStatus.FETCHED)
+    article.content = ArticleContent(fulltext="x" * (MAX_BODY_CHARS + 1))
+    article.extraction = {"frame": "legacy"}
+    assert needs_extraction(article)
+    assert input_metadata(article)["truncated"] is True
 
 
 def _outlet(slug: str, *, newsroom: str, language: Language) -> Outlet:
@@ -349,6 +396,16 @@ class TestOutgrown:
             ]
         )
         assert outgrown(story, self.SYNTHESISED) is None
+
+    def test_refreshed_evidence_triggers_synthesis(self) -> None:
+        srf = _outlet("srf", newsroom="srf", language=Language.DE)
+        member = self._at(srf, self.SYNTHESISED - timedelta(hours=2))
+        story = self._story([member])
+        member.article.extraction = {
+            "extracted_at": (self.SYNTHESISED + timedelta(minutes=1)).isoformat()
+        }
+        assert "evidence refreshed" in outgrown(story, self.SYNTHESISED)
+        assert outgrown(story, self.SYNTHESISED + timedelta(hours=1)) is None
 
     def test_a_new_newsroom_triggers_a_refresh(self) -> None:
         srf = _outlet("srf", newsroom="srf", language=Language.DE)
@@ -573,6 +630,7 @@ class TestPromptVersions:
 
         assert synthesis_prompt.observe_fn is not None
         synthesis = synthesis_prompt.observe_fn()
+        assert synthesis.value == stage2.current_prompt_version()
         parts = synthesis.value.split("+")
         assert parts == [
             load_prompt(stage2.PROMPT)[1],

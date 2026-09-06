@@ -38,3 +38,19 @@ def test_every_configured_model_has_both_rates() -> None:
     for model, rates in RATES.items():
         assert len(rates) == 2, model
         assert all(rate > 0 for rate in rates), model
+
+
+def test_scaleway_deepseek_is_covered_by_the_spend_cap() -> None:
+    assert cost_usd("openai/deepseek-v4-flash-0731", 1_000_000, 1_000_000) == 1.5
+
+
+def test_scaleway_verifier_estimates_include_currency_buffer() -> None:
+    for model, euro_rates in {
+        "mistral-small-3.2-24b-instruct-2506": (0.15, 0.35),
+        "qwen3.6-35b-a3b": (0.25, 1.50),
+        "qwen3.5-397b-a17b": (0.60, 3.60),
+        "glm-5.2": (1.80, 5.50),
+    }.items():
+        estimated = cost_usd("openai/" + model, 1_000_000, 1_000_000)
+        assert estimated is not None
+        assert round(estimated, 6) == round(sum(euro_rates) * 1.25, 6)

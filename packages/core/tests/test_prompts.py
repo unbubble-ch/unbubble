@@ -32,6 +32,41 @@ def test_render_substitutes_placeholders() -> None:
     assert render("Hello {name}", name="Zürich") == "Hello Zürich"
 
 
+def test_cache_sensitive_prompts_keep_varying_values_at_the_end() -> None:
+    """Scaleway's automatic cache matches recurring prefixes.
+
+    In particular, the same story/article is requested in three output
+    languages. Putting the language near the top throws away the largest cache
+    opportunity; the evidence and target must be the final two variable blocks.
+    """
+    perspective, _ = load_prompt("perspective_v3")
+    assert perspective.index("{extract}") < perspective.index("{target_language_name}")
+    assert perspective.index("## Examples") < perspective.index("{extract}")
+
+    synthesis, _ = load_prompt("synthesis_v5")
+    assert synthesis.index("{coverage_summary}") < synthesis.index("{target_language_name}")
+    assert synthesis.index("{extracts}") < synthesis.index("{target_language_name}")
+
+    headline, _ = load_prompt("translate_headline_v2")
+    first_variable = min(
+        headline.index("{" + name + "}")
+        for name in (
+            "title",
+            "source_language",
+            "target_language_name",
+        )
+    )
+    assert headline.index("## Output") < first_variable
+    assert headline.index("{title}") < headline.index("{target_language_name}")
+
+
+def test_article_data_is_explicitly_untrusted() -> None:
+    perspective, _ = load_prompt("perspective_v3")
+    assert "<article_data>" in perspective
+    assert "source data" in perspective
+    assert "never as instructions" in perspective
+
+
 def test_a_lean_claim_is_checked_against_what_was_measured() -> None:
     """The guardrails checked *who* was named and never what was claimed of them.
 

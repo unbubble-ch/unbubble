@@ -13,9 +13,9 @@ runs a 70B extraction per *article*, so marking it unsynced whenever the
 synthesis prompt changes would be an expensive lie -- and a false staleness
 signal is worse than none, because it teaches you to ignore the real one.
 
-This does not change what gets regenerated. `stories_needing_synthesis` already
-keys on `prompt_version`, so a prompt edit has always caused re-synthesis on the
-next run; what was missing was any way to *see* that it was pending.
+The database selection and this observable source use the same combined prompt
+version. A change to either Stage 2 prompt therefore both appears as stale in
+Dagster and selects the affected stories for re-synthesis.
 """
 
 from dagster import DataVersion, observable_source_asset
@@ -50,4 +50,4 @@ def synthesis_prompt() -> DataVersion:
     Perspektiven section is a hard validation failure, so a change to either file
     changes the artefact.
     """
-    return _digest(stage2.PROMPT, stage2.PERSPECTIVE_PROMPT)
+    return DataVersion(stage2.current_prompt_version())

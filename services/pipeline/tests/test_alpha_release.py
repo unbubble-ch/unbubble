@@ -1,0 +1,93 @@
+"""The private-alpha policy must not silently become a human-review gate."""
+
+import uuid
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from unbubble_core.config import Settings
+from unbubble_core.enums import StoryStatus, SynthesisStatus
+from unbubble_pipeline.synthesis import triage
+
+
+@pytest.mark.parametrize("failure", [False, True])
+def test_alpha_publishes_despite_advisory_objection_or_outage(monkeypatch, failure):
+    session = Mock()
+    story = SimpleNamespace(id=uuid.uuid4(), slug="test", status=StoryStatus.CANDIDATE)
+    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT)
+    client = Mock()
+    verdict = triage.ReviewVerdict(
+        summary="Concern",
+        de=triage.LanguageVerdict(
+            issues=[triage.Issue(severity="block", text="Interpretation disputed")]
+        ),
+    )
+    if failure:
+        client.structured.side_effect = RuntimeError("Unavailable")
+    else:
+        client.structured.return_value = (verdict, Mock())
+    monkeypatch.setattr(triage, "build_input", lambda *_: ("test", "version"))
+    monkeypatch.setattr(triage, "record", Mock())
+    outcome = triage.triage_story(
+        session, story, {"de": draft}, client, Settings(release_policy="private_alpha")
+    )
+    assert outcome.published
+    assert draft.status == SynthesisStatus.PUBLISHED
+    assert story.status == StoryStatus.PUBLISHED
+    reviews = [call.args[0] for call in session.add.call_args_list]
+    assert any(r.reviewer == "policy:private_alpha" for r in reviews)
+    assert any(r.reviewer.startswith("llm:") and r.verdict == "raise" for r in reviews)
+
+
+@pytest.mark.parametrize("status", [StoryStatus.HELD, StoryStatus.RETRACTED])
+def test_alpha_never_revives_operator_hold(status):
+    story = SimpleNamespace(status=status)
+    client = Mock()
+    assert (
+        triage.triage_story(
+            Mock(),
+            story,
+            {"de": Mock(status=SynthesisStatus.DRAFT)},
+            client,
+            Settings(release_policy="private_alpha"),
+        )
+        is None
+    )
+    client.structured.assert_not_called()
+
+
+def test_budget_cap_skips_advisory_not_publication():
+    story = SimpleNamespace(slug="test", status=StoryStatus.CANDIDATE)
+    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT)
+    client = Mock()
+    result = triage.triage_story(
+        Mock(),
+        story,
+        {"de": draft},
+        client,
+        Settings(release_policy="private_alpha"),
+        advisory_enabled=False,
+    )
+    assert result.published
+    client.structured.assert_not_called()
+
+
+def test_reviewed_mode_does_not_publish_on_advisory_outage(monkeypatch):
+    story = SimpleNamespace(id=uuid.uuid4(), slug="test", status=StoryStatus.CANDIDATE)
+    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT)
+    client = Mock()
+    client.structured.side_effect = RuntimeError("Unavailable")
+    monkeypatch.setattr(triage, "build_input", lambda *_: ("test", "version"))
+    monkeypatch.setattr(triage, "record", Mock())
+    assert (
+        triage.triage_story(
+            Mock(),
+            story,
+            {"de": draft},
+            client,
+            Settings(release_policy="reviewed", review_auto_publish=True),
+        )
+        is None
+    )
+    assert draft.status == SynthesisStatus.DRAFT

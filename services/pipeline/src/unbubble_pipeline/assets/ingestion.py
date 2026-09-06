@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from unbubble_core.config import get_settings
 from unbubble_core.enums import FeedKind, FulltextStatus, Language, PaywallModel
-from unbubble_core.models import Article, ArticleContent, Feed
+from unbubble_core.models import Article, ArticleContent, Feed, StoryArticle, StoryCommentary
 from unbubble_pipeline.crawl import (
     DisallowedByRobotsError,
     PoliteFetcher,
@@ -224,7 +224,17 @@ def fetch_fulltext(context: AssetExecutionContext, db: PostgresResource) -> Outp
         pending = session.scalars(
             select(Article)
             .where(Article.fulltext_status == FulltextStatus.PENDING)
-            .order_by(Article.published_at.desc().nullslast())
+            .order_by(
+                (
+                    select(StoryArticle.article_id)
+                    .where(StoryArticle.article_id == Article.id)
+                    .exists()
+                    | select(StoryCommentary.article_id)
+                    .where(StoryCommentary.article_id == Article.id)
+                    .exists()
+                ).desc(),
+                Article.published_at.desc().nullslast(),
+            )
             .limit(batch_size)
         ).all()
         context.log.info("fetching full text for %d articles", len(pending))

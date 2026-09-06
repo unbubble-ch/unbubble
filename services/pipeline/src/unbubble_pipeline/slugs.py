@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
+from unbubble_core.llm.budget import over_cap, spend_today, unpriced_today
 from unbubble_core.llm.client import LlmClient
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.models import Story
@@ -138,10 +139,27 @@ def neutral_slug(
     if not headlines:
         return story_slug(fallback_title, session)
 
+    # Slug generation runs in the ingestion lane rather than the synthesis
+    # lane, so it cannot rely on that job's batch-level budget gate. Check here
+    # before every call; the session autoflushes earlier ledger rows, making the
+    # configured cap effective even while one story_gate transaction is open.
+    unpriced = unpriced_today(session)
+    if unpriced:
+        log.warning("slug.skipped_unpriced_calls", count=unpriced)
+        return story_slug(fallback_title, session)
+    spent = spend_today(session)
+    if over_cap(spent, settings.llm_daily_spend_cap_usd):
+        log.warning(
+            "slug.skipped_spend_cap",
+            spent_usd=spent,
+            cap_usd=settings.llm_daily_spend_cap_usd,
+        )
+        return story_slug(fallback_title, session)
+
     template, _version = load_prompt(PROMPT)
     model = f"openai/{settings.model_extraction}"
     try:
-        output, _result = client.structured(
+        output, result = client.structured(
             model=model,
             system=SYSTEM,
             user=render(template, headlines="\n".join(f"- {h}" for h in headlines)),
@@ -154,6 +172,7 @@ def neutral_slug(
         record(session, purpose="slug", model=model, subject_id=None, error=str(exc))
         log.warning("slug.model_failed", error=str(exc)[:160])
         return story_slug(fallback_title, session)
+    record(session, purpose="slug", model=model, subject_id=None, result=result)
 
     invented = invented_words(output.title, headlines)
     if invented:

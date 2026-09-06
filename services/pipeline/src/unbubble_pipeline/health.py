@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import shutil
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from sqlalchemy import Float, cast, create_engine, func, select, text
 from sqlalchemy.engine import make_url
@@ -187,6 +188,26 @@ def _disk() -> list[str]:
     return []
 
 
+def _backup(now: datetime) -> list[str]:
+    """Require the last fully uploaded and verified backup to be recent."""
+    settings = get_settings()
+    if settings.backup_success_path is None:
+        print("\nbackup: freshness monitoring not configured")
+        return []
+    marker = Path(settings.backup_success_path)
+    try:
+        modified = datetime.fromtimestamp(marker.stat().st_mtime, tz=UTC)
+    except FileNotFoundError:
+        print(f"\nbackup: no success marker at {marker}")
+        return ["no verified off-site backup has succeeded"]
+    age = now - modified
+    age_hours = age.total_seconds() / 3600
+    print(f"\nbackup: last verified upload {age_hours:.1f}h ago")
+    if age > timedelta(hours=settings.backup_max_age_hours):
+        return [f"last verified off-site backup is {age_hours:.1f}h old"]
+    return []
+
+
 def _triage(session: Session, since: datetime) -> None:
     """What the LLM reviewer decided in the window, and how many stories still wait.
 
@@ -217,6 +238,7 @@ def main() -> int:
 
     problems.extend(_scheduler(now))
     problems.extend(_disk())
+    problems.extend(_backup(now))
 
     with session_scope() as session:
         problems.extend(_staleness(session, now))

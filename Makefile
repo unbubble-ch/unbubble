@@ -28,7 +28,7 @@ down: ## Stop everything
 
 .PHONY: stack
 stack: ## Run the whole production stack locally (no TLS, ports published)
-	$(COMPOSE) -f docker-compose.yml -f docker-compose.local.yml up -d --build
+	$(COMPOSE) --profile local-inference -f docker-compose.yml -f docker-compose.local.yml up -d --build
 	@echo "api      http://localhost:8000/docs"
 	@echo "web      http://localhost:3000/de"
 	@echo "dagster  http://localhost:3001"

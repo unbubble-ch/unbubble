@@ -1,17 +1,11 @@
-"""litellm sits in front of every model call, so providers are config, not code.
-
-Primary provider is the Infomaniak AI API (Apertus, OpenAI-compatible); the
-Public AI Inference Utility is configured as fallback. Swapping either -- or
-the embedding model once the benchmark in CLAUDE.md 4.3 decides -- is an env
-change, not a code change.
-"""
+"""Typed clients for OpenAI-compatible generation and embedding providers."""
 
 from __future__ import annotations
 
 import re
 import threading
 import time
-from typing import Any, TypeVar
+from typing import Any, Literal, TypeVar
 
 import litellm
 import structlog
@@ -157,6 +151,19 @@ class LlmClient:
             if settings.llm_openrouter_provider_sort is not None:
                 provider["sort"] = settings.llm_openrouter_provider_sort
             extra_body["provider"] = provider
+        elif is_scaleway(settings.llm_api_base):
+            # Scaleway exposes DeepSeek's reasoning control as the standard
+            # top-level `reasoning_effort` field. Sending Qwen's
+            # `chat_template_kwargs.enable_thinking` here is ignored: the
+            # canary's entire 64-token budget was consumed by hidden reasoning
+            # and the provider returned an empty content field. `extra_body`
+            # keeps the field at the HTTP top level while avoiding LiteLLM
+            # compatibility differences between versions.
+            extra_body["reasoning_effort"] = (
+                "none"
+                if settings.llm_disable_thinking or settings.llm_reasoning == "off"
+                else settings.llm_reasoning
+            )
         elif settings.llm_disable_thinking:
             extra_body["chat_template_kwargs"] = {"enable_thinking": False}
         kwargs["extra_body"] = extra_body
@@ -235,6 +242,7 @@ class LlmClient:
         temperature: float = 0.2,
         max_retries: int = 1,
         max_tokens: int | None = None,
+        response_format: Literal["json_schema", "json_object"] = "json_schema",
     ) -> tuple[TModel, CallResult]:
         """Call a model and validate its JSON output against ``schema``.
 
@@ -259,7 +267,11 @@ class LlmClient:
                 # because the server enforces the shape rather than trusting
                 # the prompt. Validation below still runs -- a schema-conformant
                 # answer can still name an outlet that does not exist.
-                response_format=_json_schema_format(schema),
+                response_format=(
+                    _json_schema_format(schema)
+                    if response_format == "json_schema"
+                    else {"type": "json_object"}
+                ),
                 max_tokens=max_tokens or self.settings.llm_max_output_tokens,
             )
             raw = response.choices[0].message.content or ""
@@ -270,6 +282,10 @@ class LlmClient:
                 log.warning(
                     "llm.invalid_output", model=model, attempt=attempt, errors=exc.error_count()
                 )
+                # Append correction history; never rewrite the original system
+                # and user messages. Besides preserving the exact evidence the
+                # model saw, this keeps the longest possible recurring prefix
+                # eligible for Scaleway's automatic token cache on the retry.
                 messages.append({"role": "assistant", "content": raw})
                 messages.append(
                     {
@@ -316,18 +332,20 @@ class LlmClient:
     def embed(self, texts: list[str], *, model: str | None = None) -> list[list[float]]:
         """Embed a batch of texts.
 
-        Embeddings are served locally (docs/decisions/0002) while generation
-        runs on Infomaniak, so this points at its own base URL. It still goes
-        through litellm, so swapping to a hosted embedding API later stays a
-        config change.
+        Production uses OVHcloud's OpenAI-compatible endpoint; local
+        development may use TEI. The base URL is exact and includes ``/v1`` so
+        provider-specific path prefixes are not guessed by the client.
         """
+        key = self.settings.embeddings_api_key
+        if self.settings.environment != "local" and key is None:
+            raise LlmError("No embedding API key configured")
         response = litellm.embedding(
             model=f"openai/{model or self.settings.model_embedding}",
             input=texts,
-            api_base=f"{self.settings.embeddings_api_base.rstrip('/')}/v1",
-            # Self-hosted TEI needs no credential, but the OpenAI-compatible
-            # client insists on one being present.
-            api_key="not-required",
+            api_base=self.settings.embeddings_api_base.rstrip("/"),
+            # TEI needs no credential, but the OpenAI-compatible client insists
+            # on a value. Hosted endpoints must configure their own key.
+            api_key=(key.get_secret_value() if key is not None else "not-required"),
             timeout=self.settings.request_timeout_seconds,
         )
         vectors = [item["embedding"] for item in response.data]
@@ -393,6 +411,10 @@ def sampling_profile(settings: Settings) -> str:
 
 def is_openrouter(api_base: str) -> bool:
     return "openrouter.ai" in api_base.lower()
+
+
+def is_scaleway(api_base: str) -> bool:
+    return "api.scaleway.ai" in api_base.lower()
 
 
 def _response_cost(

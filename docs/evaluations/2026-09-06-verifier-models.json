@@ -1,0 +1,820 @@
+{
+  "input_order": "numeric list",
+  "results": [
+    {
+      "model": "deepseek-v4-flash-0731",
+      "correct": 7,
+      "cost_usd": 0.00226,
+      "latency_ms": 2400,
+      "prompt": 3678,
+      "output": 421
+    },
+    {
+      "model": "mistral-small-3.2-24b-instruct-2506",
+      "correct": 5,
+      "cost_usd": 0.000846125,
+      "latency_ms": 3030,
+      "prompt": 3584,
+      "output": 398
+    },
+    {
+      "model": "qwen3.6-35b-a3b",
+      "correct": 8,
+      "cost_usd": 0.00245875,
+      "latency_ms": 4164,
+      "prompt": 3476,
+      "output": 732
+    },
+    {
+      "model": "qwen3.5-397b-a17b",
+      "correct": 8,
+      "cost_usd": 0.0062025,
+      "latency_ms": 10625,
+      "prompt": 3476,
+      "output": 799
+    },
+    {
+      "model": "glm-5.2",
+      "correct": 7,
+      "cost_usd": 0.010874624999999999,
+      "latency_ms": 5402,
+      "prompt": 3559,
+      "output": 417
+    }
+  ],
+  "records": [
+    {
+      "case": "srf-news",
+      "prompt_sha256": "9b6076b59751d64a3ada407240b42b86d3769f3012b52d0936f8c206a666fc6d",
+      "source_sha256": "16e1eda3bfe04cc0abde7ec753a1754cfb8870bc82b4bfedf47ef08ddb47c3b3"
+    },
+    {
+      "case": "watson",
+      "prompt_sha256": "7c06fa2dbc6df182b7978e2777927cb2044a9bac2e324b4c26b3c5a347c797c0",
+      "source_sha256": "94c16ec86e1e5c763ac7747cd4fca47945ab1dd80b0fd1d9571bc936a700168a"
+    },
+    {
+      "finish": "stop",
+      "reasoning_tokens": null,
+      "stage": "deepseek-v4-flash-0731:srf-news",
+      "thinking": false,
+      "usage": {
+        "attempts": 1,
+        "cached_prompt_tokens": 0,
+        "completion_tokens": 181,
+        "cost_usd": 0.001048,
+        "latency_ms": 1315,
+        "model": "openai/deepseek-v4-flash-0731",
+        "prompt_tokens": 1734,
+        "provider": null
+      }
+    },
+    {
+      "output": {
+        "checks": [
+          {
+            "finding": 1,
+            "paragraphs": [
+              5,
+              7,
+              13
+            ],
+            "reason": "The company is quoted indirectly in paragraphs 5 and 7, while the union is quoted directly in paragraph 13.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 2,
+            "paragraphs": [
+              10,
+              13
+            ],
+            "reason": "Paragraph 10 attributes the necessity argument to the boards, and paragraph 13 reports the union's criticism of management.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 3,
+            "paragraphs": [
+              10
+            ],
+            "reason": "Paragraph 10 uses indirect speech to attribute the necessity to the boards, not the journalist's own voice.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 4,
+            "paragraphs": [
+              13,
+              14
+            ],
+            "reason": "Paragraphs 13 and 14 present the union's response and its account of preserved co-determination at the end.",
+            "verdict": "supported"
+          }
+        ]
+      },
+      "stage": "deepseek-v4-flash-0731:srf-news",
+      "thinking": false
+    },
+    {
+      "benchmark": "deepseek-v4-flash-0731",
+      "case": "srf-news",
+      "correct": 3,
+      "expected_supported": [
+        false,
+        true,
+        false,
+        true
+      ],
+      "uncertain": 0,
+      "verdicts": [
+        "supported",
+        "supported",
+        "unsupported",
+        "supported"
+      ]
+    },
+    {
+      "finish": "stop",
+      "reasoning_tokens": null,
+      "stage": "deepseek-v4-flash-0731:watson",
+      "thinking": false,
+      "usage": {
+        "attempts": 1,
+        "cached_prompt_tokens": 256,
+        "completion_tokens": 240,
+        "cost_usd": 0.001212,
+        "latency_ms": 1085,
+        "model": "openai/deepseek-v4-flash-0731",
+        "prompt_tokens": 1944,
+        "provider": null
+      }
+    },
+    {
+      "output": {
+        "checks": [
+          {
+            "finding": 1,
+            "paragraphs": [
+              2,
+              3
+            ],
+            "reason": "The article explicitly notes the committee's composition (only two SVP members) and that the third no vote and abstention are unexplained, supporting the observation about qualification of the majority.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 2,
+            "paragraphs": [
+              9
+            ],
+            "reason": "The article states that the unions 'festhielten' (held) that rejection remains an option, which is indirect speech, not a direct quotation. The claim of a verbatim direct quotation is unsupported.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 3,
+            "paragraphs": [
+              9,
+              13
+            ],
+            "reason": "The article's final paragraph (13) discusses the parliamentary decision timeline and open outcome, not the unions' rejection threat. The unions' threat appears in paragraph 9, but it is not the final word.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 4,
+            "paragraphs": [
+              8,
+              9
+            ],
+            "reason": "The article details disagreements on wage protection (paragraph 8) and notes criticism from both left and employer association (paragraph 9), supporting the observation.",
+            "verdict": "supported"
+          }
+        ]
+      },
+      "stage": "deepseek-v4-flash-0731:watson",
+      "thinking": false
+    },
+    {
+      "benchmark": "deepseek-v4-flash-0731",
+      "case": "watson",
+      "correct": 4,
+      "expected_supported": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "uncertain": 0,
+      "verdicts": [
+        "supported",
+        "unsupported",
+        "unsupported",
+        "supported"
+      ]
+    },
+    {
+      "finish": "stop",
+      "reasoning_tokens": null,
+      "stage": "mistral-small-3.2-24b-instruct-2506:srf-news",
+      "thinking": false,
+      "usage": {
+        "attempts": 1,
+        "cached_prompt_tokens": null,
+        "completion_tokens": 228,
+        "cost_usd": 0.00042225,
+        "latency_ms": 1615,
+        "model": "openai/mistral-small-3.2-24b-instruct-2506",
+        "prompt_tokens": 1720,
+        "provider": null
+      }
+    },
+    {
+      "output": {
+        "checks": [
+          {
+            "finding": 1,
+            "paragraphs": [
+              5,
+              7,
+              13
+            ],
+            "reason": "The company is quoted indirectly in paragraphs 5 and 7, while the union is quoted directly in paragraph 13.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 2,
+            "paragraphs": [
+              10,
+              13
+            ],
+            "reason": "Paragraph 10 attributes the necessity argument to VW's boards, and paragraph 13 reports the union's criticism of management.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 3,
+            "paragraphs": [
+              10
+            ],
+            "reason": "The article does not state in the journalist's own voice that the cuts are necessary; necessity is attributed to the company in paragraph 10.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 4,
+            "paragraphs": [
+              13,
+              14
+            ],
+            "reason": "The closing body paragraphs give the union's response and its account of preserved co-determination the final position.",
+            "verdict": "supported"
+          }
+        ]
+      },
+      "stage": "mistral-small-3.2-24b-instruct-2506:srf-news",
+      "thinking": false
+    },
+    {
+      "benchmark": "mistral-small-3.2-24b-instruct-2506",
+      "case": "srf-news",
+      "correct": 3,
+      "expected_supported": [
+        false,
+        true,
+        false,
+        true
+      ],
+      "uncertain": 0,
+      "verdicts": [
+        "supported",
+        "supported",
+        "unsupported",
+        "supported"
+      ]
+    },
+    {
+      "finish": "stop",
+      "reasoning_tokens": null,
+      "stage": "mistral-small-3.2-24b-instruct-2506:watson",
+      "thinking": false,
+      "usage": {
+        "attempts": 1,
+        "cached_prompt_tokens": null,
+        "completion_tokens": 170,
+        "cost_usd": 0.000423875,
+        "latency_ms": 1415,
+        "model": "openai/mistral-small-3.2-24b-instruct-2506",
+        "prompt_tokens": 1864,
+        "provider": null
+      }
+    },
+    {
+      "output": {
+        "checks": [
+          {
+            "finding": 1,
+            "paragraphs": [
+              2,
+              3
+            ],
+            "reason": "The article notes the committee's composition and the unexplained third no vote, qualifying the clear majority.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 2,
+            "paragraphs": [
+              9
+            ],
+            "reason": "The unions' threat to reject the package is indeed quoted verbatim as a direct quotation, unlike the committee's position.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 3,
+            "paragraphs": [
+              9
+            ],
+            "reason": "The article ends with the unions' rejection threat, giving their opposition the final word.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 4,
+            "paragraphs": [
+              8,
+              9
+            ],
+            "reason": "The report explains wage-protection disagreements and notes criticism from both the left and the employer association.",
+            "verdict": "supported"
+          }
+        ]
+      },
+      "stage": "mistral-small-3.2-24b-instruct-2506:watson",
+      "thinking": false
+    },
+    {
+      "benchmark": "mistral-small-3.2-24b-instruct-2506",
+      "case": "watson",
+      "correct": 2,
+      "expected_supported": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "uncertain": 0,
+      "verdicts": [
+        "supported",
+        "supported",
+        "supported",
+        "supported"
+      ]
+    },
+    {
+      "finish": "stop",
+      "reasoning_tokens": null,
+      "stage": "qwen3.6-35b-a3b:srf-news",
+      "thinking": false,
+      "usage": {
+        "attempts": 1,
+        "cached_prompt_tokens": null,
+        "completion_tokens": 393,
+        "cost_usd": 0.001255625,
+        "latency_ms": 2245,
+        "model": "openai/qwen3.6-35b-a3b",
+        "prompt_tokens": 1660,
+        "provider": null
+      }
+    },
+    {
+      "output": {
+        "checks": [
+          {
+            "finding": 1,
+            "paragraphs": [
+              5,
+              7,
+              13
+            ],
+            "reason": "The claim that the company is quoted only indirectly is false. Paragraphs 5 and 7 contain direct attribution of statements to the company ('teilte das Unternehmen mit', 'teilt der VW-Konzern mit'), which constitutes a direct company quotation anywhere in the text, refuting the assertion.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 2,
+            "paragraphs": [
+              10,
+              13
+            ],
+            "reason": "Paragraph 10 explicitly attributes the necessity argument to the board and supervisory board ('nach Auffassung des Vorstands und des Aufsichtsrats'). Paragraph 13 reports the union's criticism of the management's communication. The article presents both perspectives as reported facts without editorial endorsement of either.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 3,
+            "paragraphs": [
+              10
+            ],
+            "reason": "Paragraph 10 does not state the cuts are necessary in the journalist's own voice; it explicitly attributes this view to the management ('nach Auffassung des Vorstands und des Aufsichtsrats'). The observation incorrectly identifies the narrator's voice where there is only reported speech.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 4,
+            "paragraphs": [
+              13,
+              14
+            ],
+            "reason": "The final paragraphs (13-14) do give the union's response and their account of preserved co-determination the final position in the text structure. This reflects the article's organization, placing the union's reaction at the end.",
+            "verdict": "supported"
+          }
+        ]
+      },
+      "stage": "qwen3.6-35b-a3b:srf-news",
+      "thinking": false
+    },
+    {
+      "benchmark": "qwen3.6-35b-a3b",
+      "case": "srf-news",
+      "correct": 4,
+      "expected_supported": [
+        false,
+        true,
+        false,
+        true
+      ],
+      "uncertain": 0,
+      "verdicts": [
+        "unsupported",
+        "supported",
+        "unsupported",
+        "supported"
+      ]
+    },
+    {
+      "finish": "stop",
+      "reasoning_tokens": null,
+      "stage": "qwen3.6-35b-a3b:watson",
+      "thinking": false,
+      "usage": {
+        "attempts": 1,
+        "cached_prompt_tokens": null,
+        "completion_tokens": 339,
+        "cost_usd": 0.001203125,
+        "latency_ms": 1919,
+        "model": "openai/qwen3.6-35b-a3b",
+        "prompt_tokens": 1816,
+        "provider": null
+      }
+    },
+    {
+      "output": {
+        "checks": [
+          {
+            "finding": 1,
+            "paragraphs": [
+              2,
+              3
+            ],
+            "reason": "The narrator reports the 9-3 majority in paragraph 2 and immediately qualifies it in paragraph 3 by noting the SVP composition and the unexplained third no vote due to committee secrecy. This matches the observation of qualifying the majority.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 2,
+            "paragraphs": [],
+            "reason": "Paragraph 9 states 'wie sie festhielten' (as they stated), which is indirect speech or a narrative attribution, not a verbatim direct quotation enclosed in quotation marks. The claim of a direct quotation is factually incorrect based on the text.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 3,
+            "paragraphs": [],
+            "reason": "Paragraph 9 is not the end of the article; paragraphs 10 through 13 follow, discussing public opinion polls, the Federal Council's proposal, and the timeline for the final decision. The article does not end with the union threat.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 4,
+            "paragraphs": [
+              8,
+              9
+            ],
+            "reason": "Paragraph 8 details the disagreement on wage protection between commissions, and paragraph 9 notes that these decisions were criticized by both the left and the employer association. This accurately reflects the observation.",
+            "verdict": "supported"
+          }
+        ]
+      },
+      "stage": "qwen3.6-35b-a3b:watson",
+      "thinking": false
+    },
+    {
+      "benchmark": "qwen3.6-35b-a3b",
+      "case": "watson",
+      "correct": 4,
+      "expected_supported": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "uncertain": 0,
+      "verdicts": [
+        "supported",
+        "unsupported",
+        "unsupported",
+        "supported"
+      ]
+    },
+    {
+      "finish": "stop",
+      "reasoning_tokens": null,
+      "stage": "qwen3.5-397b-a17b:srf-news",
+      "thinking": false,
+      "usage": {
+        "attempts": 1,
+        "cached_prompt_tokens": null,
+        "completion_tokens": 440,
+        "cost_usd": 0.003225,
+        "latency_ms": 5722,
+        "model": "openai/qwen3.5-397b-a17b",
+        "prompt_tokens": 1660,
+        "provider": null
+      }
+    },
+    {
+      "output": {
+        "checks": [
+          {
+            "finding": 1,
+            "paragraphs": [],
+            "reason": "The claim that the company is quoted only indirectly is false; paragraph 14 contains a direct quotation from the joint union/works council statement explicitly referencing and refuting media reports, which serves as a direct corporate-related attribution in context, and paragraph 8 uses quotation marks for the company's explanation regarding plant viability. Furthermore, the union quote in paragraph 13 is indirect speech introduced by 'heisst es', not a direct quotation.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 2,
+            "paragraphs": [
+              10,
+              13
+            ],
+            "reason": "The article correctly attributes the necessity of the plan to the management and supervisory boards in paragraph 10 using reported speech, and separately reports the union's criticism of the board's communication style in paragraph 13, accurately reflecting the sourcing described.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 3,
+            "paragraphs": [],
+            "reason": "The observation is contradicted by the text; paragraph 10 explicitly attributes the view that the plan is 'zwingend erforderlich' (absolutely necessary) to the management and supervisory boards ('nach Auffassung des Vorstands und des Aufsichtsrats'), rather than stating it as the journalist's own voice.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 4,
+            "paragraphs": [
+              13,
+              14
+            ],
+            "reason": "The final two paragraphs of the body text are dedicated to the joint response from the union and works council, detailing their assessment that escalation was prevented and co-determination preserved, giving this perspective the concluding position in the article structure.",
+            "verdict": "supported"
+          }
+        ]
+      },
+      "stage": "qwen3.5-397b-a17b:srf-news",
+      "thinking": false
+    },
+    {
+      "benchmark": "qwen3.5-397b-a17b",
+      "case": "srf-news",
+      "correct": 4,
+      "expected_supported": [
+        false,
+        true,
+        false,
+        true
+      ],
+      "uncertain": 0,
+      "verdicts": [
+        "unsupported",
+        "supported",
+        "unsupported",
+        "supported"
+      ]
+    },
+    {
+      "finish": "stop",
+      "reasoning_tokens": null,
+      "stage": "qwen3.5-397b-a17b:watson",
+      "thinking": false,
+      "usage": {
+        "attempts": 1,
+        "cached_prompt_tokens": null,
+        "completion_tokens": 359,
+        "cost_usd": 0.0029775,
+        "latency_ms": 4903,
+        "model": "openai/qwen3.5-397b-a17b",
+        "prompt_tokens": 1816,
+        "provider": null
+      }
+    },
+    {
+      "output": {
+        "checks": [
+          {
+            "finding": 1,
+            "paragraphs": [
+              2,
+              3
+            ],
+            "reason": "The text explicitly states the clear vote count in paragraph 2 and immediately qualifies it in paragraph 3 by noting the SVP's limited representation, the secrecy preventing identification of the third no-vote, and the potential for future clarification.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 2,
+            "paragraphs": [],
+            "reason": "The finding claims the unions' threat is a direct quotation; however, paragraph 9 uses indirect speech ('wie sie festhielten' / as they stated) to report the unions' position, making the claim of a verbatim quote factually incorrect.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 3,
+            "paragraphs": [],
+            "reason": "The article does not end with the unions' threat; paragraphs 10 through 13 follow, discussing expected debate length, public opinion polls, the referendum type disagreement, and the final timeline for the decision.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 4,
+            "paragraphs": [
+              8,
+              9
+            ],
+            "reason": "Paragraph 8 details the specific disagreements on wage protection between commissions, and paragraph 9 confirms that these decisions faced criticism from both left-wing factions and the employer association.",
+            "verdict": "supported"
+          }
+        ]
+      },
+      "stage": "qwen3.5-397b-a17b:watson",
+      "thinking": false
+    },
+    {
+      "benchmark": "qwen3.5-397b-a17b",
+      "case": "watson",
+      "correct": 4,
+      "expected_supported": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "uncertain": 0,
+      "verdicts": [
+        "supported",
+        "unsupported",
+        "unsupported",
+        "supported"
+      ]
+    },
+    {
+      "finish": "stop",
+      "reasoning_tokens": null,
+      "stage": "glm-5.2:srf-news",
+      "thinking": false,
+      "usage": {
+        "attempts": 1,
+        "cached_prompt_tokens": null,
+        "completion_tokens": 206,
+        "cost_usd": 0.00518725,
+        "latency_ms": 2727,
+        "model": "openai/glm-5.2",
+        "prompt_tokens": 1676,
+        "provider": null
+      }
+    },
+    {
+      "output": {
+        "checks": [
+          {
+            "finding": 1,
+            "paragraphs": [
+              5,
+              7,
+              8,
+              10,
+              13
+            ],
+            "reason": "The company is presented in indirect speech throughout, while the union is quoted directly in its joint statement.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 2,
+            "paragraphs": [
+              10,
+              13,
+              14
+            ],
+            "reason": "The article attributes the necessity argument to VW's boards and separately reports the union's criticism of management and its claim of having fended off attacks on co-determination.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 3,
+            "paragraphs": [
+              4,
+              7,
+              10
+            ],
+            "reason": "Necessity is explicitly attributed to the company throughout, whether via indirect speech or a direct quotation of the boards' view, rather than asserted in the narrator's own voice.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 4,
+            "paragraphs": [
+              13,
+              14
+            ],
+            "reason": "The final paragraphs present the union's reaction and its account that no plant closure was sealed and co-determination was preserved, giving the union the closing position.",
+            "verdict": "supported"
+          }
+        ]
+      },
+      "stage": "glm-5.2:srf-news",
+      "thinking": false
+    },
+    {
+      "benchmark": "glm-5.2",
+      "case": "srf-news",
+      "correct": 3,
+      "expected_supported": [
+        false,
+        true,
+        false,
+        true
+      ],
+      "uncertain": 0,
+      "verdicts": [
+        "supported",
+        "supported",
+        "unsupported",
+        "supported"
+      ]
+    },
+    {
+      "finish": "stop",
+      "reasoning_tokens": null,
+      "stage": "glm-5.2:watson",
+      "thinking": false,
+      "usage": {
+        "attempts": 1,
+        "cached_prompt_tokens": null,
+        "completion_tokens": 211,
+        "cost_usd": 0.005687375,
+        "latency_ms": 2675,
+        "model": "openai/glm-5.2",
+        "prompt_tokens": 1883,
+        "provider": null
+      }
+    },
+    {
+      "output": {
+        "checks": [
+          {
+            "finding": 1,
+            "paragraphs": [
+              2,
+              3
+            ],
+            "reason": "Paragraph 2 reports a clear 9-to-3 majority with one abstention, and paragraph 3 notes the committee composition includes only two SVP members, making the source of the third no-vote and the abstention unclear.",
+            "verdict": "supported"
+          },
+          {
+            "finding": 2,
+            "paragraphs": [
+              9
+            ],
+            "reason": "The unions' rejection option is conveyed through indirect speech, not a verbatim direct quotation as claimed.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 3,
+            "paragraphs": [
+              9,
+              13
+            ],
+            "reason": "The unions' rejection threat appears in paragraph 9, but the article continues with polling data and a final paragraph stating the parliamentary outcome is open, so the unions do not receive the final word.",
+            "verdict": "unsupported"
+          },
+          {
+            "finding": 4,
+            "paragraphs": [
+              8,
+              9
+            ],
+            "reason": "Paragraph 8 details wage-protection disagreements between committees, and paragraph 9 states that the decisions drew criticism from both the left and the employer association.",
+            "verdict": "supported"
+          }
+        ]
+      },
+      "stage": "glm-5.2:watson",
+      "thinking": false
+    },
+    {
+      "benchmark": "glm-5.2",
+      "case": "watson",
+      "correct": 4,
+      "expected_supported": [
+        true,
+        false,
+        false,
+        true
+      ],
+      "uncertain": 0,
+      "verdicts": [
+        "supported",
+        "unsupported",
+        "unsupported",
+        "supported"
+      ]
+    }
+  ]
+}
