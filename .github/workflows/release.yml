@@ -97,13 +97,19 @@ jobs:
 
       - name: Pull and restart on the VPS
         uses: appleboy/ssh-action@v1
+        env:
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+          envs: GHCR_USERNAME,GHCR_READ_TOKEN
           script: |
             set -euo pipefail
+            printf '%s' "$GHCR_READ_TOKEN" | docker login ghcr.io --username "$GHCR_USERNAME" --password-stdin >/dev/null
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
             cd /opt/unbubble
             if [ ! -d .git ]; then git init -q; fi
             # The initial bootstrap may have left an unpacked source tree in
