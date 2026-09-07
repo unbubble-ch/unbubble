@@ -195,7 +195,7 @@ prod-sync-env: ## Upload local .env.production to the VPS (does not restart serv
 	@test -f .env.production || { echo '.env.production is missing' >&2; exit 1; }
 	@test "$$(stat -c %a .env.production)" = 600 || { echo '.env.production must have mode 600' >&2; exit 1; }
 	scp -i $(PROD_SSH_KEY) -o BatchMode=yes -o StrictHostKeyChecking=yes .env.production $(PROD_USER)@$(PROD_HOST):$(PROD_DIR)/.env.production.upload
-	$(PROD_SSH) 'cd $(PROD_DIR) && install -m 600 .env.production.upload .env && rm -f .env.production.upload && echo "production env updated; run make prod-deploy if a restart is needed"'
+	$(PROD_SSH) 'cd $(PROD_DIR) && tag=$$(sed -n "s/^IMAGE_TAG=//p" .env | tail -1) && install -m 600 .env.production.upload .env && sed -i "s/^UNBUBBLE_ENVIRONMENT=.*/UNBUBBLE_ENVIRONMENT=production/" .env && if [ -n "$$tag" ]; then printf "\\nIMAGE_TAG=%s\\n" "$$tag" >> .env; fi && rm -f .env.production.upload && echo "production env updated; run make prod-deploy if a restart is needed"'
 
 .PHONY: prod-deploy
 prod-deploy: ## Manually dispatch the GitHub Actions production release workflow
