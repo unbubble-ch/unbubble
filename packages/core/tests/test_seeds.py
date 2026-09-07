@@ -147,17 +147,26 @@ def test_unverified_feeds_are_flagged_not_assumed(outlets) -> None:  # type: ign
             assert "verified" in feed, f"{row['slug']}: feed {feed['url']} has no verified flag"
 
 
-def test_every_outlet_has_a_favicon(outlets) -> None:  # type: ignore[no-untyped-def]
+def test_every_outlet_declares_a_favicon(outlets) -> None:  # type: ignore[no-untyped-def]
     """The lean groups and source rows key art off this; a missing one falls
-    back to a generic mark, which is honest but should not be the default."""
-    missing = [o["slug"] for o in outlets if not o.get("favicon_url")]
-    assert not missing, f"outlets with no favicon_url: {missing}"
+    back to a monogram, which is honest but should not be the default.
+
+    An explicit ``favicon_url: null`` is allowed and means "checked, and the
+    publisher refuses the hotlink": watson serves its icon with
+    Cross-Origin-Resource-Policy: same-origin, so the browser blocks it and
+    logs an error on every page. Omitting the key entirely still fails."""
+    missing = [o["slug"] for o in outlets if "favicon_url" not in o]
+    assert not missing, f"outlets with no favicon_url key: {missing}"
 
 
 def test_favicon_urls_are_https(outlets) -> None:  # type: ignore[no-untyped-def]
     """Hotlinked into a page served over TLS; a plain http:// URL would be
     mixed content and silently blocked by the browser."""
-    insecure = [o["slug"] for o in outlets if not o["favicon_url"].startswith("https://")]
+    insecure = [
+        o["slug"]
+        for o in outlets
+        if o.get("favicon_url") and not o["favicon_url"].startswith("https://")
+    ]
     assert not insecure, f"non-https favicon_url: {insecure}"
 
 
