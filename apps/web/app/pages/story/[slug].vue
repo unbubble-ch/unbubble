@@ -5,29 +5,6 @@ const route = useRoute()
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const slug = computed(() => String(route.params.slug))
-const config = useRuntimeConfig()
-const feedback = ref('')
-const feedbackState = ref<'idle' | 'sending' | 'sent' | 'error'>('idle')
-async function sendFeedback() {
-  const synthesis = story.value?.synthesis
-  if (!synthesis) return
-  feedbackState.value = 'sending'
-  try {
-    await $fetch(`${config.public.apiBase}/stories/${encodeURIComponent(slug.value)}/feedback`, {
-      method: 'POST',
-      headers: { 'X-Alpha-Feedback': '1' },
-      body: { language: synthesis.language, version: synthesis.version, note: feedback.value }
-    })
-    feedbackState.value = 'sent'
-    feedback.value = ''
-  } catch {
-    feedbackState.value = 'error'
-  }
-}
-watch(slug, () => {
-  feedback.value = ''
-  feedbackState.value = 'idle'
-})
 
 const { data: story, isLoading, error } = useQuery(
   () => getStoryQuery({ path: { slug: slug.value }, query: { lang: locale.value } })
@@ -124,41 +101,6 @@ const gapSide = computed(() =>
 
 <template>
   <div class="py-6">
-    <form
-      v-if="config.public.privateAlpha && story?.synthesis"
-      class="mb-6 space-y-2 rounded-lg border p-4"
-      @submit.prevent="sendFeedback"
-    >
-      <label for="alpha-feedback">Private alpha · Feedback</label>
-      <textarea
-        id="alpha-feedback"
-        v-model="feedback"
-        class="block w-full rounded border p-2"
-        minlength="3"
-        maxlength="2000"
-        required
-        aria-label="Feedback"
-      />
-      <button
-        type="submit"
-        class="rounded border px-3 py-1"
-        :disabled="feedbackState === 'sending'"
-      >
-        {{ feedbackState === 'sending' ? '…' : 'Feedback →' }}
-      </button>
-      <p
-        v-if="feedbackState === 'sent'"
-        role="status"
-      >
-        ✓ Feedback
-      </p>
-      <p
-        v-if="feedbackState === 'error'"
-        role="alert"
-      >
-        {{ t('common.error') }}
-      </p>
-    </form>
     <div
       v-if="isLoading"
       class="space-y-4"
