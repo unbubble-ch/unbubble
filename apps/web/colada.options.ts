@@ -13,6 +13,10 @@ import type { PiniaColadaOptions } from '@pinia/colada'
 export default {
   queryOptions: {
     staleTime: 5 * 60 * 1000,
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
+    // A failed query is state, not a crash: without this a 404 from the API
+    // during SSR surfaced as a generic 500 page. The pages decide what an
+    // error means (a missing story is a 404, see `useNotFound`).
+    ssrCatchError: true
   }
 } satisfies PiniaColadaOptions

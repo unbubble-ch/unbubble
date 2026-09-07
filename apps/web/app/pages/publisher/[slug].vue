@@ -19,9 +19,10 @@ const route = useRoute()
 const { t } = useI18n()
 const localePath = useLocalePath()
 
-const { data: publisher, isPending, error } = useQuery(
+const { data: publisher, isPending, error, refresh } = useQuery(
   () => getPublisherQuery({ path: { slug: String(route.params.slug) } })
 )
+useNotFound(error, refresh, 'Publisher not found')
 
 useSeoMeta({
   title: () => publisher.value?.name ?? t('common.loading'),

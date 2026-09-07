@@ -6,9 +6,10 @@ const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const slug = computed(() => String(route.params.slug))
 
-const { data: story, isPending, error } = useQuery(
+const { data: story, isPending, error, refresh } = useQuery(
   () => getStoryQuery({ path: { slug: slug.value }, query: { lang: locale.value } })
 )
+useNotFound(error, refresh, 'Story not found')
 
 /**
  * A story shared into a chat should arrive as a card, not a bare link — and for

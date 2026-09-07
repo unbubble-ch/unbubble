@@ -12,4 +12,13 @@ export default defineNuxtPlugin(() => {
   client.setConfig({
     baseUrl: import.meta.server ? config.apiInternalBase : config.public.apiBase
   })
+
+  // The generated client throws the parsed error *body* -- `{ detail: "Story
+  // not found" }` -- which carries no status, so a page could not tell a
+  // missing slug from a broken API. The HTTP status rides along on the
+  // thrown object as `statusCode`, the name Nuxt's own errors use.
+  client.interceptors.error.use((error, response) => {
+    const body = typeof error === 'object' && error !== null ? error : { detail: error }
+    return Object.assign(body, { statusCode: response?.status ?? 500 })
+  })
 })

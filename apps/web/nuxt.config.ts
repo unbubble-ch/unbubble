@@ -1,3 +1,7 @@
+import { cpSync, existsSync, mkdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   modules: [
@@ -30,6 +34,26 @@ export default defineNuxtConfig({
   },
 
   devtools: { enabled: true },
+
+  hooks: {
+    /*
+     * satori shapes text with harfbuzz compiled to WebAssembly and reads the
+     * .wasm from next to its JS at runtime. Node-file-trace follows only
+     * JavaScript, so the server bundle shipped without the file and every
+     * social card failed in production with ENOENT on hb.wasm (`traceInclude`
+     * did not pick it up either: the package is satori's dependency, not
+     * ours, and is not hoisted). Copied into place once the bundle exists.
+     */
+    'nitro:init'(nitro) {
+      nitro.hooks.hook('compiled', () => {
+        const requireFromSatori = createRequire(createRequire(import.meta.url).resolve('satori'))
+        const wasm = requireFromSatori.resolve('harfbuzzjs/hb.wasm')
+        const target = join(nitro.options.output.serverDir, 'node_modules/harfbuzzjs/hb.wasm')
+        if (!existsSync(dirname(target))) mkdirSync(dirname(target), { recursive: true })
+        cpSync(wasm, target)
+      })
+    }
+  },
 
   css: ['~/assets/css/main.css'],
 
