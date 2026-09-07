@@ -11,18 +11,16 @@ COMPOSE=(docker compose --project-directory "${REPO_DIR}" -f "${REPO_DIR}/docker
 : "${UMAMI_DB_PASSWORD:?UMAMI_DB_PASSWORD is missing}"
 
 "${COMPOSE[@]}" exec -T postgres sh -euc \
-  'psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
-    -v umami_user="$1" -v umami_password="$2" -v umami_db="$3" <<"SQL"
-DO \$\$
-BEGIN
-  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'umami_user') THEN
-    EXECUTE format('CREATE ROLE %I LOGIN PASSWORD %L', :'umami_user', :'umami_password');
-  ELSE
-    EXECUTE format('ALTER ROLE %I WITH LOGIN PASSWORD %L', :'umami_user', :'umami_password');
-  END IF;
-END
-\$\$;
-SELECT format('CREATE DATABASE %I OWNER %I', :'umami_db', :'umami_user')
-WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'umami_db')\gexec
-SQL' \
+  'if ! psql -At --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+      -c "SELECT 1 FROM pg_roles WHERE rolname = '\''$1'\''" | grep -qx 1; then
+     psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+       -c "CREATE ROLE \"$1\" LOGIN PASSWORD '\''$2'\''";
+   else
+     psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+       -c "ALTER ROLE \"$1\" WITH LOGIN PASSWORD '\''$2'\''";
+   fi
+   if ! psql -At --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+      -c "SELECT 1 FROM pg_database WHERE datname = '\''$3'\''" | grep -qx 1; then
+     createdb --username "$POSTGRES_USER" --owner "$1" "$3";
+   fi' \
   sh "${UMAMI_DB_USER}" "${UMAMI_DB_PASSWORD}" "${UMAMI_DB_NAME}"

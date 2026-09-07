@@ -43,20 +43,11 @@
 	reverse_proxy dagster-webserver:3001
 }
 
-# Umami's collector is public so the site can send events without credentials;
-# its dashboard and management API remain behind the same private ops password.
+# Umami authenticates its dashboard and management API itself. The collector is
+# public so the site can send events without credentials.
 {$ANALYTICS_DOMAIN} {
 	encode zstd gzip
-	@collector path /script.js /api/send
-	handle @collector {
-		reverse_proxy umami:3000
-	}
-	handle {
-		basic_auth {
-			admin {$OPS_BASICAUTH_HASH}
-		}
-		reverse_proxy umami:3000
-	}
+	reverse_proxy umami:3000
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
