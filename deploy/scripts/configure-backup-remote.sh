@@ -26,9 +26,9 @@ S3_ARGS=(
 )
 
 if rclone listremotes | grep -Fx "${S3_REMOTE}:" >/dev/null; then
-	rclone config update "${S3_REMOTE}" s3 "${S3_ARGS[@]}"
+	rclone config update "${S3_REMOTE}" s3 "${S3_ARGS[@]}" >/dev/null
 else
-	rclone config create "${S3_REMOTE}" s3 "${S3_ARGS[@]}"
+	rclone config create "${S3_REMOTE}" s3 "${S3_ARGS[@]}" >/dev/null
 fi
 
 # rclone crypt's second password is a salt. Derive it deterministically so a
@@ -44,9 +44,9 @@ CRYPT_ARGS=(
 )
 
 if rclone listremotes | grep -Fx "${CRYPT_REMOTE}:" >/dev/null; then
-	rclone config update "${CRYPT_REMOTE}" crypt "${CRYPT_ARGS[@]}"
+	rclone config update "${CRYPT_REMOTE}" crypt "${CRYPT_ARGS[@]}" >/dev/null
 else
-	rclone config create "${CRYPT_REMOTE}" crypt "${CRYPT_ARGS[@]}"
+	rclone config create "${CRYPT_REMOTE}" crypt "${CRYPT_ARGS[@]}" >/dev/null
 fi
 
 # Verify the endpoint and credentials by listing the dedicated bucket. Keep the
