@@ -34,6 +34,11 @@ jobs:
             dockerfile: services/pipeline/Dockerfile
           - name: web
             dockerfile: apps/web/Dockerfile
+          # Caddy with the rate-limit plugin. Built and published like the
+          # application images, so a change to deploy/caddy/Dockerfile is
+          # released the same way code is -- and the VPS never compiles Go.
+          - name: caddy
+            dockerfile: deploy/caddy/Dockerfile
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3

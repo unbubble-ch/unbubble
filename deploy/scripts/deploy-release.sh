@@ -37,12 +37,7 @@ else
 	printf '\nIMAGE_TAG=%s\n' "${SHA}" >> .env
 fi
 export IMAGE_TAG="${SHA}"
-# Caddy is built here, not pulled: it carries the rate-limit plugin
-# (deploy/caddy/Dockerfile), which no registry image has. Built during
-# preflight while the old stack still serves; `--ignore-buildable` keeps
-# `pull` from looking for it in a registry.
-"${COMPOSE[@]}" pull --ignore-buildable
-"${COMPOSE[@]}" build caddy
+"${COMPOSE[@]}" pull
 echo "== checking inference provider contracts"
 "${COMPOSE[@]}" run --rm dagster-code \
 	uv run --no-sync python -m unbubble_pipeline.provider_check

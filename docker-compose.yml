@@ -433,10 +433,13 @@ services:
       - /:/hostfs:ro
 
   caddy:
-    # Built locally (deploy.sh) from deploy/caddy/Dockerfile: stock Caddy plus
-    # the rate-limit plugin. See the Caddyfile for what it limits and why.
-    build: ./deploy/caddy
-    image: unbubble-caddy:${IMAGE_TAG:-latest}
+    # Stock Caddy plus the rate-limit plugin (deploy/caddy/Dockerfile), built
+    # and published to GHCR by the release workflow like the other images;
+    # `make stack` builds it locally. See the Caddyfile for what it limits.
+    build:
+      context: .
+      dockerfile: deploy/caddy/Dockerfile
+    image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-caddy:${IMAGE_TAG:-latest}
     restart: unless-stopped
     logging: *logging
     ports:
