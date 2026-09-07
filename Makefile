@@ -3,6 +3,11 @@
 SHELL := /bin/bash
 COMPOSE := docker compose
 ALEMBIC := cd packages/core && uv run alembic
+PROD_HOST ?= 203.0.113.10
+PROD_USER ?= ubuntu
+PROD_DIR ?= /opt/unbubble
+PROD_SSH_KEY ?= $(HOME)/.ssh/unbubble-prod
+PROD_SSH := ssh -i $(PROD_SSH_KEY) -o BatchMode=yes -o StrictHostKeyChecking=yes $(PROD_USER)@$(PROD_HOST)
 
 .DEFAULT_GOAL := help
 
@@ -172,6 +177,31 @@ build: ## Build all container images
 .PHONY: deploy
 deploy: ## Build (SHA-tagged), cancel in-flight runs, recreate, verify the running SHA
 	./deploy/scripts/deploy.sh
+
+.PHONY: prod-status
+prod-status: ## Show production services, health, and the deployed image tag
+	$(PROD_SSH) 'cd $(PROD_DIR) && grep "^IMAGE_TAG=" .env | tail -1 && docker compose --env-file .env -f docker-compose.yml ps'
+
+.PHONY: prod-logs
+prod-logs: ## Follow production logs (SERVICE=api by default)
+	$(PROD_SSH) 'cd $(PROD_DIR) && docker compose --env-file .env -f docker-compose.yml logs -f --tail=100 $(or $(SERVICE),api)'
+
+.PHONY: prod-backup
+prod-backup: ## Create and verify an immediate encrypted production backup
+	$(PROD_SSH) 'cd $(PROD_DIR) && ./deploy/scripts/configure-backup-remote.sh && ./deploy/scripts/backup.sh'
+
+.PHONY: prod-sync-env
+prod-sync-env: ## Upload local .env.production to the VPS (does not restart services)
+	@test -f .env.production || { echo '.env.production is missing' >&2; exit 1; }
+	@test "$$(stat -c %a .env.production)" = 600 || { echo '.env.production must have mode 600' >&2; exit 1; }
+	scp -i $(PROD_SSH_KEY) -o BatchMode=yes -o StrictHostKeyChecking=yes .env.production $(PROD_USER)@$(PROD_HOST):$(PROD_DIR)/.env.production.upload
+	$(PROD_SSH) 'cd $(PROD_DIR) && install -m 600 .env.production.upload .env && rm -f .env.production.upload && echo "production env updated; run make prod-deploy if a restart is needed"'
+
+.PHONY: prod-deploy
+prod-deploy: ## Manually dispatch the GitHub Actions production release workflow
+	@command -v gh >/dev/null || { echo 'gh CLI is required and must be authenticated' >&2; exit 1; }
+	gh workflow run release.yml --ref main
+	@echo 'release dispatched; monitor with: gh run list --workflow release.yml'
 
 .PHONY: alert
 alert: ## Run the health check and notify Telegram if it fails (what ops-monitor runs every 15 min)

@@ -61,15 +61,20 @@ tick; it never stacks runs.
 
 ## Deploying
 
+The complete architecture, CI/CD flow, secret locations, backup design, and
+production helper commands are in [`docs/deployment.md`](deployment.md).
+Use the Makefile rather than memorising SSH or Compose commands.
+
 ```
-make deploy
+make prod-deploy       # manually dispatch CI; normal path is push to main
+make prod-status
 ```
 
-Builds `api`, `web` and the pipeline image tagged with the git SHA (`-dirty` if
-the tree has uncommitted changes), **cancels in-flight runs**, recreates the
-stack, and fails unless `dagster-code` and `api` report that SHA. Plain
-`docker compose up -d` does not rebuild and is how three containers ran a
-two-day-old image; do not use it for code changes.
+The GitHub release workflow builds `api`, `web`, and the pipeline image tagged
+with the immutable git SHA, creates a verified backup, runs provider contract
+checks, cancels in-flight runs, migrates, recreates the stack, and verifies
+readiness. Plain `docker compose up -d` does not rebuild and must not be used
+for code changes.
 
 Roll back: `IMAGE_TAG=<previous sha> docker compose up -d`.
 
@@ -194,15 +199,19 @@ judgement, not permission.
   the queue un-triaged and is retried next run. If every call fails the asset
   fails, like the other LLM assets.
 
-## Costs are in USD (since 2026-08-28)
+## Costs and provider routing
 
-Models are reached through OpenRouter, which bills in dollars and returns the
-exact figure on every response (`usage.cost`). The ledger column is
-`llm_call.cost_usd`, the cap is `UNBUBBLE_LLM_DAILY_SPEND_CAP_USD` (the old
-`..._CHF` name still works), and `make ops ARGS="backfill --max-usd X"`. Rows
-before 28 Aug were computed from the CHF rate table and are carried unchanged
--- treat them as dollars within a few percent. `pricing.RATES` is now only the
-fallback for gateways that report no cost.
+Production generation uses Scaleway's OpenAI-compatible endpoint and the
+DeepSeek v4 Flash 0731 model. Embeddings use OVHcloud BGE-M3 via its raw
+`/api/text2vec` endpoint; the client sends one text per request and verifies
+the configured 1024-dimensional result. Reranking uses Infomaniak's
+Cohere-compatible endpoint with `BAAI/bge-reranker-v2-m3`.
+
+Every model response is recorded in `llm_call` with token usage and the
+provider-reported cost when available. `UNBUBBLE_LLM_DAILY_SPEND_CAP_USD`
+protects the generation budget, while `make ops ARGS="backfill --max-usd X"`
+limits an individual backfill. The release contract check exercises all three
+providers before a migration or image activation.
 
 ## Sport is filtered (since 2026-08-28)
 
@@ -228,23 +237,6 @@ pages: the feed, the front page, the balance report and the detail URL all use
 the same predicate, so a story absent from the list is also absent from its
 address.
 
-## OpenRouter routing (learned 2026-08-28)
-
-OpenRouter routes each call to the cheapest host by default, and hosts differ
-wildly: the same synthesis-schema call answered in 4 s on one, 18 s on another,
-and on a third trickled tokens for 35+ minutes -- a read timeout never fires
-while bytes keep arriving. Two guards in `LlmClient`, both on by default:
-
-- `provider.require_parameters: true` -- only hosts that implement every
-  parameter we send, above all the JSON-schema response format.
-- `max_tokens` on every structured call (`UNBUBBLE_LLM_MAX_OUTPUT_TOKENS`,
-  default 4000) -- the only clock that bounds a runaway generation.
-
-`UNBUBBLE_LLM_OPENROUTER_PROVIDER_SORT=throughput` is the lever if the lane
-still does not fit its hour; it costs ~2.5x per call on this model, still far
-under the previous one. Extraction and triage run `llm_concurrency` calls
-abreast, so per-call latency is wall-clock, not throughput.
-
 ## Cancelling a run must stop its container (learned 2026-08-28)
 
 `report_run_canceled` writes a status; it stops nothing. Under the
@@ -259,32 +251,16 @@ still carrying it before migrating. To look for stragglers by hand:
 
 A container here whose run is terminal in Dagster is a leak: `docker stop` it.
 
-## Model: GLM 5.3 flash (since 2026-08-28)
+## Current generation model
 
-`OPENAI_MODEL_NAME=z-ai/glm-5.3-flash` through OpenRouter. What the switch
-taught, each a setting now:
+The private-alpha deployment uses DeepSeek v4 Flash 0731 through Scaleway.
+Structured calls have bounded output, schema validation, retry repair, and
+token accounting. Prompt prefixes and chat history are kept stable where
+possible so Scaleway prompt caching can apply. Changing a model or prompt
+version should be measured against validation failures, latency, cache hits,
+and `llm_call.cost_usd` before broad backfilling.
 
-- **Reasoning cannot be disabled** on this endpoint ("Reasoning is mandatory");
-  `UNBUBBLE_LLM_REASONING=low` sends `reasoning.effort` instead. Hosts differ in
-  how far they honour it (0 to ~700 reasoning tokens on the same call).
-- **Sampling** follows Z.ai's advice -- temperature 1.0, top_p 1.0 -- via the
-  `glm` profile (`UNBUBBLE_LLM_SAMPLING_PROFILE=auto` picks it from the model
-  name) and overrides the call sites' temperatures.
-- **Together is excluded** (`UNBUBBLE_LLM_OPENROUTER_PROVIDER_IGNORE=["together"]`):
-  it returned the literal `{"text": "..."}` in two of three probes. The
-  `ArticlePerspective` schema now also refuses placeholder text, so any host
-  doing this fails the schema retry instead of producing an empty card.
-- **Wafer and DigitalOcean are excluded too.** In the first live run they took
-  most perspective calls, ignored `reasoning.effort` and billed 2 000-6 500
-  reasoning tokens per call at 60-100 s -- $0.0015 against $0.0002 on
-  Cloudflare, Parasail, Reka, Modal and DeepInfra, which answer in 7-9 s.
-  Check `llm_call.provider` after any model change; the ignore list is where
-  a misbehaving host goes.
-- Measured per call with a realistic perspective prompt: $0.00025-0.0007,
-  0.9-27 s depending on host. The structured-output-capable hosts price at
-  $0.15 / $0.50 per million; the $0.075 hosts do not support JSON schema.
-
-## Guardrail lessons from the first GLM runs (2026-08-28)
+## Guardrail lessons
 
 - **Identifier typos are repaired, claims are not.** `blic`, `blic-romandie`,
   `tagggnes-anzeiger`, `' Blick Romandie'` were five of eight rejections in one
@@ -303,39 +279,11 @@ taught, each a setting now:
 - **Lean claims are stripped before the retry**, not after: the retry cannot
   fix a study value, and it cost a full synthesis call per attempt.
 
-## Model A/B of 2026-08-28 11:00 (same stories, nothing persisted)
-
-Synthesise + triage the same raised stories under each configuration, roll
-back, compare the triage verdict, blocking issues, cost and wall-clock:
-
-| variant | verdicts | cost / story | s / story | what the triage saw |
-|---|---|---|---|---|
-| GLM 5.3 flash, T=1.0 | raise, raise | $0.055 | 297 | truncated sentences, CJK fragments, repetition |
-| GLM 5.3 flash, T=0.2 | raise, raise | $0.019 | 180 | fewer issues; still truncation, a missing newsroom |
-| Qwen 3.5 flash | no output | – | – | `-inf` / `-1.0` in place of the JSON object |
-| **DeepSeek v4 flash** (base route, reasoning off, OpenInference excluded) | **approve, approve** | **$0.011** | **78** | none |
-
-DeepSeek v4 flash is the model from here (`OPENAI_MODEL_NAME=deepseek/deepseek-v4-flash`,
-`UNBUBBLE_LLM_REASONING=off`). The `-0731` route tried in the morning was a
-different set of hosts, one of which returned empty bodies; the base route did
-not, and the empty-body host stays on the ignore list regardless.
-
-## Repetition loops (2026-08-28, 17:30)
-
-A cheap host (AtlasCloud, fp4) made DeepSeek write perspectives twice over.
-The old length cap then made it worse: the schema retry, told only "too
-long", returned the same loop cut off mid-sentence, which passed. Now a
-repeated sentence fails the `ArticlePerspective` schema by name (so the
-retry rewrites), a second loop drops the paragraph, and a repeated sentence
-in `insight` or `shared_facts` fails the synthesis. AtlasCloud is on the
-ignore list -- as `atlas-cloud`: the ignore/order lists take OpenRouter's provider
-*slugs* (`GET /api/v1/providers`), not display names. `atlascloud` and
-`openinference` silently matched nothing for an afternoon; `open-inference` and
-`atlas-cloud` are the real ones. **New stories first:** both the synthesis selection and the
-triage put `candidate` stories ahead of everything else, and the triage cuts
-its batch *after* removing already-judged stories -- before that, ~150
-already-raised stories filled every batch and the day's new stories never
-reached the triage.
+Historical model comparisons are retained in `docs/evaluations/`. The live
+model is DeepSeek v4 Flash 0731 through Scaleway; provider-specific experiments
+must not be copied into the production environment without a fresh contract
+check and cost/latency comparison. Repetition, language, outlet-id, and schema
+guardrails remain active regardless of model choice.
 
 ## A raised story gets another go (2026-08-28, 18:00)
 
