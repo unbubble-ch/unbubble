@@ -57,7 +57,7 @@ if ! command -v rclone >/dev/null 2>&1; then
 	exit 1
 fi
 REMOTE_NAME="${REMOTE%%:*}:"
-if ! rclone listremotes | grep -Fxq "${REMOTE_NAME}"; then
+if ! rclone listremotes | grep -Fx "${REMOTE_NAME}" >/dev/null; then
 	echo "rclone remote ${REMOTE_NAME} is not configured" >&2
 	exit 1
 fi
