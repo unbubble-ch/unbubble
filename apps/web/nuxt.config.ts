@@ -50,6 +50,15 @@ export default defineNuxtConfig({
     public: {
       apiBase: '/api',
       privateAlpha: false,
+      // The Impressum's operator block (owner, 2026-09-07: the entity behind
+      // souverana.ch). Overridable per deployment as NUXT_PUBLIC_OPERATOR_*;
+      // address lines are joined with `|`.
+      operatorName: 'LatentSpace Labs GmbH',
+      operatorAddress: 'Hirschgartnerweg 18|8057 Zürich|Schweiz',
+      operatorPerson: 'Joel Barmettler',
+      operatorUid: 'CHE-170.986.632',
+      operatorRegister: 'CH-020-4092420-2',
+      operatorEmail: 'kontakt@souverana.ch',
       umamiScriptUrl: '',
       umamiWebsiteId: ''
     }
@@ -88,6 +97,13 @@ export default defineNuxtConfig({
   i18n: {
     strategy: 'prefix',
     defaultLocale: 'de',
+    // hreflang, canonical and og:url are built in app.vue from the request
+    // origin, for the same reason as `server/utils/site.ts` -- a preview or
+    // a Tailscale address then advertises its own URLs, not production's.
+    // The module wants a build-time string here regardless; this one only
+    // silences its warning, `useLocaleHead({ seo: false })` keeps it from
+    // emitting links of its own.
+    baseUrl: 'https://unbubble.ch',
     locales: [
       { code: 'de', language: 'de-CH', name: 'Deutsch', file: 'de.json' },
       { code: 'fr', language: 'fr-CH', name: 'Français', file: 'fr.json' },

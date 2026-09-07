@@ -1,0 +1,117 @@
+# Production deployment
+
+unbubble runs on one Infomaniak VPS at `/opt/unbubble` using Docker Compose.
+Caddy is the only public ingress and terminates HTTPS for `unbubble.ch`,
+`ops.unbubble.ch`, and `analytics.unbubble.ch`.
+
+## Runtime layout
+
+| Service | Purpose |
+| --- | --- |
+| `web` | Nuxt frontend |
+| `api` | FastAPI read API |
+| `dagster-code`, `dagster-daemon`, `dagster-webserver` | Scheduled pipeline and operations UI |
+| `postgres` | Application, Dagster, and Umami databases |
+| `qdrant` | Vector search |
+| `umami` | Self-hosted, privacy-friendly analytics |
+| `ops-monitor` | Health checks and Telegram alerts |
+| `caddy` | TLS, routing, and authentication |
+
+Inference is intentionally split across providers:
+
+- Scaleway supplies the LLM through its OpenAI-compatible API.
+- OVHcloud supplies BGE-M3 through its `/api/text2vec` endpoint.
+- Infomaniak supplies the Cohere-compatible reranker.
+
+Provider credentials are runtime secrets and are never stored in GitHub or in
+the repository. The VPS reads them from `/opt/unbubble/.env` (mode `600`).
+
+## Normal release path
+
+Pushing to `main` starts `.github/workflows/release.yml`:
+
+1. OpenAPI, Python, frontend, migration, and test checks run.
+2. API, pipeline, and web images are built with SBOM/provenance and pushed to
+   GHCR, tagged with the exact commit SHA.
+3. The workflow transfers a source bundle to the VPS over the deployment SSH
+   key. The VPS has no GitHub clone credential.
+4. The release script resets any interrupted tracked changes, checks out the
+   immutable SHA, pulls the candidate images, and contract-tests all three
+   providers while the current stack is still serving traffic.
+5. It then cancels writers, creates a verified pre-migration backup, migrates,
+   seeds, starts the stack, waits for API/Dagster readiness, and installs the
+   backup cron. The only planned interruption is the short database
+   quiesce/migration/restart window; slow provider checks no longer take the
+   site offline.
+
+The deployment is fail-safe before migration: if backup, image pull, or the
+provider contract check fails, the previous image tag is restored. A successful
+release prints the running SHA in the workflow and in the container metadata.
+
+## Commands
+
+The repository Makefile is the operator interface. Run `make help` for the
+complete list. The production helpers require `ssh`, `scp`, and (for a manual
+workflow dispatch) the authenticated `gh` CLI.
+
+```sh
+make prod-status                         # service state and image tag
+make prod-logs SERVICE=api               # follow one service's logs
+make prod-backup                         # run and verify an immediate backup
+make prod-sync-env                       # upload local .env.production safely
+make prod-deploy                         # manually dispatch the GitHub release
+```
+
+Code should not be copied to the VPS by hand. Commit and push to `main`; CI is
+the only supported code deployment path. `make prod-sync-env` exists for key
+rotation and other runtime-only changes. It uploads the mode-600 file to a
+temporary path, atomically replaces `/opt/unbubble/.env`, and does not restart
+containers; run `make prod-deploy` afterwards when a restart is required.
+
+The host, user, SSH key, and remote directory can be overridden without editing
+the Makefile:
+
+```sh
+make prod-status PROD_HOST=203.0.113.10 PROD_USER=ubuntu
+```
+
+## Secrets and authentication
+
+Local `.env.production` is ignored, mode `600`, and is the source for runtime
+secret rotation. The VPS copy is the authoritative production file. GitHub
+Actions only needs deployment access:
+
+- `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_HOST_FINGERPRINT`
+- `GHCR_USERNAME`, `GHCR_READ_TOKEN`
+
+The public site uses the private-alpha Basic Auth account `alpha`. Dagster is
+separate at `ops.unbubble.ch` with username `admin` and its own generated
+password (`OPS_BASICAUTH_PASSWORD` in the local env file). Umami uses its own
+administrator account at `analytics.unbubble.ch`; its collector endpoint is
+public so browsers can send events, while the dashboard/API use Umami login.
+
+## Backups and restore
+
+Backups are written to the Infomaniak S3-compatible bucket `unbubble-db` via
+rclone crypt. Each set contains application, Dagster, and Umami PostgreSQL
+dumps plus `SHA256SUMS`. Upload is verified before retention pruning; the cron
+keeps the configured retention window (currently 14 days). The encryption
+password is required for restore and must be kept separately from the VPS.
+
+Restore is deliberately an explicit runbook operation. Use
+`deploy/scripts/restore.sh` only during a planned incident, after stopping the
+writers and confirming the target backup timestamp.
+
+## First-response checklist
+
+```sh
+make prod-status
+make prod-logs SERVICE=api
+make prod-logs SERVICE=dagster-daemon
+make prod-backup
+```
+
+For a failed release, inspect the failed GitHub Actions job first. Do not run
+`docker compose pull` or `docker compose up` manually with `latest`: the pinned
+`IMAGE_TAG` and the release verification are what make rollback and auditing
+reliable.

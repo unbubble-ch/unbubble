@@ -54,7 +54,7 @@ const seen = computed(() => isStorySeen(props.story.slug))
     </NuxtLink>
     <p
       v-if="story.summary"
-      class="text-[13px] leading-snug opacity-70 line-clamp-2"
+      class="text-[13px] leading-snug opacity-70 line-clamp-4"
     >
       {{ story.summary }}
     </p>

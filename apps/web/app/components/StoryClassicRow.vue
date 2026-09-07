@@ -38,8 +38,7 @@ const seen = computed(() => isStorySeen(props.story.slug))
         </p>
       </NuxtLink>
       <p class="mt-1.5 text-[11.5px] text-muted">
-        {{ t('story.newsroomCount', { n: story.newsroom_count }, story.newsroom_count) }}
-        · {{ t('story.articleCount', { n: story.article_count }, story.article_count) }}
+        {{ t('story.newsroomCount', { n: talliedNewsrooms(story.outlets) }, talliedNewsrooms(story.outlets)) }}
       </p>
     </div>
     <div class="flex items-center gap-3">

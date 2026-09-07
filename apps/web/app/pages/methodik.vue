@@ -1,17 +1,29 @@
 <script setup lang="ts">
 import regions from '~/assets/geo/language-regions.json'
+import { listOutletsQuery, methodologyQuery } from '~/client/@pinia/colada.gen'
 /**
  * The credibility surface (CLAUDE.md 8.3). It exists to answer, in the
  * reader's own language, "who are you to call NZZ right-leaning" — the answer
  * being that we do not, the study does, and here is which study.
  *
- * German gets the full research-paper treatment (`MethodikPaper`, owner's
- * decision of 2026-08-31: "radical transparency" deserves more than a page of
- * prose). French and Italian keep the short trilingual sections below until
- * the paper is translated -- the route itself is identical in all three
- * locales, so nothing in navigation, the footer or the sitemap needs to change.
+ * German gets the long version (`MethodikPaper`), rewritten on 2026-09-07 for
+ * a curious reader rather than a reviewer. French and Italian keep the short
+ * trilingual sections below until the long version is translated; the route is
+ * identical in all three locales, so nothing in navigation, the footer or the
+ * sitemap needs to change.
  */
 const { t, tm, rt, locale } = useI18n()
+
+/**
+ * The short page interpolates the same live figures as the paper: which
+ * models run, how many newsrooms the gate wants, how long a full text lives,
+ * which measured titles sit on each side of the cut. A methodology page that
+ * names a model the pipeline stopped using is the one page on this site that
+ * must never be stale, and it was.
+ */
+const { data: report } = useQuery(() => methodologyQuery())
+const { data: outlets } = useQuery(() => listOutletsQuery())
+const { figures, triage } = useMethodologyFigures(report, outlets)
 
 interface Section { h: string, p: string[] }
 
@@ -20,7 +32,13 @@ const sections = computed<Section[]>(() =>
     const section = raw as { h: unknown, p: unknown[] }
     return {
       h: rt(section.h as string),
-      p: (section.p ?? []).map(paragraph => rt(paragraph as string))
+      p: (section.p ?? []).map((paragraph) => {
+        // The review sentence depends on the publication policy in force.
+        if (paragraph === '{review}') {
+          return t(triage.value ? 'methodology.reviewTriage' : 'methodology.reviewHuman', figures.value)
+        }
+        return rt(paragraph as string, figures.value)
+      })
     }
   })
 )
@@ -51,9 +69,38 @@ useSeoMeta({
 <template>
   <UContainer
     v-if="isPaper"
-    class="py-10"
+    class="py-10 space-y-10"
   >
     <MethodikPaper />
+
+    <!-- The map is explained inside the paper's chapter on the front page, so
+         the courtesy credit belongs on this page in German too. The empty
+         first column lines it up with the paper's text rather than with its
+         table of contents. -->
+    <section class="border-t border-default pt-6 lg:grid lg:grid-cols-[14rem_1fr] lg:gap-10">
+      <div class="hidden lg:block" />
+      <div class="space-y-2">
+        <h2 class="text-sm font-semibold">
+          {{ $t('methodology.mapCredit.h') }}
+        </h2>
+        <p class="text-sm leading-relaxed text-muted">
+          {{ $t('methodology.mapCredit.body', { title: attribution.title, author: attribution.author }) }}
+          <ULink
+            :to="attribution.licence_url"
+            target="_blank"
+            rel="license noopener"
+            class="underline"
+          >{{ $t('methodology.mapCredit.licence') }}</ULink>{{ licenceSuffix }}
+          {{ $t('methodology.mapCredit.changes') }}
+          <ULink
+            :to="attribution.source"
+            target="_blank"
+            rel="noopener"
+            class="underline"
+          >{{ $t('methodology.mapCredit.sourceLink') }}</ULink>.
+        </p>
+      </div>
+    </section>
   </UContainer>
 
   <UContainer

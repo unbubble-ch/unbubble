@@ -28,6 +28,8 @@ const props = defineProps<{
   first?: boolean
   /** A piece about the story's subject that is not a report of its event. */
   commentary?: boolean
+  /** A later article from a newsroom whose reading already stands on an earlier row. */
+  followUp?: boolean
 }>()
 
 const { locale, t } = useI18n()
@@ -49,14 +51,6 @@ const position = computed(() => {
     return t(`coverage.${zone}`)
   }
   return rating.side ? `${t(`coverage.${rating.side}`)} · ${t('spectrum.classified')}` : null
-})
-
-const host = computed(() => {
-  try {
-    return new URL(article.value.url).hostname.replace(/^www\./, '')
-  } catch {
-    return ''
-  }
 })
 
 /**
@@ -97,10 +91,6 @@ const read = computed(() => isArticleRead(article.value.id))
         <span v-if="show !== 'position'">· {{ region }}</span>
         <span v-if="show !== 'region' && position">· {{ position }}</span>
         <span
-          v-if="age"
-          class="tabular-nums"
-        >· {{ age }}</span>
-        <span
           v-if="first"
           class="font-medium text-default"
         >· {{ $t('story.firstToReport') }}</span>
@@ -121,6 +111,10 @@ const read = computed(() => isArticleRead(article.value.id))
           v-if="article.paywalled"
           class="border border-default px-1.5 text-[10.5px] uppercase tracking-[0.06em]"
         >{{ $t('story.paywalled') }}</span>
+        <span
+          v-if="age"
+          class="ml-auto shrink-0 tabular-nums"
+        >{{ age }}</span>
       </div>
 
       <a
@@ -131,14 +125,15 @@ const read = computed(() => isArticleRead(article.value.id))
         @click="markArticle(article.id)"
         @auxclick="markArticle(article.id)"
       >
-        <h4
+        <!-- h3, not h4: the group label beside this is a paragraph, so the
+             next heading level under «Die Artikel» (h2) is three. -->
+        <h3
           class="headline text-[20px] group-hover:underline decoration-1 underline-offset-4"
           :class="read ? 'text-muted' : ''"
           :lang="article.title_translated ? locale : article.language"
         >
           {{ article.title_translated || article.title }}
-          <span class="ml-1 whitespace-nowrap font-sans text-[12px] font-medium tracking-normal text-muted">{{ host }} ↗</span>
-        </h4>
+        </h3>
       </a>
 
       <!-- The article's own abstract, in its own language. -->
@@ -209,6 +204,23 @@ const read = computed(() => isArticleRead(article.value.id))
       >
         {{ perspective.quote }}
       </blockquote>
+    </div>
+    <!-- A commentary has no reading of ours by design; the column says why
+         instead of standing empty. Coverage without a reading is not shown
+         at all (SourceGroups), so this is the only empty case a reader meets. -->
+    <div
+      v-else-if="commentary || followUp"
+      class="min-w-0 border-t border-default pt-3 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0"
+    >
+      <p
+        v-if="commentary"
+        class="eyebrow mb-1.5 !text-[10.5px]"
+      >
+        {{ $t('story.commentary') }}
+      </p>
+      <p class="text-[12.5px] leading-[1.5] text-muted">
+        {{ commentary ? $t('story.noAssessmentCommentary') : $t('story.sameNewsroomNote') }}
+      </p>
     </div>
   </article>
 </template>

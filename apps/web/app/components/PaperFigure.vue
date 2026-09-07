@@ -1,18 +1,18 @@
 <script setup lang="ts">
 /**
- * One figure on the methodology page: a visual, a caption and where the
- * numbers in it came from.
+ * One figure on the methodology page: a visual and a caption.
  *
- * The source line is not decorative. The page's whole argument is that a
- * reader can check every claim against the running system, so a figure with
- * no stated source is exactly the kind of unattributed assertion CLAUDE.md 1.3
- * forbids everywhere else on the site -- this is that rule applied to the
- * page about the rule.
+ * `source` is optional and carries the sampling date of the two figures that
+ * are drawn from a dated export rather than from the request. Figures whose
+ * content is the current state of the system say nothing there -- the page
+ * already states its own date once, at the top, and repeating "read live"
+ * under every picture is a claim about us instead of an explanation of the
+ * picture.
  */
 defineProps<{
   caption: string
-  /** e.g. "Live von GET /outlets" or "Gemessen am 24./25. August 2026". */
-  source: string
+  /** e.g. "Stichprobe vom 31.08.2026", for a figure drawn from a dated sample. */
+  source?: string
 }>()
 </script>
 
@@ -25,7 +25,10 @@ defineProps<{
       <p class="leading-relaxed">
         {{ caption }}
       </p>
-      <p class="eyebrow">
+      <p
+        v-if="source"
+        class="eyebrow"
+      >
         {{ source }}
       </p>
     </figcaption>

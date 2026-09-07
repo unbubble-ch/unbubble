@@ -102,6 +102,15 @@ const baseTone = computed(() =>
   props.onDark ? (props.compact ? STEPS_COMPACT_ON_DARK[0] : STEPS_ON_DARK[0]) : STEPS[0]
 )
 
+/** The region under the pointer, named in a label above the map. */
+const hovered = ref<string | null>(null)
+const hoverLabel = computed(() => {
+  const region = paths.value.find(r => r.code === hovered.value)
+  if (!region) return null
+  return `${t('coverage.region_' + region.code)} · ${t('coverage.regionCount', { covering: region.covering, tracked: region.tracked }, region.covering)}`
+})
+const { t } = useI18n()
+
 const paths = computed(() =>
   ORDER.map(code => ({
     code,
@@ -113,35 +122,43 @@ const paths = computed(() =>
 </script>
 
 <template>
-  <svg
-    :width="size"
-    :height="height"
-    :viewBox="`0 0 ${regions.width} ${regions.height}`"
-    role="img"
-    :aria-label="$t('coverage.mapLabel')"
-    class="shrink-0"
+  <!-- The label is HTML beside the SVG, not a <title> inside it: the native
+       tooltip appears after a second and cannot be styled, and the point of
+       the hover is to read the region and its count at once. -->
+  <span
+    class="relative inline-flex shrink-0"
+    @mouseleave="hovered = null"
   >
-    <!-- The country, painted underneath. The three regions are simplified
-         independently, so their shared borders can disagree by a fraction of a
-         unit; over this base such a gap shows a neutral tone instead of a white
-         crack through the middle of the country. -->
-    <path
-      :d="shape.country"
-      :fill="baseTone"
-      fill-rule="evenodd"
-    />
-    <!-- The seam is drawn in the surface colour, because the regions must stay
-         distinguishable even when all three carry the same tone — otherwise a
-         story covered everywhere reads as one undivided shape and the point of
-         the map is lost. non-scaling-stroke keeps it one hairline wide whether
-         this renders at 36px in a tile or 180px on a story page. -->
-    <!-- Native <title>, not UTooltip: the latter renders a wrapper element,
-         which is not valid inside an <svg>. -->
-    <g
-      v-for="region in paths"
-      :key="region.code"
+    <span
+      v-if="hoverLabel"
+      class="tip-bubble"
+      :class="onDark ? 'tip-bubble--paper' : ''"
+    >{{ hoverLabel }}</span>
+    <svg
+      :width="size"
+      :height="height"
+      :viewBox="`0 0 ${regions.width} ${regions.height}`"
+      role="img"
+      :aria-label="$t('coverage.mapLabel')"
+      class="shrink-0"
     >
+      <!-- The country, painted underneath. The three regions are simplified
+           independently, so their shared borders can disagree by a fraction of a
+           unit; over this base such a gap shows a neutral tone instead of a white
+           crack through the middle of the country. -->
       <path
+        :d="shape.country"
+        :fill="baseTone"
+        fill-rule="evenodd"
+      />
+      <!-- The seam is drawn in the surface colour, because the regions must stay
+           distinguishable even when all three carry the same tone — otherwise a
+           story covered everywhere reads as one undivided shape and the point of
+           the map is lost. non-scaling-stroke keeps it one hairline wide whether
+           this renders at 36px in a tile or 180px on a story page. -->
+      <path
+        v-for="region in paths"
+        :key="region.code"
         :d="region.d"
         :fill="tone(region.code)"
         fill-rule="evenodd"
@@ -149,10 +166,10 @@ const paths = computed(() =>
         stroke-width="0.9"
         stroke-linejoin="round"
         vector-effect="non-scaling-stroke"
-      />
-      <title>{{ $t('coverage.region_' + region.code) }}: {{
-        $t('coverage.regionCount', { covering: region.covering, tracked: region.tracked }, region.covering)
-      }}</title>
-    </g>
-  </svg>
+        @mouseenter="hovered = region.code"
+      >
+        <title>{{ $t('coverage.region_' + region.code) }}</title>
+      </path>
+    </svg>
+  </span>
 </template>

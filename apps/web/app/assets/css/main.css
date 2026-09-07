@@ -32,7 +32,9 @@
   --color-ink-200: #DCD8CE;
   --color-ink-300: #BDB9AE;
   --color-ink-400: #9C988E;
-  --color-ink-500: #7A776F;
+  /* 4.99:1 on paper. Was #7A776F at 4.32:1, which failed WCAG AA for the
+     nav, the language switch and every eyebrow -- the most-read small text. */
+  --color-ink-500: #706D66;
   --color-ink-600: #5E5B54;
   --color-ink-700: #4A4843;
   --color-ink-800: #33312D;
@@ -88,7 +90,25 @@ body {
   background-color: var(--color-paper);
   color: var(--ui-text);
   -webkit-font-smoothing: antialiased;
-  font-variant-numeric: tabular-nums;
+  /*
+   * No global `tabular-nums`. It was set here for the counts, but Schibsted
+   * Grotesk widens comma, full stop and colon to a digit's width under tnum,
+   * so every "SRF News, Mi., 07:09" rendered as "SRF News , Mi. , 07:09".
+   * Figures that must align (tallies, tables, the side column) opt in with
+   * Tailwind's `tabular-nums` where they sit.
+   */
+}
+
+/*
+ * Tailwind v4's preflight resets buttons to `cursor: default`. Everything
+ * clickable on this site is a control and should say so.
+ */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"]:not([aria-disabled="true"]),
+label[for],
+summary {
+  cursor: pointer;
 }
 
 /*
@@ -180,4 +200,99 @@ mark,
  */
 .duotone {
   filter: grayscale(1) sepia(0.12) contrast(0.95);
+}
+
+/*
+ * Hover labels for the instruments. A dot in the tally or a region on the
+ * map is a glyph; the label says what it stands for -- «SRF News · Mitte»,
+ * «Romandie · 2 Redaktionen» -- immediately, in the site's own type, which
+ * the browser's native tooltip does neither. `.tip` draws its text from
+ * `data-tip` as a pseudo-element; `.tip-bubble` is the same bubble as a real
+ * element, for the SVG map where a pseudo-element cannot sit.
+ */
+.tip {
+  position: relative;
+}
+
+.tip::after,
+.tip-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 7px);
+  transform: translateX(-50%);
+  background: var(--color-ink-950);
+  color: var(--color-paper);
+  font-family: 'Schibsted Grotesk', 'Helvetica Neue', Arial, ui-sans-serif, system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: none;
+  white-space: nowrap;
+  padding: 6px 8px 5px;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.tip::after {
+  content: attr(data-tip);
+  /* `display: none` rather than `opacity: 0`: an invisible bubble still has
+     a box, and one hanging off a dot near the right edge widened the page
+     by 20px on a phone -- horizontal scroll on every story. */
+  display: none;
+}
+
+.tip:hover::after {
+  display: block;
+}
+
+/* On the ink band the bubble inverts, like the section tag does. */
+[data-ink-band] .tip::after,
+.tip-bubble--paper {
+  background: var(--color-paper);
+  color: var(--color-ink-950);
+}
+
+/*
+ * Halftone: the publishers' photographs as if screened for newsprint.
+ *
+ * Three layers, in the manner of css-irl.info/css-halftone-patterns, adapted
+ * to a photograph: the picture in greyscale with its midtones flattened; a
+ * soft dot grid (a repeating radial gradient, rotated to the classic 45°
+ * screen angle) multiplied onto it; and a hard `contrast()` on the wrapper,
+ * which snaps the blurry dots into crisp ones whose size follows the tone
+ * beneath -- fat dots that merge in the shadows, pinpricks in the highlights.
+ * Everything is CSS on the hotlinked <img>: no copy of the picture is made
+ * (CLAUDE.md 8.2). Tunable through the custom properties.
+ */
+.halftone {
+  --dot: 4px;          /* screen pitch */
+  --dot-ink: var(--color-ink-950);
+  position: relative;
+  isolation: isolate;
+  background: var(--color-paper);
+  filter: contrast(1.25) brightness(1.03);
+}
+
+/* The photograph stays legible: near the duotone, only slightly lifted so the
+   screen has room to darken it back. */
+.halftone > img {
+  filter: grayscale(1) sepia(0.12) brightness(1.08) contrast(0.95);
+}
+
+.halftone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Two identical dot layers, the second offset by half a cell: a staggered
+     grid reads as the 45° screen without a rotated (and four times larger)
+     layer, which made the page's compositor stall on screenshot. */
+  background-image:
+    radial-gradient(circle at center, var(--dot-ink) 0, var(--dot-ink) 12%, transparent 60%),
+    radial-gradient(circle at center, var(--dot-ink) 0, var(--dot-ink) 12%, transparent 60%);
+  background-size: var(--dot) var(--dot), var(--dot) var(--dot);
+  background-position: 0 0, calc(var(--dot) / 2) calc(var(--dot) / 2);
+  mix-blend-mode: multiply;
+  opacity: 0.4;
 }

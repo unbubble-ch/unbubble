@@ -38,7 +38,7 @@ interface OutletRow {
  * that is what the link says. A 404 inside a sitemap spends crawl budget and
  * shows up in Search Console as our error.
  */
-const PAGES = ['', '/outlet', '/methodik', '/impressum'] as const
+const PAGES = ['', '/outlet', '/balance', '/methodik', '/impressum'] as const
 
 function alternates(site: string, path: string): string {
   const links = LOCALES.map(
@@ -71,20 +71,24 @@ export default defineEventHandler(async (event) => {
 
   // Straight to the API over the Compose network, the same path SSR uses. A
   // sitemap is generated on the server and never needs the browser client.
-  let stories: StoryRow[]
+  // Every published story, paged at the API's maximum of 50: with several
+  // hundred stories published, one page of 50 was silently telling crawlers
+  // the rest did not exist. Capped at 40 pages (2000 stories); past that the
+  // sitemap should be split into an index, not grown.
+  const stories: StoryRow[] = []
   try {
-    const page = await $fetch<{ items: StoryRow[] }>('/stories', {
-      baseURL: config.apiInternalBase,
-      // The cap is the API's own maximum. Paging past it is the next change
-      // this file needs, and it needs it once there are more than 50 stories
-      // rather than in anticipation.
-      query: { language: 'de', limit: 50 }
-    })
-    stories = page.items ?? []
+    for (let offset = 0; offset < 2000; offset += 50) {
+      const page = await $fetch<{ items: StoryRow[] }>('/stories', {
+        baseURL: config.apiInternalBase,
+        query: { language: 'de', limit: 50, offset }
+      })
+      const items = page.items ?? []
+      stories.push(...items)
+      if (items.length < 50) break
+    }
   } catch {
-    // A sitemap listing only the static pages is still a valid sitemap, and far
-    // better than a 500 that teaches the crawler to stop asking.
-    stories = []
+    // A sitemap listing what was fetched so far is still a valid sitemap, and
+    // far better than a 500 that teaches the crawler to stop asking.
   }
 
   // Outlet profiles are real content, not navigation: ownership, the ratings

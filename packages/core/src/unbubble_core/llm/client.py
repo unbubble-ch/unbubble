@@ -7,6 +7,7 @@ import threading
 import time
 from typing import Any, Literal, TypeVar
 
+import httpx
 import litellm
 import structlog
 from litellm.exceptions import RateLimitError
@@ -339,16 +340,32 @@ class LlmClient:
         key = self.settings.embeddings_api_key
         if self.settings.environment != "local" and key is None:
             raise LlmError("No embedding API key configured")
-        response = litellm.embedding(
-            model=f"openai/{model or self.settings.model_embedding}",
-            input=texts,
-            api_base=self.settings.embeddings_api_base.rstrip("/"),
-            # TEI needs no credential, but the OpenAI-compatible client insists
-            # on a value. Hosted endpoints must configure their own key.
-            api_key=(key.get_secret_value() if key is not None else "not-required"),
-            timeout=self.settings.request_timeout_seconds,
-        )
-        vectors = [item["embedding"] for item in response.data]
+        if self.settings.embeddings_api_format == "ovh_text2vec":
+            # OVH's hosted BGE-M3 endpoint is not OpenAI-compatible: it exposes
+            # one text at a time at /api/text2vec and returns the raw vector.
+            headers = {"Authorization": f"Bearer {key.get_secret_value()}"} if key else {}
+            vectors = []
+            for text in texts:
+                ovh_response = httpx.post(
+                    self.settings.embeddings_api_base.rstrip("/"),
+                    headers=headers,
+                    json={"inputs": text},
+                    timeout=self.settings.request_timeout_seconds,
+                )
+                ovh_response.raise_for_status()
+                vector = ovh_response.json()
+                vectors.append(vector if isinstance(vector, list) else vector["embedding"])
+        else:
+            response = litellm.embedding(
+                model=f"openai/{model or self.settings.model_embedding}",
+                input=texts,
+                api_base=self.settings.embeddings_api_base.rstrip("/"),
+                # TEI needs no credential, but the OpenAI-compatible client insists
+                # on a value. Hosted endpoints must configure their own key.
+                api_key=(key.get_secret_value() if key is not None else "not-required"),
+                timeout=self.settings.request_timeout_seconds,
+            )
+            vectors = [item["embedding"] for item in response.data]
         # Shape is checked, not trusted. A server that drops or reorders items
         # would otherwise zip every article to the wrong vector downstream, and a
         # wrong base URL that happens to answer OpenAI-shaped JSON would be

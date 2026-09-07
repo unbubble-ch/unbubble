@@ -153,3 +153,24 @@ export function formatLean(value: number): string {
   if (rounded < 0) return `−${Math.abs(rounded)}`
   return '0'
 }
+
+/**
+ * How many newsrooms the tally draws for these outlets: one per newsroom id,
+ * mastheads of one desk collapsed. The tile prints this number beside the
+ * dots so the two can never disagree. It differs from the story's gate count
+ * (`newsroom_count`) when a newsroom is present through a commentary rather
+ * than a report -- the dot is drawn, so it is counted here.
+ */
+export function talliedNewsrooms(outlets: readonly OutletRead[] | undefined | null): number {
+  return new Set((outlets ?? []).map(o => o.newsroom?.id ?? o.id)).size
+}
+
+/** The side of the cut a point falls on, as the tally draws it. */
+export function zoneOf(point: SpectrumPoint, model: SpectrumModel): LeanSide {
+  if (point.value != null) {
+    if (point.value <= model.leftMax) return 'left'
+    if (point.value >= model.rightMin) return 'right'
+    return 'centre'
+  }
+  return point.side ?? 'centre'
+}

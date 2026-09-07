@@ -497,7 +497,10 @@
   # "3 Redaktionen" between them.
   newsroom: watson
   url: https://www.watson.ch/fr
-  favicon_url: https://www.watson.ch/favicon.ico
+  # watson serves its icon with Cross-Origin-Resource-Policy: same-origin, so a
+  # hotlink is refused by the browser and logged as an error on every page it
+  # appears on. No icon means the monogram; a copied icon would be ours, not theirs.
+  favicon_url: null
   language: fr
   region: Romandie
   paywall_model: free
@@ -635,7 +638,10 @@
   name: Watson
   newsroom: watson
   url: https://www.watson.ch
-  favicon_url: https://www.watson.ch/favicon.ico
+  # watson serves its icon with Cross-Origin-Resource-Policy: same-origin, so a
+  # hotlink is refused by the browser and logged as an error on every page it
+  # appears on. No icon means the monogram; a copied icon would be ours, not theirs.
+  favicon_url: null
   language: de
   region: national
   paywall_model: free

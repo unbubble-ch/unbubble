@@ -13,7 +13,7 @@ const route = useRoute()
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
 
-const { data: outlet, isLoading, error } = useQuery(
+const { data: outlet, isPending, error } = useQuery(
   () => getOutletQuery({ path: { slug: String(route.params.slug) } })
 )
 const { data: all } = useQuery(() => listOutletsQuery())
@@ -50,7 +50,7 @@ const qualityLabel = computed(() => {
 <template>
   <div class="py-8">
     <USkeleton
-      v-if="isLoading"
+      v-if="isPending"
       class="h-40 w-full"
     />
     <UAlert

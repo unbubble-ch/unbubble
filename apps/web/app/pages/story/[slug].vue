@@ -5,31 +5,8 @@ const route = useRoute()
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const slug = computed(() => String(route.params.slug))
-const config = useRuntimeConfig()
-const feedback = ref('')
-const feedbackState = ref<'idle' | 'sending' | 'sent' | 'error'>('idle')
-async function sendFeedback() {
-  const synthesis = story.value?.synthesis
-  if (!synthesis) return
-  feedbackState.value = 'sending'
-  try {
-    await $fetch(`${config.public.apiBase}/stories/${encodeURIComponent(slug.value)}/feedback`, {
-      method: 'POST',
-      headers: { 'X-Alpha-Feedback': '1' },
-      body: { language: synthesis.language, version: synthesis.version, note: feedback.value }
-    })
-    feedbackState.value = 'sent'
-    feedback.value = ''
-  } catch {
-    feedbackState.value = 'error'
-  }
-}
-watch(slug, () => {
-  feedback.value = ''
-  feedbackState.value = 'idle'
-})
 
-const { data: story, isLoading, error } = useQuery(
+const { data: story, isPending, error } = useQuery(
   () => getStoryQuery({ path: { slug: slug.value }, query: { lang: locale.value } })
 )
 
@@ -41,26 +18,41 @@ const { data: story, isLoading, error } = useQuery(
  * `og:type` is `article` rather than `website`, but note what it is not: we do
  * not emit `article:author` or `article:publisher`, because the article is not
  * ours and the synthesis is not journalism attributable to a byline. The image
- * is the publisher's own nominated preview, hotlinked, never rehosted.
+ * is drawn by us (`/og/{locale}/story/{slug}.png`): the headline, the counts,
+ * the tally and the language regions. It used to be the lead article's own
+ * preview picture, which put one publisher's photograph under our name on a
+ * card about eight newsrooms.
+ *
+ * The description is cut to a sentence boundary near 200 characters: the
+ * shared-facts paragraph runs to 600, and every platform truncates mid-word.
  */
+const requestUrl = useRequestURL()
+const origin = computed(() => requestUrl.origin)
+const pageUrl = computed(() => `${origin.value}/${locale.value}/story/${slug.value}`)
+const cardUrl = computed(() => `${origin.value}/og/${locale.value}/story/${slug.value}.png`)
+const summary = computed(() => clampDescription(story.value?.synthesis?.shared_facts ?? story.value?.summary) ?? t('site.description'))
+
 useSeoMeta({
   title: () => story.value?.title ?? t('common.loading'),
-  description: () => story.value?.synthesis?.shared_facts ?? t('site.description'),
+  description: summary,
   ogType: 'article',
   ogTitle: () => story.value?.title ?? t('site.name'),
-  ogDescription: () => story.value?.synthesis?.shared_facts ?? t('site.description'),
-  ogImage: () => story.value?.preview_image_url ?? undefined,
+  ogDescription: summary,
+  ogUrl: pageUrl,
+  ogImage: cardUrl,
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageAlt: () => story.value?.title ?? t('site.name'),
   ogSiteName: () => t('site.name'),
-  twitterCard: () => (story.value?.preview_image_url ? 'summary_large_image' : 'summary'),
+  twitterCard: 'summary_large_image',
   twitterTitle: () => story.value?.title ?? t('site.name'),
-  twitterDescription: () => story.value?.synthesis?.shared_facts ?? t('site.description'),
-  twitterImage: () => story.value?.preview_image_url ?? undefined
+  twitterDescription: summary,
+  twitterImage: cardUrl
 })
 
 // Structured data: a CollectionPage whose members are the publishers' articles,
 // never a NewsArticle of ours. See the composable for why the type matters.
-const requestUrl = useRequestURL()
-useStoryJsonLd(story, computed(() => requestUrl.origin))
+useStoryJsonLd(story, origin)
 
 const outlets = computed(() => story.value?.outlets ?? [])
 const age = computed(() => relativeAge(story.value?.first_published_at, locale.value))
@@ -96,6 +88,12 @@ const timeFormat = computed(() =>
   })
 )
 const clock = (at: number) => timeFormat.value.format(new Date(at))
+/** «So., 20:56 – Mo., 11:05»: when the coverage began and when it last moved. */
+const period = computed(() => {
+  if (!first.value) return ''
+  if (!last.value || last.value === first.value) return clock(first.value.at)
+  return `${clock(first.value.at)} – ${clock(last.value.at)}`
+})
 
 const regions = computed(() => {
   const counts = story.value?.coverage?.by_language ?? {}
@@ -107,9 +105,27 @@ const regions = computed(() => {
   }))
 })
 
-const spread = computed(() => {
-  const value = story.value?.coverage?.lean_spread
-  return value == null ? null : Math.round(value)
+/**
+ * Where a newsroom named in «Was auffällt» should send the reader: its own
+ * article on this story, not its profile. The profile says who they are; the
+ * claim in the paragraph is about what they wrote, and that is checkable only
+ * against the piece itself. Keyed by outlet slug for every masthead that
+ * appears in the story, so a Romandie masthead resolves to its own article.
+ */
+const articleUrls = computed<Record<string, string>>(() => {
+  const out: Record<string, string> = {}
+  for (const source of story.value?.sources ?? []) {
+    for (const article of [source.article, ...(source.more_from_newsroom ?? [])]) {
+      const slug = article?.outlet?.slug
+      if (slug && article?.url && !out[slug]) out[slug] = article.url
+    }
+    if (source.article?.url && !out[source.outlet.slug]) out[source.outlet.slug] = source.article.url
+  }
+  for (const link of story.value?.commentary ?? []) {
+    const slug = link.outlet.slug
+    if (link.article?.url && !out[slug]) out[slug] = link.article.url
+  }
+  return out
 })
 
 const { markStory } = useReadMarks()
@@ -124,43 +140,8 @@ const gapSide = computed(() =>
 
 <template>
   <div class="py-6">
-    <form
-      v-if="config.public.privateAlpha && story?.synthesis"
-      class="mb-6 space-y-2 rounded-lg border p-4"
-      @submit.prevent="sendFeedback"
-    >
-      <label for="alpha-feedback">Private alpha · Feedback</label>
-      <textarea
-        id="alpha-feedback"
-        v-model="feedback"
-        class="block w-full rounded border p-2"
-        minlength="3"
-        maxlength="2000"
-        required
-        aria-label="Feedback"
-      />
-      <button
-        type="submit"
-        class="rounded border px-3 py-1"
-        :disabled="feedbackState === 'sending'"
-      >
-        {{ feedbackState === 'sending' ? '…' : 'Feedback →' }}
-      </button>
-      <p
-        v-if="feedbackState === 'sent'"
-        role="status"
-      >
-        ✓ Feedback
-      </p>
-      <p
-        v-if="feedbackState === 'error'"
-        role="alert"
-      >
-        {{ t('common.error') }}
-      </p>
-    </form>
     <div
-      v-if="isLoading"
+      v-if="isPending"
       class="space-y-4"
     >
       <USkeleton class="h-10 w-3/4" />
@@ -177,18 +158,25 @@ const gapSide = computed(() =>
     <template v-else-if="story">
       <!-- The head: the measured facts in one line, then the neutral, generated
            headline. The member headlines keep their own voices further down. -->
-      <header class="max-w-[840px] space-y-3 pb-6">
-        <p class="eyebrow">
-          {{ $t('story.articleCount', { n: story.article_count }, story.article_count) }}
-          · {{ $t('story.newsroomCount', { n: story.newsroom_count }, story.newsroom_count) }}
-          <template v-if="first">
-            · {{ $t('story.firstBy', { outlet: first.outlet }) }}
-          </template>
-          <template v-if="age">
-            , {{ age }}
-          </template>
+      <!-- The head: the counts and the age on one line, then the neutral
+           generated headline. No picture here, tried and removed the same day
+           (owner, 2026-09-07): only the lead article's image is available, and
+           one newsroom's photograph under our headline adopts that newsroom's
+           framing on the page whose job is to compare framings -- while
+           pushing the instruments below the fold. Per-article thumbnails in
+           the source list would be the honest form, once the API carries them. -->
+      <header class="space-y-3 pb-6">
+        <p class="eyebrow flex justify-between gap-4">
+          <span>
+            {{ $t('story.articleCount', { n: story.article_count }, story.article_count) }}
+            · {{ $t('story.newsroomCount', { n: story.newsroom_count }, story.newsroom_count) }}
+          </span>
+          <span
+            v-if="age"
+            class="shrink-0 normal-case tracking-normal"
+          >{{ age }}</span>
         </p>
-        <h1 class="headline text-3xl sm:text-4xl lg:text-[2.7rem]">
+        <h1 class="headline max-w-[840px] text-3xl sm:text-4xl lg:text-[2.7rem]">
           {{ story.title }}
         </h1>
       </header>
@@ -198,9 +186,8 @@ const gapSide = computed(() =>
            coverage is what this page adds to the articles it links to. -->
       <section class="grid gap-8 border-y border-ink-950 py-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-12">
         <div>
-          <p class="eyebrow flex flex-wrap justify-between gap-x-4">
-            <span>{{ $t('spectrum.title') }}</span>
-            <span class="font-medium normal-case tracking-normal">{{ $t('spectrum.legend') }}</span>
+          <p class="eyebrow">
+            {{ $t('spectrum.title') }}
           </p>
           <div class="mt-4 max-w-[520px]">
             <LeanDots
@@ -210,11 +197,10 @@ const gapSide = computed(() =>
               labels
             />
           </div>
-          <p
-            v-if="spread !== null"
-            class="mt-3 text-xs text-muted"
-          >
-            {{ $t('story.spreadShort', { n: spread }) }} {{ $t('story.spreadPoints') }} — {{ $t('story.spreadHint') }}
+          <!-- The legend beneath the instrument it explains; every dot also
+               names its newsroom on hover. -->
+          <p class="mt-3 text-xs text-muted">
+            {{ $t('spectrum.legend') }}
           </p>
         </div>
         <div>
@@ -264,10 +250,14 @@ const gapSide = computed(() =>
           />
           <template v-else>
             <!-- What happened first, in the serif; who framed it how, second. -->
-            <section>
-              <p class="eyebrow mb-2">
+            <!-- The same rubric grammar as the front page: thick bar, the
+                 section name as an inverted tag. Column labels inside the
+                 instrument row above stay plain caps -- tag = section, plain
+                 caps = column. -->
+            <section class="section-bar pt-3">
+              <h2 class="section-tag mb-4">
                 {{ $t('story.sharedFacts') }}
-              </p>
+              </h2>
               <p class="prose-serif text-[19px] text-default">
                 {{ story.synthesis.shared_facts }}
               </p>
@@ -275,26 +265,30 @@ const gapSide = computed(() =>
             <StoryInsight
               :insight="story.synthesis.insight ?? ''"
               :outlets="outlets"
+              :article-urls="articleUrls"
             />
           </template>
         </div>
 
-        <aside class="border-t border-default pt-5 text-[13.5px] lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0">
-          <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
-            <template v-if="first">
+        <!-- The facts beside the text. On a tablet the two halves sit side by
+             side beneath the text; in the wide layout they stack in the side
+             column. -->
+        <aside class="grid gap-8 border-t border-default pt-5 text-[13.5px] md:grid-cols-2 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0">
+          <dl class="grid grid-cols-[auto_1fr] content-start gap-x-4 gap-y-1.5">
+            <template v-if="first && last">
               <dt class="text-muted">
-                {{ $t('story.firstAt') }}
+                {{ $t('story.period') }}
               </dt>
-              <dd class="text-default">
-                {{ first.outlet }}, {{ clock(first.at) }}
+              <dd class="text-default tabular-nums">
+                {{ period }}
               </dd>
             </template>
-            <template v-if="last && last !== first">
+            <template v-if="first">
               <dt class="text-muted">
-                {{ $t('story.lastAt') }}
+                {{ $t('story.firstReporter') }}
               </dt>
               <dd class="text-default">
-                {{ last.outlet }}, {{ clock(last.at) }}
+                {{ first.outlet }}
               </dd>
             </template>
             <dt class="text-muted">
@@ -319,31 +313,33 @@ const gapSide = computed(() =>
             </template>
           </dl>
 
-          <!-- What is missing: the one section unique to unbubble, generated
-               and validated by the region guardrail, previously never shown.
-               The side nobody reported from is stated first, in the marker. -->
-          <div
-            v-if="gapSide || story.synthesis?.blind_spots"
-            class="mt-5 border-t border-default pt-4 text-default"
-          >
-            <p class="eyebrow mb-2">
-              {{ $t('story.blindSpots') }}
-            </p>
-            <p class="leading-relaxed">
-              <mark v-if="gapSide">{{ $t(gapSide === 'left' ? 'spectrum.gapLeft' : 'spectrum.gapRight') }}.</mark>
-              <template v-if="story.synthesis?.blind_spots">
-                {{ ' ' }}{{ story.synthesis.blind_spots }}
-              </template>
+          <div>
+            <!-- What is missing: the one section unique to unbubble, generated
+                 and validated by the region guardrail. The side nobody reported
+                 from is stated first, in the marker. -->
+            <div
+              v-if="gapSide || story.synthesis?.blind_spots"
+              class="section-bar pt-3 text-default"
+            >
+              <h2 class="section-tag mb-3">
+                {{ $t('story.blindSpots') }}
+              </h2>
+              <p class="leading-relaxed">
+                <mark v-if="gapSide">{{ $t(gapSide === 'left' ? 'spectrum.gapLeft' : 'spectrum.gapRight') }}.</mark>
+                <template v-if="story.synthesis?.blind_spots">
+                  {{ ' ' }}{{ story.synthesis.blind_spots }}
+                </template>
+              </p>
+            </div>
+
+            <p class="mt-5 text-xs text-muted">
+              {{ $t('story.noVerdict') }}
+              <ULink
+                :to="localePath('/methodik')"
+                class="underline decoration-[var(--color-hairline)] underline-offset-2 hover:decoration-current"
+              >{{ $t('story.howWeMeasure') }}</ULink>
             </p>
           </div>
-
-          <p class="mt-5 text-xs text-muted">
-            {{ $t('story.noVerdict') }}
-            <ULink
-              :to="localePath('/methodik')"
-              class="underline decoration-[var(--color-hairline)] underline-offset-2 hover:decoration-current"
-            >{{ $t('story.howWeMeasure') }}</ULink>
-          </p>
         </aside>
       </div>
 

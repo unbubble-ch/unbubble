@@ -123,6 +123,8 @@ interface Group {
   key: string
   label: string
   entries: Entry[]
+  /** Coverage held back because its reading is not written yet. */
+  pending: number
   /** Distinct newsroom names, for the margin. */
   newsrooms: string[]
   /** Outlets in the group, for the small spectrum in the margin. */
@@ -143,39 +145,96 @@ function outletsOf(entries: Entry[]): OutletRead[] {
   return [...seen.values()]
 }
 
+function build(key: string, label: string, candidates: Entry[], gap = false): Group {
+  const shown = ordered(candidates.filter(hasReading))
+  return {
+    key,
+    label,
+    entries: shown,
+    pending: candidates.length - shown.length,
+    newsrooms: newsroomNames(shown),
+    outlets: outletsOf(shown),
+    gap
+  }
+}
+
 const groups = computed<Group[]>(() => {
   if (lens.value === 'time') {
-    const entries = ordered(all.value)
-    return [{ key: 'all', label: t('story.chronological'), entries, newsrooms: newsroomNames(entries), outlets: outletsOf(entries) }]
+    return [build('all', t('story.chronological'), all.value)]
   }
   if (lens.value === 'region') {
-    return (['de', 'fr', 'it'] as const).map((code) => {
-      const entries = ordered(all.value.filter(e => e.source.outlet.language === code))
-      return { key: code, label: t(`coverage.region_${code}`), entries, newsrooms: newsroomNames(entries), outlets: outletsOf(entries) }
-    })
+    return (['de', 'fr', 'it'] as const).map(code =>
+      build(code, t(`coverage.region_${code}`), all.value.filter(e => e.source.outlet.language === code))
+    )
   }
   const flags = props.flags ?? []
   return (['left', 'centre', 'right', 'unmeasured'] as PositionKey[]).flatMap((key) => {
-    const entries = ordered(all.value.filter(e => positionOf(e.source.outlet) === key))
+    const candidates = all.value.filter(e => positionOf(e.source.outlet) === key)
     const gap = key === 'left' ? flags.includes('for_the_left') : key === 'right' ? flags.includes('for_the_right') : false
     // An empty group is a row only where the emptiness is a statement: the
     // two sides when the server flagged them. An empty «unmeasured» or an
     // empty centre says nothing and takes no room.
-    if (!entries.length && !gap) return []
-    return [{
-      key,
-      label: key === 'unmeasured' ? t('spectrum.unmeasured') : t(`coverage.${key}`),
-      entries,
-      newsrooms: newsroomNames(entries),
-      outlets: outletsOf(entries),
-      gap
-    }]
+    if (!candidates.length && !gap) return []
+    return [build(key, key === 'unmeasured' ? t('spectrum.unmeasured') : t(`coverage.${key}`), candidates, gap)]
   })
 })
 
-const perspectiveBySlug = computed(() =>
+type Perspective = NonNullable<SynthesisRead['perspectives']>[number]
+
+const perspectiveBySlug = computed<Record<string, Perspective>>(() =>
   Object.fromEntries((props.synthesis?.perspectives ?? []).map(p => [p.outlet_slug, p]))
 )
+
+/** Outlet slug -> newsroom id, for every masthead this story knows. */
+const newsroomOf = computed<Record<string, string>>(() => {
+  const out: Record<string, string> = {}
+  for (const outlet of props.outlets ?? []) out[outlet.slug] = outlet.newsroom?.id ?? outlet.id
+  for (const source of sources.value) out[source.outlet.slug] = source.newsroom.id
+  return out
+})
+
+/**
+ * The reading for an entry: written per *newsroom* by Stage 2, keyed by the
+ * masthead the model saw. Blick's row carried no reading because the
+ * paragraph was filed under `blick-romandie`, the same desk's other
+ * masthead. So: the article's own masthead first, then the row's, then any
+ * masthead of the same newsroom.
+ */
+function perspectiveFor(entry: Entry): Perspective | undefined {
+  const own = entry.article.outlet?.slug
+  const direct = (own && perspectiveBySlug.value[own]) || perspectiveBySlug.value[entry.source.outlet.slug]
+  if (direct) return direct
+  const newsroom = entry.source.newsroom.id
+  return Object.values(perspectiveBySlug.value).find(p => newsroomOf.value[p.outlet_slug] === newsroom)
+}
+
+/**
+ * The reading is written once per newsroom, so it is shown once per newsroom
+ * in a group -- on its first row -- and later rows of the same desk carry a
+ * note instead. Repeating the identical paragraph under two Tages-Anzeiger
+ * articles read as a per-article verdict that had been copied.
+ */
+function rows(group: Group): { entry: Entry, perspective?: Perspective, followUp: boolean }[] {
+  const seen = new Set<string>()
+  return group.entries.map((entry) => {
+    if (entry.commentary) return { entry, followUp: false }
+    const newsroom = entry.source.newsroom.id
+    const followUp = seen.has(newsroom)
+    seen.add(newsroom)
+    return { entry, perspective: followUp ? undefined : perspectiveFor(entry), followUp }
+  })
+}
+
+/**
+ * Coverage without a reading is not listed (owner, 2026-09-07): a row with an
+ * empty right column leaves the reader wondering why, and the only honest
+ * answer is "not yet". The group states how many it is holding back instead,
+ * so the count the reader sees still adds up. Commentary is exempt: it has
+ * no reading by design, and its row says so.
+ */
+function hasReading(entry: Entry): boolean {
+  return Boolean(entry.commentary) || perspectiveFor(entry) !== undefined
+}
 
 /** Who published first, across every source regardless of grouping. */
 const firstId = computed(() => {
@@ -184,53 +243,47 @@ const firstId = computed(() => {
   return dated[0]?.article.id ?? null
 })
 
-/** Show five per group, then the rest on request; commentary is never what gets cut. */
-const INITIAL = 5
-const expanded = ref<Record<string, boolean>>({})
-watch(lens, () => {
-  expanded.value = {}
-})
-function visible(group: Group): Entry[] {
-  if (expanded.value[group.key]) return group.entries
-  const coverage = group.entries.filter(e => !e.commentary)
-  const commentary = group.entries.filter(e => e.commentary)
-  return [...coverage.slice(0, INITIAL), ...commentary]
-}
-function hidden(group: Group): number {
-  return Math.max(0, group.entries.filter(e => !e.commentary).length - INITIAL)
-}
-
-const total = computed(() => all.value.filter(e => !e.commentary).length)
+// No fold. Five-then-«show more» hid Blick -- the lowest-rated title sorts
+// last -- under a margin that still said «7 Redaktionen», and the page
+// looked as if it could not count (owner, 2026-09-07). A list shows its list.
 </script>
 
 <template>
   <section class="space-y-0">
-    <header class="section-rule flex flex-wrap items-baseline gap-x-4 gap-y-2 pt-4 pb-3">
-      <h2 class="text-[13px] font-semibold uppercase tracking-[0.08em]">
+    <!-- The head: the rubric, then two controls that look like what they
+         are -- a segmented switch for the lens, a button for the filter. The
+         count and sort note that used to sit between them said what the
+         page already says twice. -->
+    <header class="section-bar flex flex-wrap items-center gap-x-4 gap-y-3 pt-3 pb-4">
+      <h2 class="section-tag">
         {{ $t('story.articles') }}
       </h2>
-      <p class="text-[13px] text-muted">
-        {{ $t('story.articleCount', { n: total }, total) }} · {{ $t('story.sortedByQuality') }}
-      </p>
-      <div class="ml-auto flex items-center gap-3">
-        <SourceFilterMenu />
+      <!-- On a phone the switch takes the full row with three equal
+           segments and the filter button drops beneath it; from sm up both
+           sit right-aligned on the head line. -->
+      <div class="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
         <div
-          class="flex text-[13px]"
+          class="flex w-full border border-ink-950 text-[12.5px] font-medium sm:inline-flex sm:w-auto"
           role="tablist"
+          :aria-label="$t('story.sortBy')"
         >
           <button
-            v-for="option in LENSES"
+            v-for="(option, index) in LENSES"
             :key="option"
             type="button"
             role="tab"
-            class="border px-2.5 py-1 transition-colors"
-            :class="lens === option ? 'border-ink-950 text-default' : 'border-transparent text-muted hover:text-default'"
+            class="flex-1 whitespace-nowrap px-2 py-1.5 transition-colors sm:flex-none sm:px-3"
+            :class="[
+              index ? 'border-l border-ink-950' : '',
+              lens === option ? 'bg-ink-950 text-[var(--color-paper)]' : 'text-default hover:bg-[var(--color-paper-2)]'
+            ]"
             :aria-selected="lens === option"
             @click="lens = option"
           >
             {{ $t(`story.lens_${option}`) }}
           </button>
         </div>
+        <SourceFilterMenu />
       </div>
     </header>
 
@@ -271,34 +324,33 @@ const total = computed(() => all.value.filter(e => !e.commentary).length)
       <div class="divide-y divide-default">
         <template v-if="group.entries.length">
           <div
-            v-for="entry in visible(group)"
-            :key="entry.key"
-            :class="passes(entry.source.outlet) ? '' : 'opacity-45 transition-opacity hover:opacity-100'"
+            v-for="row in rows(group)"
+            :key="row.entry.key"
+            :class="passes(row.entry.source.outlet) ? '' : 'opacity-45 transition-opacity hover:opacity-100'"
           >
             <SourceEntry
-              :source="entry.source"
-              :article="entry.article"
-              :perspective="entry.commentary ? undefined : perspectiveBySlug[entry.source.outlet.slug]"
+              :source="row.entry.source"
+              :article="row.entry.article"
+              :perspective="row.perspective"
               :outlets="outlets"
               :show="lens === 'position' ? 'region' : lens === 'region' ? 'position' : 'both'"
-              :first="!entry.commentary && entry.article.id === firstId"
-              :commentary="entry.commentary"
+              :first="!row.entry.commentary && row.entry.article.id === firstId"
+              :commentary="row.entry.commentary"
+              :follow-up="row.followUp"
             />
           </div>
-          <button
-            v-if="hidden(group) && !expanded[group.key]"
-            type="button"
-            class="w-full py-3 text-left text-[13px] text-muted hover:text-default"
-            @click="expanded[group.key] = true"
-          >
-            + {{ $t('story.showMoreArticles', { count: hidden(group) }, hidden(group)) }}
-          </button>
         </template>
         <p
-          v-else
+          v-else-if="!group.pending"
           class="py-5 text-[13.5px] italic text-muted"
         >
           {{ lens === 'region' ? $t('story.noCoverageHere') : $t('story.gapRowHint') }}
+        </p>
+        <p
+          v-if="group.pending"
+          class="py-3 text-[12.5px] text-muted"
+        >
+          {{ $t('story.pendingPerspectives', { n: group.pending }, group.pending) }}
         </p>
       </div>
     </div>

@@ -11,7 +11,8 @@ information. The product's job is to give readers perspective across political
 and language bubbles and to send them to the original articles.
 
 The full product vision, legal reasoning and phase plan are in
-[`CLAUDE.md`](CLAUDE.md). This file is how to run the thing.
+[`CLAUDE.md`](CLAUDE.md). This file is how to run the thing. Production
+operations are documented in [`docs/deployment.md`](docs/deployment.md).
 
 ## Three rules that shape the code
 
@@ -117,18 +118,17 @@ URLs in CLAUDE.md 3.2, only five worked; the replacements came from the sites
 themselves (`<link rel="alternate">`, `Sitemap:` lines, publisher docs) rather
 than from convention.
 
-**Phases 2 and 3 are scaffolded but not implemented.** `syndication_detect`,
-`embed`, `cluster_stories`, `story_gate`, `extract_article` and `synthesize`
-log the phase they belong to and return zero, so the DAG runs end to end
-without faking progress. Clustering still waits on the embedding benchmark in
-[`docs/decisions/0002`](docs/decisions/0002-embedding-model.md).
+**The production pipeline is live.** Ingestion, full-text retrieval where
+permitted, OVH BGE-M3 embeddings, clustering, story gating, extraction,
+framing, synthesis, review triage, and automatic private-alpha release run in
+Dagster on the VPS. Prompt files remain versioned and their hashes are stored
+with generated outputs.
 
 Two things remain deliberately unfinished:
 
-- **No error tracking backend.** The Sentry hooks exist and no-op without a
-  DSN; picking Sentry or a self-hosted GlitchTip is still open
-  (CLAUDE.md 10.6). Until then, pipeline failures are visible only in the
-  Dagster UI and `make ingest-status`.
+- **No external error-tracking backend is enabled.** The Sentry hooks exist and
+  no-op without a DSN; operational failures are currently visible through
+  Dagster, `make health`, `ops-monitor`, and Telegram alerts.
 - **Tages-Anzeiger and Le Temps carry no `left_right` rating.** The handover
   describes their leaning in prose but gives no measured fög value, and an
   unsourced badge is precisely what this product must never ship.

@@ -19,7 +19,7 @@ const route = useRoute()
 const { t } = useI18n()
 const localePath = useLocalePath()
 
-const { data: publisher, isLoading, error } = useQuery(
+const { data: publisher, isPending, error } = useQuery(
   () => getPublisherQuery({ path: { slug: String(route.params.slug) } })
 )
 
@@ -77,7 +77,7 @@ const outletCount = computed(() =>
 <template>
   <div class="mx-auto max-w-3xl space-y-8 py-8">
     <USkeleton
-      v-if="isLoading"
+      v-if="isPending"
       class="h-40 w-full"
     />
     <UAlert

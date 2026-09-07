@@ -75,6 +75,7 @@ x-python-env: &python-env
   UNBUBBLE_LLM_FALLBACK_API_KEY: ${UNBUBBLE_LLM_FALLBACK_API_KEY:-}
   UNBUBBLE_EMBEDDINGS_API_BASE: ${UNBUBBLE_EMBEDDINGS_API_BASE:-http://embeddings:8080/v1}
   UNBUBBLE_EMBEDDINGS_API_KEY: ${UNBUBBLE_EMBEDDINGS_API_KEY:-}
+  UNBUBBLE_EMBEDDINGS_API_FORMAT: ${UNBUBBLE_EMBEDDINGS_API_FORMAT:-openai}
   UNBUBBLE_RERANKER_API_BASE: ${UNBUBBLE_RERANKER_API_BASE:-http://reranker:8080}
   UNBUBBLE_RERANKER_API_KEY: ${UNBUBBLE_RERANKER_API_KEY:-}
   UNBUBBLE_RERANKER_API_FORMAT: ${UNBUBBLE_RERANKER_API_FORMAT:-tei}
@@ -110,10 +111,18 @@ x-api-env: &api-env
   UNBUBBLE_QDRANT_URL: http://qdrant:6333
   UNBUBBLE_QDRANT_COLLECTION: ${UNBUBBLE_QDRANT_COLLECTION:-articles}
   UNBUBBLE_EMBEDDINGS_API_BASE: ${UNBUBBLE_EMBEDDINGS_API_BASE:-http://embeddings:8080/v1}
+  UNBUBBLE_EMBEDDINGS_API_FORMAT: ${UNBUBBLE_EMBEDDINGS_API_FORMAT:-openai}
   UNBUBBLE_RERANKER_API_BASE: ${UNBUBBLE_RERANKER_API_BASE:-http://reranker:8080}
   UNBUBBLE_MODEL_SYNTHESIS: ${UNBUBBLE_MODEL_SYNTHESIS:-}
   UNBUBBLE_MODEL_EXTRACTION: ${UNBUBBLE_MODEL_EXTRACTION:-}
   UNBUBBLE_MODEL_REVIEW: ${UNBUBBLE_MODEL_REVIEW:-}
+  # Both synthesis stages fall back to `OPENAI_MODEL_NAME` (config.py), so the
+  # API needs it too: it serves the model names the methodology page prints.
+  # Without it the API reported the code default while the pipeline ran what
+  # `.env` set -- found 2026-09-07, with the page naming Apertus and the
+  # pipeline running DeepSeek. The same omission in `x-python-env` is the bug
+  # its own comment records; this anchor never got the fix.
+  OPENAI_MODEL_NAME: ${OPENAI_MODEL_NAME:-}
   UNBUBBLE_MODEL_EMBEDDING: ${UNBUBBLE_MODEL_EMBEDDING:-bge-m3}
   UNBUBBLE_MODEL_RERANKER: ${UNBUBBLE_MODEL_RERANKER:-bge-reranker-v2-m3}
   UNBUBBLE_EMBEDDING_DIM: ${UNBUBBLE_EMBEDDING_DIM:-1024}
@@ -424,7 +433,10 @@ services:
       - /:/hostfs:ro
 
   caddy:
-    image: caddy:2.11.3-alpine
+    # Built locally (deploy.sh) from deploy/caddy/Dockerfile: stock Caddy plus
+    # the rate-limit plugin. See the Caddyfile for what it limits and why.
+    build: ./deploy/caddy
+    image: unbubble-caddy:${IMAGE_TAG:-latest}
     restart: unless-stopped
     logging: *logging
     ports:

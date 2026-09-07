@@ -27,6 +27,21 @@ restore_previous_images() {
 }
 trap restore_previous_images EXIT
 
+echo "== pinning and pulling ${SHA} for preflight"
+# Pull and contract-test the candidate while the currently serving stack is
+# still online. The external provider check can be slow; keeping it before the
+# quiesce step prevents Caddy from exposing a 502 during normal releases.
+if grep -q '^IMAGE_TAG=' .env; then
+	sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=${SHA}|" .env
+else
+	printf '\nIMAGE_TAG=%s\n' "${SHA}" >> .env
+fi
+export IMAGE_TAG="${SHA}"
+"${COMPOSE[@]}" pull
+echo "== checking inference provider contracts"
+"${COMPOSE[@]}" run --rm dagster-code \
+	uv run --no-sync python -m unbubble_pipeline.provider_check
+
 echo "== canceling runs and quiescing writers"
 "${COMPOSE[@]}" exec -T dagster-webserver \
 	uv run --no-sync python -m unbubble_pipeline.ops cancel-in-flight \
@@ -53,19 +68,6 @@ set +a
 ./deploy/scripts/configure-backup-remote.sh
 ./deploy/scripts/ensure-umami-db.sh
 ./deploy/scripts/backup.sh
-
-echo "== pinning and pulling ${SHA}"
-if grep -q '^IMAGE_TAG=' .env; then
-	sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=${SHA}|" .env
-else
-	printf '\nIMAGE_TAG=%s\n' "${SHA}" >> .env
-fi
-export IMAGE_TAG="${SHA}"
-"${COMPOSE[@]}" pull
-
-echo "== checking inference provider contracts"
-"${COMPOSE[@]}" run --rm dagster-code \
-	uv run --no-sync python -m unbubble_pipeline.provider_check
 
 echo "== migrating"
 "${COMPOSE[@]}" run --rm dagster-code sh -c \

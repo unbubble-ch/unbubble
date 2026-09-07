@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     #: OVHcloud; local development can opt into the TEI Compose profile.
     embeddings_api_base: str = "http://localhost:8080/v1"
     embeddings_api_key: SecretStr | None = None
+    embeddings_api_format: Literal["openai", "ovh_text2vec"] = "openai"
     #: Cross-encoder that decides "same event?" for retrieved candidate pairs.
     #: The base excludes the final ``/rerank`` path for both supported APIs.
     reranker_api_base: str = "http://localhost:8081"

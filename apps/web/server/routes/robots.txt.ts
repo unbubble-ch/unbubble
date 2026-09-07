@@ -25,6 +25,9 @@ export default defineEventHandler((event) => {
     'Disallow: /*/_payload.json',
     '',
     `Sitemap: ${site}/sitemap.xml`,
+    '',
+    '# Machine-readable overview of the site, for language-model agents.',
+    `# ${site}/llms.txt`,
     ''
   ].join('\n')
 })

@@ -8,38 +8,44 @@ import { listOutletsQuery } from '~/client/@pinia/colada.gen'
  * the gaps in our own basket lie -- no measured title left of Blick except the
  * WOZ, nothing measured in Italian. That honesty about the basket is a trust
  * argument, so the Spectrum comes first and the table second.
+ *
+ * The table says only what a reader scans for (owner, 2026-09-07): title,
+ * language, newsroom, owner, and the side of the cut -- links, Mitte, rechts.
+ * The fög value, the quality score and their citations live on the title's
+ * own page, where there is room to say where each number comes from.
  */
 const { t } = useI18n()
 const localePath = useLocalePath()
-const { data: outlets, isLoading } = useQuery(() => listOutletsQuery())
+const { data: outlets, isPending } = useQuery(() => listOutletsQuery())
 
 useSeoMeta({ title: () => t('nav.outlets') })
 
+type Side = 'left' | 'centre' | 'right' | 'unmeasured'
+const ORDER: Record<Side, number> = { left: 0, centre: 1, right: 2, unmeasured: 3 }
+
+/** Which side of the cut a title sits on, measured or classified; the same rule the tally draws. */
+function sideOf(outlet: NonNullable<typeof outlets.value>[number]): Side {
+  const rating = leanRating(outlet)
+  if (rating?.value != null) {
+    if (rating.value <= (outlet.lean_left_max ?? -15)) return 'left'
+    if (rating.value >= (outlet.lean_right_min ?? 15)) return 'right'
+    return 'centre'
+  }
+  if (rating?.side === 'left' || rating?.side === 'right' || rating?.side === 'centre') return rating.side
+  return 'unmeasured'
+}
+
+/** Left to right, unmeasured last; alphabetical within a side. */
 const sorted = computed(() =>
   [...(outlets.value ?? [])].sort((a, b) => {
-    // Measured titles by position, then classified, then unmeasured; alphabetical within.
-    const ra = leanRating(a)
-    const rb = leanRating(b)
-    const ka = ra?.value != null ? 0 : ra?.side === 'left' || ra?.side === 'right' ? 1 : 2
-    const kb = rb?.value != null ? 0 : rb?.side === 'left' || rb?.side === 'right' ? 1 : 2
-    if (ka !== kb) return ka - kb
-    if (ka === 0) return (ra!.value ?? 0) - (rb!.value ?? 0)
-    return a.name.localeCompare(b.name)
+    const order = ORDER[sideOf(a)] - ORDER[sideOf(b)]
+    return order !== 0 ? order : a.name.localeCompare(b.name)
   })
 )
 
-function leanCell(outlet: (typeof sorted.value)[number]): string {
-  const rating = leanRating(outlet)
-  if (rating?.value != null) return formatLean(rating.value)
-  if (rating?.side === 'left' || rating?.side === 'right') return `${t(`coverage.${rating.side}`)}*`
-  return '—'
-}
-
-function qualityCell(outlet: (typeof sorted.value)[number]): string {
-  const rating = qualityRating(outlet.ratings)
-  if (!rating || rating.value == null) return '—'
-  const max = scaleMax(rating)
-  return `${max === 100 ? Math.round(rating.value) : rating.value.toFixed(1).replace('.', ',')} / ${max}`
+function sideLabel(outlet: NonNullable<typeof outlets.value>[number]): string {
+  const side = sideOf(outlet)
+  return side === 'unmeasured' ? t('spectrum.unmeasured') : t(`coverage.${side}`)
 }
 
 const newsroomCount = computed(() => new Set((outlets.value ?? []).map(o => o.newsroom.id)).size)
@@ -64,7 +70,7 @@ const ownerCount = computed(() => new Set((outlets.value ?? []).map(o => o.newsr
     </header>
 
     <div
-      v-if="isLoading"
+      v-if="isPending"
       class="mt-8 space-y-3"
     >
       <USkeleton
@@ -76,9 +82,8 @@ const ownerCount = computed(() => new Set((outlets.value ?? []).map(o => o.newsr
 
     <template v-else-if="outlets">
       <section class="section-rule mt-8 pt-5">
-        <p class="eyebrow flex flex-wrap justify-between gap-x-4">
-          <span>{{ $t('outlets.spectrumTitle') }}</span>
-          <span class="font-medium normal-case tracking-normal">{{ $t('spectrum.legend') }}</span>
+        <p class="eyebrow">
+          {{ $t('outlets.spectrumTitle') }}
         </p>
         <div class="mt-5 max-w-[560px]">
           <LeanDots
@@ -87,13 +92,15 @@ const ownerCount = computed(() => new Set((outlets.value ?? []).map(o => o.newsr
             labels
           />
         </div>
-        <p class="mt-2 max-w-[720px] text-[12.5px] text-muted">
-          {{ $t('outlets.spectrumHint') }}
+        <!-- The legend is the whole explanation; every dot names its
+             newsroom on hover. -->
+        <p class="mt-3 text-xs text-muted">
+          {{ $t('spectrum.legend') }}
         </p>
       </section>
 
       <div class="section-rule mt-10 overflow-x-auto pt-2">
-        <table class="w-full min-w-[720px] text-[14px]">
+        <table class="w-full min-w-[640px] text-[14px]">
           <thead>
             <tr class="text-left text-[11px] uppercase tracking-[0.08em] text-muted">
               <th class="py-2.5 pr-4 font-semibold">
@@ -108,11 +115,8 @@ const ownerCount = computed(() => new Set((outlets.value ?? []).map(o => o.newsr
               <th class="py-2.5 pr-4 font-semibold">
                 {{ $t('outlet.owner') }}
               </th>
-              <th class="py-2.5 pr-4 text-right font-semibold">
-                fög
-              </th>
               <th class="py-2.5 text-right font-semibold">
-                {{ $t('dimension.quality') }}
+                {{ $t('outlets.col_position') }}
               </th>
             </tr>
           </thead>
@@ -150,19 +154,16 @@ const ownerCount = computed(() => new Set((outlets.value ?? []).map(o => o.newsr
                   class="hover:text-default hover:underline"
                 >{{ outlet.newsroom.owner.name }}</ULink>
               </td>
-              <td class="py-2.5 pr-4 text-right tabular-nums">
-                {{ leanCell(outlet) }}
-              </td>
-              <td class="py-2.5 text-right tabular-nums">
-                {{ qualityCell(outlet) }}
+              <td
+                class="py-2.5 text-right"
+                :class="sideOf(outlet) === 'unmeasured' ? 'text-muted' : 'text-default'"
+              >
+                {{ sideLabel(outlet) }}
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p class="mt-3 text-[12px] text-muted">
-        * {{ $t('outlet.ownJudgement') }}
-      </p>
     </template>
   </div>
 </template>

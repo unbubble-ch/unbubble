@@ -1,0 +1,148 @@
+import { spectrumModel, type SpectrumPoint } from '~/utils/spectrum'
+import type { StoryDetail } from '~/client'
+import { clampDescription } from '~/utils/seo'
+
+/**
+ * A story's social card: the neutral headline, the coverage counts, the
+ * three-field tally and the language regions -- what the page adds to the
+ * articles it links to, and nothing that belongs to a publisher.
+ */
+
+type Zone = 'left' | 'centre' | 'right'
+const ZONES: Zone[] = ['left', 'centre', 'right']
+const REGIONS = ['de', 'fr', 'it'] as const
+
+/** One dot per newsroom: filled when fög measured it, hollow when unbubble classified it. */
+function dot(point: SpectrumPoint): OgNode {
+  return el('div', {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: point.measured ? INK : 'transparent',
+    border: point.measured ? 'none' : `2.5px solid ${INK}`
+  })
+}
+
+/** The field's tally, or a dash where nobody is -- dotted when the absence is a claim. */
+function field(points: SpectrumPoint[], gap: boolean, label: string): OgNode {
+  const body = points.length
+    ? el('div', { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, maxWidth: 6 * 26, padding: '0 8px' }, points.map(dot))
+    : el('div', {
+        width: gap ? 64 : 22,
+        height: 0,
+        borderTop: gap ? `3px dotted ${INK}` : `2px solid ${INK_300}`,
+        opacity: gap ? 0.7 : 1
+      })
+  return el('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 12, width: 150 }, [
+    el('div', { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 44 }, [body]),
+    el('div', {
+      fontSize: 14,
+      fontWeight: 600,
+      letterSpacing: '0.08em',
+      textTransform: 'uppercase',
+      color: points.length ? INK : INK_500,
+      backgroundColor: gap ? MARKER : 'transparent',
+      padding: gap ? '2px 6px' : 0
+    }, label)
+  ])
+}
+
+export default defineEventHandler(async (event) => {
+  const locale = asOgLocale(getRouterParam(event, 'locale'))
+  // The file is `[slug].ts`, not `[slug].png.ts`: Nitro does not bind a
+  // dynamic segment that carries a suffix, so the extension is stripped here.
+  const slug = (getRouterParam(event, 'slug') ?? '').replace(/\.png$/, '')
+  if (!locale || !slug || !/^[a-z0-9-]+$/.test(slug)) throw createError({ statusCode: 404 })
+
+  const config = useRuntimeConfig()
+  ogHeaders(event)
+  return cachedOgPng(`story:${locale}:${slug}`, async () => {
+    let story: StoryDetail
+    try {
+      story = await $fetch<StoryDetail>(`/stories/${slug}`, { baseURL: config.apiInternalBase, query: { lang: locale } })
+    } catch {
+      throw createError({ statusCode: 404 })
+    }
+
+    const model = spectrumModel(story.outlets)
+    const zoneOf = (p: SpectrumPoint): Zone => {
+      const v = p.value ?? 0
+      return v <= model.leftMax ? 'left' : v >= model.rightMin ? 'right' : 'centre'
+    }
+    const fields: Record<Zone, SpectrumPoint[]> = { left: [], centre: [], right: [] }
+    for (const point of model.bins.flatMap(bin => bin.points)) fields[zoneOf(point)].push(point)
+    for (const zone of ZONES) fields[zone].push(...model.editorial[zone])
+    const flags = story.coverage?.flags ?? []
+    const gap: Record<Zone, boolean> = {
+      left: flags.includes('for_the_left'),
+      centre: false,
+      right: flags.includes('for_the_right')
+    }
+
+    const byLanguage = story.coverage?.by_language ?? {}
+    const tracked = story.coverage?.newsrooms_tracked ?? {}
+
+    const title = story.title ?? ''
+    // Long headlines step down rather than being cut: a card that ends in an
+    // ellipsis has lost the one thing it exists to carry.
+    const titleSize = title.length > 110 ? 40 : title.length > 70 ? 46 : 54
+    // The shared facts beneath, cut at a sentence: a card with only a
+    // headline read as sparse (owner, 2026-09-07), and the abstract is what
+    // the reader sees first on the page anyway.
+    const abstract = clampDescription(story.synthesis?.shared_facts ?? story.summary, 210)
+
+    const counts = `${msg(locale, 'story.articleCount', { n: story.article_count }, story.article_count)} · ${msg(locale, 'story.newsroomCount', { n: story.newsroom_count }, story.newsroom_count)}`
+
+    const tree = sheet([
+      el('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }, [
+        wordmark(40),
+        eyebrow(counts)
+      ]),
+      el('div', { display: 'flex', flexGrow: 1, flexDirection: 'column', justifyContent: 'center', gap: 22, paddingTop: 20, paddingBottom: 20 }, [
+        el('div', {
+          fontFamily: SERIF,
+          fontWeight: 500,
+          fontSize: titleSize,
+          lineHeight: 1.12,
+          letterSpacing: '-0.005em',
+          lineClamp: abstract ? 2 : 3,
+          textOverflow: 'ellipsis'
+        }, title),
+        ...(abstract
+          ? [el('div', {
+              fontFamily: SERIF,
+              fontSize: 26,
+              lineHeight: 1.35,
+              color: INK_500,
+              lineClamp: 3,
+              textOverflow: 'ellipsis',
+              maxWidth: 1040
+            }, abstract)]
+          : [])
+      ]),
+      el('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: `3px solid ${INK}`, paddingTop: 22, gap: 40 }, [
+        el('div', { display: 'flex', flexDirection: 'column', gap: 14 }, [
+          eyebrow(msg(locale, 'spectrum.title'), 14),
+          el('div', { display: 'flex' }, ZONES.map((zone, index) =>
+            el('div', { display: 'flex', borderLeft: index ? `1px solid ${INK_300}` : 'none' }, [
+              field(fields[zone], gap[zone], msg(locale, `spectrum.${zone}`))
+            ])
+          ))
+        ]),
+        el('div', { display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-end' }, [
+          eyebrow(msg(locale, 'story.languageRegions'), 14),
+          el('div', { display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }, REGIONS.map((code) => {
+            const n = byLanguage[code] ?? 0
+            const total = tracked[code] ?? 0
+            return el('div', { display: 'flex', fontSize: 20, color: n ? INK : INK_500, alignItems: 'baseline' }, [
+              el('div', { width: 36, fontWeight: 600, justifyContent: 'flex-end', display: 'flex' }, `${n}`),
+              el('div', { width: 54, color: INK_500, fontSize: 17, paddingLeft: 8 }, `/ ${total}`),
+              el('div', { width: 210 }, msg(locale, `coverage.region_${code}`))
+            ])
+          }))
+        ])
+      ])
+    ])
+    return tree
+  })
+})

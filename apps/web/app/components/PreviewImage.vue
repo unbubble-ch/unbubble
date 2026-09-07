@@ -45,11 +45,29 @@ const props = defineProps<{
    * each other, which is the situation this exists to avoid.
    */
   priority?: boolean
+  /**
+   * Render nothing at all when the picture fails, instead of the branded
+   * panel. For a full-width image on a page, an empty panel where a picture
+   * was meant to be is a hole, not a placeholder.
+   */
+  collapseOnError?: boolean
 }>()
 
 const failed = ref(false)
 watch(() => props.src, () => {
   failed.value = false
+})
+
+/**
+ * An eager, server-rendered image can fail before Vue has attached its
+ * `error` listener -- the event is gone by the time we hydrate, and the
+ * browser shows the alt text over an empty frame. So the state is checked
+ * once on mount as well: a complete image with no natural width did not load.
+ */
+const img = ref<HTMLImageElement | null>(null)
+onMounted(() => {
+  const el = img.value
+  if (el && el.complete && el.naturalWidth === 0) failed.value = true
 })
 
 const aspect = computed(() => ({
@@ -67,6 +85,7 @@ const contain = computed(() => props.fit === 'contain')
 
 <template>
   <div
+    v-if="!(failed && collapseOnError)"
     :class="[aspect, rounded ?? 'rounded-xl']"
     class="relative overflow-hidden bg-[var(--color-paper-2)] shrink-0"
   >
@@ -82,6 +101,7 @@ const contain = computed(() => props.fit === 'contain')
     />
     <img
       v-if="src && !failed"
+      ref="img"
       :src="src"
       :alt="alt ?? ''"
       :loading="priority ? 'eager' : 'lazy'"

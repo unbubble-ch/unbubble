@@ -57,13 +57,24 @@ if ! command -v rclone >/dev/null 2>&1; then
 	exit 1
 fi
 REMOTE_NAME="${REMOTE%%:*}:"
-if ! rclone listremotes | grep -Fxq "${REMOTE_NAME}"; then
+if ! rclone listremotes | grep -Fx "${REMOTE_NAME}" >/dev/null; then
 	echo "rclone remote ${REMOTE_NAME} is not configured" >&2
 	exit 1
 fi
 
 rclone copy "${SET_DIR}" "${REMOTE}/${STAMP}" --checksum
-rclone check "${SET_DIR}" "${REMOTE}/${STAMP}" --checksum --one-way
+# Infomaniak's S3 compatibility can be eventually consistent immediately after
+# an upload and does not expose a common checksum hash. Retry a size-based check
+# before declaring the backup failed; a missing object still fails the release.
+verified=false
+for _ in 1 2 3 4 5; do
+	if rclone check "${SET_DIR}" "${REMOTE}/${STAMP}" --size-only --one-way; then
+		verified=true
+		break
+	fi
+	sleep 5
+done
+[[ "${verified}" == true ]] || { echo "remote backup verification failed: ${REMOTE}/${STAMP}" >&2; exit 1; }
 
 # Remove only objects older than the retention window from the dedicated remote
 # prefix. Every backup set is immutable and timestamped; this cannot touch the

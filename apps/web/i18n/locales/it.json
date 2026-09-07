@@ -72,7 +72,12 @@
     "publicPrivate": "Pubblico / privato",
     "noneOnSide": "Nessuna redazione {side} ha coperto la storia.",
     "gapRowHint": "Questa riga resta perché il vuoto sia un’informazione e non una casella vuota.",
-    "read": "letto"
+    "read": "letto",
+    "period": "Periodo",
+    "firstReporter": "Prima a riferire",
+    "pendingPerspectives": "1 articolo attende ancora la sua analisi e perciò non è elencato. | {n} articoli attendono ancora la loro analisi e perciò non sono elencati.",
+    "noAssessmentCommentary": "Non un resoconto dell'evento ma un contributo sul tema – perciò senza analisi.",
+    "sameNewsroomNote": "Altro articolo di questa redazione – l'analisi sopra vale per tutta la sua copertura."
   },
   "outlet": {
     "owner": "Proprietario",
@@ -123,15 +128,15 @@
           "I valori sinistra-destra provengono da uno studio del fög (Centro di ricerca su sfera pubblica e società, Università di Zurigo) sul posizionamento politico dei media nelle votazioni federali: analisi manuale dei contenuti di 44 votazioni tra il 2018 e il 2023, scala da −100 a +100.",
           "unbubble non afferma mai di propria voce che una testata sia di sinistra o di destra. Lo dice lo studio, con la sua citazione. Ogni valore indica la testata esattamente misurata: nzz.ch non è NZZ am Sonntag, e un valore non viene mai trasferito da una testata a un'altra.",
           "Lo studio non ha misurato alcuna testata di lingua italiana. Per questo tali testate riportano «nessuna classificazione fög» – non inventiamo un valore.",
-          "Dove tagliare la scala non lo dice lo studio: fög pubblica una posizione tra −100 e +100, non etichette. Consideriamo una testata «di sinistra» o «di destra» a partire da 15 punti di distanza dal centro, e «di centro» tutto ciò che sta in mezzo. È una scelta di presentazione di unbubble, non un'affermazione dello studio. Con questo taglio, fra le testate che seguiamo una è a sinistra (WOZ, −79) e due a destra (nzz.ch, +17; Weltwoche, +59)."
+          "Dove tagliare la scala lo studio non lo dice: il fög pubblica una posizione tra −100 e +100, non etichette. Chiamiamo un titolo «sinistra» o «destra» a partire da {leanCut} punti di distanza dal centro, e «centro» tutto ciò che sta in mezzo. È una scelta di rappresentazione di unbubble, non un'affermazione dello studio. Secondo questo taglio, tra i titoli misurati che seguiamo, a sinistra: {leftTitles}; a destra: {rightTitles}."
         ]
       },
       {
         "h": "Quando gli articoli diventano una storia",
         "p": [
-          "Un gruppo di articoli diventa una storia pubblica solo se almeno tre redazioni distinte se ne sono occupate.",
+          "Un gruppo di articoli diventa una storia pubblica solo quando almeno {minNewsrooms} redazioni diverse ne hanno parlato.",
           "Si contano le redazioni, non le testate. Più giornali riprendono spesso lo stesso testo – in Svizzera la concentrazione dei media è alta. Queste copie contano una volta. Per questo ogni storia indica «X articoli, Y redazioni»: la differenza è essa stessa un'informazione.",
-          "C'è un'eccezione: se una notizia è coperta soltanto da redazioni dello stesso lato dello spettro, bastano due redazioni. Una storia che portano solo due testate classificate a destra e nessun altro non è un caso poco documentato, ma esattamente la copertura unilaterale che questo servizio vuole rendere visibile. Entrambe le testate devono essere classificate: una classificata e una non classificata non bastano."
+          "C'è un'eccezione: se una notizia è coperta soltanto da redazioni dello stesso lato dello spettro, bastano {oneSidedMinNewsrooms} redazioni. Una storia che portano solo due testate classificate a destra e nessun altro non è un caso poco documentato, ma esattamente la copertura unilaterale che questo servizio vuole rendere visibile. Entrambe le testate devono essere classificate: una classificata e una non classificata non bastano."
         ]
       },
       {
@@ -153,16 +158,16 @@
       {
         "h": "Cosa fa – e non fa – l'IA",
         "p": [
-          "Due passaggi: un'analisi strutturata per articolo (affermazioni principali, inquadramento, tono), poi un testo comparativo per storia, prodotto tre volte – una in tedesco, una in francese e una in italiano. Non produciamo una lingua per poi tradurla.",
-          "Il modello usato è Apertus, un modello linguistico svizzero aperto. Non viene addestrato nulla; i modelli leggono gli articoli soltanto per confrontarli.",
-          "L'IA non giudica chi abbia ragione. Ogni testo prodotto è verificato automaticamente: nessuna testata può essere nominata se non ha trattato la storia; ogni citazione deve provenire parola per parola dalla testata citata e contare al massimo 25 parole; il testo deve essere nella lingua giusta. Ciò che non supera questi controlli non viene pubblicato.",
-          "Prima della pubblicazione una persona legge ogni sintesi."
+          "Due passi: per ogni articolo un'analisi strutturata (affermazioni chiave, inquadramento, tono, omissioni, al massimo una citazione letterale), poi per ogni storia un testo comparativo, generato tre volte – una in tedesco, una in francese, una in italiano, ogni volta dallo stesso materiale. Non si genera una lingua per poi tradurla.",
+          "I modelli in uso sono indicati qui così come li annuncia la configurazione in esecuzione: {modelExtraction} per l'analisi per articolo, {modelSynthesis} per il testo comparativo. Nulla viene addestrato; i modelli leggono gli articoli solo per confrontarli.",
+          "L'IA non giudica chi ha ragione. Ogni testo generato è verificato meccanicamente: nessun media può essere nominato se non ha coperto la storia; ogni citazione deve provenire parola per parola dal media citato e contare al massimo {quoteMaxWords} parole; il testo deve essere nella lingua giusta; una lacuna di copertura affermata deve corrispondere alla copertura reale. Ciò che non supera queste verifiche non viene pubblicato.",
+          "{review}"
         ]
       },
       {
         "h": "Testi integrali e conservazione",
         "p": [
-          "Per l'analisi leggiamo il testo degli articoli liberamente accessibili. È conservato separatamente, non è raggiungibile tramite l'interfaccia pubblica e viene cancellato dopo un periodo definito.",
+          "Per l'analisi viene letto il testo degli articoli liberamente accessibili. È memorizzato separatamente, non è raggiungibile tramite l'interfaccia pubblica e viene cancellato {retentionDays} giorni dopo la pubblicazione dell'articolo.",
           "Gli articoli a pagamento non vengono mai aggirati. Di essi restano titolo e sommario – ciò che l'editore stesso mostra pubblicamente."
         ]
       }
@@ -174,7 +179,10 @@
       "voluntary": "e non richiede alcuna attribuzione; la indichiamo comunque.",
       "changes": "Modifiche: cantoni raggruppati in regioni linguistiche, curve convertite in poligoni, geometria semplificata, piccole enclavi rimosse, nuovi colori.",
       "sourceLink": "File originale"
-    }
+    },
+    "reviewHuman": "Prima della pubblicazione una persona legge ogni sintesi nelle tre lingue e la approva; nulla appare senza questa approvazione.",
+    "reviewTriage": "Dopo queste verifiche un secondo modello linguistico ({modelReview}) rilegge ogni sintesi rispetto agli estratti delle fonti e la approva – oppure la sottopone, con motivazione, a una persona.",
+    "noneOnSide": "nessun titolo misurato"
   },
   "common": {
     "loading": "Caricamento …",
@@ -197,12 +205,12 @@
     "classified": "classificato"
   },
   "outlets": {
-    "title": "Chi legge unbubble",
+    "title": "Le nostre fonti",
     "lede": "{outlets} titoli, {newsrooms} redazioni, {owners} case editrici. Più titoli di una casa con la stessa redazione contano come una voce.",
-    "spectrumTitle": "Il nostro paniere di fonti, per classificazione",
-    "spectrumHint": "Un punto per redazione: pieno se lo studio fög l'ha misurata (taglio a ±15), vuoto se unbubble l'ha solo attribuita a un lato. Il paniere stesso è sbilanciato: a sinistra quattro classificazioni nostre e una misurazione, a destra due misurazioni e una classificazione.",
+    "spectrumTitle": "Tutte le redazioni per classificazione",
     "col_title": "Titolo",
-    "col_language": "Lingua"
+    "col_language": "Lingua",
+    "col_position": "Classificazione"
   },
   "coverage": {
     "left": "Sinistra",
@@ -252,7 +260,7 @@
     "uniquePerspective": "Una voce sola",
     "uniquePerspectiveHint": "Articoli che nessun’altra redazione da noi seguita ha ripreso.",
     "blindSpots": "Punti ciechi",
-    "blindSpotsHint": "Chi non parla di una storia. Il campo del lato da cui nessuno ha coperto la storia è punteggiato.",
+    "blindSpotsHint": "Chi non parla di una storia: storie che un lato dello spettro copre e l’altro no.",
     "languageBorders": "Confini linguistici",
     "languageBordersHint": "Ciò che è più coperto in ciascuna regione linguistica, affiancato.",
     "showAll": "Mostra tutte le {n}",
@@ -305,7 +313,7 @@
     "title": "Qualità in dettaglio"
   },
   "filters": {
-    "label": "Fonti",
+    "label": "Filtra le fonti",
     "ownership": "Proprietà",
     "quality": "Qualità (MQR/fög)",
     "allowUnrated": "Includi le testate non valutate",
@@ -352,5 +360,56 @@
     "right_only": "Solo destra",
     "centre_only": "Solo centro",
     "unrated": "Senza classificazione"
+  },
+  "imprint": {
+    "title": "Impressum",
+    "intro": "Chi gestisce unbubble.ch, come contattarci, cosa facciamo con i vostri dati – e cosa fa il nostro crawler.",
+    "operator": {
+      "h": "Gestore",
+      "responsible": "Responsabile dei contenuti e del trattamento dei dati",
+      "contact": "Contatto",
+      "hosting": "Hosting",
+      "hostingValue": "Infomaniak Network SA, Ginevra – server e dati in Svizzera",
+      "person": "Direzione, responsabile",
+      "register": "Registrazione",
+      "uid": "IDI",
+      "registerNo": "Registro di commercio del Cantone di Zurigo"
+    },
+    "sections": [
+      {
+        "h": "Contatto e segnalazioni",
+        "p": [
+          "Le osservazioni su una storia, su una classificazione o sul sito stesso ci raggiungono all'indirizzo {email}. Editori, redazioni e autori che hanno domande sul modo in cui i loro articoli vengono collegati, o che non desiderano essere collegati, scrivono allo stesso indirizzo; rispondiamo e interveniamo.",
+          "Non pubblichiamo testi di articoli. Di ogni articolo mostriamo ciò che l'editore stesso rende pubblico – titolo, sommario, immagine di anteprima – e rimandiamo all'originale. Il collegamento all'articolo è l'azione principale di ogni pagina."
+        ]
+      },
+      {
+        "h": "Contenuti e responsabilità",
+        "p": [
+          "I testi comparativi di unbubble.ch sono generati da un modello linguistico e controllati prima della pubblicazione, meccanicamente e da una seconda istanza di verifica; la pagina Metodologia spiega come. Descrivono differenze nella copertura e non giudicano chi ha ragione. Nonostante i controlli, errori sono possibili; accogliamo con gratitudine le segnalazioni e correggiamo senza indugio.",
+          "Le classificazioni politiche dei media provengono da studi pubblicati (fög – Centro di ricerca sulla sfera pubblica e la società dell'Università di Zurigo; Medienqualitätsrating MQR) e sono riportate con la fonte. unbubble non effettua misurazioni proprie e non esprime valutazioni proprie. Dove assegniamo a un lato dello spettro un titolo privo di valore misurato, ciò è indicato come nostra classificazione.",
+          "Gli articoli collegati sono responsabilità dei rispettivi editori. Non ci assumiamo alcuna responsabilità per i loro contenuti. Titoli, sommari e immagini restano proprietà degli editori e non vengono né copiati né modificati; le immagini sono caricate dal vostro browser direttamente dal server dell'editore."
+        ]
+      },
+      {
+        "h": "Protezione dei dati",
+        "p": [
+          "Questa dichiarazione segue la legge federale svizzera sulla protezione dei dati (LPD). Il responsabile è il gestore indicato sopra. unbubble.ch funziona senza account, senza cookie di tracciamento e senza pubblicità; non vendiamo né condividiamo dati.",
+          "Registri del server: alla consultazione di una pagina il server registra indirizzo IP, ora, indirizzo richiesto e identificativo del browser. È tecnicamente necessario per servire il sito e riconoscere attacchi. I registri si trovano su un server in Svizzera e vengono sovrascritti continuamente.",
+          "Memorizzato nel browser: la vostra scelta della lingua è conservata in un cookie funzionale ({cookie}), affinché il sito resti nella vostra lingua. Quali storie e articoli avete già letto e quali filtri sulle fonti avete impostato viene salvato localmente dal vostro browser; queste informazioni non lasciano mai il vostro dispositivo e noi non le leggiamo.",
+          "Statistiche: contiamo le visualizzazioni con un'istanza di Umami gestita da noi, sullo stesso server svizzero. Non imposta cookie, non conserva indirizzi IP completi e non crea profili; vediamo quali pagine vengono lette e quante volte, non chi le legge.",
+          "Contenuti di terzi: le immagini di anteprima e le icone delle testate vengono caricate dal vostro browser direttamente dal server del rispettivo editore. Questo editore vede così il vostro indirizzo IP, come quando visitate il suo sito. È una scelta deliberata: non copiamo immagini e l'editore ne mantiene il controllo. Caratteri e tutto il resto li serviamo noi; non vengono caricate risorse da reti pubblicitarie o di analisi.",
+          "I vostri diritti: potete chiedere quali dati trattiamo su di voi ed esigerne la rettifica o la cancellazione. Poiché non teniamo account, la risposta onesta è di regola: nessuno, salvo registri del server effimeri. Richieste a {email}."
+        ]
+      },
+      {
+        "h": "UnbubbleBot – il nostro crawler",
+        "p": [
+          "unbubble legge i feed di notizie e le sitemap delle testate coperte e recupera gli articoli liberamente accessibili per confrontarli. Il crawler si presenta onestamente come «{userAgent}» e non si spaccia mai per un browser o per un altro servizio.",
+          "Rispetta il file robots.txt di ogni editore, incluso il crawl delay – e lo fa in modo fail-closed: se il file non può essere letto, non viene recuperato nulla. Muri a pagamento e obblighi di registrazione non vengono mai aggirati; di tali articoli restano solo titolo e sommario che l'editore stesso rende pubblici.",
+          "Ciò che viene recuperato serve esclusivamente al confronto della copertura: nessun modello viene addestrato. I testi integrali si trovano in un archivio separato che nessuna interfaccia pubblica raggiunge e vengono cancellati {retentionDays} giorni dopo la pubblicazione dell'articolo. Gli editori che hanno domande o non desiderano che le loro pagine vengano consultate ci raggiungono all'indirizzo {email}; su richiesta interrompiamo la consultazione."
+        ]
+      }
+    ]
   }
 }

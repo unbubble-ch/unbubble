@@ -7,9 +7,9 @@ import type { StorySummary } from '~/client'
  * -- the newsroom furthest left and the one furthest right.
  *
  * Left-aligned like every other row on the page. The poles are named because
- * «Am weitesten auseinander» says nothing a reader can check otherwise; the
- * spread itself is the number in the kicker, computed from the fög values even
- * though the page no longer draws them.
+ * «Am weitesten auseinander» says nothing a reader can check otherwise. The
+ * spread as a number is no longer printed anywhere on the front page (owner,
+ * 2026-09-07): «Spannweite 64» meant nothing without the scale beside it.
  */
 const props = defineProps<{ story: StorySummary }>()
 
@@ -24,10 +24,6 @@ const ends = computed(() => {
   const last = bins[bins.length - 1]!.points[0]!
   return first.key === last.key ? null : { left: first, right: last }
 })
-const spread = computed(() => {
-  const value = props.story.coverage?.lean_spread
-  return value == null ? null : Math.round(value)
-})
 const age = computed(() => relativeAge(props.story.first_published_at, locale.value))
 const to = computed(() => localePath(`/story/${props.story.slug}`))
 const { isStorySeen } = useReadMarks()
@@ -39,7 +35,7 @@ const seen = computed(() => isStorySeen(props.story.slug))
     <div class="min-w-0">
       <p class="flex items-baseline justify-between gap-3 text-[11px] text-muted">
         <span>
-          {{ t('story.newsroomCount', { n: story.newsroom_count }, story.newsroom_count) }}<template v-if="spread !== null"> · {{ t('story.spreadShort', { n: spread }) }}</template>
+          {{ t('story.newsroomCount', { n: talliedNewsrooms(story.outlets) }, talliedNewsrooms(story.outlets)) }}
         </span>
         <span
           v-if="age"

@@ -20,7 +20,7 @@ const { isStorySeen } = useReadMarks()
 // No `per_section`: the server's per-section caps (frontpage.SECTION_CAPS)
 // size the page to ~25-30 stories. The parameter remains an override ceiling
 // for tools like /balance, not something the reader-facing page tunes.
-const { data, isLoading, error, refresh } = useQuery(
+const { data, isPending, error, refresh } = useQuery(
   () => homeQuery({ query: { lang: locale.value } })
 )
 
@@ -78,8 +78,14 @@ const LAYOUT: Record<string, 'feature' | 'spread' | 'trilingual' | 'voices' | 'c
   public_only: 'ledger'
 }
 
-/** Publisher images only on the broad block. */
-const IMAGES: Record<string, boolean> = { top: true }
+/**
+ * Publisher images on the broad block and on «Zuletzt». The latest list was
+ * text-only by the 2026-08-28 decision and read as dull (owner, 2026-09-07);
+ * the 2-1-2-1 rhythm carries pictures well -- pairs as cards, the wide row
+ * with the picture beside the text. Still none on the blind spots, the
+ * language block or the single voices, where the instruments are the point.
+ */
+const IMAGES: Record<string, boolean> = { top: true, latest: true }
 
 const REGION_OF: Record<string, 'de' | 'fr' | 'it'> = { region_de: 'de', region_fr: 'fr', region_it: 'it' }
 
@@ -209,8 +215,14 @@ const balanceRows = computed(() =>
       :actions="[{ label: $t('common.retry'), onClick: () => refresh() }]"
     />
 
+    <!-- `isPending` (no data yet), never `isLoading` (any fetch running). The
+         page is server-rendered with its data; on hydration the query refetched
+         -- the HTML had sat in the SWR cache long enough to count as stale --
+         and `isLoading` flipped to true, so the browser replaced the rendered
+         page with these skeletons for a moment and then put the page back.
+         Exactly the flash SSR exists to prevent (owner, 2026-09-07). -->
     <div
-      v-else-if="isLoading"
+      v-else-if="isPending"
       class="space-y-8"
     >
       <USkeleton class="h-56 w-full" />
@@ -238,7 +250,7 @@ const balanceRows = computed(() =>
         >
           <p class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span class="section-tag">{{ $t('home.lead') }}</span>
-            <span class="text-[13.5px] text-muted">{{ $t('story.newsroomCount', { n: data.lead.newsroom_count }, data.lead.newsroom_count) }}</span>
+            <span class="text-[13.5px] text-muted">{{ $t('story.newsroomCount', { n: talliedNewsrooms(data.lead.outlets) }, talliedNewsrooms(data.lead.outlets)) }}</span>
           </p>
           <NuxtLink
             :to="localePath(`/story/${data.lead.slug}`)"
@@ -257,6 +269,9 @@ const balanceRows = computed(() =>
           >
             {{ data.lead.summary }}
           </p>
+          <!-- No article count and no spread beneath the instruments: the
+               tally already shows every newsroom, and the number above it
+               counts the same dots. -->
           <div class="flex max-w-lg items-center gap-4 pb-3">
             <LeanDots
               class="min-w-0 flex-1"
@@ -271,12 +286,6 @@ const balanceRows = computed(() =>
               :size="72"
             />
           </div>
-          <p class="text-xs text-muted">
-            {{ $t('story.articleCount', { n: data.lead.article_count }, data.lead.article_count) }}
-            <template v-if="data.lead.coverage?.lean_spread != null">
-              · {{ $t('story.spreadShort', { n: Math.round(data.lead.coverage.lean_spread) }) }}
-            </template>
-          </p>
         </div>
 
         <NuxtLink
@@ -288,7 +297,7 @@ const balanceRows = computed(() =>
             :src="data.lead.preview_image_url"
             :alt="data.lead.title"
             rounded="rounded-none"
-            class="duotone h-full !aspect-auto"
+            class="halftone h-full !aspect-auto"
             priority
           />
         </NuxtLink>
@@ -312,17 +321,37 @@ const balanceRows = computed(() =>
               {{ $t('home.blindSpotsHint') }}
             </p>
           </header>
-          <!-- Both sides as ONE grid, like the region block: row n left and
-               row n right share a grid row, so every hairline runs straight
-               across both columns. Two independent columns could never
-               align, because headlines and abstracts wrap differently. Both
-               carry the same number of stories (pairCount); no fold --
+          <!-- On a phone the two sides stack, each under its own head: two
+               139px columns of headlines were unreadable and pushed the page
+               into horizontal scroll (mobile pass, 2026-09-07). -->
+          <div class="space-y-10 md:hidden">
+            <div
+              v-for="section in row.sections"
+              :key="`stack-${section.key}`"
+            >
+              <h3 class="border-b border-default pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                {{ $t(`home.${sectionKey(section.key)}`) }}<span class="font-normal normal-case tracking-normal"> · {{ $t('home.storyCount', { n: pairCount(row.sections) }, pairCount(row.sections)) }}</span>
+              </h3>
+              <div class="divide-y divide-default">
+                <StoryTile
+                  v-for="story in (section.stories ?? []).slice(0, pairCount(row.sections))"
+                  :key="story.id"
+                  :story="story"
+                  variant="row"
+                  stacked
+                  class="py-6"
+                />
+              </div>
+            </div>
+          </div>
+          <!-- From md up, both sides as ONE grid, like the region block: row
+               n left and row n right share a grid row, so every hairline runs
+               straight across both columns. Two independent columns could
+               never align, because headlines and abstracts wrap differently.
+               Both carry the same number of stories (pairCount); no fold --
                nothing on the home page hides behind a click, and what falls
                over the shared count waits for another day's rotation. -->
-          <div
-            class="grid"
-            style="grid-template-columns: repeat(2, minmax(0, 1fr))"
-          >
+          <div class="hidden md:grid md:grid-cols-2">
             <h3
               v-for="(section, index) in row.sections"
               :key="`head-${section.key}`"
@@ -380,8 +409,38 @@ const balanceRows = computed(() =>
                 {{ $t('home.languageBordersHint') }}
               </p>
             </header>
+            <!-- Phone: one region after another, each under its own head. -->
+            <div class="space-y-10 md:hidden">
+              <div
+                v-for="section in row.sections"
+                :key="`stack-${section.key}`"
+              >
+                <div class="flex items-center gap-2 border-b border-default pb-2">
+                  <RegionMap
+                    :by-language="{ [REGION_OF[section.key]!]: 1 }"
+                    :tracked="{ [REGION_OF[section.key]!]: 1 }"
+                    :size="40"
+                  />
+                  <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                    {{ $t(`home.${sectionKey(section.key)}`) }}
+                  </h3>
+                </div>
+                <div class="divide-y divide-default">
+                  <StoryTile
+                    v-for="story in (section.stories ?? []).slice(0, regionRowCount(row.sections))"
+                    :key="story.id"
+                    :story="story"
+                    variant="row"
+                    stacked
+                    no-map
+                    :summary-lines="4"
+                    class="py-6"
+                  />
+                </div>
+              </div>
+            </div>
             <div
-              class="grid gap-x-10 gap-y-0"
+              class="hidden gap-x-10 gap-y-0 md:grid"
               :style="{ gridTemplateColumns: `repeat(${row.sections.length}, minmax(0, 1fr))` }"
             >
               <div

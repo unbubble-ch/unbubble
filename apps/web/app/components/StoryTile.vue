@@ -21,8 +21,10 @@ const props = defineProps<{
   story: StorySummary
   /** 'card' is a grid tile, 'row' a one-line list entry with the instruments on the right. */
   variant?: 'card' | 'row'
-  /** Show the publisher's preview image (lead and broad-coverage tiles only). */
+  /** Show the publisher's preview image (broad-coverage tiles and the latest list). */
   image?: boolean
+  /** Picture proportion on a card; the latest pairs use the flat banner so two side by side stay low. */
+  imageRatio?: 'wide' | 'banner'
   /** 'lg' is a feature lead (bigger headline, longer summary); 'compact' a dense list row. */
   size?: 'md' | 'lg' | 'compact'
   /** Row variant: instruments beneath the text, whatever the width. */
@@ -59,6 +61,9 @@ const rowClamp = computed(() =>
   CLAMP[props.summaryLines ?? (size.value === 'lg' ? 3 : 2)]!
 )
 
+/** A row shows its picture only when the publisher nominated one: no placeholder panel in a list. */
+const rowImage = computed(() => Boolean(props.image && props.story.preview_image_url))
+
 const { t, locale } = useI18n()
 const age = computed(() => relativeAge(props.story.first_published_at, locale.value))
 const { isStorySeen } = useReadMarks()
@@ -66,29 +71,25 @@ const seen = computed(() => isStorySeen(props.story.slug))
 
 /**
  * The measured facts, as one line. A single-newsroom story names the newsroom
- * and its position -- that *is* the story on a page about who else did not
- * report it. Everything else says how many newsrooms, and the spread when the
- * server flagged it as contested.
+ * and its side -- that *is* the story on a page about who else did not report
+ * it. Everything else says how many newsrooms, counted the way the tally
+ * beneath draws them, so the number and the dots always agree (owner,
+ * 2026-09-07: "8 Redaktionen" over nine dots read as a page that cannot
+ * count). No article count and no spread here: both repeated what the story
+ * page states, and neither was legible without the story page's context.
  */
 const kicker = computed(() => {
   const story = props.story
-  const parts: string[] = []
-  const single = story.newsroom_count === 1 ? spectrumModel(story.outlets) : null
-  if (single) {
-    const point = single.bins[0]?.points[0] ?? single.editorial.left[0] ?? single.editorial.right[0] ?? single.editorial.centre[0] ?? single.unmeasured[0]
+  const model = spectrumModel(story.outlets)
+  const count = talliedNewsrooms(story.outlets) || story.newsroom_count
+  if (count === 1) {
+    const point = model.bins[0]?.points[0] ?? model.editorial.left[0] ?? model.editorial.right[0] ?? model.editorial.centre[0] ?? model.unmeasured[0]
     if (point) {
-      parts.push(point.name)
-      if (point.value != null) parts.push(formatLean(point.value))
-      else if (point.side) parts.push(`${t(`coverage.${point.side}`)} · ${t('spectrum.editorial')}`)
-    }
-  } else {
-    parts.push(t('story.newsroomCount', { n: story.newsroom_count }, story.newsroom_count))
-    const spread = story.coverage?.lean_spread
-    if ((story.coverage?.flags ?? []).includes('contested') && spread != null) {
-      parts.push(t('story.spreadShort', { n: Math.round(spread) }))
+      const side = point.value != null || point.side ? t(`coverage.${zoneOf(point, model)}`) : t('spectrum.unmeasured')
+      return `${point.name} · ${side}`
     }
   }
-  return parts.join(' · ')
+  return t('story.newsroomCount', { n: count }, count)
 })
 </script>
 
@@ -101,10 +102,28 @@ const kicker = computed(() => {
     v-if="variant === 'row'"
     class="@container"
   >
+    <!-- With a picture, the row is text left and picture right, instruments
+         under the text; without one, the instruments take the right column
+         as before (or sit beneath, when stacked). -->
     <div
       class="grid grid-cols-1 items-center gap-4"
-      :class="size === 'compact' || stacked ? '' : '@lg:grid-cols-[minmax(0,1fr)_minmax(180px,240px)] @lg:gap-8'"
+      :class="rowImage
+        ? '@lg:grid-cols-[minmax(0,1fr)_340px] @lg:gap-10'
+        : size === 'compact' || stacked ? '' : '@lg:grid-cols-[minmax(0,1fr)_minmax(180px,240px)] @lg:gap-8'"
     >
+      <NuxtLink
+        v-if="rowImage"
+        :to="to"
+        class="block @lg:order-2"
+      >
+        <PreviewImage
+          :src="story.preview_image_url"
+          :alt="story.title"
+          ratio="wide"
+          rounded="rounded-none"
+          class="halftone"
+        />
+      </NuxtLink>
       <div class="min-w-0">
         <div class="flex items-baseline justify-between gap-3 text-[11px] text-muted">
           <span class="truncate">{{ kicker }}</span>
@@ -134,8 +153,29 @@ const kicker = computed(() => {
             {{ story.summary }}
           </p>
         </NuxtLink>
+        <div
+          v-if="rowImage"
+          class="mt-4 flex items-center gap-3"
+        >
+          <LeanDots
+            class="min-w-0 flex-1"
+            :outlets="story.outlets"
+            :flags="story.coverage?.flags"
+            size="sm"
+          />
+          <RegionMap
+            v-if="!noMap"
+            :by-language="story.coverage?.by_language"
+            :tracked="story.coverage?.newsrooms_tracked"
+            :size="40"
+            compact
+          />
+        </div>
       </div>
-      <div class="flex items-center gap-3">
+      <div
+        v-if="!rowImage"
+        class="flex items-center gap-3"
+      >
         <LeanDots
           class="min-w-0 flex-1"
           :outlets="story.outlets"
@@ -165,9 +205,9 @@ const kicker = computed(() => {
       <PreviewImage
         :src="story.preview_image_url"
         :alt="story.title"
-        :ratio="size === 'lg' ? 'banner' : 'wide'"
+        :ratio="imageRatio ?? (size === 'lg' ? 'banner' : 'wide')"
         rounded="rounded-none"
-        class="duotone"
+        class="halftone"
       />
     </NuxtLink>
 

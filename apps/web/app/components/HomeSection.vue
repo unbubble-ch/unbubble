@@ -22,7 +22,7 @@ const props = defineProps<{
   hint?: string
   stories: StorySummary[]
   layout?: 'carousel' | 'feature' | 'spread' | 'trilingual' | 'voices' | 'classic' | 'ledger' | 'rhythm'
-  /** Show preview images on the tiles (carousel only; feature has its own rule). */
+  /** Show preview images on the tiles (carousel, rhythm; feature has its own rule). */
   image?: boolean
   /** Head the column with the map: one region lit, or all three ('all'). */
   region?: 'de' | 'fr' | 'it' | 'all'
@@ -86,14 +86,16 @@ const rhythmRows = computed<StorySummary[][]>(() => {
       'space-y-6',
       layout === 'voices' ? 'bg-ink-950 text-[var(--color-paper)] px-6 py-10 -mx-5 sm:-mx-8 sm:px-8' : ''
     ]"
+    :data-ink-band="layout === 'voices' ? '' : undefined"
   >
     <!-- The head is a rubric: thick bar, then the section name as an
          inverted tag -- paper-on-ink, the one treatment no story ever wears,
          so it reads as chrome rather than competing with headlines -- and
-         the hint in its quiet line beside it. -->
+         the hint in its quiet line beside it. The ink band carries no bar:
+         its edge against the paper already is one. -->
     <header
       class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3"
-      :class="layout === 'voices' ? 'border-t-[3px] border-[var(--color-paper)]' : 'section-bar'"
+      :class="layout === 'voices' ? '' : 'section-bar'"
     >
       <RegionMap
         v-if="regionShare"
@@ -183,15 +185,21 @@ const rhythmRows = computed<StorySummary[][]>(() => {
         :key="index"
         class="py-8 first:pt-0 last:pb-0"
       >
+        <!-- Symmetric inner padding rather than a gap: with `gap-10` plus
+             `pl-10` on the second card, the two columns had different
+             content widths, so two 16/10 pictures came out at different
+             heights and the row no longer aligned. -->
         <div
           v-if="group.length === 2"
-          class="grid gap-10 md:grid-cols-2 md:[&>*+*]:border-l md:[&>*+*]:border-default md:[&>*+*]:pl-10"
+          class="grid gap-y-10 md:grid-cols-2 md:[&>*:first-child]:pr-10 md:[&>*+*]:border-l md:[&>*+*]:border-default md:[&>*+*]:pl-10"
         >
           <StoryTile
             v-for="story in group"
             :key="story.id"
             :story="story"
             variant="card"
+            :image="image"
+            image-ratio="banner"
           />
         </div>
         <StoryTile
@@ -199,6 +207,7 @@ const rhythmRows = computed<StorySummary[][]>(() => {
           :story="group[0]!"
           variant="row"
           size="lg"
+          :image="image"
         />
       </div>
     </div>

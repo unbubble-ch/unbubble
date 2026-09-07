@@ -4,11 +4,12 @@ import type { OutletRead } from '~/client'
 /**
  * The lead text: what happened, then where the coverage divides.
  *
- * Newsroom names inside the text are linked to their outlet profile, so a
- * reader can check who is claimed to frame the story which way. That is the
- * whole point of the section: "the German-language newsrooms emphasise the
- * political angle" is unfalsifiable by a reader, and the guardrails reject one,
- * so every insight names newsrooms.
+ * Newsroom names inside the text link to that newsroom's own article on this
+ * story (owner, 2026-09-07; the profile page is one click further), so a
+ * reader can check who is claimed to frame the story which way against the
+ * piece itself. That is the whole point of the section: "the German-language
+ * newsrooms emphasise the political angle" is unfalsifiable by a reader, and
+ * the guardrails reject one, so every insight names newsrooms.
  *
  * Set as a labelled paragraph, not a tinted box: on a page with two voices,
  * the label «Was auffällt» in the measured grotesk over a paragraph in the
@@ -18,6 +19,8 @@ import type { OutletRead } from '~/client'
 const props = defineProps<{
   insight: string
   outlets: OutletRead[]
+  /** Outlet slug -> that newsroom's article on this story. A name links there, not to the profile. */
+  articleUrls?: Record<string, string>
 }>()
 
 const localePath = useLocalePath()
@@ -37,7 +40,9 @@ const ARTICLE = /^(die|der|das|le|la|il|lo|the)\s+/i
  * publishable, this only decides what to decorate.
  */
 const GENERIC = new Set([
-  'news', 'info', 'zeitung', 'neue', 'der', 'die', 'das', 'le', 'la', 'il', 'lo', 'the', 'del'
+  'news', 'info', 'zeitung', 'neue', 'der', 'die', 'das', 'le', 'la', 'il', 'lo', 'the', 'del',
+  // A region, not a masthead: «die Romandie-Redaktionen» linked to Blick Romandie.
+  'romandie'
 ])
 
 /** Every spelling a model plausibly uses for one outlet, longest first. */
@@ -94,10 +99,13 @@ const segments = computed<Segment[]>(() => {
 </script>
 
 <template>
-  <section v-if="insight">
-    <p class="eyebrow mb-2">
+  <section
+    v-if="insight"
+    class="section-bar pt-3"
+  >
+    <h2 class="section-tag mb-4">
       {{ $t('story.insight') }}
-    </p>
+    </h2>
     <!-- Each segment carries its own surrounding spaces from the source text,
          so the newlines between these elements must not add any of their own. -->
     <p class="text-[16px] leading-relaxed text-default">
@@ -105,8 +113,15 @@ const segments = computed<Segment[]>(() => {
         v-for="(segment, index) in segments"
         :key="index"
       >
+        <a
+          v-if="segment.outlet && articleUrls?.[segment.outlet.slug]"
+          :href="articleUrls[segment.outlet.slug]"
+          target="_blank"
+          rel="noopener"
+          class="font-semibold underline decoration-[var(--color-hairline)] underline-offset-3 hover:decoration-current"
+        >{{ segment.value }}</a>
         <ULink
-          v-if="segment.outlet"
+          v-else-if="segment.outlet"
           :to="localePath(`/outlet/${segment.outlet.slug}`)"
           class="font-semibold underline decoration-[var(--color-hairline)] underline-offset-3 hover:decoration-current"
         >{{ segment.value }}</ULink>

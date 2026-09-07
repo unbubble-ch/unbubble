@@ -21,7 +21,7 @@ COMPOSE=(docker compose -f docker-compose.yml)
 [[ -f docker-compose.local.yml && "${UNBUBBLE_ENVIRONMENT:-local}" == "local" ]] && COMPOSE+=(-f docker-compose.local.yml)
 
 echo "== building $SHA"
-"${COMPOSE[@]}" build api web dagster-code ops-monitor
+"${COMPOSE[@]}" build api web dagster-code ops-monitor caddy
 
 echo "== cancelling in-flight runs"
 "${COMPOSE[@]}" exec -T dagster-webserver uv run --no-sync python -m unbubble_pipeline.ops \

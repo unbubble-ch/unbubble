@@ -1,18 +1,58 @@
 <script setup lang="ts">
+import type { Link } from '@unhead/vue'
+
 type LocaleCode = 'de' | 'fr' | 'it'
 
 const { t, locale, locales } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
 const localePath = useLocalePath()
-const head = useLocaleHead()
+// `seo: false`: the module's alternates would be relative (it has no base
+// URL at runtime), and a relative hreflang is one a crawler ignores. The same
+// links are built below from the request origin instead.
+const head = useLocaleHead({ seo: false })
 const route = useRoute()
 const runtimeConfig = useRuntimeConfig()
 
+const requestUrl = useRequestURL()
+
+/**
+ * Absolute canonical and hreflang links for the current page, one per locale
+ * plus x-default on German (prefix routing means no language-neutral URL
+ * exists). Query strings are dropped: a filter or a tab is not a page.
+ */
+const OG_LOCALE: Record<string, string> = { de: 'de_CH', fr: 'fr_CH', it: 'it_CH' }
+const canonical = computed(() => `${requestUrl.origin}${route.path}`)
+const alternates = computed(() =>
+  locales.value.map(entry => ({
+    code: entry.code,
+    language: entry.language ?? entry.code,
+    href: `${requestUrl.origin}${switchLocalePath(entry.code) || route.path}`
+  }))
+)
+
+const links = computed<Link[]>(() => [
+  { rel: 'canonical', href: canonical.value },
+  ...alternates.value.map((alt): Link => ({ rel: 'alternate', hreflang: alt.language, href: alt.href })),
+  { rel: 'alternate', hreflang: 'x-default', href: alternates.value.find(alt => alt.code === 'de')?.href ?? canonical.value },
+  // The serif u of the wordmark, paper on ink. The SVG is the icon; the
+  // ICO and PNGs are the same drawing for browsers and home screens that
+  // cannot read it. Generated from the font once; see public/favicon.svg.
+  { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+  { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+  { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+  { rel: 'manifest', href: '/site.webmanifest' },
+  ...((head.value.link ?? []) as Link[])
+])
+
 useHead({
   htmlAttrs: { lang: () => head.value.htmlAttrs?.lang ?? locale.value },
-  link: () => head.value.link,
+  link: links,
   meta: () => [
     { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+    { property: 'og:locale', content: OG_LOCALE[locale.value] ?? locale.value },
+    ...alternates.value
+      .filter(alt => alt.code !== locale.value)
+      .map(alt => ({ property: 'og:locale:alternate', content: OG_LOCALE[alt.code] ?? alt.code })),
     ...(head.value.meta ?? [])
   ],
   // The script is opt-in at build time. Empty values keep local development
@@ -27,9 +67,24 @@ useHead({
     : []
 })
 
+/**
+ * Site-wide defaults for the social card. Every page has a card; the story
+ * page overrides these with its own (`/og/{locale}/story/{slug}.png`). The
+ * default card is the wordmark and the tagline in the page's language.
+ */
 useSeoMeta({
   titleTemplate: title => (title ? `${title} · unbubble` : 'unbubble'),
-  description: () => t('site.description')
+  description: () => t('site.description'),
+  ogSiteName: () => t('site.name'),
+  ogType: 'website',
+  ogTitle: () => t('site.name'),
+  ogDescription: () => t('site.description'),
+  ogUrl: canonical,
+  ogImage: () => `${requestUrl.origin}/og/${locale.value}/site.png`,
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  twitterCard: 'summary_large_image',
+  themeColor: '#161513'
 })
 
 const nav = computed(() => [

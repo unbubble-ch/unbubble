@@ -2,40 +2,114 @@
 import { embeddingMapQuery, listOutletsQuery, methodologyQuery, pairRelationshipsQuery } from '~/client/@pinia/colada.gen'
 
 /**
- * The methodology page, as a paper: introduction, related work, method,
- * limits, future work, literature. German only for now (owner's decision,
- * 2026-08-31) -- `methodik.vue` renders this only when `locale === 'de'` and
- * falls back to the short trilingual sections everywhere else.
+ * The long German explanation of how unbubble works. German only for now
+ * (owner's decision, 2026-08-31) -- `methodik.vue` renders this when
+ * `locale === 'de'` and falls back to the short trilingual sections elsewhere.
  *
- * "Radical transparency" is the whole premise: a reader who cannot verify a
- * bias-comparison product's own method has no way to judge what bias the
- * method introduces. So every figure below is either read live from the
- * running API (`GET /methodology`, `GET /outlets`) or, where a number is a
- * dated sample rather than something the API recomputes on every request
- * (the embedding map and the cosine/reranker relationships -- both need real
- * Qdrant vectors, which only `unbubble_pipeline.export_relationships` reads;
- * the API itself never touches Qdrant), dated and said to be so.
+ * Rewritten 2026-09-07 for the reader who clicks "Methodik" out of curiosity
+ * rather than for a reviewer. It used to be shaped like a paper (abstract,
+ * related work, numbered method) and to open with a paragraph about its own
+ * transparency; both were about us. It now follows what a curious reader wants
+ * to know, in the order they ask: what this is, where the articles come from,
+ * where the political labels come from, how two articles about one event find
+ * each other, when that becomes a story, who writes the comparison, what we
+ * check, how the front page is filled, and what the whole thing cannot do.
  *
- * §3 follows an article's whole path: sources, ratings, the embedding space,
- * the reranker, the story gate with synthesis and triage, and the front page
- * (selection, daily rotation, expiry -- the section the owner asked to be
- * written with particular care, 2026-09-02). Chapter heads use the site's
- * rubric grammar: `.section-bar` + `.section-tag`, the same marks the front
- * page teaches the reader. Endpoint names stay out of the reader-facing
- * text; "live from the running system" is the claim that matters.
+ * Every threshold and model name still comes from the running system, and the
+ * exact values live in one compact block at the end rather than inside the
+ * prose. Two figures are dated samples (the article space and the pair scores
+ * both need Qdrant vectors, which only `unbubble_pipeline.export_relationships`
+ * reads); those two state their sampling date, the rest state nothing, because
+ * the page already carries one date at the top.
+ *
+ * One interpolation trap: `rt(t(key), params)` silently drops the placeholders
+ * (it interpolates a compiled message, not a resolved string), which is why
+ * captions use `t(key, params)` and only the `tm()` arrays go through `rt()`.
  */
 const { t, tm, rt } = useI18n()
+const localePath = useLocalePath()
 
 const { data } = useQuery(() => methodologyQuery())
 const { data: outlets } = useQuery(() => listOutletsQuery())
 const { data: embeddingMap } = useQuery(() => embeddingMapQuery())
 const { data: pairRelationships } = useQuery(() => pairRelationshipsQuery())
 
+// Shared with the short trilingual page, so the two can never disagree.
+const { figures, triage } = useMethodologyFigures(data, outlets)
+
+const dateFormatter = new Intl.DateTimeFormat('de-CH', { dateStyle: 'medium', timeStyle: 'short' })
+const sampleFormatter = new Intl.DateTimeFormat('de-CH', { dateStyle: 'medium' })
+const generatedAt = computed(() => (data.value ? dateFormatter.format(new Date(data.value.generated_at)) : null))
+
+/**
+ * Every value any paragraph or caption might interpolate, in one object.
+ * `rt()` and `t()` ignore what a string does not reference, so a single bundle
+ * costs nothing and saves the template from knowing which section needs which
+ * number.
+ */
+const params = computed<Record<string, string | number>>(() => {
+  const p = data.value?.parameters
+  const corpus = data.value?.corpus
+  const fp = p?.frontpage
+  const dash = '…'
+  return {
+    ...figures.value,
+    articles24h: corpus?.articles_last_24h ?? dash,
+    model: p?.embedding.model ?? dash,
+    dimensions: p?.embedding.dimensions ?? dash,
+    bodyChars: p?.embedding.body_chars ?? dash,
+    rerankerModel: p?.clustering.reranker_model ?? dash,
+    cosineThreshold: p?.clustering.similarity_threshold?.toFixed(2) ?? dash,
+    rerankThreshold: p?.clustering.rerank_threshold?.toFixed(2) ?? dash,
+    maxAgeHours: fp ? Math.round(fp.max_age_hours) : dash,
+    scarceDays: fp ? Math.round(fp.scarce_max_age_hours / 24) : dash,
+    halfLife: fp ? Math.round(fp.recency_half_life_hours) : dash,
+    reachFull: fp?.reach_full_at ?? dash,
+    leadMaxAgeHours: fp ? Math.round(fp.lead_max_age_hours) : dash,
+    blindSpotFloor: fp?.blind_spot_floor ?? dash,
+    facetCount: fp?.facet_count ?? dash
+  }
+})
+
+/** A paragraph that reads `{review}` becomes the sentence for the policy in force. */
+function reviewAware(paragraph: string, prefix: string): string {
+  if (paragraph === '{review}') {
+    return t(`${prefix}.${triage.value ? 'reviewTriage' : 'reviewHuman'}`, params.value)
+  }
+  return rt(paragraph, params.value)
+}
+
+/** The sport rule is a switch, so the sentence about it only stands while it is on. */
+const sportFiltered = computed(() => data.value?.parameters.story_gate.sport_filtered === true)
+
 interface TocItem { id: string, label: string }
 const tocItems = computed<TocItem[]>(() =>
   (tm('paper.toc.items') as unknown[]).map((raw) => {
     const item = raw as { id: unknown, label: unknown }
     return { id: rt(item.id as string), label: rt(item.label as string) }
+  })
+)
+
+interface BiasMechanism { h: string, p: string[] }
+const biasMechanisms = computed<BiasMechanism[]>(() =>
+  (tm('paper.bias.mechanisms') as unknown[]).map((raw) => {
+    const item = raw as { h: unknown, p: unknown[] }
+    return {
+      h: rt(item.h as string),
+      p: (item.p ?? []).map(paragraph => rt(paragraph as string, params.value))
+    }
+  })
+)
+
+interface PipelineStep { title: string, detail: string, note?: string }
+const pipelineSteps = computed<PipelineStep[]>(() =>
+  (tm('paper.prinzip.steps') as unknown[]).map((raw) => {
+    const step = raw as { title: unknown, detail: unknown, note?: unknown }
+    return {
+      title: rt(step.title as string),
+      detail: rt(step.detail as string, params.value),
+      note: step.note ? rt(step.note as string, params.value) : undefined
+    }
   })
 )
 
@@ -47,97 +121,33 @@ const references = computed<Reference[]>(() =>
   })
 )
 
-interface ComparisonRow { feature: string, groundNews: string, emm: string, dialog: string, unbubble: string }
-const comparisonRows = computed<ComparisonRow[]>(() =>
-  (tm('paper.related.gap.table.rows') as unknown[]).map((raw) => {
-    const row = raw as Record<string, unknown>
-    return {
-      feature: rt(row.feature as string),
-      groundNews: rt(row.groundNews as string),
-      emm: rt(row.emm as string),
-      dialog: rt(row.dialog as string),
-      unbubble: rt(row.unbubble as string)
-    }
-  })
+const embeddingSampledAt = computed(() =>
+  embeddingMap.value?.generated_at
+    ? t('paper.stats.sampleDate', { date: sampleFormatter.format(new Date(embeddingMap.value.generated_at)) })
+    : t('paper.stats.loading')
 )
-
-const dateFormatter = new Intl.DateTimeFormat('de-CH', { dateStyle: 'medium', timeStyle: 'short' })
-const generatedAt = computed(() => (data.value ? dateFormatter.format(new Date(data.value.generated_at)) : null))
-
-/**
- * Every number a §3 paragraph interpolates, in one place, so the paragraph
- * strings in `de.json` can name whichever of these placeholders they need
- * without this component knowing which is which -- `rt()` ignores a param a
- * string does not reference.
- */
-const sourceFigures = computed(() => {
-  const outlets = data.value?.corpus?.outlets
-  const ingestion = data.value?.parameters.ingestion
-  return {
-    outlets: outlets?.outlets_active ?? '…',
-    newsrooms: outlets?.newsrooms ?? '…',
-    owners: outlets?.owners ?? '…',
-    retentionDays: ingestion?.article_retention_days ?? '…',
-    teaserChars: ingestion?.teaser_max_chars ?? '…'
-  }
-})
-const leanCut = computed(() => data.value?.parameters.frontpage.lean_right_min ?? '…')
-
-const embeddingDateFormatter = new Intl.DateTimeFormat('de-CH', { dateStyle: 'medium' })
-const embeddingGeneratedAt = computed(() =>
-  embeddingMap.value?.generated_at ? embeddingDateFormatter.format(new Date(embeddingMap.value.generated_at)) : null
-)
-const relationshipsGeneratedAt = computed(() =>
+const pairsSampledAt = computed(() =>
   pairRelationships.value?.generated_at
-    ? embeddingDateFormatter.format(new Date(pairRelationships.value.generated_at))
-    : null
+    ? t('paper.stats.sampleDate', { date: sampleFormatter.format(new Date(pairRelationships.value.generated_at)) })
+    : t('paper.stats.loading')
 )
 
-const embeddingFigures = computed(() => {
-  const embedding = data.value?.parameters.embedding
-  return {
-    model: embedding?.model ?? '…',
-    dimensions: embedding?.dimensions ?? '…',
-    bodyChars: embedding?.body_chars ?? '…'
-  }
-})
-const embeddingCaptionParams = computed(() => ({ days: embeddingMap.value?.window_days ?? '…' }))
-
-const clusteringFigures = computed(() => {
-  const clustering = data.value?.parameters.clustering
-  return {
-    rerankerModel: clustering?.reranker_model ?? '…',
-    cosineThreshold: clustering?.similarity_threshold?.toFixed(2) ?? '…',
-    rerankThreshold: clustering?.rerank_threshold?.toFixed(2) ?? '…'
-  }
-})
-const clusteringCaptionParams = computed(() => ({ days: pairRelationships.value?.window_days ?? '…' }))
-
-const gateFigures = computed(() => {
-  const gate = data.value?.parameters.story_gate
-  return {
-    minNewsrooms: gate?.min_newsrooms ?? '…',
-    oneSidedMinNewsrooms: gate?.one_sided_min_newsrooms ?? '…'
-  }
-})
-
 /**
- * The front-page section's numbers, live. Hours stay hours where the text
- * speaks in hours; the scarce window reads better in days, so it is divided
- * here rather than asking the prose to do arithmetic.
+ * The technical block: label and value per row, in reading order. The two
+ * language-model slots are usually filled by the same model, and naming it
+ * twice in one line reads like a mistake, so that row collapses when they
+ * match.
  */
-const frontpageFigures = computed(() => {
-  const fp = data.value?.parameters.frontpage
-  return {
-    maxAgeHours: fp ? Math.round(fp.max_age_hours) : '…',
-    scarceDays: fp ? Math.round(fp.scarce_max_age_hours / 24) : '…',
-    minPool: fp?.min_pool ?? '…',
-    halfLife: fp ? Math.round(fp.recency_half_life_hours) : '…',
-    reachFull: fp?.reach_full_at ?? '…',
-    leadMaxAgeHours: fp ? Math.round(fp.lead_max_age_hours) : '…',
-    blindSpotFloor: fp?.blind_spot_floor ?? '…',
-    facetCount: fp?.facet_count ?? '…'
-  }
+const techRows = computed(() => {
+  const synthesis = data.value?.parameters.synthesis
+  const oneModel = Boolean(synthesis && synthesis.model_extraction === synthesis.model_synthesis)
+  return (['embedding', 'reranker', 'thresholds', 'llm', 'gate', 'cut', 'quote', 'frontpage', 'relevance', 'sections',
+    'retention', 'teaser', 'crawler'] as const)
+    .map(key => ({
+      key,
+      label: t(`paper.technik.rows.${key}`),
+      value: t(`paper.technik.rows.${key}${key === 'llm' && oneModel ? 'ValueSame' : 'Value'}`, params.value)
+    }))
 })
 </script>
 
@@ -168,9 +178,6 @@ const frontpageFigures = computed(() => {
         </p>
       </header>
 
-      <!-- Live key figures. The point of putting these first is that they are
-           the cheapest possible proof the rest of the page is not a snapshot:
-           reload the page tomorrow and they will have moved. -->
       <section
         v-if="data"
         class="grid grid-cols-2 gap-3 sm:grid-cols-4"
@@ -192,237 +199,153 @@ const frontpageFigures = computed(() => {
           :label="t('paper.stats.articles24h')"
         />
       </section>
-      <p
-        v-if="data"
-        class="-mt-10 eyebrow"
-      >
-        {{ t('paper.stats.source') }}
-      </p>
 
-      <!-- Abstract -->
+      <!-- Das Prinzip, with the pipeline figure the rest of the page unpacks. -->
       <section
-        id="abstract"
+        id="prinzip"
         class="section-bar space-y-4 pt-3 scroll-mt-24"
       >
         <h2 class="section-tag">
-          {{ t('paper.abstract.title') }}
+          {{ t('paper.prinzip.title') }}
         </h2>
         <p
-          v-for="(paragraph, i) in (tm('paper.abstract.p') as string[])"
-          :key="i"
-          class="prose-serif leading-relaxed text-default"
-        >
-          {{ rt(paragraph) }}
-        </p>
-      </section>
-
-      <!-- 1. Einleitung -->
-      <section
-        id="einleitung"
-        class="section-bar space-y-4 pt-3 scroll-mt-24"
-      >
-        <h2 class="section-tag">
-          {{ t('paper.intro.title') }}
-        </h2>
-        <p
-          v-for="(paragraph, i) in (tm('paper.intro.p') as string[])"
+          v-for="(paragraph, i) in (tm('paper.prinzip.p') as string[])"
           :key="i"
           class="leading-relaxed text-default"
         >
-          {{ rt(paragraph) }}
+          {{ rt(paragraph, params) }}
+        </p>
+
+        <PaperFigure :caption="t('paper.prinzip.figureCaption')">
+          <PaperPipeline :steps="pipelineSteps" />
+        </PaperFigure>
+      </section>
+
+      <!-- Wo Verzerrung entsteht. The owner's framing, 2026-09-07: the
+           political bubble matters at least as much as the language border,
+           and bias enters at four points rather than one. Each mechanism is
+           paired with the feature that works against it, so the section is
+           checkable rather than a mission statement. -->
+      <section
+        id="bias"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
+      >
+        <h2 class="section-tag">
+          {{ t('paper.bias.title') }}
+        </h2>
+        <p
+          v-for="(paragraph, i) in (tm('paper.bias.intro') as string[])"
+          :key="i"
+          class="leading-relaxed text-default"
+        >
+          {{ rt(paragraph, params) }}
+        </p>
+
+        <div
+          v-for="mechanism in biasMechanisms"
+          :key="mechanism.h"
+          class="space-y-3"
+        >
+          <h3 class="headline text-xl">
+            {{ mechanism.h }}
+          </h3>
+          <p
+            v-for="(paragraph, i) in mechanism.p"
+            :key="i"
+            class="leading-relaxed text-default"
+          >
+            {{ paragraph }}
+          </p>
+        </div>
+
+        <p
+          v-for="(paragraph, i) in (tm('paper.bias.close') as string[])"
+          :key="`close-${i}`"
+          class="leading-relaxed text-default"
+        >
+          {{ rt(paragraph, params) }}
         </p>
       </section>
 
-      <!-- 2. Verwandte Arbeiten -->
+      <!-- Die Quellen -->
       <section
-        id="verwandte-arbeiten"
-        class="section-bar space-y-8 pt-3 scroll-mt-24"
+        id="quellen"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
       >
         <h2 class="section-tag">
-          {{ t('paper.related.title') }}
+          {{ t('paper.quellen.title') }}
         </h2>
-
-        <div class="space-y-3">
-          <h3 class="headline text-xl">
-            {{ t('paper.related.research.title') }}
-          </h3>
-          <p
-            v-for="(paragraph, i) in (tm('paper.related.research.p') as string[])"
-            :key="i"
-            class="leading-relaxed text-default"
-          >
-            {{ rt(paragraph) }}
-          </p>
-        </div>
-
-        <div class="space-y-3">
-          <h3 class="headline text-xl">
-            {{ t('paper.related.products.title') }}
-          </h3>
-          <p
-            v-for="(paragraph, i) in (tm('paper.related.products.p') as string[])"
-            :key="i"
-            class="leading-relaxed text-default"
-          >
-            {{ rt(paragraph) }}
-          </p>
-        </div>
-
-        <div class="space-y-3">
-          <h3 class="headline text-xl">
-            {{ t('paper.related.gap.title') }}
-          </h3>
-          <p
-            v-for="(paragraph, i) in (tm('paper.related.gap.p') as string[])"
-            :key="i"
-            class="leading-relaxed text-default"
-          >
-            {{ rt(paragraph) }}
-          </p>
-
-          <PaperFigure
-            :caption="t('paper.related.gap.tableCaption')"
-            :source="t('paper.stats.source')"
-          >
-            <table class="w-full min-w-[36rem] border-collapse text-sm">
-              <thead>
-                <tr class="border-b border-default text-left">
-                  <th class="py-2 pr-4 font-medium text-muted">
-                    {{ t('paper.related.gap.table.feature') }}
-                  </th>
-                  <th class="py-2 pr-4 font-medium text-muted">
-                    Ground News
-                  </th>
-                  <th class="py-2 pr-4 font-medium text-muted">
-                    EMM
-                  </th>
-                  <th class="py-2 pr-4 font-medium text-muted">
-                    dialög
-                  </th>
-                  <th class="py-2 font-medium">
-                    unbubble
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="row in comparisonRows"
-                  :key="row.feature"
-                  class="border-b border-default/60"
-                >
-                  <td class="py-2 pr-4">
-                    {{ row.feature }}
-                  </td>
-                  <td class="py-2 pr-4 text-muted">
-                    {{ row.groundNews }}
-                  </td>
-                  <td class="py-2 pr-4 text-muted">
-                    {{ row.emm }}
-                  </td>
-                  <td class="py-2 pr-4 text-muted">
-                    {{ row.dialog }}
-                  </td>
-                  <td class="py-2 font-medium">
-                    {{ row.unbubble }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </PaperFigure>
-        </div>
+        <p
+          v-for="(paragraph, i) in (tm('paper.quellen.p') as string[])"
+          :key="i"
+          class="leading-relaxed text-default"
+        >
+          {{ rt(paragraph, params) }}
+        </p>
+        <p>
+          <ULink
+            :to="localePath('/outlet')"
+            class="underline"
+          >{{ t('paper.quellen.outletsLink', params) }}</ULink>
+        </p>
       </section>
 
-      <!-- 3. Methodik -->
+      <!-- Links, rechts, Qualität -->
       <section
-        id="methodik"
-        class="section-bar space-y-8 pt-3 scroll-mt-24"
+        id="einstufungen"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
       >
-        <div class="space-y-2">
-          <h2 class="section-tag">
-            {{ t('paper.methodik.title') }}
-          </h2>
-          <p class="text-sm text-muted">
-            {{ t('paper.methodik.intro') }}
-          </p>
-        </div>
+        <h2 class="section-tag">
+          {{ t('paper.einstufungen.title') }}
+        </h2>
+        <p
+          v-for="(paragraph, i) in (tm('paper.einstufungen.p') as string[])"
+          :key="i"
+          class="leading-relaxed text-default"
+        >
+          {{ rt(paragraph, params) }}
+        </p>
 
-        <div class="space-y-3">
-          <h3 class="headline text-xl">
-            {{ t('paper.methodik.sources.title') }}
-          </h3>
-          <p
-            v-for="(paragraph, i) in (tm('paper.methodik.sources.p') as string[])"
-            :key="i"
-            class="leading-relaxed text-default"
-          >
-            {{ rt(paragraph, sourceFigures) }}
-          </p>
-        </div>
+        <PaperFigure :caption="t('paper.einstufungen.figureCaption')">
+          <LeanSpectrum
+            :outlets="outlets"
+            size="lg"
+            labels
+            tray
+          />
+        </PaperFigure>
+      </section>
 
-        <div class="space-y-3">
-          <h3 class="headline text-xl">
-            {{ t('paper.methodik.ratings.title') }}
-          </h3>
-          <p
-            v-for="(paragraph, i) in (tm('paper.methodik.ratings.p') as string[])"
-            :key="i"
-            class="leading-relaxed text-default"
-          >
-            {{ rt(paragraph, { leanCut }) }}
-          </p>
+      <!-- Dasselbe Ereignis erkennen: the two figures sit inside the argument,
+           after the paragraph that says what to look for in each. -->
+      <section
+        id="ereignis"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
+      >
+        <h2 class="section-tag">
+          {{ t('paper.ereignis.title') }}
+        </h2>
 
-          <PaperFigure
-            :caption="t('paper.methodik.ratings.figureCaption')"
-            :source="t('paper.stats.source')"
-          >
-            <LeanSpectrum
-              :outlets="outlets"
-              size="lg"
-              labels
-              tray
-            />
-          </PaperFigure>
-        </div>
-
-        <div class="space-y-3">
-          <h3 class="headline text-xl">
-            {{ t('paper.methodik.embedding.title') }}
-          </h3>
-          <p
-            v-for="(paragraph, i) in (tm('paper.methodik.embedding.p') as string[])"
-            :key="i"
-            class="leading-relaxed text-default"
-          >
-            {{ rt(paragraph, embeddingFigures) }}
+        <template
+          v-for="(paragraph, i) in (tm('paper.ereignis.p') as string[])"
+          :key="i"
+        >
+          <p class="leading-relaxed text-default">
+            {{ rt(paragraph, params) }}
           </p>
 
           <PaperFigure
-            :caption="rt(t('paper.methodik.embedding.figureCaption'), embeddingCaptionParams)"
-            :source="embeddingGeneratedAt
-              ? t('paper.stats.sampleDate', { date: embeddingGeneratedAt })
-              : t('paper.stats.loading')"
+            v-if="i === 2"
+            :caption="t('paper.ereignis.spaceCaption', params)"
+            :source="embeddingSampledAt"
           >
             <EmbeddingScatter :points="embeddingMap?.points" />
           </PaperFigure>
-        </div>
-
-        <div class="space-y-3">
-          <h3 class="headline text-xl">
-            {{ t('paper.methodik.clustering.title') }}
-          </h3>
-          <p
-            v-for="(paragraph, i) in (tm('paper.methodik.clustering.p') as string[])"
-            :key="i"
-            class="leading-relaxed text-default"
-          >
-            {{ rt(paragraph, clusteringFigures) }}
-          </p>
 
           <PaperFigure
-            :caption="rt(t('paper.methodik.clustering.figureCaption'), clusteringCaptionParams)"
-            :source="relationshipsGeneratedAt
-              ? t('paper.stats.sampleDate', { date: relationshipsGeneratedAt })
-              : t('paper.stats.loading')"
+            v-if="i === 5"
+            :caption="t('paper.ereignis.pairsCaption', params)"
+            :source="pairsSampledAt"
           >
             <RelationshipScatter
               :pairs="pairRelationships?.pairs"
@@ -430,70 +353,193 @@ const frontpageFigures = computed(() => {
               :reranker-threshold="data?.parameters.clustering.rerank_threshold"
             />
           </PaperFigure>
-        </div>
-
-        <div class="space-y-3">
-          <h3 class="headline text-xl">
-            {{ t('paper.methodik.gate.title') }}
-          </h3>
-          <p
-            v-for="(paragraph, i) in (tm('paper.methodik.gate.p') as string[])"
-            :key="i"
-            class="leading-relaxed text-default"
-          >
-            {{ rt(paragraph, gateFigures) }}
-          </p>
-        </div>
-
-        <div class="space-y-3">
-          <h3 class="headline text-xl">
-            {{ t('paper.methodik.frontpage.title') }}
-          </h3>
-          <p
-            v-for="(paragraph, i) in (tm('paper.methodik.frontpage.p') as string[])"
-            :key="i"
-            class="leading-relaxed text-default"
-          >
-            {{ rt(paragraph, frontpageFigures) }}
-          </p>
-        </div>
+        </template>
       </section>
 
-      <!-- 4. Grenzen -->
+      <!-- Ab wann eine Story erscheint -->
+      <section
+        id="story"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
+      >
+        <h2 class="section-tag">
+          {{ t('paper.story.title') }}
+        </h2>
+        <p
+          v-for="(paragraph, i) in (tm('paper.story.p') as string[])"
+          :key="i"
+          class="leading-relaxed text-default"
+        >
+          {{ rt(paragraph, params) }}
+        </p>
+        <p
+          v-if="sportFiltered"
+          class="leading-relaxed text-default"
+        >
+          {{ t('paper.story.sport') }}
+        </p>
+      </section>
+
+      <!-- Der Vergleichstext -->
+      <section
+        id="text"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
+      >
+        <h2 class="section-tag">
+          {{ t('paper.text.title') }}
+        </h2>
+        <p
+          v-for="(paragraph, i) in (tm('paper.text.p') as string[])"
+          :key="i"
+          class="leading-relaxed text-default"
+        >
+          {{ rt(paragraph, params) }}
+        </p>
+      </section>
+
+      <!-- Die Prüfung -->
+      <section
+        id="pruefung"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
+      >
+        <h2 class="section-tag">
+          {{ t('paper.pruefung.title') }}
+        </h2>
+        <p
+          v-for="(paragraph, i) in (tm('paper.pruefung.p') as string[])"
+          :key="i"
+          class="leading-relaxed text-default"
+        >
+          {{ reviewAware(paragraph, 'paper.pruefung') }}
+        </p>
+      </section>
+
+      <!-- Die Startseite -->
+      <section
+        id="startseite"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
+      >
+        <h2 class="section-tag">
+          {{ t('paper.startseite.title') }}
+        </h2>
+        <p
+          v-for="(paragraph, i) in (tm('paper.startseite.p') as string[])"
+          :key="i"
+          class="leading-relaxed text-default"
+        >
+          {{ rt(paragraph, params) }}
+        </p>
+      </section>
+
+      <!-- Ähnliche Angebote. The scorecard against three of them was dropped
+           on 2026-09-07: they are neighbouring products rather than
+           competitors, and a table unbubble wins four to nil reads as an
+           advertisement on the page that exists to be checkable. -->
+      <section
+        id="andere"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
+      >
+        <h2 class="section-tag">
+          {{ t('paper.andere.title') }}
+        </h2>
+        <p
+          v-for="(paragraph, i) in (tm('paper.andere.p') as string[])"
+          :key="i"
+          class="leading-relaxed text-default"
+        >
+          {{ rt(paragraph, params) }}
+        </p>
+      </section>
+
+      <!-- Wer dahintersteht: who runs this, who pays for it, and that no
+           publisher has agreed to any of it yet. The test reader put all three
+           in its list of unanswered questions, and the third is the kind of
+           thing this page loses its point by omitting. -->
+      <section
+        id="wer"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
+      >
+        <h2 class="section-tag">
+          {{ t('paper.wer.title') }}
+        </h2>
+        <p
+          v-for="(paragraph, i) in (tm('paper.wer.p') as string[])"
+          :key="i"
+          class="leading-relaxed text-default"
+        >
+          {{ rt(paragraph, params) }}
+        </p>
+        <p>
+          <ULink
+            to="https://souverana.ch/ueber/"
+            target="_blank"
+            rel="noopener"
+            class="underline"
+          >{{ t('paper.wer.personLink') }}</ULink>
+        </p>
+      </section>
+
+      <!-- Was unbubble nicht kann -->
       <section
         id="grenzen"
         class="section-bar space-y-4 pt-3 scroll-mt-24"
       >
         <h2 class="section-tag">
-          {{ t('paper.limits.title') }}
+          {{ t('paper.grenzen.title') }}
         </h2>
         <p
-          v-for="(paragraph, i) in (tm('paper.limits.p') as string[])"
+          v-for="(paragraph, i) in (tm('paper.grenzen.p') as string[])"
           :key="i"
           class="leading-relaxed text-default"
         >
-          {{ rt(paragraph) }}
+          {{ reviewAware(paragraph, 'paper.grenzen') }}
         </p>
       </section>
 
-      <!-- 5. Zukünftige Arbeit -->
+      <!-- Was als Nächstes kommt -->
       <section
-        id="zukunft"
+        id="weiter"
         class="section-bar space-y-4 pt-3 scroll-mt-24"
       >
         <h2 class="section-tag">
-          {{ t('paper.future.title') }}
+          {{ t('paper.weiter.title') }}
         </h2>
         <p
-          v-for="(paragraph, i) in (tm('paper.future.p') as string[])"
+          v-for="(paragraph, i) in (tm('paper.weiter.p') as string[])"
           :key="i"
           class="leading-relaxed text-default"
         >
-          {{ rt(paragraph) }}
+          {{ rt(paragraph, params) }}
         </p>
       </section>
 
-      <!-- 6. Literatur -->
+      <!-- Technische Angaben: the numbers the prose deliberately leaves out. -->
+      <section
+        id="technik"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
+      >
+        <h2 class="section-tag">
+          {{ t('paper.technik.title') }}
+        </h2>
+        <p class="text-sm text-muted">
+          {{ t('paper.technik.intro') }}
+        </p>
+        <dl class="text-sm">
+          <div
+            v-for="row in techRows"
+            :key="row.key"
+            class="grid gap-x-6 gap-y-1 border-t border-default/60 py-2 sm:grid-cols-[14rem_1fr]"
+          >
+            <dt class="text-muted">
+              {{ row.label }}
+            </dt>
+            <dd class="min-w-0 break-words">
+              {{ row.value }}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Studien und Quellen -->
       <section
         id="literatur"
         class="section-bar space-y-4 pt-3 scroll-mt-24"

@@ -23,11 +23,11 @@ exception). Both the site and `/api` are protected. API/web/Dagster have no host
 ports; existing local database/vector ports are loopback-only. The daemon is
 deliberately not started during this bounded rehearsal.
 
-## Tester feedback and operator withdrawal
+## Operator withdrawal
 
-The story-page feedback form records the exact synthesis language/version. It
-does not take an article offline. Operators can inspect feedback and withdraw a
-story inside the pipeline container:
+Feedback is collected offline during the private alpha; there is no feedback
+form on the public story page. Operators can withdraw a story inside the
+pipeline container:
 
 ```sh
 python -m unbubble_pipeline.review feedback
@@ -53,32 +53,23 @@ narrow. Article findings remain fallible model inferences. The existing
 whole-story reviewer is advisory; the experimental per-card repair/verifier
 workflow is not an automatic gate.
 
-## Remaining VPS work
+## Current production state
 
-Local verification on 2026-09-06: fresh retrieval plus extraction/framing,
-three-language synthesis and auto-release succeeded on the Volkswagen story.
-All three version-3 syntheses passed technical validation. NZZ cards were
-omitted for insufficient source scope. Qwen's advisory objection was retained
-without blocking release. Recorded model cost estimate: USD 0.1047 (not an invoice).
+The application is deployed on the Infomaniak VPS through GitHub Actions. A
+fresh release runs provider contract checks against Scaleway, OVHcloud, and
+Infomaniak, creates a verified S3 backup, migrates, seeds, starts the stack,
+and verifies readiness. The private-alpha policy auto-releases technically
+valid stories; model review is advisory unless a mechanical guardrail or
+operator hold blocks publication.
 
-Unauthenticated site/API returned 401; authenticated page/API returned 200.
-Chromium rendered the story without JavaScript errors and submitted feedback
-(201), verified in the database. Missing feedback CSRF header returned 403.
-A disposable complete story returned 200 before operator retraction and 404
-afterward. Both rehearsal fixtures were retained as retracted audit records.
-Python tests, type checks and the production container builds passed; eight
-environment-dependent tests were skipped. This is a bounded story rehearsal,
-not a fresh full-feed/embedding/clustering run or unattended scheduler soak test.
+The public site, Dagster operations UI, and Umami analytics are all protected
+appropriately. The story page has no online feedback form: private-alpha
+feedback is gathered offline and operators use the review tools for withdrawal.
 
 Infomaniak's Swift-backed S3 compatibility does not support bucket lifecycle or
 versioning semantics reliably. The backup job therefore prunes only the
 dedicated `unbubble-db` prefix after a verified upload, using the configured
 retention window.
-
-No VPS deployment has been performed in this rehearsal. Next: confirm private
-login choice and hostnames, provision Infomaniak S3, configure encrypted backups,
-prove a restore, then deploy a committed image SHA using GitHub Actions. Configure
-monitoring and rehearse scheduled Dagster runs before inviting testers.
 
 Runtime provider keys, database password, backup credentials and auth hashes
 belong in the protected server environment file. GitHub needs deployment SSH
@@ -86,7 +77,8 @@ credentials (`DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`,
 `DEPLOY_HOST_FINGERPRINT`), not the model-provider keys. Review the release and
 backup scripts together before executing them against the VPS.
 
-The deployment runs `configure-backup-remote.sh` before the first backup. It
-reads the S3 keys and generated crypt password from `.env`, writes rclone's
+The deployment runs `configure-backup-remote.sh` before every release backup.
+It reads the S3 keys and generated crypt password from `.env`, writes rclone's
 mode-600 config, and verifies both the plain and encrypted remotes without
-logging secrets.
+logging secrets. See [`docs/deployment.md`](deployment.md) for the current
+release and operations workflow.

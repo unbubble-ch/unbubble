@@ -11,7 +11,7 @@ import { balanceQuery } from '~/client/@pinia/colada.gen'
  * cannot flatter the rest of it (CLAUDE.md 1.3).
  */
 const { t, locale } = useI18n()
-const { data, isLoading } = useQuery(() => balanceQuery({ query: { lang: locale.value } }))
+const { data, isPending } = useQuery(() => balanceQuery({ query: { lang: locale.value } }))
 
 useSeoMeta({ title: () => t('balance.title'), description: () => t('balance.lede') })
 
@@ -128,7 +128,7 @@ function perNewsroom(scope: typeof page.value) {
     </header>
 
     <div
-      v-if="isLoading"
+      v-if="isPending"
       class="space-y-4"
     >
       <USkeleton

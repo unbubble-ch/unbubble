@@ -16,11 +16,15 @@ import type { SpectrumPoint } from '~/utils/spectrum'
  * no rating at all appears in none of the three fields; its count is in the
  * hover. Every dot carries the newsroom's name and its source in the hover.
  *
- * An empty field is visibly empty: a short dim dash. It becomes a dotted line
- * only when the server's blind-spot predicate flagged that side
- * (`for_the_left` / `for_the_right`) -- an absence is a claim only when the
- * other side is present (CLAUDE.md 8.2b). The claim is always also text
- * (`sr-only` here, a kicker, a section head or «Was fehlt» beside it).
+ * An empty field is visibly empty: a short dim dash, the same dash whether or
+ * not the server's blind-spot predicate flagged that side. A dotted variant
+ * for flagged sides was tried and dropped (owner, 2026-09-07): beside a plain
+ * dash on the other side it read as a third kind of mark, not as emphasis.
+ * The claim stays where it is legible -- the section head, the caption
+ * («links · niemand»), «Was fehlt», and `sr-only` text here.
+ *
+ * Every dot names its newsroom and side on hover (`.tip`), so the tally can
+ * be read, not only counted.
  *
  * No colour, no bar, no percentages. A three-segment bar is Ground News; three
  * fields of dots are a tally, and a tally is what a count deserves.
@@ -50,18 +54,11 @@ const dims = computed(() => ({
 type Zone = 'left' | 'centre' | 'right'
 const ZONES: Zone[] = ['left', 'centre', 'right']
 
-function zoneOf(point: SpectrumPoint): Zone {
-  const v = point.value ?? 0
-  if (v <= model.value.leftMax) return 'left'
-  if (v >= model.value.rightMin) return 'right'
-  return 'centre'
-}
-
 /** Measured first (most extreme outward), then classified. */
 const fields = computed<Record<Zone, SpectrumPoint[]>>(() => {
   const measured = model.value.bins.flatMap(bin => bin.points)
   const out: Record<Zone, SpectrumPoint[]> = { left: [], centre: [], right: [] }
-  for (const point of measured) out[zoneOf(point)].push(point)
+  for (const point of measured) out[zoneOf(point, model.value)].push(point)
   out.left.sort((a, b) => (a.value ?? 0) - (b.value ?? 0))
   out.right.sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
   for (const zone of ZONES) out[zone].push(...model.value.editorial[zone])
@@ -80,9 +77,11 @@ const gap = computed(() => ({
   right: (props.flags ?? []).includes('for_the_right')
 }))
 
+/** «NZZ · rechts · +20» for a measured title, «Le Courrier · links» for a classified one. */
 function title(point: SpectrumPoint): string {
-  if (point.value != null) return `${point.name} · ${formatLean(point.value)} · fög`
-  return `${point.name} · ${t(`coverage.${point.side ?? 'centre'}`)} · ${t('spectrum.editorial')}`
+  const side = t(`coverage.${zoneOf(point, model.value)}`)
+  if (point.value != null) return `${point.name} · ${side} · ${formatLean(point.value)}`
+  return `${point.name} · ${side}`
 }
 
 function fieldTitle(zone: Zone): string {
@@ -123,17 +122,16 @@ const aria = computed(() =>
         <i
           v-for="point in fields[zone]"
           :key="point.key"
-          class="block rounded-full"
+          class="tip block rounded-full"
           :class="point.measured ? 'bg-current' : 'border border-current'"
           :style="{ width: `${dims.dot}px`, height: `${dims.dot}px`, borderWidth: point.measured ? 0 : size === 'sm' ? '1.25px' : '1.5px' }"
-          :title="title(point)"
+          :data-tip="title(point)"
         />
       </div>
-      <!-- Nobody: a short dim dash, or a dotted one where the absence is a claim. -->
+      <!-- Nobody: a short dim dash. -->
       <span
         v-else
-        class="block h-0"
-        :class="gap[zone] ? 'w-3/5 border-t-2 border-dotted border-current opacity-60' : 'w-2.5 border-t border-current opacity-35'"
+        class="block h-0 w-2.5 border-t border-current opacity-35"
         aria-hidden="true"
       />
       <span
