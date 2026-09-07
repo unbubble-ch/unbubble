@@ -346,14 +346,14 @@ class LlmClient:
             headers = {"Authorization": f"Bearer {key.get_secret_value()}"} if key else {}
             vectors = []
             for text in texts:
-                response = httpx.post(
+                ovh_response = httpx.post(
                     self.settings.embeddings_api_base.rstrip("/"),
                     headers=headers,
                     json={"inputs": text},
                     timeout=self.settings.request_timeout_seconds,
                 )
-                response.raise_for_status()
-                vector = response.json()
+                ovh_response.raise_for_status()
+                vector = ovh_response.json()
                 vectors.append(vector if isinstance(vector, list) else vector["embedding"])
         else:
             response = litellm.embedding(
