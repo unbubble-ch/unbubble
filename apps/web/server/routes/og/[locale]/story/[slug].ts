@@ -27,12 +27,10 @@ function dot(point: SpectrumPoint): OgNode {
 function field(points: SpectrumPoint[], gap: boolean, label: string): OgNode {
   const body = points.length
     ? el('div', { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, maxWidth: 6 * 26, padding: '0 8px' }, points.map(dot))
-    : el('div', {
-        width: gap ? 64 : 22,
-        height: 0,
-        borderTop: gap ? `3px dotted ${INK}` : `2px solid ${INK_300}`,
-        opacity: gap ? 0.7 : 1
-      })
+    // The same plain dash as the page: satori knows only solid and dashed
+    // borders, and a dotted one threw on every story with a flagged side.
+    // The claim is carried by the marker on the label below.
+    : el('div', { width: 22, height: 0, borderTop: `2px solid ${INK_300}` })
   return el('div', { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 12, width: 150 }, [
     el('div', { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 44 }, [body]),
     el('div', {
