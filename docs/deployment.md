@@ -36,11 +36,13 @@ Pushing to `main` starts `.github/workflows/release.yml`:
 3. The workflow transfers a source bundle to the VPS over the deployment SSH
    key. The VPS has no GitHub clone credential.
 4. The release script resets any interrupted tracked changes, checks out the
-   immutable SHA, configures the encrypted backup remote, creates a verified
-   pre-migration backup, and pulls the SHA-tagged images.
-5. All three inference providers are contract-tested before migrations and
-   activation. The release then migrates, seeds, starts the stack, waits for
-   API/Dagster readiness, and installs the backup cron.
+   immutable SHA, pulls the candidate images, and contract-tests all three
+   providers while the current stack is still serving traffic.
+5. It then cancels writers, creates a verified pre-migration backup, migrates,
+   seeds, starts the stack, waits for API/Dagster readiness, and installs the
+   backup cron. The only planned interruption is the short database
+   quiesce/migration/restart window; slow provider checks no longer take the
+   site offline.
 
 The deployment is fail-safe before migration: if backup, image pull, or the
 provider contract check fails, the previous image tag is restored. A successful
