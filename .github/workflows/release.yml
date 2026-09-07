@@ -116,6 +116,11 @@ jobs:
             # this directory. Remove only untracked files from that tree;
             # production secrets and backup state are deliberately preserved.
             git clean -fd -e .env -e backups -e unbubble.bundle
+            # A previous interrupted/manual release may have left tracked files
+            # modified. Reset them before checking out the immutable release
+            # commit so deployment is self-healing and never depends on the
+            # VPS working tree state.
+            git reset --hard HEAD
             git fetch --no-tags ./unbubble.bundle ${{ github.sha }}
             git checkout --detach ${{ github.sha }}
             rm -f ./unbubble.bundle
