@@ -38,7 +38,7 @@
 # stricter alternative -- if you take it, delete this block entirely.
 	{$OPS_DOMAIN} {
 	basic_auth {
-		alpha {$OPS_BASICAUTH_HASH}
+		admin {$OPS_BASICAUTH_HASH}
 	}
 	reverse_proxy dagster-webserver:3001
 }
