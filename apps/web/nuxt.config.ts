@@ -49,7 +49,9 @@ export default defineNuxtConfig({
     apiInternalBase: 'http://localhost:8000',
     public: {
       apiBase: '/api',
-      privateAlpha: false
+      privateAlpha: false,
+      umamiScriptUrl: '',
+      umamiWebsiteId: ''
     }
   },
 

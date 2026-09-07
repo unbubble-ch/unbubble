@@ -271,6 +271,8 @@ services:
     logging: *logging
     environment:
       NUXT_PUBLIC_API_BASE: ${NUXT_PUBLIC_API_BASE:-https://unbubble.ch/api}
+      NUXT_PUBLIC_UMAMI_SCRIPT_URL: ${NUXT_PUBLIC_UMAMI_SCRIPT_URL:-}
+      NUXT_PUBLIC_UMAMI_WEBSITE_ID: ${NUXT_PUBLIC_UMAMI_WEBSITE_ID:-}
       # Server-side rendering talks to the API over the Compose network.
       NUXT_API_INTERNAL_BASE: http://api:8000
       NUXT_PUBLIC_PRIVATE_ALPHA: ${UNBUBBLE_PRIVATE_ALPHA_UI:-false}
@@ -431,6 +433,7 @@ services:
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:-unbubble.ch}
       OPS_DOMAIN: ${OPS_DOMAIN:-ops.unbubble.ch}
+      ANALYTICS_DOMAIN: ${ANALYTICS_DOMAIN:-analytics.unbubble.ch}
       # bcrypt hash, generated with: docker run --rm caddy caddy hash-password
       OPS_BASICAUTH_HASH: ${OPS_BASICAUTH_HASH:-}
       ALPHA_BASICAUTH_HASH: ${ALPHA_BASICAUTH_HASH:-}
@@ -441,6 +444,33 @@ services:
     depends_on:
       - web
       - api
+      - umami
+
+  umami:
+    # Pin analytics independently of the application images. The dashboard is
+    # protected by Caddy; only the script and event-ingest endpoint are public.
+    image: ghcr.io/umami-software/umami:3.3.1
+    restart: unless-stopped
+    init: true
+    logging: *logging
+    environment:
+      DATABASE_URL: postgresql://${UMAMI_DB_USER:-umami}:${UMAMI_DB_PASSWORD:-change-me}@postgres:5432/${UMAMI_DB_NAME:-umami}
+      APP_SECRET: ${UMAMI_APP_SECRET:-}
+      TWO_FACTOR_ENCRYPTION_KEY: ${UMAMI_TWO_FACTOR_ENCRYPTION_KEY:-}
+      DISABLE_TELEMETRY: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/heartbeat >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 768m
 
 volumes:
   postgres-data:

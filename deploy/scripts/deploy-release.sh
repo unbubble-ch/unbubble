@@ -51,6 +51,7 @@ set -a
 source .env
 set +a
 ./deploy/scripts/configure-backup-remote.sh
+./deploy/scripts/ensure-umami-db.sh
 ./deploy/scripts/backup.sh
 
 echo "== pinning and pulling ${SHA}"

@@ -6,6 +6,7 @@ const switchLocalePath = useSwitchLocalePath()
 const localePath = useLocalePath()
 const head = useLocaleHead()
 const route = useRoute()
+const runtimeConfig = useRuntimeConfig()
 
 useHead({
   htmlAttrs: { lang: () => head.value.htmlAttrs?.lang ?? locale.value },
@@ -13,7 +14,17 @@ useHead({
   meta: () => [
     { name: 'viewport', content: 'width=device-width, initial-scale=1' },
     ...(head.value.meta ?? [])
-  ]
+  ],
+  // The script is opt-in at build time. Empty values keep local development
+  // and previews analytics-free while production can use the self-hosted,
+  // cookie-free Umami collector.
+  script: () => runtimeConfig.public.umamiScriptUrl && runtimeConfig.public.umamiWebsiteId
+    ? [{
+        'src': runtimeConfig.public.umamiScriptUrl,
+        'defer': true,
+        'data-website-id': runtimeConfig.public.umamiWebsiteId
+      }]
+    : []
 })
 
 useSeoMeta({

@@ -34,12 +34,22 @@ dump_database() {
 	"${COMPOSE[@]}" exec -T postgres pg_restore --list < "${target}" >/dev/null
 }
 
+dump_named_database() {
+	local database="$1"
+	local target="$2"
+	"${COMPOSE[@]}" exec -T postgres pg_dump --format=custom --no-owner \
+		--username "$POSTGRES_USER" "$database" > "${target}"
+	[[ -s "${target}" ]] || { echo "empty database dump: ${target}" >&2; return 1; }
+	"${COMPOSE[@]}" exec -T postgres pg_restore --list < "${target}" >/dev/null
+}
+
 dump_database POSTGRES_DB "${SET_DIR}/application.dump"
 dump_database DAGSTER_POSTGRES_DB "${SET_DIR}/dagster.dump"
+dump_named_database "${UMAMI_DB_NAME:?UMAMI_DB_NAME is missing}" "${SET_DIR}/umami.dump"
 
 (
 	cd "${SET_DIR}"
-	sha256sum application.dump dagster.dump > SHA256SUMS
+	sha256sum application.dump dagster.dump umami.dump > SHA256SUMS
 )
 
 if ! command -v rclone >/dev/null 2>&1; then
