@@ -190,7 +190,9 @@ def _coverage(session: Session) -> None:
                 .where(
                     Synthesis.prompt_version == current,
                     Synthesis.status == SynthesisStatus.PUBLISHED,
+                    Synthesis.source_revision == Story.source_revision,
                 )
+                .join(Story, Story.id == Synthesis.story_id)
                 .group_by(Synthesis.story_id)
                 .having(func.count(func.distinct(Synthesis.language)) >= 3)
                 .subquery()

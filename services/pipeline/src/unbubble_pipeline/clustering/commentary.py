@@ -33,6 +33,7 @@ from unbubble_core.config import Settings
 from unbubble_core.enums import StoryStatus
 from unbubble_core.models import Article, Story, StoryArticle, StoryCommentary
 from unbubble_core.rerank import Reranker
+from unbubble_core.sources import is_confirmed_commentary
 from unbubble_core.vectors import VectorStore
 
 log = structlog.get_logger(__name__)
@@ -105,10 +106,12 @@ def candidates(
         .where(
             Article.id.in_(best),
             Article.published_at <= until,
-            # ``NULL`` is provisional: it may be linked so Stage 1 will classify
-            # it, but readers and synthesis do not see it until that verdict is
-            # true.  A false verdict removes it on the next linker run.
-            Article.is_opinion.is_not(False),
+            # Link only a confirmed opinion. A provisional row was previously
+            # written while remaining invisible to readers and synthesis; when
+            # Stage 1 later changed NULL to true, the effective source set grew
+            # without any observable link change that could advance the story's
+            # source revision.
+            Article.is_opinion.is_(True),
         )
     ).all()
     found = [(article, best[article.id]) for article in rows]
@@ -149,6 +152,11 @@ def link_commentary(
     claiming topical relevance, counted towards nothing, does not need
     protection that strict.
     """
+    old_confirmed = {
+        link.article_id
+        for link in getattr(story, "commentary", [])
+        if is_confirmed_commentary(link.article)
+    }
     unvectorised, pool = candidates(
         session,
         story,
@@ -162,6 +170,8 @@ def link_commentary(
     ]
     if not pool or not member_texts:
         session.execute(delete(StoryCommentary).where(StoryCommentary.story_id == story.id))
+        if old_confirmed:
+            story.source_revision = (getattr(story, "source_revision", None) or 1) + 1
         return 0, unvectorised
 
     # A newsroom the story does not already have comes first, and only then the
@@ -240,6 +250,11 @@ def link_commentary(
     # 1 has since identified as ordinary reporting.  Scoring happens first, so a
     # provider failure leaves the last good set intact.
     session.execute(delete(StoryCommentary).where(StoryCommentary.story_id == story.id))
+    new_confirmed = {
+        article.id for article, _topic, _event in chosen if is_confirmed_commentary(article)
+    }
+    if new_confirmed != old_confirmed:
+        story.source_revision = (getattr(story, "source_revision", None) or 1) + 1
     for article, topic, event in chosen:
         session.execute(
             insert(StoryCommentary)

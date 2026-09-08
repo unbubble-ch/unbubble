@@ -90,7 +90,11 @@ def published_stories_are_synthesised(
     with db.session() as session:
         complete = (
             select(Synthesis.story_id)
-            .where(Synthesis.status == SynthesisStatus.PUBLISHED)
+            .join(Story, Story.id == Synthesis.story_id)
+            .where(
+                Synthesis.status == SynthesisStatus.PUBLISHED,
+                Synthesis.source_revision == Story.source_revision,
+            )
             .group_by(Synthesis.story_id)
             .having(func.count(func.distinct(Synthesis.language)) >= len(Language))
         )

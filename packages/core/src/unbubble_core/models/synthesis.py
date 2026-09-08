@@ -39,6 +39,13 @@ class Synthesis(Base):
     __table_args__ = (
         UniqueConstraint("story_id", "language", "version", name="synthesis_version_unique"),
         Index("ix_synthesis_lookup", "story_id", "language", "status"),
+        Index(
+            "ix_synthesis_current_source",
+            "story_id",
+            "source_revision",
+            "language",
+            "status",
+        ),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -49,6 +56,9 @@ class Synthesis(Base):
     model: Mapped[str] = mapped_column(String(120))
     #: Hash of the prompt file in ``prompts/``.
     prompt_version: Mapped[str] = mapped_column(String(64))
+    #: The story source set this artefact was generated from. The API never
+    #: serves a synthesis from an older revision beside newer source cards.
+    source_revision: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
 
     #: The exact Stage 1 extracts fed to the model -- extracts, not full text,
     #: so retention holds while syntheses stay reproducible.

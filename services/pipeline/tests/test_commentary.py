@@ -25,6 +25,7 @@ def _article(slug: str) -> SimpleNamespace:
     return SimpleNamespace(
         id=uuid.uuid4(),
         title=f"{slug} title",
+        is_opinion=True,
         outlet=SimpleNamespace(slug=slug, newsroom_id=uuid.uuid4()),
     )
 
@@ -51,7 +52,9 @@ def test_linking_replaces_the_set_and_enforces_the_cap(monkeypatch) -> None:  # 
     story = SimpleNamespace(
         id=uuid.uuid4(),
         slug="story",
+        source_revision=1,
         story_articles=[SimpleNamespace(article_id=member.id, article=member)],
+        commentary=[],
     )
     texts = {member.id: "member", **{article.id: article.title for article, _ in candidates}}
     session = FakeSession()
@@ -68,15 +71,19 @@ def test_linking_replaces_the_set_and_enforces_the_cap(monkeypatch) -> None:  # 
     assert (linked, unvectorised) == (2, 0)
     assert str(session.statements[0]).startswith("DELETE FROM story_commentary")
     assert len(session.statements) == 3, "one replacement delete plus two capped inserts"
+    assert story.source_revision == 2
 
 
 def test_no_qualifying_candidates_clears_stale_links(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     member = _article("member")
+    stale = _article("stale")
     monkeypatch.setattr(commentary, "candidates", lambda *_args, **_kwargs: (0, []))
     story = SimpleNamespace(
         id=uuid.uuid4(),
         slug="story",
+        source_revision=1,
         story_articles=[SimpleNamespace(article_id=member.id, article=member)],
+        commentary=[SimpleNamespace(article_id=stale.id, article=stale)],
     )
     session = FakeSession()
 
@@ -92,3 +99,4 @@ def test_no_qualifying_candidates_clears_stale_links(monkeypatch) -> None:  # ty
     assert linked == 0
     assert len(session.statements) == 1
     assert str(session.statements[0]).startswith("DELETE FROM story_commentary")
+    assert story.source_revision == 2

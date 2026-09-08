@@ -804,6 +804,8 @@ def story_gate(
                 added = article_ids - membership[best]
                 for article_id in added:
                     session.add(StoryArticle(story_id=best, article_id=article_id))
+                if added:
+                    story.source_revision = (story.source_revision or 1) + 1
                 membership[best] |= added
                 story.cluster_id = cluster.id
                 _refresh_counts(story, articles, newsrooms)
@@ -934,6 +936,8 @@ def _reconcile_duplicates(session: Session, membership: dict[uuid.UUID, set[uuid
 
             for article_id in theirs - mine:
                 session.add(StoryArticle(story_id=keeper.id, article_id=article_id))
+            if theirs - mine:
+                keeper.source_revision = (keeper.source_revision or 1) + 1
             membership[keeper.id] = mine | theirs
             session.add(
                 StoryMerge(

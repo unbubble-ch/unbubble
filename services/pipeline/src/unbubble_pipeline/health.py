@@ -354,14 +354,18 @@ def main() -> int:
                 .select_from(Story)
                 .where(
                     Story.status == StoryStatus.PUBLISHED,
-                    ~Story.id.in_(select(Synthesis.story_id)),
+                    ~Story.id.in_(
+                        select(Synthesis.story_id).where(
+                            Synthesis.source_revision == Story.source_revision
+                        )
+                    ),
                 )
             )
             or 0
         )
-        print(f"  published, no synthesis   : {missing}")
+        print(f"  published, no current synthesis: {missing}")
         if missing:
-            problems.append(f"{missing} published stories have no synthesis at all")
+            problems.append(f"{missing} published stories have no synthesis for current sources")
 
         print("\nfeeds")
         broken = session.execute(

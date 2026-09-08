@@ -77,6 +77,7 @@ def flag_story(
             Synthesis.language == body.language,
             Synthesis.version == body.version,
             Synthesis.status == SynthesisStatus.PUBLISHED,
+            Synthesis.source_revision == Story.source_revision,
         )
     )
     if synthesis is None:
@@ -242,6 +243,7 @@ def _published_stories() -> Select[tuple[Story]]:
         .where(
             Synthesis.story_id == Story.id,
             Synthesis.status == SynthesisStatus.PUBLISHED,
+            Synthesis.source_revision == Story.source_revision,
             func.coalesce(Synthesis.sections["insight"].astext, "") != "",
         )
         .scalar_subquery()
@@ -255,18 +257,15 @@ def _published_stories() -> Select[tuple[Story]]:
 def _latest_published_synthesis(
     db: Session, story_id: uuid.UUID, language: Language
 ) -> Synthesis | None:
-    """The newest approved synthesis in this language, or None.
-
-    None is a supported state, not an error: the story page renders from
-    extracts and says "Zusammenfassung folgt". A story page never depends on
-    the hardest model call having succeeded (CLAUDE.md 7.3).
-    """
+    """The newest approved synthesis for the story's current source set."""
     return db.scalar(
         select(Synthesis)
+        .join(Story, Story.id == Synthesis.story_id)
         .where(
             Synthesis.story_id == story_id,
             Synthesis.language == language,
             Synthesis.status == SynthesisStatus.PUBLISHED,
+            Synthesis.source_revision == Story.source_revision,
         )
         .order_by(Synthesis.version.desc())
         .limit(1)
@@ -285,10 +284,12 @@ def _headlines(
         return {}
     rows = db.execute(
         select(Synthesis.story_id, Synthesis.headline, Synthesis.sections, Synthesis.version)
+        .join(Story, Story.id == Synthesis.story_id)
         .where(
             Synthesis.story_id.in_(story_ids),
             Synthesis.language == language,
             Synthesis.status == SynthesisStatus.PUBLISHED,
+            Synthesis.source_revision == Story.source_revision,
         )
         .order_by(Synthesis.story_id, Synthesis.version.desc())
     ).all()

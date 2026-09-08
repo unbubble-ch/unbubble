@@ -14,8 +14,10 @@ from unbubble_pipeline.synthesis import triage
 @pytest.mark.parametrize("failure", [False, True])
 def test_alpha_publishes_despite_advisory_objection_or_outage(monkeypatch, failure):
     session = Mock()
-    story = SimpleNamespace(id=uuid.uuid4(), slug="test", status=StoryStatus.CANDIDATE)
-    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT)
+    story = SimpleNamespace(
+        id=uuid.uuid4(), slug="test", status=StoryStatus.CANDIDATE, source_revision=1
+    )
+    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1)
     client = Mock()
     verdict = triage.ReviewVerdict(
         summary="Concern",
@@ -58,8 +60,8 @@ def test_alpha_never_revives_operator_hold(status):
 
 
 def test_budget_cap_skips_advisory_not_publication():
-    story = SimpleNamespace(slug="test", status=StoryStatus.CANDIDATE)
-    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT)
+    story = SimpleNamespace(slug="test", status=StoryStatus.CANDIDATE, source_revision=1)
+    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1)
     client = Mock()
     result = triage.triage_story(
         Mock(),
@@ -74,8 +76,10 @@ def test_budget_cap_skips_advisory_not_publication():
 
 
 def test_reviewed_mode_does_not_publish_on_advisory_outage(monkeypatch):
-    story = SimpleNamespace(id=uuid.uuid4(), slug="test", status=StoryStatus.CANDIDATE)
-    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT)
+    story = SimpleNamespace(
+        id=uuid.uuid4(), slug="test", status=StoryStatus.CANDIDATE, source_revision=1
+    )
+    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1)
     client = Mock()
     client.structured.side_effect = RuntimeError("Unavailable")
     monkeypatch.setattr(triage, "build_input", lambda *_: ("test", "version"))
@@ -91,3 +95,24 @@ def test_reviewed_mode_does_not_publish_on_advisory_outage(monkeypatch):
         is None
     )
     assert draft.status == SynthesisStatus.DRAFT
+
+
+def test_triage_refuses_drafts_from_an_older_source_set():
+    story = SimpleNamespace(
+        id=uuid.uuid4(), slug="test", status=StoryStatus.CANDIDATE, source_revision=2
+    )
+    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1)
+    client = Mock()
+
+    assert (
+        triage.triage_story(
+            Mock(),
+            story,
+            {"de": draft},
+            client,
+            Settings(release_policy="private_alpha"),
+        )
+        is None
+    )
+    assert draft.status == SynthesisStatus.DRAFT
+    client.structured.assert_not_called()

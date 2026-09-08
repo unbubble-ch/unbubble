@@ -254,6 +254,14 @@ def test_a_resynthesis_comes_back_for_review() -> None:
     assert drafts["fr"].version == 4
 
 
+def test_a_draft_from_an_old_source_set_never_reaches_review() -> None:
+    stale = _synthesis("de", 12, SynthesisStatus.DRAFT)
+    stale.source_revision = 1
+    story = Story(source_revision=2, syntheses=[stale])
+
+    assert newest_drafts(story) == {}
+
+
 # -- the proactive nudge ---------------------------------------------------
 
 

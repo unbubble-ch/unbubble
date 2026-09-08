@@ -178,6 +178,8 @@ def triage_story(
         return None
     if not drafts or any(d.status != SynthesisStatus.DRAFT for d in drafts.values()):
         return None
+    if any(d.source_revision != story.source_revision for d in drafts.values()):
+        return None
     if alpha:
         # Only technically validated DRAFT rows reach here. Record publication
         # independently of the fallible advisory verdict; never revive a hold.

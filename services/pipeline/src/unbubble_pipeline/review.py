@@ -52,6 +52,8 @@ def newest_drafts(story: Story) -> dict[str, Synthesis]:
     published: dict[str, int] = {}
     drafts: dict[str, Synthesis] = {}
     for synthesis in story.syntheses:
+        if synthesis.source_revision != story.source_revision:
+            continue
         key = synthesis.language.value
         if synthesis.status == SynthesisStatus.PUBLISHED:
             published[key] = max(published.get(key, 0), synthesis.version)
@@ -136,7 +138,10 @@ def review_queue(
             func.max(Synthesis.version).filter(Synthesis.status == SynthesisStatus.PUBLISHED),
         )
         .join(Synthesis, Synthesis.story_id == Story.id)
-        .where(Story.status != StoryStatus.RETRACTED)
+        .where(
+            Story.status != StoryStatus.RETRACTED,
+            Synthesis.source_revision == Story.source_revision,
+        )
         .group_by(Story.slug, Story.status, Story.newsroom_count, Synthesis.language)
     ).all()
 

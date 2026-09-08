@@ -17,6 +17,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     text,
@@ -84,6 +85,9 @@ class Story(TimestampMixin, Base):
     status: Mapped[StoryStatus] = mapped_column(
         enum_column(StoryStatus, "story_status"), default=StoryStatus.CANDIDATE
     )
+    #: Monotonic revision of the article/commentary set that a synthesis reads.
+    #: A published synthesis is public only when it carries this exact value.
+    source_revision: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
 
     #: Denormalised at promotion: distinct newsrooms, syndication groups
     #: collapsed. Displayed next to ``article_count`` ("7 Artikel, 3 Redaktionen").

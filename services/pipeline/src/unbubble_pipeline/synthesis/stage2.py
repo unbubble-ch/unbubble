@@ -141,8 +141,10 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
     """
     delivered = (
         select(Synthesis.story_id)
+        .join(Story, Story.id == Synthesis.story_id)
         .where(
             Synthesis.prompt_version == prompt_version,
+            Synthesis.source_revision == Story.source_revision,
             Synthesis.status.in_((SynthesisStatus.PUBLISHED, SynthesisStatus.DRAFT)),
         )
         .group_by(Synthesis.story_id)
@@ -150,8 +152,10 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
     )
     per_language = (
         select(Synthesis.story_id.label("story_id"), func.count().label("attempts"))
+        .join(Story, Story.id == Synthesis.story_id)
         .where(
             Synthesis.prompt_version == prompt_version,
+            Synthesis.source_revision == Story.source_revision,
             Synthesis.status == SynthesisStatus.REJECTED,
         )
         .group_by(Synthesis.story_id, Synthesis.language)
@@ -171,9 +175,11 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
 
     raised_rows = session.execute(
         select(Synthesis.story_id, func.count(func.distinct(Synthesis.version)))
+        .join(Story, Story.id == Synthesis.story_id)
         .join(SynthesisReview, SynthesisReview.synthesis_id == Synthesis.id)
         .where(
             Synthesis.prompt_version == prompt_version,
+            Synthesis.source_revision == Story.source_revision,
             Synthesis.status == SynthesisStatus.DRAFT,
             SynthesisReview.reviewer.like("llm:%"),
             SynthesisReview.verdict == "raise",
@@ -246,6 +252,11 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
     # cheaper-looking "single-region first" rule would have been a thumb on the
     # scale for the sections this product is judged by.
     attempted_here = select(Synthesis.story_id).where(Synthesis.prompt_version == prompt_version)
+    attempted_current_sources = (
+        select(Synthesis.story_id)
+        .join(Story, Story.id == Synthesis.story_id)
+        .where(Synthesis.source_revision == Story.source_revision)
+    )
     candidates = session.scalars(
         select(Story)
         .options(
@@ -261,6 +272,10 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
             # prompt" too, and on 2026-08-28 that put 400 rewordings ahead of
             # the day's 30 new stories for six hours.
             (Story.status != StoryStatus.CANDIDATE).asc(),
+            # A source change makes the story disappear from the API until a
+            # matching synthesis is approved. Restore those before spending a
+            # batch slot on an ordinary prompt-version backfill.
+            Story.id.in_(attempted_current_sources).asc(),
             # Postgres sorts false before true, so ascending is "untouched first".
             Story.id.in_(attempted_here).asc(),
             Story.newsroom_count.desc(),
@@ -1191,6 +1206,7 @@ def _persist(
             version=next_version,
             model=model,
             prompt_version=prompt_version,
+            source_revision=story.source_revision or 1,
             input_snapshot=snapshot,
             headline=output.headline,
             sections={
