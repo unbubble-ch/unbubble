@@ -25,6 +25,7 @@ from unbubble_core.config import get_settings
 from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
 from unbubble_core.llm.budget import over_cap, spend_today, unpriced_today
 from unbubble_core.models import Article, Story, Synthesis
+from unbubble_core.releases import release_story
 from unbubble_pipeline.assets.clustering import link_commentary, story_gate
 from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 from unbubble_pipeline.resources import LlmResource, PostgresResource
@@ -411,13 +412,17 @@ def triage_syntheses(
             if story is None:
                 return "vanished", ""
             drafts = newest_drafts(story)
-            if not drafts or triage.already_triaged(drafts):
+            if set(drafts) != {language.value for language in ALL_LANGUAGES}:
+                return "skipped", ""
+            if triage.already_triaged(drafts):
                 return "skipped", ""
             outcome = triage.triage_story(
                 session, story, drafts, client, settings, advisory_enabled=advisory_enabled
             )
             if outcome is None:
                 return "failed", ""
+            if outcome.published:
+                release_story(session, story, drafts)
             return outcome.verdict, outcome.summary
 
     # Stories are independent; one call each, `llm_concurrency` abreast.

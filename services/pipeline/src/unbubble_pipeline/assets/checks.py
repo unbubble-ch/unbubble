@@ -73,29 +73,22 @@ def stories_have_members(
 
 @asset_check(
     asset=synthesize,
-    description="Every published story older than the grace period has a published "
-    "synthesis in all three languages.",
+    description="Every published story has a complete immutable release in all languages.",
 )
 def published_stories_are_synthesised(
     context: AssetCheckExecutionContext, db: PostgresResource
 ) -> AssetCheckResult:
-    """ "Zusammenfassung folgt" is acceptable for an hour, not for a week.
-
-    Two stories sat that way after the 2026-08-25 backfill because the
-    guardrail had exhausted their retries; nothing surfaced it. WARN rather than
-    ERROR, because the fix is usually "wait for the next batch" and an error
-    on every run would train people to ignore the check.
-    """
+    """Detect legacy or corrupted rows that claim publication without a release."""
     cutoff = datetime.now(UTC) - SYNTHESIS_GRACE
     with db.session() as session:
         complete = (
-            select(Synthesis.story_id)
-            .join(Story, Story.id == Synthesis.story_id)
+            select(Story.id)
+            .join(Synthesis, Synthesis.release_id == Story.published_release_id)
             .where(
                 Synthesis.status == SynthesisStatus.PUBLISHED,
-                Synthesis.source_revision == Story.source_revision,
+                func.coalesce(Synthesis.sections["insight"].astext, "") != "",
             )
-            .group_by(Synthesis.story_id)
+            .group_by(Story.id)
             .having(func.count(func.distinct(Synthesis.language)) >= len(Language))
         )
         missing = session.scalars(

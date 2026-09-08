@@ -6,6 +6,7 @@ invisible when they are.
 """
 
 import uuid
+from types import SimpleNamespace
 
 from test_coverage import SETTINGS, make_article, make_outlet
 
@@ -24,8 +25,30 @@ class _Story:
 
     def __init__(self, articles: list[object], commentary: list[object] | None = None) -> None:
         self.id = uuid.uuid4()
-        self.story_articles = [type("M", (), {"article": a})() for a in articles]
-        self.commentary = [type("C", (), {"article": a})() for a in (commentary or [])]
+        sources = [
+            SimpleNamespace(
+                article=article,
+                is_commentary=False,
+                topic_similarity=None,
+                event_score=None,
+            )
+            for article in articles
+        ]
+        sources += [
+            SimpleNamespace(
+                article=article,
+                is_commentary=True,
+                topic_similarity=0.8,
+                event_score=0.1,
+            )
+            for article in (commentary or [])
+            if article.is_opinion is True
+        ]
+        self.published_release = SimpleNamespace(
+            sources=sources,
+            language_coverage=sorted({article.language.value for article in articles}),
+            topic_tags=[],
+        )
 
 
 def test_commentary_counts_towards_coverage() -> None:
@@ -177,6 +200,25 @@ def test_an_unconfirmed_commentary_is_not_reader_facing_coverage() -> None:
     assert len(summary.outlets) == 1
     assert summary.outlets[0].slug == "republik"
     assert scope.articles == 1
+
+
+def test_working_membership_does_not_change_the_released_summary() -> None:
+    """Ingestion may build the next revision while readers keep the old one."""
+    from unbubble_api.routers.stories import _summary
+
+    released = make_article(make_outlet("released", lean=-20.0))
+    working = make_article(make_outlet("working", lean=20.0))
+    story = _Story([released])
+    story.slug = "stable-release"  # type: ignore[attr-defined]
+    story.status = "published"  # type: ignore[attr-defined]
+    story.first_published_at = None  # type: ignore[attr-defined]
+    story.story_articles = [SimpleNamespace(article=working)]  # type: ignore[attr-defined]
+
+    summary = _summary(story, None, Language.DE, SETTINGS, {"de": 10})  # type: ignore[arg-type]
+
+    assert [outlet.slug for outlet in summary.outlets] == ["released"]
+    assert summary.coverage.left.outlets == ["released"]
+    assert summary.coverage.right.outlets == []
 
 
 def test_analysis_counts_name_the_article_input_without_scoring_bias() -> None:

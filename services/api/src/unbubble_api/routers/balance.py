@@ -16,21 +16,13 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Query
-from sqlalchemy.orm import selectinload
 
 from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_api.routers.home import assemble
-from unbubble_api.routers.stories import _published_stories
+from unbubble_api.routers.stories import _published_stories, _release_loads, _released_sources
 from unbubble_core.config import Settings
-from unbubble_core.models import (
-    Article,
-    Newsroom,
-    Outlet,
-    Story,
-    StoryArticle,
-    StoryCommentary,
-)
+from unbubble_core.models import Outlet, Story
 from unbubble_core.ratings import bucket_of, is_editorial, lean_rating_of
 from unbubble_core.schemas import (
     AnalysisBreakdown,
@@ -40,7 +32,7 @@ from unbubble_core.schemas import (
     OutletTally,
     RegionBreakdown,
 )
-from unbubble_core.sources import group_sources, is_confirmed_commentary
+from unbubble_core.sources import group_sources
 
 router = APIRouter(prefix="/balance", tags=["balance"])
 
@@ -75,10 +67,9 @@ def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) ->
         # from the pages it is describing -- that is how the three-way
         # disagreement over "how many newsrooms covered this" happened, and the
         # fix then was the same as now: one rule, read by everyone.
-        reporting = [m.article for m in story.story_articles]
-        commentary = [
-            link.article for link in story.commentary if is_confirmed_commentary(link.article)
-        ]
+        reporting_links, commentary_links = _released_sources(story)
+        reporting = [link.article for link in reporting_links]
+        commentary = [link.article for link in commentary_links]
         members = reporting + commentary
         sides: set[str | None] = set()
         story_regions: set[str] = set()
@@ -181,30 +172,7 @@ def balance(
     settings: AppSettings,
     per_section: Annotated[int, Query(ge=1, le=12)] = 12,
 ) -> BalanceReport:
-    published = list(
-        db.scalars(
-            _published_stories().options(
-                selectinload(Story.story_articles)
-                .selectinload(StoryArticle.article)
-                .selectinload(Article.outlet)
-                .selectinload(Outlet.newsroom)
-                .selectinload(Newsroom.owner),
-                selectinload(Story.story_articles)
-                .selectinload(StoryArticle.article)
-                .selectinload(Article.outlet)
-                .selectinload(Outlet.ratings),
-                selectinload(Story.commentary)
-                .selectinload(StoryCommentary.article)
-                .selectinload(Article.outlet)
-                .selectinload(Outlet.newsroom)
-                .selectinload(Newsroom.owner),
-                selectinload(Story.commentary)
-                .selectinload(StoryCommentary.article)
-                .selectinload(Article.outlet)
-                .selectinload(Outlet.ratings),
-            )
-        )
-    )
+    published = list(db.scalars(_published_stories().options(*_release_loads())))
     tracked = tracked_newsrooms(db)
     now = datetime.now(UTC)
     if not published:

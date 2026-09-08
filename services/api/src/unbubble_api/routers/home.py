@@ -24,11 +24,16 @@ from typing import Annotated, Literal
 
 import structlog
 from fastapi import APIRouter, Query
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session
 
 from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
-from unbubble_api.routers.stories import _headlines, _published_stories, _summary
+from unbubble_api.routers.stories import (
+    _headlines,
+    _published_stories,
+    _release_loads,
+    _summary,
+)
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language
 from unbubble_core.frontpage import (
@@ -47,14 +52,6 @@ from unbubble_core.frontpage import (
     relevance,
     select,
     unplaced,
-)
-from unbubble_core.models import (
-    Article,
-    Newsroom,
-    Outlet,
-    Story,
-    StoryArticle,
-    StoryCommentary,
 )
 from unbubble_core.schemas import DisplaySchema, StorySummary
 
@@ -133,34 +130,7 @@ def assemble(
     cap: int,
 ) -> Assembled | None:
     """Select, rank and place every published story. None when there are none."""
-    stories = list(
-        db.scalars(
-            _published_stories().options(
-                selectinload(Story.story_articles)
-                .selectinload(StoryArticle.article)
-                .selectinload(Article.outlet)
-                .selectinload(Outlet.newsroom)
-                .selectinload(Newsroom.owner),
-                selectinload(Story.story_articles)
-                .selectinload(StoryArticle.article)
-                .selectinload(Article.outlet)
-                .selectinload(Outlet.ratings),
-                # `_summary` reads commentary into the coverage buckets, so the
-                # front page must load it or every story costs a lazy round trip
-                # -- and the ranking below reads those buckets for every story
-                # on the page.
-                selectinload(Story.commentary)
-                .selectinload(StoryCommentary.article)
-                .selectinload(Article.outlet)
-                .selectinload(Outlet.newsroom)
-                .selectinload(Newsroom.owner),
-                selectinload(Story.commentary)
-                .selectinload(StoryCommentary.article)
-                .selectinload(Article.outlet)
-                .selectinload(Outlet.ratings),
-            )
-        )
-    )
+    stories = list(db.scalars(_published_stories().options(*_release_loads())))
     if not stories:
         return None
 

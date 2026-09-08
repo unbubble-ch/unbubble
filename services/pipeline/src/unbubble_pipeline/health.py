@@ -27,7 +27,15 @@ from unbubble_core.config import get_settings
 from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus
 from unbubble_core.llm.budget import over_cap, spend_today
-from unbubble_core.models import Article, Feed, LlmCall, Story, StoryArticle, Synthesis
+from unbubble_core.models import (
+    Article,
+    Feed,
+    LlmCall,
+    Story,
+    StoryArticle,
+    StoryRelease,
+    Synthesis,
+)
 
 #: A window long enough to span several hourly runs, short enough that a
 #: problem that started this morning is still the dominant signal.
@@ -245,7 +253,12 @@ def main() -> int:
 
         published = (
             session.scalar(
-                select(func.count()).select_from(Story).where(Story.status == StoryStatus.PUBLISHED)
+                select(func.count())
+                .select_from(Story)
+                .where(
+                    Story.status == StoryStatus.PUBLISHED,
+                    Story.published_release_id.is_not(None),
+                )
             )
             or 0
         )
@@ -346,26 +359,39 @@ def main() -> int:
         print(f"  story members unextracted : {unextracted}")
         print(f"  published stories         : {published}")
 
-        # The point of the pipeline is a synthesis per published story per
-        # language. Anything short of that is the number to watch.
-        missing = (
+        # A live story must always point at a complete release. Working source
+        # changes are a separate backlog: the previous release remains valid
+        # while its successor is built.
+        broken_release = (
             session.scalar(
                 select(func.count())
                 .select_from(Story)
                 .where(
                     Story.status == StoryStatus.PUBLISHED,
-                    ~Story.id.in_(
-                        select(Synthesis.story_id).where(
-                            Synthesis.source_revision == Story.source_revision
-                        )
-                    ),
+                    Story.published_release_id.is_(None),
                 )
             )
             or 0
         )
-        print(f"  published, no current synthesis: {missing}")
-        if missing:
-            problems.append(f"{missing} published stories have no synthesis for current sources")
+        awaiting_release = (
+            session.scalar(
+                select(func.count())
+                .select_from(Story)
+                .where(
+                    Story.status == StoryStatus.PUBLISHED,
+                    Story.published_release_id.is_not(None),
+                    Story.source_revision
+                    > select(StoryRelease.source_revision)
+                    .where(StoryRelease.id == Story.published_release_id)
+                    .scalar_subquery(),
+                )
+            )
+            or 0
+        )
+        print(f"  published without a release : {broken_release}")
+        print(f"  newer working revision      : {awaiting_release}")
+        if broken_release:
+            problems.append(f"{broken_release} published stories have no atomic release")
 
         print("\nfeeds")
         broken = session.execute(

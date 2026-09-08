@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     ARRAY,
+    Boolean,
+    CheckConstraint,
     DateTime,
     Float,
     ForeignKey,
@@ -20,6 +22,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -85,9 +88,21 @@ class Story(TimestampMixin, Base):
     status: Mapped[StoryStatus] = mapped_column(
         enum_column(StoryStatus, "story_status"), default=StoryStatus.CANDIDATE
     )
-    #: Monotonic revision of the article/commentary set that a synthesis reads.
-    #: A published synthesis is public only when it carries this exact value.
+    #: Monotonic revision of the working article/commentary set that a new
+    #: synthesis reads. Public releases retain their own earlier revision.
     source_revision: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    #: The only story state readers may observe. Clustering and commentary keep
+    #: changing the working tables below; publication atomically moves this
+    #: pointer after a complete set of syntheses has been validated.
+    published_release_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey(
+            "story_release.id",
+            ondelete="SET NULL",
+            use_alter=True,
+            name="fk_story_published_release_id_story_release",
+        ),
+        nullable=True,
+    )
 
     #: Denormalised at promotion: distinct newsrooms, syndication groups
     #: collapsed. Displayed next to ``article_count`` ("7 Artikel, 3 Redaktionen").
@@ -112,16 +127,80 @@ class Story(TimestampMixin, Base):
     syntheses: Mapped[list[Synthesis]] = relationship(
         back_populates="story", cascade="all, delete-orphan"
     )
+    releases: Mapped[list[StoryRelease]] = relationship(
+        back_populates="story",
+        cascade="all, delete-orphan",
+        foreign_keys="StoryRelease.story_id",
+    )
+    published_release: Mapped[StoryRelease | None] = relationship(
+        foreign_keys=[published_release_id], post_update=True
+    )
+
+
+class StoryRelease(Base):
+    """An immutable, internally consistent version of a public story.
+
+    The mutable ``story_article`` and ``story_commentary`` tables are the
+    pipeline's working area. A release copies their reader-facing rows and pins
+    the exact three syntheses that describe them. The API follows only
+    ``Story.published_release_id``, which changes in the same transaction that
+    creates this snapshot.
+    """
+
+    __tablename__ = "story_release"
+    __table_args__ = (
+        UniqueConstraint("story_id", "version", name="story_release_version_unique"),
+        Index("ix_story_release_story_created", "story_id", text("created_at DESC")),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    story_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("story.id", ondelete="CASCADE"))
+    version: Mapped[int] = mapped_column(Integer)
+    source_revision: Mapped[int] = mapped_column(Integer)
+    language_coverage: Mapped[list[str]] = mapped_column(ARRAY(String(2)), default=list)
+    topic_tags: Mapped[list[str]] = mapped_column(ARRAY(String(60)), default=list)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+    story: Mapped[Story] = relationship(back_populates="releases", foreign_keys=[story_id])
+    sources: Mapped[list[StoryReleaseSource]] = relationship(
+        back_populates="release", cascade="all, delete-orphan"
+    )
+    syntheses: Mapped[list[Synthesis]] = relationship(back_populates="release")
+
+
+class StoryReleaseSource(Base):
+    """One reporting or commentary article frozen into a story release."""
+
+    __tablename__ = "story_release_source"
+    __table_args__ = (
+        CheckConstraint(
+            "(is_commentary AND topic_similarity IS NOT NULL AND event_score IS NOT NULL) "
+            "OR (NOT is_commentary AND topic_similarity IS NULL AND event_score IS NULL)",
+            name="release_source_kind_fields",
+        ),
+    )
+
+    release_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("story_release.id", ondelete="CASCADE"), primary_key=True
+    )
+    article_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("article.id", ondelete="RESTRICT"), primary_key=True
+    )
+    is_commentary: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    topic_similarity: Mapped[float | None] = mapped_column(Float)
+    event_score: Mapped[float | None] = mapped_column(Float)
+    added_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+    release: Mapped[StoryRelease] = relationship(back_populates="sources")
+    article: Mapped[Article] = relationship()
 
 
 class StoryArticle(Base):
-    """Stable story membership.
-
-    Clusters are disposable, published stories are not (CLAUDE.md 6). If story
-    membership were read through ``cluster_member``, a re-clustering backfill
-    would silently change what a published story shows. So membership is
-    snapshotted here at promotion and only ever added to.
-    """
+    """Working story membership, copied into an immutable public release."""
 
     __tablename__ = "story_article"
 

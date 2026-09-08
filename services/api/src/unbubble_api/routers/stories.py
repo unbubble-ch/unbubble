@@ -3,7 +3,7 @@
 import json
 import uuid
 from collections.abc import Mapping
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Header, HTTPException, Query, status
 from pydantic import BaseModel, Field
@@ -20,8 +20,8 @@ from unbubble_core.models import (
     Newsroom,
     Outlet,
     Story,
-    StoryArticle,
-    StoryCommentary,
+    StoryRelease,
+    StoryReleaseSource,
     Synthesis,
     SynthesisReview,
 )
@@ -37,7 +37,7 @@ from unbubble_core.schemas import (
     StorySummary,
     SynthesisRead,
 )
-from unbubble_core.sources import SourceGroup, group_sources, is_confirmed_commentary
+from unbubble_core.sources import SourceGroup, group_sources
 
 router = APIRouter(prefix="/stories", tags=["stories"])
 
@@ -77,7 +77,7 @@ def flag_story(
             Synthesis.language == body.language,
             Synthesis.version == body.version,
             Synthesis.status == SynthesisStatus.PUBLISHED,
-            Synthesis.source_revision == Story.source_revision,
+            Synthesis.release_id == Story.published_release_id,
         )
     )
     if synthesis is None:
@@ -119,24 +119,14 @@ def list_stories(
     """
     stmt = _published_stories()
     if only_language is not None:
-        stmt = stmt.where(Story.language_coverage.contains([only_language.value]))
+        stmt = stmt.where(StoryRelease.language_coverage.contains([only_language.value]))
     if tag:
-        stmt = stmt.where(Story.topic_tags.contains([tag]))
+        stmt = stmt.where(StoryRelease.topic_tags.contains([tag]))
 
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     stories = list(
         db.scalars(
-            stmt.options(
-                selectinload(Story.story_articles)
-                .selectinload(StoryArticle.article)
-                .selectinload(Article.outlet)
-                .selectinload(Outlet.newsroom)
-                .selectinload(Newsroom.owner),
-                selectinload(Story.story_articles)
-                .selectinload(StoryArticle.article)
-                .selectinload(Article.outlet)
-                .selectinload(Outlet.ratings),
-            )
+            stmt.options(*_release_loads())
             .order_by(Story.first_published_at.desc().nullslast())
             .limit(limit)
             .offset(offset)
@@ -159,30 +149,7 @@ def list_stories(
 def get_story(
     slug: str, db: DbSession, language: CurrentLanguage, settings: AppSettings
 ) -> StoryDetail:
-    story = db.scalar(
-        _published_stories()
-        .where(Story.slug == slug)
-        .options(
-            selectinload(Story.commentary)
-            .selectinload(StoryCommentary.article)
-            .selectinload(Article.outlet)
-            .selectinload(Outlet.newsroom)
-            .selectinload(Newsroom.owner),
-            selectinload(Story.commentary)
-            .selectinload(StoryCommentary.article)
-            .selectinload(Article.outlet)
-            .selectinload(Outlet.ratings),
-            selectinload(Story.story_articles)
-            .selectinload(StoryArticle.article)
-            .selectinload(Article.outlet)
-            .selectinload(Outlet.newsroom)
-            .selectinload(Newsroom.owner),
-            selectinload(Story.story_articles)
-            .selectinload(StoryArticle.article)
-            .selectinload(Article.outlet)
-            .selectinload(Outlet.ratings),
-        )
-    )
+    story = db.scalar(_published_stories().where(Story.slug == slug).options(*_release_loads()))
     if story is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
 
@@ -192,7 +159,8 @@ def get_story(
         if synthesis
         else None
     )
-    articles = [membership.article for membership in story.story_articles]
+    reporting, commentary = _released_sources(story)
+    articles = [link.article for link in reporting]
 
     return StoryDetail(
         **_summary(story, published, language, settings, tracked_newsrooms(db)).model_dump(),
@@ -214,50 +182,59 @@ def get_story(
         # subject match first, which is also the order the page renders.
         commentary=[
             _commentary(link, language, settings)
-            for link in sorted(
-                (link for link in story.commentary if is_confirmed_commentary(link.article)),
-                key=lambda link: -(link.topic_similarity or 0.0),
-            )
+            for link in sorted(commentary, key=lambda link: -(link.topic_similarity or 0.0))
         ],
     )
 
 
-def _published_stories() -> Select[tuple[Story]]:
-    """Stories a reader may see: past the gate *and* carrying an approved synthesis.
-
-    Owner's decision, 2026-08-28: a story page without its synthesis offers
-    nothing an aggregator does not, so it is not shown at all rather than shown
-    with "Zusammenfassung folgt". Approval publishes all three languages at
-    once, so one published synthesis means the page works in every locale. The
-    same predicate serves the feed, the front page, the balance report and the
-    detail route, because a story that is absent from the list must also be
-    absent from its URL.
-    """
-    # Complete means: a published synthesis in every language, each with its
-    # insight in place. The insight is the paragraph that is unbubble's own;
-    # validation clears it when it fails its quality bar, and a story page
-    # without it is an abstract over a list of links. Owner's rule of
-    # 2026-08-28: what is not finished is not shown.
-    complete = (
-        select(func.count(func.distinct(Synthesis.language)))
-        .where(
-            Synthesis.story_id == Story.id,
-            Synthesis.status == SynthesisStatus.PUBLISHED,
-            Synthesis.source_revision == Story.source_revision,
-            func.coalesce(Synthesis.sections["insight"].astext, "") != "",
-        )
-        .scalar_subquery()
+def _release_loads() -> tuple[Any, ...]:
+    """Eager-load the public source snapshot and the outlet facts it renders."""
+    source = selectinload(Story.published_release).selectinload(StoryRelease.sources)
+    return (
+        source.selectinload(StoryReleaseSource.article)
+        .selectinload(Article.outlet)
+        .selectinload(Outlet.newsroom)
+        .selectinload(Newsroom.owner),
+        source.selectinload(StoryReleaseSource.article)
+        .selectinload(Article.outlet)
+        .selectinload(Outlet.ratings),
     )
-    return select(Story).where(
-        Story.status == StoryStatus.PUBLISHED,
-        complete >= len(Language),
+
+
+def _release(story: Story) -> StoryRelease:
+    release = story.published_release
+    if release is None:
+        raise RuntimeError(f"published story {story.slug} has no release")
+    return release
+
+
+def _released_sources(
+    story: Story,
+) -> tuple[list[StoryReleaseSource], list[StoryReleaseSource]]:
+    """Reporting and commentary rows from one immutable public release."""
+    reporting: list[StoryReleaseSource] = []
+    commentary: list[StoryReleaseSource] = []
+    for source in _release(story).sources:
+        (commentary if source.is_commentary else reporting).append(source)
+    return reporting, commentary
+
+
+def _published_stories() -> Select[tuple[Story]]:
+    """Stories whose last complete, immutable release readers may observe."""
+    return (
+        select(Story)
+        .join(
+            StoryRelease,
+            (StoryRelease.id == Story.published_release_id) & (StoryRelease.story_id == Story.id),
+        )
+        .where(Story.status == StoryStatus.PUBLISHED)
     )
 
 
 def _latest_published_synthesis(
     db: Session, story_id: uuid.UUID, language: Language
 ) -> Synthesis | None:
-    """The newest approved synthesis for the story's current source set."""
+    """The synthesis pinned to the story's public release."""
     return db.scalar(
         select(Synthesis)
         .join(Story, Story.id == Synthesis.story_id)
@@ -265,7 +242,7 @@ def _latest_published_synthesis(
             Synthesis.story_id == story_id,
             Synthesis.language == language,
             Synthesis.status == SynthesisStatus.PUBLISHED,
-            Synthesis.source_revision == Story.source_revision,
+            Synthesis.release_id == Story.published_release_id,
         )
         .order_by(Synthesis.version.desc())
         .limit(1)
@@ -289,7 +266,7 @@ def _headlines(
             Synthesis.story_id.in_(story_ids),
             Synthesis.language == language,
             Synthesis.status == SynthesisStatus.PUBLISHED,
-            Synthesis.source_revision == Story.source_revision,
+            Synthesis.release_id == Story.published_release_id,
         )
         .order_by(Synthesis.story_id, Synthesis.version.desc())
     ).all()
@@ -326,7 +303,8 @@ def _fallback_title(story: Story, language: Language) -> str:
     borrowing a real headline. Prefers one already in the reader's language, so
     the fallback usually reads naturally.
     """
-    articles = [membership.article for membership in story.story_articles]
+    reporting, _commentary = _released_sources(story)
+    articles = [source.article for source in reporting]
     if not articles:
         # The gate cannot promote a story with no members; this is a broken row,
         # and a de-slugified title would dress it up as content.
@@ -362,8 +340,9 @@ def _summary(
     # They answer "how many newsrooms reported this event", which is the
     # syndication-transparency figure and the gate's own arithmetic (CLAUDE.md
     # 6); a commentary genuinely did not report the event.
-    covering = [membership.article for membership in story.story_articles]
-    covering += [link.article for link in story.commentary if is_confirmed_commentary(link.article)]
+    reporting_links, commentary_links = _released_sources(story)
+    reporting = [link.article for link in reporting_links]
+    covering = reporting + [link.article for link in commentary_links]
     outlets: dict[str, Outlet] = {}
     for article in covering:
         outlets.setdefault(article.outlet.slug, article.outlet)
@@ -378,8 +357,8 @@ def _summary(
         # a stale 0 beside a populated source list is the contradiction
         # `unbubble_core.sources` exists to end. Members only, on purpose -- this
         # is the gate's "X Artikel, Y Redaktionen", and a commentary did not report.
-        article_count=len(story.story_articles),
-        newsroom_count=len(group_sources([m.article for m in story.story_articles])),
+        article_count=len(reporting_links),
+        newsroom_count=len(group_sources(reporting)),
         # One newsroom and one article, which the gate only ever promotes on
         # purpose: `group()` never emits a single-member cluster, so this shape
         # exists because `clustering.singletons` chose it.
@@ -396,8 +375,8 @@ def _summary(
         unique_perspective=(
             alone := len({a.outlet.newsroom_id for a in covering}) == 1 and len(covering) == 1
         ),
-        language_coverage=list(story.language_coverage),
-        topic_tags=list(story.topic_tags),
+        language_coverage=list(_release(story).language_coverage),
+        topic_tags=list(_release(story).topic_tags),
         first_published_at=story.first_published_at,
         outlets=[outlet_read(outlet, settings) for outlet in outlets.values()],
         coverage=describe(articles, settings, tracked, unique_perspective=alone),
@@ -456,7 +435,7 @@ def _source(group: SourceGroup, language: Language, settings: Settings) -> Story
 
 
 def _commentary(
-    link: StoryCommentary, language: Language, settings: Settings
+    link: StoryReleaseSource, language: Language, settings: Settings
 ) -> StoryCommentaryRead:
     """One commentary row. Deliberately shaped like `_source` minus the counts.
 

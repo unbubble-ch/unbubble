@@ -199,6 +199,21 @@ judgement, not permission.
   the queue un-triaged and is retried next run. If every call fails the asset
   fails, like the other LLM assets.
 
+## Atomic story releases
+
+Clustering, commentary linking and synthesis write working state. The public
+API does not read that state. Once all three validated syntheses are approved,
+publication locks the story and creates an immutable `story_release` containing
+the exact reporting articles, confirmed commentary and syntheses. The same
+transaction moves `story.published_release_id` to it.
+
+An existing story therefore remains on its previous complete release while a
+replacement is built. A new story remains private until its first release. If
+ingestion changes `source_revision` before publication acquires the lock, the
+release is refused and the newer revision is synthesized instead. `make health`
+reports a newer working revision as backlog and treats only a published story
+without a release as broken public state.
+
 ## Costs and provider routing
 
 Production generation uses Scaleway's OpenAI-compatible endpoint and the

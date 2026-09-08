@@ -605,11 +605,10 @@ cluster             raw clustering output, mutable, recreated by backfills
 cluster_member
   cluster_id, article_id, similarity
 
-story_article       stable story membership, snapshotted at promotion
+story_article       mutable working membership for the next release
   story_id, article_id, added_at
-                    Clusters are disposable; a published story is not. Reading
-                    membership through cluster_member would let a re-clustering
-                    backfill silently change what a published story shows.
+                    Clustering may add members here. The API never reads this
+                    table; release publication snapshots it below.
 
 story_commentary    articles about the story's subject that are not reports of
                     its event. A SEPARATE TABLE, and the separation is the
@@ -627,6 +626,8 @@ story_commentary    articles about the story's subject that are not reports of
 story               a cluster promoted past the gate; the stable public unit
   id, cluster_id -> cluster
   slug (language-neutral), status  'candidate'|'published'|'held'|'retracted'
+  source_revision                  monotonic working-input version
+  published_release_id -> story_release
   newsroom_count                   denormalized at promotion; distinct
                                    newsrooms, syndication groups collapsed
   language_coverage                e.g. ['de','fr']
@@ -634,11 +635,21 @@ story               a cluster promoted past the gate; the stable public unit
   topic_tags text[]                plain tags for MVP; a real `vote` entity
                                    comes with Abstimmungs-Mode post-MVP
 
+story_release       immutable public version; one atomic pointer switch makes
+                    its sources and three syntheses visible together
+  id, story_id -> story, version, source_revision, created_at
+  language_coverage, topic_tags    copied from working state at release
+
+story_release_source
+  release_id, article_id, is_commentary
+  topic_similarity, event_score   present only for commentary
+
 story_merge         log table for "these two stories are actually one"
   id, from_story_id, into_story_id, reason, created_at
 
 synthesis           versioned, per language, append-only, never overwritten
   id, story_id -> story
+  release_id -> story_release      null until atomically released
   language           'de' | 'fr' | 'it'
   version
   model, prompt_version            prompt_version = hash of prompt file
@@ -659,6 +670,7 @@ Rules the contractor must respect:
 
 - The gate counts distinct `newsroom_id` through outlet -> newsroom, with syndication groups collapsed. Denormalize onto `story` at promotion and display both article and newsroom counts.
 - Re-clustering may propose merges into existing stories (logged in `story_merge`) but never deletes or silently changes a published story, its slug, or its URL.
+- Clustering and commentary modify working state only. Publication locks the story, verifies all three syntheses still describe its current `source_revision`, snapshots the exact reader-facing sources, and atomically moves `published_release_id`. The API reads only that immutable release. A failed or superseded build leaves the previous release unchanged.
 - Qdrant point payload: article_id, outlet_id, language, published_at only. Nothing display-worthy, nothing full-text.
 - Labeled reference data (rating dimension labels, topic tags, later the vote entity) carries trilingual names as an i18n jsonb on the row: `{"de": ..., "fr": ..., "it": ...}`.
 
@@ -688,7 +700,7 @@ Post-generation validation on every synthesis:
 - Every outlet named in the output exists in the input extracts. A hallucinated "Blick schreibt..." is the worst possible failure mode.
 - Quote length <= 25 words, and every quote is actually present in the source extracts.
 - Output language matches the requested language.
-- Two validation failures -> the story publishes with extracts-only display ("Zusammenfassung folgt") and the synthesis is flagged for review. Story page availability never depends on the hardest LLM call succeeding.
+- Two validation failures -> the synthesis is rejected and flagged for review. An existing story stays on its previous complete release; a new story remains private until a valid three-language release exists.
 
 ### 7.4 Versioning and evaluation
 
@@ -696,7 +708,7 @@ Post-generation validation on every synthesis:
 - Every LLM call logs cost and latency to Postgres — in **USD** since 2026-08-28 (`llm_call.cost_usd`): models are reached through OpenRouter, which returns the exact cost on every response (`usage.cost`, requested via `usage.include`), so no rate table is maintained for them; `pricing.RATES` is the fallback for gateways that report nothing.
 - Publication policy: launch in "human approves everything" mode via the review UI. Relax to auto-publish (validation passed + rolling faithfulness average high, still spot-reviewed) only when the numbers justify it. Credibility is the one asset that cannot be rebuilt after a public screwup.
 - **Revised 2026-08-28, owner's decision: LLM triage, human on exceptions.** "Human approves everything" assumed ~30 stories a day; the pipeline produced 284 synthesised stories in one day and a 208-story queue the morning after a bulk approval. An LLM now reads each story's three syntheses against the Stage 1 extracts and the coverage list (`prompts/review_v1.md`, `synthesis/triage.py`) and records `approve` or `raise` per draft; approved stories publish immediately, raised ones go to Telegram with the reason at the top of the card. The mechanical guardrails remain the hard floor. `UNBUBBLE_REVIEW_AUTO_PUBLISH=false` restores the old policy without removing the triage. Raise rate is in `make health`; the prompt hash travels with every verdict so changes are measurable.
-- **Stories without a published synthesis are not served at all** (same decision): the API's `_published_stories()` predicate requires one, so there are no "Zusammenfassung folgt" pages.
+- **Only complete story releases are served.** A new story stays private until its first three-language release. For an existing story, source changes build beside the last release; readers keep seeing that internally consistent version until the replacement atomically commits. A synthesis may never be shown with article cards from another release.
 
 ---
 

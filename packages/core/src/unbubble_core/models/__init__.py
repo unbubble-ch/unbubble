@@ -9,6 +9,8 @@ from unbubble_core.models.clustering import (
     StoryArticle,
     StoryCommentary,
     StoryMerge,
+    StoryRelease,
+    StoryReleaseSource,
 )
 from unbubble_core.models.content import Article, ArticleContent
 from unbubble_core.models.exports import EmbeddingMapPoint, PairRelationshipSample
@@ -36,6 +38,8 @@ __all__ = [
     "StoryArticle",
     "StoryCommentary",
     "StoryMerge",
+    "StoryRelease",
+    "StoryReleaseSource",
     "Synthesis",
     "SynthesisReview",
     "TimestampMixin",

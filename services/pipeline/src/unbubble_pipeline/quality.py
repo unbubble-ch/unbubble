@@ -179,7 +179,12 @@ def _coverage(session: Session) -> None:
     current = stage2.current_prompt_version()
     published = (
         session.scalar(
-            select(func.count()).select_from(Story).where(Story.status == StoryStatus.PUBLISHED)
+            select(func.count())
+            .select_from(Story)
+            .where(
+                Story.status == StoryStatus.PUBLISHED,
+                Story.published_release_id.is_not(None),
+            )
         )
         or 0
     )
@@ -187,12 +192,12 @@ def _coverage(session: Session) -> None:
         session.scalar(
             select(func.count()).select_from(
                 select(Synthesis.story_id)
+                .join(Story, Story.id == Synthesis.story_id)
                 .where(
                     Synthesis.prompt_version == current,
                     Synthesis.status == SynthesisStatus.PUBLISHED,
-                    Synthesis.source_revision == Story.source_revision,
+                    Synthesis.release_id == Story.published_release_id,
                 )
-                .join(Story, Story.id == Synthesis.story_id)
                 .group_by(Synthesis.story_id)
                 .having(func.count(func.distinct(Synthesis.language)) >= 3)
                 .subquery()

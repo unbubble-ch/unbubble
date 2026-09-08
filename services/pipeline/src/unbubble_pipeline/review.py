@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session, selectinload
 from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus, SynthesisStatus
 from unbubble_core.models import Story, Synthesis, SynthesisReview
+from unbubble_core.releases import ReleaseNotReadyError, release_story
 
 
 def newest_drafts(story: Story) -> dict[str, Synthesis]:
@@ -298,10 +299,14 @@ def approve_story(slug: str, reviewer: str, faithfulness: int | None = None) -> 
                     notes="approved",
                 )
             )
-        story.status = StoryStatus.PUBLISHED
+        try:
+            release = release_story(session, story, newest, allow_held=True)
+        except ReleaseNotReadyError as exc:
+            session.rollback()
+            return f"/{slug}: not released: {exc}"
         return (
             f"/{slug}: published {len(newest)} syntheses "
-            f"({', '.join(sorted(newest))}) and the story"
+            f"({', '.join(sorted(newest))}) as release {release.version}"
         )
 
 

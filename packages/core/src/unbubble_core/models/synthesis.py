@@ -29,7 +29,7 @@ from unbubble_core.enums import Language, SynthesisStatus
 from unbubble_core.models.base import Base, TimestampMixin, enum_column, uuid_pk
 
 if TYPE_CHECKING:
-    from unbubble_core.models.clustering import Story
+    from unbubble_core.models.clustering import Story, StoryRelease
 
 
 class Synthesis(Base):
@@ -38,6 +38,7 @@ class Synthesis(Base):
     __tablename__ = "synthesis"
     __table_args__ = (
         UniqueConstraint("story_id", "language", "version", name="synthesis_version_unique"),
+        UniqueConstraint("release_id", "language", name="synthesis_release_language_unique"),
         Index("ix_synthesis_lookup", "story_id", "language", "status"),
         Index(
             "ix_synthesis_current_source",
@@ -56,9 +57,14 @@ class Synthesis(Base):
     model: Mapped[str] = mapped_column(String(120))
     #: Hash of the prompt file in ``prompts/``.
     prompt_version: Mapped[str] = mapped_column(String(64))
-    #: The story source set this artefact was generated from. The API never
-    #: serves a synthesis from an older revision beside newer source cards.
+    #: The working source set this artefact was generated from. Publication
+    #: pins it and those sources into one immutable release.
     source_revision: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    #: Set exactly once when this synthesis becomes part of a public snapshot.
+    #: Drafts and rejected attempts have no release.
+    release_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("story_release.id", ondelete="SET NULL"), nullable=True
+    )
 
     #: The exact Stage 1 extracts fed to the model -- extracts, not full text,
     #: so retention holds while syntheses stay reproducible.
@@ -88,6 +94,7 @@ class Synthesis(Base):
     )
 
     story: Mapped[Story] = relationship(back_populates="syntheses")
+    release: Mapped[StoryRelease | None] = relationship(back_populates="syntheses")
     reviews: Mapped[list[SynthesisReview]] = relationship(
         back_populates="synthesis", cascade="all, delete-orphan"
     )

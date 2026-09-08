@@ -15,12 +15,13 @@ from __future__ import annotations
 
 import sys
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from unbubble_api.coverage import tracked_newsrooms
-from unbubble_api.routers.stories import _headlines, _summary
+from unbubble_api.routers.stories import _headlines, _release_loads, _summary
 from unbubble_core.config import get_settings
 from unbubble_core.db import session_scope
 from unbubble_core.enums import Language, StoryStatus
@@ -37,6 +38,32 @@ from unbubble_core.frontpage import (
 from unbubble_core.models import Article, Newsroom, Outlet, Story, StoryArticle
 
 
+def _working_view(story: Story) -> Story:
+    """Give the capacity audit a release-shaped view of an unpublished candidate."""
+    if story.published_release is not None:
+        return story
+    sources = [
+        SimpleNamespace(
+            article=membership.article,
+            is_commentary=False,
+            topic_similarity=None,
+            event_score=None,
+        )
+        for membership in story.story_articles
+    ]
+    return SimpleNamespace(  # type: ignore[return-value]
+        id=story.id,
+        slug=story.slug,
+        status=story.status,
+        first_published_at=story.first_published_at,
+        published_release=SimpleNamespace(
+            sources=sources,
+            language_coverage=list(story.language_coverage),
+            topic_tags=list(story.topic_tags),
+        ),
+    )
+
+
 def report(statuses: list[StoryStatus], label: str) -> None:
     settings = get_settings()
     now = datetime.now(UTC)
@@ -48,6 +75,7 @@ def report(statuses: list[StoryStatus], label: str) -> None:
                 select(Story)
                 .where(Story.status.in_(statuses))
                 .options(
+                    *_release_loads(),
                     selectinload(Story.story_articles)
                     .selectinload(StoryArticle.article)
                     .selectinload(Article.outlet)
@@ -66,7 +94,16 @@ def report(statuses: list[StoryStatus], label: str) -> None:
 
         heads = _headlines(db, [s.id for s in stories], Language.DE)
         tracked = tracked_newsrooms(db)
-        summaries = [_summary(s, heads.get(s.id), Language.DE, settings, tracked) for s in stories]
+        summaries = [
+            _summary(
+                _working_view(story),
+                heads.get(story.id),
+                Language.DE,
+                settings,
+                tracked,
+            )
+            for story in stories
+        ]
 
     pool = select_pool(summaries, limit=len(SECTIONS) * cap + 1, now=now, settings=settings)
     ranked = sorted(pool, key=lambda s: -relevance(s, now=now, settings=settings))
