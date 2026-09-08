@@ -16,6 +16,31 @@ COMPOSE=(docker compose --project-directory "${REPO_DIR}" -f docker-compose.yml)
 PREVIOUS_TAG="$(sed -n 's/^IMAGE_TAG=//p' .env | tail -n 1)"
 MIGRATED=false
 
+prune_release_cache() {
+	local keep_current="${1:-}"
+	local keep_previous="${2:-}"
+	local ref tag
+
+	# The VPS only pulls release images, but historic SHA tags prevent Docker's
+	# ordinary dangling-image cleanup from reclaiming them. Keep the deployed
+	# release and one rollback release; remove only this project's unused tags.
+	while IFS= read -r ref; do
+		case "${ref}" in
+			ghcr.io/*/unbubble-*:*) ;;
+			*) continue ;;
+		esac
+		tag="${ref##*:}"
+		if [[ "${tag}" == "${keep_current}" || "${tag}" == "${keep_previous}" ]]; then
+			continue
+		fi
+		docker image rm "${ref}" >/dev/null 2>&1 || true
+	done < <(docker images --format '{{.Repository}}:{{.Tag}}' | sort -u)
+	docker image prune --force >/dev/null 2>&1 || true
+	# Old local builds accounted for another 6.7 GB in the incident. Cache older
+	# than one day cannot help a pull-only release and is safe to reclaim.
+	docker builder prune --all --force --filter until=24h >/dev/null 2>&1 || true
+}
+
 restore_previous_images() {
 	status=$?
 	if [[ "${status}" -ne 0 && "${MIGRATED}" == false && -n "${PREVIOUS_TAG}" ]]; then
@@ -26,6 +51,9 @@ restore_previous_images() {
 	exit "${status}"
 }
 trap restore_previous_images EXIT
+
+echo "== reclaiming unused release storage"
+prune_release_cache "${PREVIOUS_TAG}" "${SHA}"
 
 echo "== pinning and pulling ${SHA} for preflight"
 # Pull and contract-test the candidate while the currently serving stack is
@@ -123,6 +151,9 @@ for path in /api/ready /; do
 done
 
 ./deploy/scripts/install-backup-cron.sh
+
+echo "== pruning superseded release images"
+prune_release_cache "${SHA}" "${PREVIOUS_TAG}"
 
 trap - EXIT
 "${COMPOSE[@]}" ps
