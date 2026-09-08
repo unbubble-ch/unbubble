@@ -188,7 +188,7 @@ retention_schedule = ScheduleDefinition(
 
 
 methodology_figures_job = define_asset_job(
-    name="methodology_figures",
+    name="methodology_figures_refresh",
     selection=AssetSelection.assets(methodology_figures),
     description="Refresh the real-data samples shown on the methodology page.",
 )

@@ -75,7 +75,12 @@ def test_tick_runs_when_nothing_is_in_flight() -> None:
 
 
 def test_methodology_figures_have_a_daily_job_and_running_schedule() -> None:
+    # Resolve the complete repository as CI and Dagster do. Asset-job name
+    # collisions are only detected at this point, not when the definitions are
+    # first imported or an individual selection is resolved.
+    _repo().get_all_jobs()
     assert methodology_figures_schedule.job.name == methodology_figures_job.name
+    assert methodology_figures_job.name == "methodology_figures_refresh"
     assert methodology_figures_schedule.cron_schedule == "10 4 * * *"
     hourly = {str(k) for k in hourly_pipeline_job.selection.resolve(_repo().asset_graph)}
     assert "AssetKey(['methodology_figures'])" not in hourly
