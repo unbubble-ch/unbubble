@@ -170,7 +170,11 @@ const groups = computed<Group[]>(() => {
   const flags = props.flags ?? []
   return (['left', 'centre', 'right', 'unmeasured'] as PositionKey[]).flatMap((key) => {
     const candidates = all.value.filter(e => positionOf(e.source.outlet) === key)
-    const gap = key === 'left' ? flags.includes('for_the_left') : key === 'right' ? flags.includes('for_the_right') : false
+    const gap = key === 'left'
+      ? flags.includes('left_absent') || flags.includes('for_the_left')
+      : key === 'right'
+        ? flags.includes('right_absent') || flags.includes('for_the_right')
+        : false
     // An empty group is a row only where the emptiness is a statement: the
     // two sides when the server flagged them. An empty «unmeasured» or an
     // empty centre says nothing and takes no room.

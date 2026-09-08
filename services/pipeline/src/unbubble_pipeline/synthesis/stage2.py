@@ -44,7 +44,7 @@ from unbubble_core.llm.validation import (
 )
 from unbubble_core.models import Article, Story, StoryArticle, Synthesis
 from unbubble_core.ratings import bucket_of
-from unbubble_core.sources import distinct_newsrooms, group_sources
+from unbubble_core.sources import distinct_newsrooms, group_sources, is_confirmed_commentary
 from unbubble_pipeline.framing_inputs import profile_for, stable
 from unbubble_pipeline.synthesis.ledger import dead_letter, record
 
@@ -53,6 +53,14 @@ log = structlog.get_logger(__name__)
 PROMPT = "synthesis_v5"
 #: The per-article paragraph, generated one call per newsroom.
 PERSPECTIVE_PROMPT = "perspective_v3"
+#: Version of non-prompt rules that change which evidence enters Stage 2.
+#:
+#: The original commentary linker admitted ordinary topically-related reports;
+#: 109 live stories were synthesised with at least one such false commentary.
+#: Filtering them changes the evidence as materially as a prompt edit, so it
+#: must make those artefacts eligible for regeneration instead of leaving their
+#: broadened headlines and comparisons published indefinitely.
+INPUT_POLICY_VERSION = "confirmed-commentary-v1"
 # A perspective is at most 600 characters by prompt and 900 by the defensive
 # validator. Do not give it the global 12k-token synthesis allowance: a model
 # ignoring the prose instruction can otherwise spend minutes and thousands of
@@ -80,11 +88,22 @@ def current_prompt_version() -> str:
 
         return hashlib.sha256(
             "|".join(
-                load_prompt(p)[1]
-                for p in ("synthesis_alpha_v1", "framing_evidence_v2", "framing_perspective_v2")
+                [
+                    *(
+                        load_prompt(p)[1]
+                        for p in (
+                            "synthesis_alpha_v1",
+                            "framing_evidence_v2",
+                            "framing_perspective_v2",
+                        )
+                    ),
+                    INPUT_POLICY_VERSION,
+                ]
             ).encode()
         ).hexdigest()[:32]
-    return "+".join((load_prompt(PROMPT)[1], load_prompt(PERSPECTIVE_PROMPT)[1]))
+    return "+".join(
+        (load_prompt(PROMPT)[1], load_prompt(PERSPECTIVE_PROMPT)[1], INPUT_POLICY_VERSION)
+    )
 
 
 LANGUAGE_NAMES = {Language.DE: "Deutsch", Language.FR: "français", Language.IT: "italiano"}
@@ -326,7 +345,9 @@ def outgrown(story: Story, since: datetime) -> str | None:
     # way a new member would. Counting only members here left the text stale
     # while the page beneath it showed the new card.
     linked = [(m.article, m.added_at) for m in story.story_articles]
-    linked += [(c.article, c.added_at) for c in story.commentary]
+    linked += [
+        (c.article, c.added_at) for c in story.commentary if is_confirmed_commentary(c.article)
+    ]
     for article, added in linked:
         extracted_at = (article.extraction or {}).get("extracted_at")
         if extracted_at:
@@ -379,7 +400,9 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
     # The entry carries `is_commentary` so the prompt can say so plainly rather
     # than presenting an argument as a report.
     members = [(m.article, False) for m in story.story_articles]
-    members += [(link.article, True) for link in story.commentary]
+    members += [
+        (link.article, True) for link in story.commentary if is_confirmed_commentary(link.article)
+    ]
     for article, is_commentary in members:
         from unbubble_pipeline.framing_review import source_risk
 
@@ -629,7 +652,7 @@ def coverage_breakdown(story: Story) -> tuple[str, set[str]]:
     region only commented rather than reported.
     """
     articles = [membership.article for membership in story.story_articles]
-    articles += [link.article for link in story.commentary]
+    articles += [link.article for link in story.commentary if is_confirmed_commentary(link.article)]
     groups = group_sources(articles)
     by_region: dict[str, list[str]] = {code: [] for code in REGION_NAMES}
     for group in groups:

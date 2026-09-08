@@ -165,8 +165,11 @@ class Coverage(DisplaySchema):
     lean_mean: float | None = None
 
     #: Notable properties of this story's coverage, for badges on the tile:
-    #: ``for_the_left``, ``for_the_right``, ``contested``, ``all_languages``,
-    #: ``public_only``. Facts about who covered it, never judgements about it.
+    #: ``left_absent`` and ``right_absent`` mark an empty measured end of the
+    #: spectrum on every story. ``for_the_left`` and ``for_the_right`` are the
+    #: narrower, sample-gated blind-spot findings used for homepage placement.
+    #: Other values include ``contested``, ``all_languages`` and ``public_only``.
+    #: Facts about who covered it, never judgements about it.
     flags: list[str] = []
 
     @property

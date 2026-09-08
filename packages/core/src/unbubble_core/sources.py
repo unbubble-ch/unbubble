@@ -119,3 +119,17 @@ def group_sources(articles: list[Article]) -> list[SourceGroup]:
 def distinct_newsrooms(articles: list[Article]) -> set[uuid.UUID]:
     """The newsrooms the story gate counts."""
     return {group.newsroom_id for group in group_sources(articles)}
+
+
+def is_confirmed_commentary(article: Article) -> bool:
+    """Whether Stage 1 confirmed that an article is commentary or opinion.
+
+    The topical linker deliberately considers unclassified articles so Stage 1
+    can inspect promising candidates.  That provisional link must not become a
+    reader-facing label: ordinary reports about Swiss Life, Skyguide, BLS and
+    Volkswagen all matched a Swiss Post story on the generic subject of job
+    cuts.  Stage 1 classified every one as ``False``.  Keeping this decision in
+    one helper makes the API, synthesis and balance audit agree on which links
+    are real commentary.
+    """
+    return article.is_opinion is True

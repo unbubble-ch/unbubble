@@ -134,9 +134,9 @@ onMounted(() => markStory(slug.value))
 watch(slug, value => markStory(value))
 
 const flags = computed(() => story.value?.coverage?.flags ?? [])
-const gapSide = computed(() =>
-  flags.value.includes('for_the_left') ? 'left' : flags.value.includes('for_the_right') ? 'right' : null
-)
+const gapSides = computed(() => (['left', 'right'] as const).filter(side =>
+  flags.value.includes(`${side}_absent`) || flags.value.includes(`for_the_${side}`)
+))
 </script>
 
 <template>
@@ -319,16 +319,21 @@ const gapSide = computed(() =>
                  and validated by the region guardrail. The side nobody reported
                  from is stated first, in the marker. -->
             <div
-              v-if="gapSide || story.synthesis?.blind_spots"
+              v-if="gapSides.length || story.synthesis?.blind_spots"
               class="section-bar pt-3 text-default"
             >
               <h2 class="section-tag mb-3">
                 {{ $t('story.blindSpots') }}
               </h2>
               <p class="leading-relaxed">
-                <mark v-if="gapSide">{{ $t(gapSide === 'left' ? 'spectrum.gapLeft' : 'spectrum.gapRight') }}.</mark>
+                <template
+                  v-for="side in gapSides"
+                  :key="side"
+                >
+                  <mark>{{ $t(side === 'left' ? 'spectrum.gapLeft' : 'spectrum.gapRight') }}.</mark>{{ ' ' }}
+                </template>
                 <template v-if="story.synthesis?.blind_spots">
-                  {{ ' ' }}{{ story.synthesis.blind_spots }}
+                  {{ story.synthesis.blind_spots }}
                 </template>
               </p>
             </div>

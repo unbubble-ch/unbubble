@@ -31,9 +31,15 @@ function percent(value: number): number {
     <div
       v-for="row in rows"
       :key="row.key"
-      class="grid grid-cols-[9rem_1fr_auto] items-center gap-3 text-xs"
+      class="grid grid-cols-[minmax(0,7rem)_1fr_auto] items-center gap-3 text-xs sm:grid-cols-[minmax(9rem,13rem)_1fr_auto]"
     >
-      <span class="truncate text-muted">{{ row.label }}</span>
+      <span class="leading-tight text-muted">
+        {{ row.label }}
+        <span
+          v-if="row.note"
+          class="ml-1 text-[10px] tabular-nums opacity-70"
+        >{{ row.note }}</span>
+      </span>
       <span class="h-2.5 overflow-hidden rounded-full bg-[var(--color-hairline)]">
         <span
           class="block h-full rounded-full transition-[width]"

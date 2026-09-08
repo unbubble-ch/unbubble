@@ -63,25 +63,40 @@ SECTIONS: tuple[str, ...] = (
 
 #: The sections every page carries: the product thesis. The hero and the broad
 #: stories are why a reader comes, the two blind spots are the claim no
-#: competitor makes, and `latest` is the catch-all that guarantees placement.
-SKELETON: tuple[str, ...] = ("top", "for_the_left", "for_the_right", "latest")
+#: competitor makes, a single voice is the niche the broad-coverage ranking
+#: would otherwise suppress, and `latest` is the catch-all that guarantees
+#: placement.
+SKELETON: tuple[str, ...] = (
+    "top",
+    "for_the_left",
+    "for_the_right",
+    "unique_perspective",
+    "latest",
+)
 
 #: The facet blocks, exactly one of which appears per day, cycling in this
 #: order. Rotation instead of stacking is the owner's decision (2026-09-02):
-#: all four at once made the page ten sections long, and a facet that appears
-#: one day in four is fresh where a facet that is always there is furniture.
+#: all three at once make the page too long, and a facet that appears one day in
+#: three is fresh where a facet that is always there is furniture.  The unique
+#: perspective row moved into the permanent skeleton after live testing showed
+#: readers expected this core product promise on every visit.
 #: The language group rotates as one unit because the frontend renders it as
 #: one block on one tinted ground.
 FACETS: tuple[tuple[str, ...], ...] = (
     ("most_contested",),
     ("all_three_languages", "region_de", "region_fr", "region_it"),
-    ("unique_perspective",),
     ("public_only",),
 )
 
+#: The homepage is deliberately finite, but should take more than one quick
+#: scroll.  The active section capacities can total 34 on the language day;
+#: bounding the selection here keeps the documented target at 25--30.
+FRONTPAGE_STORY_CAP = 30
+
 #: Stories each section shows by default, sized for a ~25-30 story page:
-#: 1 hero + 6 broad + 3 + 3 blind spots + one facet (3-9) + 8 latest. The
-#: request's `per_section` can lower these, never raise them.
+#: 1 hero + 6 broad + 3 + 3 blind spots + 4 unique voices + one rotating facet
+#: + 8 latest, bounded by ``FRONTPAGE_STORY_CAP``. The request's `per_section`
+#: can lower these, never raise them.
 SECTION_CAPS: dict[str, int] = {
     "top": 6,
     "for_the_left": 3,
@@ -313,6 +328,73 @@ def enforce_floors(
     return placed
 
 
+def fill_capacities(
+    placed: dict[str, list[Placement]],
+    fits: Mapping[uuid.UUID, Mapping[str, float]],
+    capacities: Mapping[str, int],
+    *,
+    order: Callable[[uuid.UUID], float] | None = None,
+) -> dict[str, list[Placement]]:
+    """Move hidden overflow into visible vacancies when the fit is truthful.
+
+    Selection budgets against the sum of the section caps, but distribution is
+    intentionally about fit and balance rather than presentation capacity.  On
+    the live page that left 24 stories distributed as 7/5/5/0/7: five sat past
+    their row caps while the eight-slot latest row had a vacancy, and the empty
+    rotating facet made the page stop at 20 visible stories.
+
+    Only rows already beyond their source's display cap may move.  Visible rows
+    therefore keep their order and the blind-spot floors stay intact.  A move
+    still requires positive fit; an empty factual section remains preferable to
+    putting a false example under its heading.
+    """
+    rank = order or (lambda story_id: 0.0)
+    overflow: list[tuple[str, Placement]] = []
+
+    for section, rows in placed.items():
+        cap = capacities.get(section, len(rows))
+        overflow.extend((section, row) for row in rows[cap:])
+        placed[section] = rows[:cap]
+
+    while overflow:
+        best: tuple[tuple[float, float, str, int], int, str] | None = None
+        for index, (source, row) in enumerate(overflow):
+            for target, cap in capacities.items():
+                if target == source or len(placed.setdefault(target, [])) >= cap:
+                    continue
+                target_fit = fits[row.story_id].get(target, 0.0)
+                if target_fit <= 0.0:
+                    continue
+                key = (
+                    row.score - target_fit,
+                    rank(row.story_id),
+                    str(row.story_id),
+                    list(capacities).index(target),
+                )
+                if best is None or key < best[0]:
+                    best = (key, index, target)
+        if best is None:
+            break
+        _key, index, target = best
+        _source, row = overflow.pop(index)
+        placed[target].append(
+            Placement(
+                story_id=row.story_id,
+                section=target,
+                score=fits[row.story_id].get(target, 0.0),
+            )
+        )
+
+    # Rows with nowhere truthful to go remain recorded after the visible cap.
+    # `Section.total` can then explain that more existed, and `unplaced` keeps
+    # its invariant that selection never silently loses a story.
+    for source, row in overflow:
+        placed[source].append(row)
+    for rows in placed.values():
+        rows.sort(key=lambda p: (-p.score, rank(p.story_id), str(p.story_id)))
+    return placed
+
+
 def loads(placed: Mapping[str, Sequence[Placement]]) -> dict[str, int]:
     """How many stories each section ended up with. For logging and tests."""
     return {section: len(rows) for section, rows in placed.items()}
@@ -351,6 +433,7 @@ def by_section(
 __all__ = [
     "BALANCE_CLASSES",
     "FACETS",
+    "FRONTPAGE_STORY_CAP",
     "MIN_RATED_FOR_LEAN_CLAIM",
     "QUALITY_SCALE_MAX",
     "SECTIONS",
@@ -365,6 +448,7 @@ __all__ = [
     "daily_jitter",
     "distribute",
     "enforce_floors",
+    "fill_capacities",
     "fits",
     "fresh_pool",
     "loads",

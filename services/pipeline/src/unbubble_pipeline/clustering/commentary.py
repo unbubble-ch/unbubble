@@ -25,7 +25,7 @@ import uuid
 from datetime import timedelta
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
@@ -76,7 +76,11 @@ def candidates(
         return 0, []
     since = min(dates) - timedelta(days=window_days)
     until = max(dates) + timedelta(days=window_days)
-    excluded = set(members) | {row.article_id for row in story.commentary}
+    # Existing links are candidates again because the result below replaces the
+    # story's whole commentary set.  Excluding them made each hourly run append
+    # up to ``commentary_per_story`` new rows forever: the live Swiss Post page
+    # accumulated five links even though the configured cap is three.
+    excluded = set(members)
 
     best: dict[uuid.UUID, float] = {}
     unvectorised = 0  # members with no vector draw no candidates; the caller reports it
@@ -98,7 +102,14 @@ def candidates(
     rows = session.scalars(
         select(Article)
         .options(selectinload(Article.outlet))
-        .where(Article.id.in_(best), Article.published_at <= until)
+        .where(
+            Article.id.in_(best),
+            Article.published_at <= until,
+            # ``NULL`` is provisional: it may be linked so Stage 1 will classify
+            # it, but readers and synthesis do not see it until that verdict is
+            # true.  A false verdict removes it on the next linker run.
+            Article.is_opinion.is_not(False),
+        )
     ).all()
     found = [(article, best[article.id]) for article in rows]
     found.sort(key=lambda item: item[1], reverse=True)
@@ -150,6 +161,7 @@ def link_commentary(
         texts[member.article_id] for member in story.story_articles if member.article_id in texts
     ]
     if not pool or not member_texts:
+        session.execute(delete(StoryCommentary).where(StoryCommentary.story_id == story.id))
         return 0, unvectorised
 
     # A newsroom the story does not already have comes first, and only then the
@@ -174,7 +186,7 @@ def link_commentary(
     }
     pool.sort(key=lambda item: (item[0].outlet.newsroom_id in covering, -item[1]))
 
-    added = 0
+    chosen: list[tuple[Article, float, float]] = []
     for article, topic in pool[: settings.commentary_rerank_max]:
         text = texts.get(article.id)
         if text is None:
@@ -219,6 +231,16 @@ def link_commentary(
         # relevance and counted towards nothing needs no protection that strict.
         if event < settings.commentary_event_min:
             continue
+        chosen.append((article, topic, event))
+        if len(chosen) >= settings.commentary_per_story:
+            break
+
+    # A commentary list is a current classification, not an append-only log.
+    # Replacing it enforces the configured cap and removes candidates that Stage
+    # 1 has since identified as ordinary reporting.  Scoring happens first, so a
+    # provider failure leaves the last good set intact.
+    session.execute(delete(StoryCommentary).where(StoryCommentary.story_id == story.id))
+    for article, topic, event in chosen:
         session.execute(
             insert(StoryCommentary)
             .values(
@@ -229,7 +251,6 @@ def link_commentary(
             )
             .on_conflict_do_nothing(index_elements=["story_id", "article_id"])
         )
-        added += 1
         log.info(
             "commentary.linked",
             story=story.slug,
@@ -239,9 +260,7 @@ def link_commentary(
             # passing it raised at runtime on the first successful link.
             event_score=round(event, 3),
         )
-        if added >= settings.commentary_per_story:
-            break
-    return added, unvectorised
+    return len(chosen), unvectorised
 
 
 def published_stories(session: Session) -> list[Story]:

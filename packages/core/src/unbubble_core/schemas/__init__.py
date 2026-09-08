@@ -5,6 +5,7 @@ no representation here and therefore no way out through the API.
 """
 
 from unbubble_core.schemas.balance import (
+    AnalysisBreakdown,
     BalanceReport,
     BalanceScope,
     LeanBreakdown,
@@ -60,6 +61,7 @@ from unbubble_core.schemas.story import (
 )
 
 __all__ = [
+    "AnalysisBreakdown",
     "ArticleTeaser",
     "BalanceReport",
     "BalanceScope",

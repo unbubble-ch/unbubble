@@ -14,8 +14,11 @@ from unbubble_pipeline.jobs import (
     IN_FLIGHT,
     INGEST_QUEUE,
     QUEUE_TAG,
+    hourly_pipeline_job,
     ingest_job,
     ingest_schedule,
+    methodology_figures_job,
+    methodology_figures_schedule,
     skip_while_running,
     synthesis_job,
     synthesis_schedule,
@@ -69,6 +72,13 @@ def test_tick_runs_when_nothing_is_in_flight() -> None:
         _run(instance, DagsterRunStatus.FAILURE, job="ingest")
         _run(instance, DagsterRunStatus.CANCELED, job="ingest")
         assert guard(build_schedule_context(instance=instance)) is True
+
+
+def test_methodology_figures_have_a_daily_job_and_running_schedule() -> None:
+    assert methodology_figures_schedule.job.name == methodology_figures_job.name
+    assert methodology_figures_schedule.cron_schedule == "10 4 * * *"
+    hourly = {str(k) for k in hourly_pipeline_job.selection.resolve(_repo().asset_graph)}
+    assert "AssetKey(['methodology_figures'])" not in hourly
 
 
 def test_tick_is_skipped_while_a_run_is_queued_or_started() -> None:

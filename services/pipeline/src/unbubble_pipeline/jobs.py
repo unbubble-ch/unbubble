@@ -1,7 +1,8 @@
 """Jobs and schedules.
 
-Two cadences: the ingest-to-synthesis chain runs hourly, and retention runs
-once a night. Everything else is a backfill someone triggers deliberately.
+Ingestion and synthesis run through the day. Retention and the display-safe
+methodology snapshots run once a night. Everything else is a backfill someone
+triggers deliberately.
 """
 
 from collections.abc import Callable
@@ -22,6 +23,7 @@ from unbubble_pipeline.assets import (
     extract_article,
     fetch_fulltext,
     link_commentary,
+    methodology_figures,
     retention_purge,
     rss_poll,
     sitemap_poll,
@@ -95,7 +97,8 @@ synthesis_job = define_asset_job(
 # tags so it serialises against both scheduled jobs.
 hourly_pipeline_job = define_asset_job(
     name="hourly_pipeline",
-    selection=AssetSelection.all(include_sources=True) - AssetSelection.assets(retention_purge),
+    selection=AssetSelection.all(include_sources=True)
+    - AssetSelection.assets(retention_purge, methodology_figures),
     description="Everything except retention, in one run. Manual use.",
     tags={QUEUE_TAG: HOURLY_QUEUE, "unbubble/ingest": INGEST_QUEUE},
 )
@@ -183,6 +186,22 @@ retention_schedule = ScheduleDefinition(
     default_status=DefaultScheduleStatus.RUNNING,
 )
 
+
+methodology_figures_job = define_asset_job(
+    name="methodology_figures",
+    selection=AssetSelection.assets(methodology_figures),
+    description="Refresh the real-data samples shown on the methodology page.",
+)
+
+
+methodology_figures_schedule = ScheduleDefinition(
+    name="methodology_figures_schedule",
+    job=methodology_figures_job,
+    cron_schedule="10 4 * * *",
+    execution_timezone="Europe/Zurich",
+    default_status=DefaultScheduleStatus.RUNNING,
+)
+
 # The deliberate backfill: the three LLM assets, nothing upstream, launched by
 # hand with a story limit and a franc ceiling (`make ops ARGS="backfill --limit
 # 20 --max-usd 2"`). Same queue key as the hourly run so the two never
@@ -204,6 +223,12 @@ ALL_JOBS = [
     hourly_pipeline_job,
     observe_prompts_job,
     retention_job,
+    methodology_figures_job,
     synthesis_backfill_job,
 ]
-ALL_SCHEDULES = [ingest_schedule, synthesis_schedule, retention_schedule]
+ALL_SCHEDULES = [
+    ingest_schedule,
+    synthesis_schedule,
+    retention_schedule,
+    methodology_figures_schedule,
+]

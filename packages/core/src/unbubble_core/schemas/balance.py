@@ -78,6 +78,29 @@ class RegionBreakdown(DisplaySchema):
     newsrooms_tracked: dict[str, int] = {}
 
 
+class AnalysisBreakdown(DisplaySchema):
+    """How much source material supports the within-article bias checks.
+
+    These are coverage counts, not scores for how biased an article is. Textual
+    omissions and framing observations are contextual findings and cannot be
+    added together as though unlike claims were one quantity.
+    """
+
+    #: Extraction based on retrieved article text that was not truncated by the
+    #: analysis input limit. Retrieval does not prove the publisher served every
+    #: part of the article.
+    retrieved_text_articles: int = 0
+    #: Extraction based on a teaser/title, or on input truncated at our limit.
+    limited_input_articles: int = 0
+    #: Linked articles without a structured extraction.
+    unanalysed_articles: int = 0
+    #: Articles carrying paragraph-referenced framing evidence.
+    framing_evidence_articles: int = 0
+    #: Articles with a basic extraction but no usable paragraph-grounded
+    #: framing evidence.
+    basic_framing_articles: int = 0
+
+
 class BalanceScope(DisplaySchema):
     """One population to count over."""
 
@@ -96,6 +119,10 @@ class BalanceScope(DisplaySchema):
     #: on the page are labelled by us, the page says so.
     editorial_articles: int = 0
     measured_articles: int = 0
+    analysis: AnalysisBreakdown = AnalysisBreakdown()
+    #: A story with one reporting newsroom and no confirmed commentary.
+    unique_perspective_stories: int = 0
+    multiple_perspective_stories: int = 0
     lean: LeanBreakdown = LeanBreakdown()
     regions: RegionBreakdown = RegionBreakdown()
     outlets: list[OutletTally] = []

@@ -18,7 +18,7 @@ defineProps<{
 
 <template>
   <figure class="tile space-y-3">
-    <div class="overflow-x-auto">
+    <div class="min-w-0">
       <slot />
     </div>
     <figcaption class="space-y-1 text-sm text-muted">

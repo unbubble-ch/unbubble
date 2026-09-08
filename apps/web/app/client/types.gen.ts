@@ -20,6 +20,38 @@ export type AlphaFeedback = {
 };
 
 /**
+ * AnalysisBreakdown
+ *
+ * How much source material supports the within-article bias checks.
+ *
+ * These are coverage counts, not scores for how biased an article is. Textual
+ * omissions and framing observations are contextual findings and cannot be
+ * added together as though unlike claims were one quantity.
+ */
+export type AnalysisBreakdown = {
+    /**
+     * Basic Framing Articles
+     */
+    basic_framing_articles?: number;
+    /**
+     * Framing Evidence Articles
+     */
+    framing_evidence_articles?: number;
+    /**
+     * Limited Input Articles
+     */
+    limited_input_articles?: number;
+    /**
+     * Retrieved Text Articles
+     */
+    retrieved_text_articles?: number;
+    /**
+     * Unanalysed Articles
+     */
+    unanalysed_articles?: number;
+};
+
+/**
  * ArticleTeaser
  *
  * A member article as it appears on the story page.
@@ -130,6 +162,7 @@ export type BalanceReport = {
  * One population to count over.
  */
 export type BalanceScope = {
+    analysis?: AnalysisBreakdown;
     /**
      * Articles
      */
@@ -144,6 +177,10 @@ export type BalanceScope = {
      */
     measured_articles?: number;
     /**
+     * Multiple Perspective Stories
+     */
+    multiple_perspective_stories?: number;
+    /**
      * Newsrooms
      */
     newsrooms?: number;
@@ -156,6 +193,10 @@ export type BalanceScope = {
      * Stories
      */
     stories?: number;
+    /**
+     * Unique Perspective Stories
+     */
+    unique_perspective_stories?: number;
 };
 
 /**

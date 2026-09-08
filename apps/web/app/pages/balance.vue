@@ -1,95 +1,64 @@
 <script setup lang="ts">
 import { balanceQuery } from '~/client/@pinia/colada.gen'
 
-/**
- * The self-audit.
- *
- * unbubble's entire claim is that coverage has measurable bias, which leaves it
- * no standing to be unmeasured itself. Everything here is a count of what we
- * selected -- never a judgement -- and the political buckets come from the fög
- * study through the same code path as every other lean on the site, so this page
- * cannot flatter the rest of it (CLAUDE.md 1.3).
- */
+/** The front page's self-audit, arranged around the four bias mechanisms from
+ * the methodology rather than around the database entities being counted. */
 const { t, locale } = useI18n()
 const { data, isPending } = useQuery(() => balanceQuery({ query: { lang: locale.value } }))
+const page = computed(() => data.value?.page)
 
 useSeoMeta({ title: () => t('balance.title'), description: () => t('balance.lede') })
 
-// Three ink weights, not three hues: political position is never a colour on
-// this site (design study 2026-08-28). Left is the darkest and right the
-// mid-dark only so the three bars stay tellable apart; the label carries the meaning.
 const LEAN_TONE: Record<string, string> = {
   left: 'var(--color-ink-950)',
   centre: 'var(--color-ink-400)',
   right: 'var(--color-ink-700)',
-  // Hatched, not a colour of its own, and the same hatch the ownership bar uses
-  // for a holding whose size was never published. "Not measured" is an absence
-  // in the data, and giving it a solid fill would make it look like a fourth
-  // political position (CLAUDE.md 1.3). It was `--color-hairline` first, which
-  // is the track colour -- so the longest bar on the page rendered invisible.
   unrated:
     'repeating-linear-gradient(45deg,var(--color-ink-400),var(--color-ink-400) 3px,transparent 3px,transparent 7px)'
 }
 const REGION_TONE = 'var(--color-ink-700)'
+const HATCH
+  = 'repeating-linear-gradient(45deg,var(--color-ink-700),var(--color-ink-700) 3px,transparent 3px,transparent 7px)'
 
-/**
- * Only ever the front page.
- *
- * This dashboard exists so a reader can check the balance claim against what we
- * actually put in front of them, so it counts the stories on the home page and
- * nothing else. It used to carry a second `corpus` scope beside it -- everything
- * published, most of which no reader ever sees -- and a page auditing a
- * selection is not improved by also reporting the pool it was drawn from: the
- * two numbers invite exactly the confusion the audit is meant to remove.
- */
-const page = computed(() => data.value?.page)
+const tocItems = computed(() =>
+  (['agenda', 'omissions', 'language', 'absence'] as const).map((id, index) => ({
+    id,
+    label: `${index + 1}. ${t(`balance.${id}Title`)}`
+  }))
+)
 
 function outletRows(scope: typeof page.value) {
-  return (scope?.outlets ?? []).map(o => ({
-    key: o.slug,
-    label: o.name,
-    value: o.articles ?? 0,
-    colour: LEAN_TONE[o.lean ?? 'unrated'],
-    note: o.language
+  return (scope?.outlets ?? []).map(outlet => ({
+    key: outlet.slug,
+    label: outlet.name,
+    value: outlet.articles ?? 0,
+    colour: LEAN_TONE[outlet.lean ?? 'unrated'],
+    note: outlet.language.toUpperCase()
   }))
 }
 
-/**
- * No "unrated" row. Every tracked outlet carries a position -- eight measured by
- * fög, six classified by us -- and a permanently empty fourth bar would read as
- * a category rather than as the zero it is. Enforced by a seed test rather than
- * assumed, so it cannot come back silently.
- */
 function leanRows(scope: typeof page.value) {
-  const l = scope?.lean
+  const lean = scope?.lean
   return [
-    { key: 'left', label: t('coverage.left'), value: l?.with_left ?? 0, colour: LEAN_TONE.left },
-    { key: 'centre', label: t('coverage.centre'), value: l?.with_centre ?? 0, colour: LEAN_TONE.centre },
-    { key: 'right', label: t('coverage.right'), value: l?.with_right ?? 0, colour: LEAN_TONE.right }
+    { key: 'left', label: t('coverage.left'), value: lean?.with_left ?? 0, colour: LEAN_TONE.left },
+    { key: 'centre', label: t('coverage.centre'), value: lean?.with_centre ?? 0, colour: LEAN_TONE.centre },
+    { key: 'right', label: t('coverage.right'), value: lean?.with_right ?? 0, colour: LEAN_TONE.right }
   ]
 }
 
-/**
- * Named for the side that is *missing*, which is the inverse of the field name
- * and the clearer reading: `right_not_left` is a story with no left voice in it,
- * and "Ohne linke Stimmen" says that directly where "Rechts, nicht links" made
- * the reader work out which half was the subject.
- *
- * Coloured by the absent side too, so the bar and the label agree.
- */
 function asymmetryRows(scope: typeof page.value) {
-  const l = scope?.lean
+  const lean = scope?.lean
   return [
-    { key: 'no-left', label: t('balance.noLeft'), value: l?.right_not_left ?? 0, colour: LEAN_TONE.right },
-    { key: 'no-right', label: t('balance.noRight'), value: l?.left_not_right ?? 0, colour: LEAN_TONE.left },
-    { key: 'both', label: t('balance.bothSides'), value: l?.both_sides ?? 0, colour: 'var(--color-ink-700)' },
-    { key: 'neither', label: t('balance.neitherSide'), value: l?.neither_side ?? 0, colour: LEAN_TONE.centre }
+    { key: 'no-left', label: t('balance.noLeft'), value: lean?.right_not_left ?? 0, colour: LEAN_TONE.right },
+    { key: 'no-right', label: t('balance.noRight'), value: lean?.left_not_right ?? 0, colour: LEAN_TONE.left },
+    { key: 'both', label: t('balance.bothSides'), value: lean?.both_sides ?? 0, colour: 'var(--color-ink-700)' },
+    { key: 'neither', label: t('balance.neitherSide'), value: lean?.neither_side ?? 0, colour: LEAN_TONE.centre }
   ]
 }
 
 const REGIONS = ['de', 'fr', 'it'] as const
 
-function regionRows(scope: typeof page.value, field: 'articles' | 'stories' | 'only') {
+function regionRows(scope: typeof page.value, field: 'articles' | 'only') {
   const source = (scope?.regions?.[field] ?? {}) as Record<string, number>
   return REGIONS.map(code => ({
     key: code,
@@ -99,7 +68,6 @@ function regionRows(scope: typeof page.value, field: 'articles' | 'stories' | 'o
   }))
 }
 
-/** Articles per newsroom we track there -- the share the raw count hides. */
 function perNewsroom(scope: typeof page.value) {
   const articles = (scope?.regions?.articles ?? {}) as Record<string, number>
   const tracked = (scope?.regions?.newsrooms_tracked ?? {}) as Record<string, number>
@@ -111,167 +79,283 @@ function perNewsroom(scope: typeof page.value) {
     note: `${articles[code] ?? 0} / ${tracked[code] ?? 0}`
   }))
 }
+
+function omissionInputRows(scope: typeof page.value) {
+  const analysis = scope?.analysis
+  return [
+    { key: 'retrieved', label: t('balance.retrievedText'), value: analysis?.retrieved_text_articles ?? 0, colour: LEAN_TONE.left },
+    { key: 'limited', label: t('balance.limitedInput'), value: analysis?.limited_input_articles ?? 0, colour: LEAN_TONE.centre },
+    { key: 'none', label: t('balance.notAnalysed'), value: analysis?.unanalysed_articles ?? 0, colour: HATCH }
+  ]
+}
+
+function framingRows(scope: typeof page.value) {
+  const analysis = scope?.analysis
+  return [
+    { key: 'evidence', label: t('balance.framingEvidence'), value: analysis?.framing_evidence_articles ?? 0, colour: LEAN_TONE.left },
+    { key: 'basic', label: t('balance.basicFraming'), value: analysis?.basic_framing_articles ?? 0, colour: LEAN_TONE.centre },
+    { key: 'none', label: t('balance.notAnalysed'), value: analysis?.unanalysed_articles ?? 0, colour: HATCH }
+  ]
+}
+
+function perspectiveRows(scope: typeof page.value) {
+  return [
+    { key: 'unique', label: t('balance.uniqueStories'), value: scope?.unique_perspective_stories ?? 0, colour: LEAN_TONE.left },
+    { key: 'multiple', label: t('balance.multipleStories'), value: scope?.multiple_perspective_stories ?? 0, colour: LEAN_TONE.centre }
+  ]
+}
 </script>
 
 <template>
-  <UContainer class="py-10 space-y-10">
-    <header class="space-y-3 max-w-2xl">
-      <h1 class="headline text-3xl sm:text-4xl">
-        {{ $t('balance.title') }}
-      </h1>
-      <p class="text-muted leading-relaxed">
-        {{ $t('balance.lede') }}
-      </p>
-      <p class="text-xs text-muted">
-        {{ $t('balance.method') }}
-      </p>
-    </header>
-
-    <div
-      v-if="isPending"
-      class="space-y-4"
-    >
-      <USkeleton
-        v-for="n in 5"
-        :key="n"
-        class="h-32 w-full"
+  <UContainer class="py-10">
+    <div class="grid gap-10 lg:grid-cols-[14rem_1fr]">
+      <PaperTOC
+        class="hidden lg:block"
+        :heading="$t('balance.tocTitle')"
+        :items="tocItems"
       />
-    </div>
 
-    <template v-else-if="page">
-      <!-- Headline counts -->
-      <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="min-w-0 space-y-14">
+        <header class="max-w-2xl space-y-3">
+          <p class="eyebrow">
+            {{ $t('balance.eyebrow') }}
+          </p>
+          <h1 class="headline text-3xl sm:text-4xl">
+            {{ $t('balance.title') }}
+          </h1>
+          <p class="prose-serif text-lg leading-relaxed text-muted">
+            {{ $t('balance.lede') }}
+          </p>
+          <p class="text-sm leading-relaxed text-muted">
+            {{ $t('balance.method') }}
+          </p>
+        </header>
+
         <div
-          v-for="stat in [
-            { k: 'stories', v: page.stories },
-            { k: 'articles', v: page.articles },
-            { k: 'newsrooms', v: page.newsrooms },
-            { k: 'outlets', v: page.outlets?.length ?? 0 }
-          ]"
-          :key="stat.k"
-          class="rounded-xl border border-default bg-elevated/40 p-4"
+          v-if="isPending"
+          class="space-y-4"
         >
-          <p class="text-2xl font-semibold tabular-nums">
-            {{ stat.v }}
-          </p>
-          <p class="eyebrow text-muted">
-            {{ $t(`balance.stat_${stat.k}`) }}
-          </p>
-        </div>
-      </section>
-
-      <!-- Who is doing the classifying. First, because every other political
-           number on this page depends on the answer: once the six titles fög
-           never measured carry our own side, "unrated" reads zero and a reader
-           would otherwise take the whole political picture for measurement. -->
-      <section class="space-y-3">
-        <div class="space-y-1">
-          <h2 class="headline text-xl">
-            {{ $t('balance.provenanceTitle') }}
-          </h2>
-          <p class="text-sm text-muted max-w-2xl">
-            {{ $t('balance.provenanceHint') }}
-          </p>
-        </div>
-        <BalanceBars
-          :rows="[
-            { key: 'measured', label: $t('balance.measuredArticles'), value: page.measured_articles ?? 0, colour: 'var(--color-ink-700)' },
-            { key: 'editorial', label: $t('balance.editorialArticles'), value: page.editorial_articles ?? 0, colour: 'repeating-linear-gradient(45deg,var(--color-ink-700),var(--color-ink-700) 3px,transparent 3px,transparent 7px)' }
-          ]"
-          :total="page.articles"
-          share
-        />
-      </section>
-
-      <!-- The asymmetry: the number this page exists for -->
-      <section class="space-y-3">
-        <div class="space-y-1">
-          <h2 class="headline text-xl">
-            {{ $t('balance.asymmetryTitle') }}
-          </h2>
-          <p class="text-sm text-muted max-w-2xl">
-            {{ $t('balance.asymmetryHint') }}
-          </p>
-        </div>
-        <BalanceBars
-          :rows="asymmetryRows(page)"
-          :total="page.stories"
-          share
-        />
-      </section>
-
-      <!-- Which positions are present at all -->
-      <section class="space-y-3">
-        <div class="space-y-1">
-          <h2 class="headline text-xl">
-            {{ $t('balance.presenceTitle') }}
-          </h2>
-          <p class="text-sm text-muted max-w-2xl">
-            {{ $t('balance.presenceHint') }}
-          </p>
-        </div>
-        <BalanceBars
-          :rows="leanRows(page)"
-          :total="page.stories"
-          share
-        />
-      </section>
-
-      <!-- Language regions -->
-      <section class="grid gap-8 lg:grid-cols-2">
-        <div class="space-y-3">
-          <div class="space-y-1">
-            <h2 class="headline text-xl">
-              {{ $t('balance.regionTitle') }}
-            </h2>
-            <p class="text-sm text-muted">
-              {{ $t('balance.regionHint') }}
-            </p>
-          </div>
-          <BalanceBars
-            :rows="regionRows(page, 'articles')"
-            :total="page.articles"
-            share
-          />
-          <p class="eyebrow text-muted pt-2">
-            {{ $t('balance.perNewsroom') }}
-          </p>
-          <BalanceBars :rows="perNewsroom(page)" />
-        </div>
-
-        <div class="space-y-3">
-          <div class="space-y-1">
-            <h2 class="headline text-xl">
-              {{ $t('balance.onlyRegionTitle') }}
-            </h2>
-            <p class="text-sm text-muted">
-              {{ $t('balance.onlyRegionHint') }}
-            </p>
-          </div>
-          <BalanceBars
-            :rows="regionRows(page, 'only')"
-            :total="page.stories"
-            share
+          <USkeleton
+            v-for="n in 5"
+            :key="n"
+            class="h-32 w-full"
           />
         </div>
-      </section>
 
-      <!-- Per outlet -->
-      <section class="space-y-3">
-        <div class="space-y-1">
-          <h2 class="headline text-xl">
-            {{ $t('balance.outletTitle') }}
-          </h2>
-          <p class="text-sm text-muted max-w-2xl">
-            {{ $t('balance.outletHint') }}
-          </p>
-        </div>
-        <BalanceBars
-          :rows="outletRows(page)"
-          :total="page.articles"
-          share
-        />
-      </section>
-    </template>
+        <template v-else-if="page">
+          <section class="space-y-4">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <PaperNumber
+                :value="page.stories ?? 0"
+                :label="$t('balance.stat_stories')"
+              />
+              <PaperNumber
+                :value="page.articles ?? 0"
+                :label="$t('balance.stat_articles')"
+              />
+              <PaperNumber
+                :value="page.newsrooms ?? 0"
+                :label="$t('balance.stat_newsrooms')"
+              />
+              <PaperNumber
+                :value="page.outlets?.length ?? 0"
+                :label="$t('balance.stat_outlets')"
+              />
+            </div>
+            <p class="text-sm leading-relaxed text-muted">
+              {{ $t('balance.countNote') }}
+            </p>
+          </section>
+
+          <section
+            id="agenda"
+            class="section-bar space-y-6 pt-3 scroll-mt-24"
+          >
+            <p class="eyebrow text-muted">
+              01 · {{ $t('balance.biasType') }}
+            </p>
+            <h2 class="section-tag">
+              {{ $t('balance.agendaTitle') }}
+            </h2>
+            <p class="max-w-2xl leading-relaxed">
+              {{ $t('balance.agendaIntro') }}
+            </p>
+            <div class="grid gap-5 xl:grid-cols-2">
+              <BalanceFigure
+                :title="$t('balance.presenceTitle')"
+                :hint="$t('balance.presenceHint')"
+                :unit="$t('balance.unitStories')"
+              >
+                <BalanceBars
+                  :rows="leanRows(page)"
+                  :total="page.stories"
+                  share
+                />
+              </BalanceFigure>
+              <BalanceFigure
+                :title="$t('balance.regionTitle')"
+                :hint="$t('balance.regionHint')"
+                :unit="$t('balance.unitArticles')"
+              >
+                <BalanceBars
+                  :rows="regionRows(page, 'articles')"
+                  :total="page.articles"
+                  share
+                />
+                <p class="eyebrow pt-5 text-muted">
+                  {{ $t('balance.perNewsroom') }}
+                </p>
+                <BalanceBars
+                  class="pt-2"
+                  :rows="perNewsroom(page)"
+                />
+              </BalanceFigure>
+            </div>
+            <BalanceFigure
+              :title="$t('balance.outletTitle')"
+              :hint="$t('balance.outletHint')"
+              :unit="$t('balance.unitArticles')"
+            >
+              <BalanceBars
+                :rows="outletRows(page)"
+                :total="page.articles"
+                share
+              />
+            </BalanceFigure>
+          </section>
+
+          <section
+            id="omissions"
+            class="section-bar space-y-6 pt-3 scroll-mt-24"
+          >
+            <p class="eyebrow text-muted">
+              02 · {{ $t('balance.biasType') }}
+            </p>
+            <h2 class="section-tag">
+              {{ $t('balance.omissionsTitle') }}
+            </h2>
+            <p class="max-w-2xl leading-relaxed">
+              {{ $t('balance.omissionsIntro') }}
+            </p>
+            <BalanceFigure
+              :title="$t('balance.omissionBasisTitle')"
+              :hint="$t('balance.omissionBasisHint')"
+              :unit="$t('balance.unitArticles')"
+            >
+              <BalanceBars
+                :rows="omissionInputRows(page)"
+                :total="page.articles"
+                share
+              />
+            </BalanceFigure>
+            <p class="text-sm leading-relaxed text-muted">
+              {{ $t('balance.noOmissionScore') }}
+            </p>
+          </section>
+
+          <section
+            id="language"
+            class="section-bar space-y-6 pt-3 scroll-mt-24"
+          >
+            <p class="eyebrow text-muted">
+              03 · {{ $t('balance.biasType') }}
+            </p>
+            <h2 class="section-tag">
+              {{ $t('balance.languageTitle') }}
+            </h2>
+            <p class="max-w-2xl leading-relaxed">
+              {{ $t('balance.languageIntro') }}
+            </p>
+            <BalanceFigure
+              :title="$t('balance.framingTitle')"
+              :hint="$t('balance.framingHint')"
+              :unit="$t('balance.unitArticles')"
+            >
+              <BalanceBars
+                :rows="framingRows(page)"
+                :total="page.articles"
+                share
+              />
+            </BalanceFigure>
+            <p class="text-sm leading-relaxed text-muted">
+              {{ $t('balance.noFramingScore') }}
+            </p>
+          </section>
+
+          <section
+            id="absence"
+            class="section-bar space-y-6 pt-3 scroll-mt-24"
+          >
+            <p class="eyebrow text-muted">
+              04 · {{ $t('balance.biasType') }}
+            </p>
+            <h2 class="section-tag">
+              {{ $t('balance.absenceTitle') }}
+            </h2>
+            <p class="max-w-2xl leading-relaxed">
+              {{ $t('balance.absenceIntro') }}
+            </p>
+            <div class="grid gap-5 xl:grid-cols-2">
+              <BalanceFigure
+                :title="$t('balance.asymmetryTitle')"
+                :hint="$t('balance.asymmetryHint')"
+                :unit="$t('balance.unitStories')"
+              >
+                <BalanceBars
+                  :rows="asymmetryRows(page)"
+                  :total="page.stories"
+                  share
+                />
+              </BalanceFigure>
+              <BalanceFigure
+                :title="$t('balance.onlyRegionTitle')"
+                :hint="$t('balance.onlyRegionHint')"
+                :unit="$t('balance.unitStories')"
+              >
+                <BalanceBars
+                  :rows="regionRows(page, 'only')"
+                  :total="page.stories"
+                  share
+                />
+              </BalanceFigure>
+            </div>
+            <BalanceFigure
+              :title="$t('balance.perspectiveTitle')"
+              :hint="$t('balance.perspectiveHint')"
+              :unit="$t('balance.unitStories')"
+            >
+              <BalanceBars
+                :rows="perspectiveRows(page)"
+                :total="page.stories"
+                share
+              />
+            </BalanceFigure>
+          </section>
+
+          <section class="section-bar space-y-5 pt-3">
+            <h2 class="section-tag">
+              {{ $t('balance.provenanceTitle') }}
+            </h2>
+            <p class="max-w-2xl text-sm leading-relaxed text-muted">
+              {{ $t('balance.provenanceHint') }}
+            </p>
+            <BalanceFigure
+              :title="$t('balance.provenanceFigureTitle')"
+              :hint="$t('balance.provenanceFigureHint')"
+              :unit="$t('balance.unitArticles')"
+            >
+              <BalanceBars
+                :rows="[
+                  { key: 'measured', label: $t('balance.measuredArticles'), value: page.measured_articles ?? 0, colour: 'var(--color-ink-700)' },
+                  { key: 'editorial', label: $t('balance.editorialArticles'), value: page.editorial_articles ?? 0, colour: HATCH }
+                ]"
+                :total="page.articles"
+                share
+              />
+            </BalanceFigure>
+          </section>
+        </template>
+      </div>
+    </div>
   </UContainer>
 </template>

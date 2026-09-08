@@ -33,6 +33,7 @@ from unbubble_core.config import Settings
 from unbubble_core.enums import Language
 from unbubble_core.frontpage import (
     BALANCE_CLASSES,
+    FRONTPAGE_STORY_CAP,
     SECTION_CAPS,
     SECTION_FLOORS,
     active_sections,
@@ -40,6 +41,7 @@ from unbubble_core.frontpage import (
     balance_shortfall,
     distribute,
     enforce_floors,
+    fill_capacities,
     fits,
     fresh_pool,
     relevance,
@@ -174,7 +176,10 @@ def assemble(
     # (frontpage.FACETS). The page budget follows from what actually renders,
     # so a facet with big caps does not inflate the pool on days it is absent.
     active = active_sections(now.date())
-    budget = sum(min(cap, SECTION_CAPS.get(name, cap)) for name in active) + 1  # +1 hero
+    budget = min(
+        FRONTPAGE_STORY_CAP,
+        sum(min(cap, SECTION_CAPS.get(name, cap)) for name in active) + 1,  # +1 hero
+    )
 
     # Step zero: only stories young enough to compete. A hard window (72h,
     # 7 days for blind-spot and single-voice stories) with a floor: a quiet day
@@ -270,6 +275,14 @@ def assemble(
         placed, matrix, SECTION_FLOORS, order=lambda story_id: freshness.get(story_id, 0.0)
     )
 
+    capacities = {key: min(cap, SECTION_CAPS.get(key, cap)) for key in active}
+    placed = fill_capacities(
+        placed,
+        matrix,
+        capacities,
+        order=lambda story_id: freshness.get(story_id, 0.0),
+    )
+
     stranded = unplaced(matrix, placed)
     if stranded:
         # `latest` scores every story above zero, so this cannot happen unless a
@@ -278,7 +291,7 @@ def assemble(
         log.warning("frontpage.unplaced", count=len(stranded))
 
     def section_cap(key: str) -> int:
-        return min(cap, SECTION_CAPS.get(key, cap))
+        return capacities[key]
 
     sections = [
         Section(

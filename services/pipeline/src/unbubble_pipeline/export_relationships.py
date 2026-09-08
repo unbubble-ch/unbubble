@@ -12,11 +12,10 @@ real, recent sample -- and writes back only what is already display-safe: a
 article body crosses into either output table.
 
 Both tables are full-replace snapshots (CLAUDE.md 4: clusters are disposable
-and rebuildable, and so is this). Re-run this whenever the corpus has moved
-enough to be worth a new snapshot; nothing schedules it automatically, the
-same way `export_pool.py` is a standing tool rather than an hourly asset --
-these figures illustrate the method, they do not have to be to-the-minute
-current to do that.
+and rebuildable, and so is this). A daily Dagster asset refreshes them. The
+export keeps the previous snapshot when the current window is too thin or the
+vector store is temporarily unavailable, because these figures illustrate the
+method and do not have to be to-the-minute current to do that.
 """
 
 from __future__ import annotations
@@ -136,9 +135,15 @@ def export_embedding_map(window_start: datetime) -> int:
         store = VectorStore(get_settings())
         vectors = _fetch_vectors(store, [a.id for a in articles])
         coords = project_2d(vectors)
+        # Keep the last usable snapshot through a temporary Qdrant outage or a
+        # thin window. Replacing it with zero rows is how both live methodology
+        # SVGs became blank while every application service remained healthy.
+        if not coords:
+            return 0
 
-        # A story slug per article, but only for stories that actually cleared
-        # the gate -- a candidate is not yet a claim this figure should make.
+        # A story slug per article for stories that reached the candidate gate
+        # or were published. Earlier pipeline stages are not yet a claim this
+        # figure should make.
         story_slugs: dict[uuid.UUID, str] = {}
         if vectors:
             for article_id, slug in session.execute(
@@ -220,12 +225,11 @@ def export_pair_relationships(window_start: datetime) -> int:
         ):
             story_of[article_id].add(story_id)
 
-        session.execute(delete(PairRelationshipSample))
-        written = 0
+        prepared: list[PairRelationshipSample] = []
         for article_a, article_b, score in sample:
             if article_a not in vectors or article_b not in vectors:
                 continue
-            session.add(
+            prepared.append(
                 PairRelationshipSample(
                     article_a_id=article_a,
                     article_b_id=article_b,
@@ -235,8 +239,11 @@ def export_pair_relationships(window_start: datetime) -> int:
                     cross_language=languages.get(article_a) != languages.get(article_b),
                 )
             )
-            written += 1
-        return written
+        if not prepared:
+            return 0
+        session.execute(delete(PairRelationshipSample))
+        session.add_all(prepared)
+        return len(prepared)
 
 
 def main() -> int:

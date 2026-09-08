@@ -77,8 +77,14 @@ const dims = computed(() => ({
 const bandStart = computed(() => pct(model.value.leftMax))
 const bandEnd = computed(() => pct(model.value.rightMin))
 
-const gapLeft = computed(() => (props.flags ?? []).includes('for_the_left'))
-const gapRight = computed(() => (props.flags ?? []).includes('for_the_right'))
+const gapLeft = computed(() => {
+  const flags = props.flags ?? []
+  return flags.includes('left_absent') || flags.includes('for_the_left')
+})
+const gapRight = computed(() => {
+  const flags = props.flags ?? []
+  return flags.includes('right_absent') || flags.includes('for_the_right')
+})
 const showTray = computed(() => props.tray ?? size.value === 'lg')
 
 /** Every measured newsroom, flat, in axis order. */

@@ -37,7 +37,7 @@ from unbubble_core.schemas import (
     StorySummary,
     SynthesisRead,
 )
-from unbubble_core.sources import SourceGroup, group_sources
+from unbubble_core.sources import SourceGroup, group_sources, is_confirmed_commentary
 
 router = APIRouter(prefix="/stories", tags=["stories"])
 
@@ -214,7 +214,7 @@ def get_story(
         commentary=[
             _commentary(link, language, settings)
             for link in sorted(
-                story.commentary,
+                (link for link in story.commentary if is_confirmed_commentary(link.article)),
                 key=lambda link: -(link.topic_similarity or 0.0),
             )
         ],
@@ -362,7 +362,7 @@ def _summary(
     # syndication-transparency figure and the gate's own arithmetic (CLAUDE.md
     # 6); a commentary genuinely did not report the event.
     covering = [membership.article for membership in story.story_articles]
-    covering += [link.article for link in story.commentary]
+    covering += [link.article for link in story.commentary if is_confirmed_commentary(link.article)]
     outlets: dict[str, Outlet] = {}
     for article in covering:
         outlets.setdefault(article.outlet.slug, article.outlet)

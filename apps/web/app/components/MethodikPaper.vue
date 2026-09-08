@@ -124,12 +124,12 @@ const references = computed<Reference[]>(() =>
 const embeddingSampledAt = computed(() =>
   embeddingMap.value?.generated_at
     ? t('paper.stats.sampleDate', { date: sampleFormatter.format(new Date(embeddingMap.value.generated_at)) })
-    : t('paper.stats.loading')
+    : embeddingMap.value ? t('paper.stats.noSample') : t('paper.stats.loading')
 )
 const pairsSampledAt = computed(() =>
   pairRelationships.value?.generated_at
     ? t('paper.stats.sampleDate', { date: sampleFormatter.format(new Date(pairRelationships.value.generated_at)) })
-    : t('paper.stats.loading')
+    : pairRelationships.value ? t('paper.stats.noSample') : t('paper.stats.loading')
 )
 
 /**
@@ -307,12 +307,7 @@ const techRows = computed(() => {
         </p>
 
         <PaperFigure :caption="t('paper.einstufungen.figureCaption')">
-          <LeanSpectrum
-            :outlets="outlets"
-            size="lg"
-            labels
-            tray
-          />
+          <MethodikSpectrum :outlets="outlets" />
         </PaperFigure>
       </section>
 

@@ -5,11 +5,10 @@ be unmeasured itself, and CLAUDE.md 8.2b already commits the front page to
 printing its own balance counts "because that claim is worth more as a number a
 reader can check than as a promise here". This is the whole argument.
 
-Two scopes, always. A single set of numbers cannot answer the question a reader
-actually has: "the page is 60% right-covered" means a faithful sample if the
-corpus is 60% right-covered and the opposite if the corpus is 40%. Only the
-comparison separates what Swiss media published from what unbubble chose to
-show, and only the second of those is ours to answer for.
+The scope is always the current front page. Every graph names whether it counts
+stories, linked articles, newsrooms or mastheads, because mixing those units
+without saying so made the audit harder to understand than the selection it was
+supposed to explain.
 """
 
 from collections import defaultdict
@@ -34,13 +33,14 @@ from unbubble_core.models import (
 )
 from unbubble_core.ratings import bucket_of, is_editorial, lean_rating_of
 from unbubble_core.schemas import (
+    AnalysisBreakdown,
     BalanceReport,
     BalanceScope,
     LeanBreakdown,
     OutletTally,
     RegionBreakdown,
 )
-from unbubble_core.sources import group_sources
+from unbubble_core.sources import group_sources, is_confirmed_commentary
 
 router = APIRouter(prefix="/balance", tags=["balance"])
 
@@ -66,6 +66,7 @@ def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) ->
     stories_by_region: dict[str, int] = defaultdict(int)
     only_region: dict[str, int] = defaultdict(int)
     total_articles = 0
+    unique_perspective_stories = 0
 
     for story in stories:
         # Commentary counts, exactly as it now does on the story page and in the
@@ -74,10 +75,16 @@ def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) ->
         # from the pages it is describing -- that is how the three-way
         # disagreement over "how many newsrooms covered this" happened, and the
         # fix then was the same as now: one rule, read by everyone.
-        members = [m.article for m in story.story_articles]
-        members += [link.article for link in story.commentary]
+        reporting = [m.article for m in story.story_articles]
+        commentary = [
+            link.article for link in story.commentary if is_confirmed_commentary(link.article)
+        ]
+        members = reporting + commentary
         sides: set[str | None] = set()
         story_regions: set[str] = set()
+
+        if len(group_sources(reporting)) == 1 and not commentary:
+            unique_perspective_stories += 1
 
         for article in members:
             outlet = article.outlet
@@ -92,6 +99,18 @@ def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) ->
                 counts["editorial_articles"] += 1
             else:
                 counts["measured_articles"] += 1
+            extraction = article.extraction or {}
+            source = extraction.get("input") or {}
+            if not extraction:
+                counts["unanalysed_articles"] += 1
+            elif source.get("scope") == "retrieved_text" and not source.get("truncated", False):
+                counts["retrieved_text_articles"] += 1
+            else:
+                counts["limited_input_articles"] += 1
+            if extraction.get("framing_status") == "ready":
+                counts["framing_evidence_articles"] += 1
+            elif extraction:
+                counts["basic_framing_articles"] += 1
             story_regions.add(article.language.value)
             total_articles += 1
 
@@ -135,6 +154,15 @@ def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) ->
         newsrooms=len(newsrooms),
         editorial_articles=counts.pop("editorial_articles", 0),
         measured_articles=counts.pop("measured_articles", 0),
+        analysis=AnalysisBreakdown(
+            retrieved_text_articles=counts.pop("retrieved_text_articles", 0),
+            limited_input_articles=counts.pop("limited_input_articles", 0),
+            unanalysed_articles=counts.pop("unanalysed_articles", 0),
+            framing_evidence_articles=counts.pop("framing_evidence_articles", 0),
+            basic_framing_articles=counts.pop("basic_framing_articles", 0),
+        ),
+        unique_perspective_stories=unique_perspective_stories,
+        multiple_perspective_stories=len(stories) - unique_perspective_stories,
         lean=LeanBreakdown(stories=len(stories), **counts),
         regions=RegionBreakdown(
             articles=dict(sorted(articles_by_region.items())),

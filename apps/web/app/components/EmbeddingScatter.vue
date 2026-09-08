@@ -56,6 +56,7 @@ function label(point: EmbeddingPoint): string {
 <template>
   <div class="space-y-2">
     <svg
+      v-if="projected.length"
       :viewBox="`0 0 ${VIEW_W} ${VIEW_H}`"
       role="img"
       :aria-label="t('paper.embedding.ariaLabel')"
@@ -101,7 +102,16 @@ function label(point: EmbeddingPoint): string {
         <title>{{ label(point) }}</title>
       </g>
     </svg>
-    <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+    <p
+      v-else
+      class="py-12 text-center text-sm text-muted"
+    >
+      {{ t('paper.stats.noSample') }}
+    </p>
+    <div
+      v-if="projected.length"
+      class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted"
+    >
       <span><span aria-hidden="true">●</span> {{ t('paper.embedding.legendDe') }}</span>
       <span><span aria-hidden="true">■</span> {{ t('paper.embedding.legendFr') }}</span>
       <span><span aria-hidden="true">▲</span> {{ t('paper.embedding.legendIt') }}</span>

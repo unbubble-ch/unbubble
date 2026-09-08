@@ -635,6 +635,7 @@ class TestPromptVersions:
         assert parts == [
             load_prompt(stage2.PROMPT)[1],
             load_prompt(stage2.PERSPECTIVE_PROMPT)[1],
+            stage2.INPUT_POLICY_VERSION,
         ], "both Stage 2 prompts, in order"
 
     def test_the_two_stages_are_separate_assets(self) -> None:
@@ -664,15 +665,38 @@ def test_coverage_breakdown_counts_commentary_as_a_region_present() -> None:
 
     srf = _outlet("srf-news", newsroom="srf", language=Language.DE)
     cdt = _outlet("corriere-del-ticino", newsroom="cdt", language=Language.IT)
+    commentary = _member(cdt)
+    commentary.article.is_opinion = True
 
     class FakeStory:
         pass
 
     fake = FakeStory()
     fake.story_articles = [_member(srf)]  # type: ignore[attr-defined]
-    fake.commentary = [_member(cdt)]  # type: ignore[attr-defined]
+    fake.commentary = [commentary]  # type: ignore[attr-defined]
 
     lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
 
     assert covered == {"de", "it"}, "an Italian commentary makes the region present"
     assert "italienischsprachige Schweiz: keine Redaktion" not in lines
+
+
+def test_coverage_breakdown_ignores_a_report_provisionally_linked_as_commentary() -> None:
+    """Topical retrieval may nominate an unclassified article, but it cannot
+    change synthesis evidence until Stage 1 confirms that it is opinion.
+    """
+    srf = _outlet("srf-news", newsroom="srf", language=Language.DE)
+    rts = _member(_outlet("rts-info", newsroom="rts", language=Language.FR))
+    rts.article.is_opinion = False
+
+    class FakeStory:
+        pass
+
+    fake = FakeStory()
+    fake.story_articles = [_member(srf)]  # type: ignore[attr-defined]
+    fake.commentary = [rts]  # type: ignore[attr-defined]
+
+    lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
+
+    assert covered == {"de"}
+    assert "Romandie: keine Redaktion" in lines

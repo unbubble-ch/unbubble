@@ -38,7 +38,7 @@ def test_commentary_counts_towards_coverage() -> None:
     """
     story = _Story(
         [make_article(make_outlet("nzz", lean=20.0))],
-        commentary=[make_article(make_outlet("srf", lean=-1.0))],
+        commentary=[make_article(make_outlet("srf", lean=-1.0), is_opinion=True)],
     )
 
     scope = _scope([story], SETTINGS, {"de": 10})
@@ -136,7 +136,7 @@ def test_a_commented_story_is_not_a_unique_perspective() -> None:
 
     republik = make_outlet("republik", lean=None)
     nzz = make_outlet("nzz", lean=20.0)
-    story = _Story([make_article(republik)], commentary=[make_article(nzz)])
+    story = _Story([make_article(republik)], commentary=[make_article(nzz, is_opinion=True)])
     story.slug = "commented"  # type: ignore[attr-defined]
     story.status = "published"  # type: ignore[attr-defined]
     story.newsroom_count = 1  # type: ignore[attr-defined]
@@ -149,3 +149,78 @@ def test_a_commented_story_is_not_a_unique_perspective() -> None:
 
     assert summary.newsroom_count == 1, "the gate figure is deliberately untouched"
     assert not summary.unique_perspective, "an NZZ commentary means it is not a lone voice"
+
+
+def test_an_unconfirmed_commentary_is_not_reader_facing_coverage() -> None:
+    """A topical candidate is provisional until Stage 1 calls it opinion.
+
+    The live linker labelled hundreds of ordinary event reports as commentary;
+    those rows must affect neither the homepage summary nor its balance audit.
+    """
+    from unbubble_api.routers.stories import _summary
+
+    republik = make_outlet("republik", lean=None)
+    event_report = make_article(make_outlet("rts", lean=0.0), is_opinion=False)
+    story = _Story([make_article(republik)], commentary=[event_report])
+    story.slug = "unconfirmed"  # type: ignore[attr-defined]
+    story.status = "published"  # type: ignore[attr-defined]
+    story.newsroom_count = 1  # type: ignore[attr-defined]
+    story.article_count = 1  # type: ignore[attr-defined]
+    story.language_coverage = ["de"]  # type: ignore[attr-defined]
+    story.topic_tags = []  # type: ignore[attr-defined]
+    story.first_published_at = None  # type: ignore[attr-defined]
+
+    summary = _summary(story, None, Language.DE, SETTINGS, {"de": 10})  # type: ignore[arg-type]
+    scope = _scope([story], SETTINGS, {"de": 10})  # type: ignore[list-item]
+
+    assert summary.unique_perspective
+    assert len(summary.outlets) == 1
+    assert summary.outlets[0].slug == "republik"
+    assert scope.articles == 1
+
+
+def test_analysis_counts_name_the_article_input_without_scoring_bias() -> None:
+    """The audit reports available evidence, never a made-up bias score."""
+    retrieved = make_article(make_outlet("retrieved", lean=0.0))
+    retrieved.extraction = {
+        "input": {"scope": "retrieved_text", "truncated": False},
+        "framing_status": "ready",
+    }
+    limited = make_article(make_outlet("limited", lean=0.0))
+    limited.extraction = {
+        "input": {"scope": "teaser_or_title", "truncated": False},
+        "framing_status": "unusable_or_partial_source",
+    }
+    truncated = make_article(make_outlet("truncated", lean=0.0))
+    truncated.extraction = {
+        "input": {"scope": "retrieved_text", "truncated": True},
+        "framing_status": "failed",
+    }
+    missing = make_article(make_outlet("missing", lean=0.0))
+
+    scope = _scope([_Story([retrieved, limited, truncated, missing])], SETTINGS, {})
+
+    assert scope.analysis.retrieved_text_articles == 1
+    assert scope.analysis.limited_input_articles == 2
+    assert scope.analysis.unanalysed_articles == 1
+    assert scope.analysis.framing_evidence_articles == 1
+    assert scope.analysis.basic_framing_articles == 2
+
+
+def test_unique_perspective_count_uses_reporting_newsrooms_and_commentary() -> None:
+    single = _Story([make_article(make_outlet("single", lean=0.0))])
+    commented = _Story(
+        [make_article(make_outlet("reported", lean=0.0))],
+        [make_article(make_outlet("commented", lean=20.0), is_opinion=True)],
+    )
+    broad = _Story(
+        [
+            make_article(make_outlet("first", lean=0.0)),
+            make_article(make_outlet("second", lean=20.0)),
+        ]
+    )
+
+    scope = _scope([single, commented, broad], SETTINGS, {})
+
+    assert scope.unique_perspective_stories == 1
+    assert scope.multiple_perspective_stories == 2

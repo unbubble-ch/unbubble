@@ -66,6 +66,7 @@ def make_article(
     *,
     language: Language | None = None,
     syndication_group: uuid.UUID | None = None,
+    is_opinion: bool | None = None,
 ) -> Article:
     return Article(
         id=uuid.uuid4(),
@@ -74,6 +75,7 @@ def make_article(
         url=f"https://{outlet.slug}.example/a/{uuid.uuid4()}",
         language=language or outlet.language,
         syndication_group_id=syndication_group,
+        is_opinion=is_opinion,
     )
 
 
@@ -160,6 +162,21 @@ def test_a_blind_spot_claim_needs_two_rated_newsrooms_on_the_other_side() -> Non
         SETTINGS,
     )
     assert "for_the_left" in two_sides.flags
+
+
+def test_an_absent_side_is_marked_even_below_the_blind_spot_claim_floor() -> None:
+    """Yellow answers the direct question "did this side report?" everywhere.
+
+    Homepage placement makes a stronger inference and still needs two rated
+    newsrooms; the visual absence marker does not.  Keeping separate flags
+    prevents the display rule from weakening the editorial gate.
+    """
+    one_right = describe([make_article(make_outlet("nzz", lean=17.0))], SETTINGS)
+    assert "left_absent" in one_right.flags
+    assert "for_the_left" not in one_right.flags
+
+    centre_only = describe([make_article(make_outlet("srf", lean=0.0))], SETTINGS)
+    assert {"left_absent", "right_absent"} <= set(centre_only.flags)
 
 
 def test_all_languages_flag_needs_all_three_regions() -> None:

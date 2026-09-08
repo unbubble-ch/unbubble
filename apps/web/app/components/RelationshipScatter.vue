@@ -46,11 +46,11 @@ function label(pair: PairRelationship): string {
 <template>
   <div class="space-y-2">
     <svg
+      v-if="points.length"
       :viewBox="`0 0 ${VIEW} ${VIEW}`"
       role="img"
       :aria-label="t('paper.relationships.ariaLabel')"
-      class="mx-auto block"
-      style="max-height: 24rem;"
+      class="mx-auto block h-auto w-full max-w-[28rem]"
     >
       <line
         :x1="PAD"
@@ -121,7 +121,16 @@ function label(pair: PairRelationship): string {
         <title>{{ label(pair) }}</title>
       </g>
     </svg>
-    <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted">
+    <p
+      v-else
+      class="py-12 text-center text-sm text-muted"
+    >
+      {{ t('paper.stats.noSample') }}
+    </p>
+    <div
+      v-if="points.length"
+      class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted"
+    >
       <span><span aria-hidden="true">●</span> {{ t('paper.relationships.legendFilled') }}</span>
       <span><span aria-hidden="true">○</span> {{ t('paper.relationships.legendHollow') }}</span>
       <span v-if="cosineLineX !== null || rerankLineY !== null">{{ t('paper.relationships.legendDashed') }}</span>

@@ -142,23 +142,41 @@ export function balanceMarkdown(report: BalanceReport, locale: Locale, site: str
   const page = report.page ?? ({} as NonNullable<BalanceReport['page']>)
   const lean = page.lean
   const regions = page.regions
+  const analysis = page.analysis
   const out = [`# ${msg(locale, 'balance.title')}`, '', `> ${msg(locale, 'balance.lede')}`, '', msg(locale, 'balance.method'), '']
   out.push(`- ${msg(locale, 'balance.stat_stories')}: ${page.stories}`, `- ${msg(locale, 'balance.stat_articles')}: ${page.articles}`, `- ${msg(locale, 'balance.stat_newsrooms')}: ${page.newsrooms}`, `- ${msg(locale, 'balance.stat_outlets')}: ${page.outlets?.length ?? 0}`)
-  out.push('', `## ${msg(locale, 'balance.presenceTitle')}`, '', msg(locale, 'balance.presenceHint'), '')
+  out.push('', msg(locale, 'balance.countNote'))
+  out.push('', `## 1. ${msg(locale, 'balance.agendaTitle')}`, '', msg(locale, 'balance.agendaIntro'), '')
+  out.push(`### ${msg(locale, 'balance.presenceTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitStories')}_`, '', msg(locale, 'balance.presenceHint'), '')
   out.push(`- ${msg(locale, 'coverage.left')}: ${lean?.with_left ?? 0}`, `- ${msg(locale, 'coverage.centre')}: ${lean?.with_centre ?? 0}`, `- ${msg(locale, 'coverage.right')}: ${lean?.with_right ?? 0}`)
-  out.push('', `## ${msg(locale, 'balance.asymmetryTitle')}`, '', msg(locale, 'balance.asymmetryHint'), '')
-  out.push(`- ${msg(locale, 'balance.noLeft')}: ${lean?.right_not_left ?? 0}`, `- ${msg(locale, 'balance.noRight')}: ${lean?.left_not_right ?? 0}`, `- ${msg(locale, 'balance.bothSides')}: ${lean?.both_sides ?? 0}`, `- ${msg(locale, 'balance.neitherSide')}: ${lean?.neither_side ?? 0}`)
-  out.push('', `## ${msg(locale, 'balance.regionTitle')}`, '', msg(locale, 'balance.regionHint'), '')
+  out.push('', `### ${msg(locale, 'balance.regionTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitArticles')}_`, '', msg(locale, 'balance.regionHint'), '')
   for (const code of ['de', 'fr', 'it'] as const) {
     const articles = (regions?.articles as Record<string, number> | undefined)?.[code] ?? 0
     const tracked = (regions?.newsrooms_tracked as Record<string, number> | undefined)?.[code] ?? 0
-    const only = (regions?.only as Record<string, number> | undefined)?.[code] ?? 0
-    out.push(`- ${msg(locale, 'coverage.region_' + code)}: ${articles} (${msg(locale, 'balance.perNewsroom')}: ${tracked ? Math.round(articles / tracked) : 0}; ${msg(locale, 'balance.onlyRegionTitle')}: ${only})`)
+    out.push(`- ${msg(locale, 'coverage.region_' + code)}: ${articles} (${msg(locale, 'balance.perNewsroom')}: ${tracked ? Math.round(articles / tracked) : 0})`)
   }
   if (page.outlets?.length) {
-    out.push('', `## ${msg(locale, 'balance.outletTitle')}`, '', msg(locale, 'balance.outletHint'), '')
+    out.push('', `### ${msg(locale, 'balance.outletTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitArticles')}_`, '', msg(locale, 'balance.outletHint'), '')
     for (const o of page.outlets) out.push(`- ${o.name} (${o.language.toUpperCase()}, ${o.lean ? msg(locale, SIDE_KEY[o.lean] ?? 'spectrum.unmeasured') : msg(locale, 'spectrum.unmeasured')}): ${o.articles ?? 0}`)
   }
+  out.push('', `## 2. ${msg(locale, 'balance.omissionsTitle')}`, '', msg(locale, 'balance.omissionsIntro'), '')
+  out.push(`### ${msg(locale, 'balance.omissionBasisTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitArticles')}_`, '', msg(locale, 'balance.omissionBasisHint'), '')
+  out.push(`- ${msg(locale, 'balance.retrievedText')}: ${analysis?.retrieved_text_articles ?? 0}`, `- ${msg(locale, 'balance.limitedInput')}: ${analysis?.limited_input_articles ?? 0}`, `- ${msg(locale, 'balance.notAnalysed')}: ${analysis?.unanalysed_articles ?? 0}`, '', msg(locale, 'balance.noOmissionScore'))
+  out.push('', `## 3. ${msg(locale, 'balance.languageTitle')}`, '', msg(locale, 'balance.languageIntro'), '')
+  out.push(`### ${msg(locale, 'balance.framingTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitArticles')}_`, '', msg(locale, 'balance.framingHint'), '')
+  out.push(`- ${msg(locale, 'balance.framingEvidence')}: ${analysis?.framing_evidence_articles ?? 0}`, `- ${msg(locale, 'balance.basicFraming')}: ${analysis?.basic_framing_articles ?? 0}`, `- ${msg(locale, 'balance.notAnalysed')}: ${analysis?.unanalysed_articles ?? 0}`, '', msg(locale, 'balance.noFramingScore'))
+  out.push('', `## 4. ${msg(locale, 'balance.absenceTitle')}`, '', msg(locale, 'balance.absenceIntro'), '')
+  out.push(`### ${msg(locale, 'balance.asymmetryTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitStories')}_`, '', msg(locale, 'balance.asymmetryHint'), '')
+  out.push(`- ${msg(locale, 'balance.noLeft')}: ${lean?.right_not_left ?? 0}`, `- ${msg(locale, 'balance.noRight')}: ${lean?.left_not_right ?? 0}`, `- ${msg(locale, 'balance.bothSides')}: ${lean?.both_sides ?? 0}`, `- ${msg(locale, 'balance.neitherSide')}: ${lean?.neither_side ?? 0}`)
+  out.push('', `### ${msg(locale, 'balance.onlyRegionTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitStories')}_`, '', msg(locale, 'balance.onlyRegionHint'), '')
+  for (const code of ['de', 'fr', 'it'] as const) {
+    const only = (regions?.only as Record<string, number> | undefined)?.[code] ?? 0
+    out.push(`- ${msg(locale, 'coverage.region_' + code)}: ${only}`)
+  }
+  out.push('', `### ${msg(locale, 'balance.perspectiveTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitStories')}_`, '', msg(locale, 'balance.perspectiveHint'), '')
+  out.push(`- ${msg(locale, 'balance.uniqueStories')}: ${page.unique_perspective_stories ?? 0}`, `- ${msg(locale, 'balance.multipleStories')}: ${page.multiple_perspective_stories ?? 0}`)
+  out.push('', `## ${msg(locale, 'balance.provenanceTitle')}`, '', msg(locale, 'balance.provenanceHint'), '')
+  out.push(`- ${msg(locale, 'balance.measuredArticles')}: ${page.measured_articles ?? 0}`, `- ${msg(locale, 'balance.editorialArticles')}: ${page.editorial_articles ?? 0}`)
   out.push('', `[${msg(locale, 'nav.balance')}](${site}/${locale}/balance)`)
   return [...out, ...footer(locale)].join('\n')
 }

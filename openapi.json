@@ -26,6 +26,38 @@
         "title": "AlphaFeedback",
         "type": "object"
       },
+      "AnalysisBreakdown": {
+        "description": "How much source material supports the within-article bias checks.\n\nThese are coverage counts, not scores for how biased an article is. Textual\nomissions and framing observations are contextual findings and cannot be\nadded together as though unlike claims were one quantity.",
+        "properties": {
+          "basic_framing_articles": {
+            "default": 0,
+            "title": "Basic Framing Articles",
+            "type": "integer"
+          },
+          "framing_evidence_articles": {
+            "default": 0,
+            "title": "Framing Evidence Articles",
+            "type": "integer"
+          },
+          "limited_input_articles": {
+            "default": 0,
+            "title": "Limited Input Articles",
+            "type": "integer"
+          },
+          "retrieved_text_articles": {
+            "default": 0,
+            "title": "Retrieved Text Articles",
+            "type": "integer"
+          },
+          "unanalysed_articles": {
+            "default": 0,
+            "title": "Unanalysed Articles",
+            "type": "integer"
+          }
+        },
+        "title": "AnalysisBreakdown",
+        "type": "object"
+      },
       "ArticleTeaser": {
         "description": "A member article as it appears on the story page.\n\n``title`` is always exactly what the publisher printed. ``title_translated``\nis the same headline in the reader's language, and it is what the page\nleads with: an untranslated French headline shown to a reader who does not\nread French keeps them inside precisely the bubble this product exists to\nopen. The original stays on the page underneath it -- seeing that a French\nnewsroom said this, in French, is the other half of the point -- but it is\nno longer the only thing offered.",
         "properties": {
@@ -182,6 +214,13 @@
           "page": {
             "$ref": "#/components/schemas/BalanceScope",
             "default": {
+              "analysis": {
+                "basic_framing_articles": 0,
+                "framing_evidence_articles": 0,
+                "limited_input_articles": 0,
+                "retrieved_text_articles": 0,
+                "unanalysed_articles": 0
+              },
               "articles": 0,
               "editorial_articles": 0,
               "lean": {
@@ -196,6 +235,7 @@
                 "with_unrated": 0
               },
               "measured_articles": 0,
+              "multiple_perspective_stories": 0,
               "newsrooms": 0,
               "outlets": [],
               "regions": {
@@ -204,7 +244,8 @@
                 "only": {},
                 "stories": {}
               },
-              "stories": 0
+              "stories": 0,
+              "unique_perspective_stories": 0
             }
           }
         },
@@ -214,6 +255,16 @@
       "BalanceScope": {
         "description": "One population to count over.",
         "properties": {
+          "analysis": {
+            "$ref": "#/components/schemas/AnalysisBreakdown",
+            "default": {
+              "basic_framing_articles": 0,
+              "framing_evidence_articles": 0,
+              "limited_input_articles": 0,
+              "retrieved_text_articles": 0,
+              "unanalysed_articles": 0
+            }
+          },
           "articles": {
             "default": 0,
             "title": "Articles",
@@ -243,6 +294,11 @@
             "title": "Measured Articles",
             "type": "integer"
           },
+          "multiple_perspective_stories": {
+            "default": 0,
+            "title": "Multiple Perspective Stories",
+            "type": "integer"
+          },
           "newsrooms": {
             "default": 0,
             "title": "Newsrooms",
@@ -268,6 +324,11 @@
           "stories": {
             "default": 0,
             "title": "Stories",
+            "type": "integer"
+          },
+          "unique_perspective_stories": {
+            "default": 0,
+            "title": "Unique Perspective Stories",
             "type": "integer"
           }
         },

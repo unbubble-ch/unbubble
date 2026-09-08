@@ -2,7 +2,16 @@
 
 import uuid
 
-from unbubble_core.frontpage import by_section, distribute, loads, unplaced
+from unbubble_core.frontpage import (
+    FACETS,
+    SKELETON,
+    Placement,
+    by_section,
+    distribute,
+    fill_capacities,
+    loads,
+    unplaced,
+)
 
 SECTIONS = ("for_the_left", "most_contested", "top", "latest")
 
@@ -151,6 +160,39 @@ def test_a_section_nothing_fits_is_left_empty_rather_than_spun_on() -> None:
     assert placed["for_the_left"] == []
     assert placed["most_contested"] == []
     assert sum(len(rows) for rows in placed.values()) == len(ids)
+
+
+def test_unique_perspectives_are_on_every_homepage() -> None:
+    """The niche voice is a core product promise, not occasional furniture."""
+    assert "unique_perspective" in SKELETON
+    assert all("unique_perspective" not in facet for facet in FACETS)
+
+
+def test_hidden_overflow_fills_a_visible_vacancy() -> None:
+    """A selected story should not disappear past one row's display cap while
+    another truthful row still has room -- the live homepage lost five this way.
+    """
+    a, b, c, d = _ids(4)
+    fits = {
+        a: {"top": 0.9, "latest": 0.2},
+        b: {"top": 0.8, "latest": 0.3},
+        c: {"top": 0.7, "latest": 0.4},
+        d: {"latest": 0.9},
+    }
+    placed = {
+        "top": [
+            Placement(a, "top", 0.9),
+            Placement(b, "top", 0.8),
+            Placement(c, "top", 0.7),
+        ],
+        "latest": [Placement(d, "latest", 0.9)],
+    }
+    filled = fill_capacities(placed, fits, {"top": 2, "latest": 3})
+
+    assert len(filled["top"][:2]) == 2
+    assert len(filled["latest"][:3]) == 2
+    assert by_section(filled)[c] == "latest"
+    assert set(by_section(filled)) == {a, b, c, d}
 
 
 # -- section floors ----------------------------------------------------------

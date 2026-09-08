@@ -102,15 +102,24 @@ def describe(
     spread = (max(leans) - min(leans)) if len(leans) >= 2 else None
 
     flags: list[str] = []
+    # Absence is a direct observation and is useful on every story page, even
+    # where the stronger front-page blind-spot claim is not justified.  Keep
+    # separate flags for the two meanings: ``left_absent`` can mark the empty
+    # end of the spectrum in yellow, while ``for_the_left`` still requires the
+    # opposing-side and sample-size safeguards below.
+    left_n = len(buckets.get("left", []))
+    centre_n = len(buckets.get("centre", []))
+    right_n = len(buckets.get("right", []))
+    if not left_n:
+        flags.append("left_absent")
+    if not right_n:
+        flags.append("right_absent")
     # The same predicate the front page places sections with. It was reimplemented
     # here and drifted: this copy checked only the two-rated floor, so the badge
     # fired whenever the left was absent, which on the live page meant "Für
     # Linksleser" on all nine cards of the big-stories row -- several of them
     # carried by five centrist newsrooms and one right-rated one. The heading was
     # disproved by the byline list printed directly beneath it.
-    left_n = len(buckets.get("left", []))
-    centre_n = len(buckets.get("centre", []))
-    right_n = len(buckets.get("right", []))
     if is_blind_spot(
         side=left_n, opposite=right_n, centre=centre_n, unique_perspective=unique_perspective
     ):
