@@ -77,6 +77,9 @@ jobs:
     needs: images
     runs-on: ubuntu-latest
     environment: production
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -103,8 +106,11 @@ jobs:
       - name: Pull and restart on the VPS
         uses: appleboy/ssh-action@v1
         env:
-          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
-          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+          # This job-scoped token expires when the deployment finishes. Using
+          # the long-lived GHCR PAT here made it visible in the remote shell's
+          # process arguments for the duration of every deployment.
+          GHCR_USERNAME: ${{ github.repository_owner }}
+          GHCR_READ_TOKEN: ${{ github.token }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
