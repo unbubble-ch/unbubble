@@ -31,7 +31,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from unbubble_core.config import Settings
 from unbubble_core.enums import RatingDimension
@@ -95,8 +95,10 @@ FRONTPAGE_STORY_CAP = 30
 
 #: Stories each section shows by default, sized for a ~25-30 story page:
 #: 1 hero + 6 broad + 3 + 3 blind spots + 4 unique voices + one rotating facet
-#: + 8 latest, bounded by ``FRONTPAGE_STORY_CAP``. The request's `per_section`
-#: can lower these, never raise them.
+#: + up to 12 latest, bounded by ``FRONTPAGE_STORY_CAP``. Twelve lets the
+#: catch-all absorb the four places of a rotating facet with no qualifying
+#: stories instead of shortening the page. The request's `per_section` can
+#: lower these, never raise them.
 SECTION_CAPS: dict[str, int] = {
     "top": 6,
     "for_the_left": 3,
@@ -108,7 +110,7 @@ SECTION_CAPS: dict[str, int] = {
     "region_de": 2,
     "region_fr": 2,
     "region_it": 2,
-    "latest": 8,
+    "latest": 12,
 }
 
 
@@ -785,6 +787,38 @@ def select(
                 progressed = True
         if not progressed:
             break
+    # Relevance correctly rewards broad, high-quality coverage, but those two
+    # durable terms can let yesterday's strong stories fill almost the whole
+    # page. A news front page also has to show that the corpus is moving. When
+    # enough released stories from the last day exist, reserve a visible share
+    # for the strongest of them by replacing the weakest older generic entries.
+    # Scarce stories stay protected: the blind-spot and unique-perspective rows
+    # refill on weekly publication cadences and are the product's core promise.
+    fresh_cutoff = now - timedelta(hours=settings.frontpage_fresh_max_age_hours)
+
+    def is_fresh(summary: StorySummary) -> bool:
+        return bool(summary.first_published_at and summary.first_published_at >= fresh_cutoff)
+
+    def is_scarce(summary: StorySummary) -> bool:
+        return bool(
+            summary.unique_perspective
+            or _blind_spot(summary, "left") > 0.0
+            or _blind_spot(summary, "right") > 0.0
+        )
+
+    available_fresh = sorted((s for s in summaries if is_fresh(s)), key=rank)
+    target = min(limit, settings.frontpage_fresh_min, len(available_fresh))
+    have = sum(1 for s in chosen if is_fresh(s))
+    if have < target:
+        chosen_ids = {s.id for s in chosen}
+        incoming = [s for s in available_fresh if s.id not in chosen_ids]
+        replaceable = sorted(
+            (s for s in chosen if not is_fresh(s) and not is_scarce(s)),
+            key=rank,
+            reverse=True,
+        )
+        for fresh_story, old_story in zip(incoming[: target - have], replaceable, strict=False):
+            chosen[chosen.index(old_story)] = fresh_story
     return chosen
 
 

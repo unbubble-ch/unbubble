@@ -577,6 +577,14 @@ export type FrontpageParameters = {
      */
     facet_count: number;
     /**
+     * Fresh Max Age Hours
+     */
+    fresh_max_age_hours: number;
+    /**
+     * Fresh Min
+     */
+    fresh_min: number;
+    /**
      * Lead Max Age Hours
      */
     lead_max_age_hours: number;

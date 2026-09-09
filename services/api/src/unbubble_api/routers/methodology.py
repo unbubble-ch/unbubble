@@ -153,6 +153,8 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             max_age_hours=settings.frontpage_max_age_hours,
             scarce_max_age_hours=settings.frontpage_scarce_max_age_hours,
             min_pool=settings.frontpage_min_pool,
+            fresh_min=settings.frontpage_fresh_min,
+            fresh_max_age_hours=settings.frontpage_fresh_max_age_hours,
             daily_jitter=settings.frontpage_daily_jitter,
             blind_spot_floor=SECTION_FLOORS["for_the_left"],
             facet_count=len(FACETS),

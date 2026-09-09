@@ -856,6 +856,14 @@
             "title": "Facet Count",
             "type": "integer"
           },
+          "fresh_max_age_hours": {
+            "title": "Fresh Max Age Hours",
+            "type": "number"
+          },
+          "fresh_min": {
+            "title": "Fresh Min",
+            "type": "integer"
+          },
           "lead_max_age_hours": {
             "title": "Lead Max Age Hours",
             "type": "number"
@@ -929,6 +937,8 @@
           "max_age_hours",
           "scarce_max_age_hours",
           "min_pool",
+          "fresh_min",
+          "fresh_max_age_hours",
           "daily_jitter",
           "blind_spot_floor",
           "facet_count"

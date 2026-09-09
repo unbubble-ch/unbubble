@@ -570,6 +570,16 @@ class Settings(BaseSettings):
     #: stale morning served a half-empty page, which read as broken rather
     #: than as quiet.
     frontpage_min_pool: int = 28
+    #: Minimum number of stories from the last day in the selected front-page
+    #: pool when that many have been released. Balance still chooses the rest,
+    #: and scarce blind-spot/unique entries are protected when older generic
+    #: entries are replaced. Without a floor, reach and outlet quality can keep
+    #: yesterday's broad stories ahead of every smaller event published today.
+    frontpage_fresh_min: int = 10
+    #: What "fresh" means for the minimum above. Separate from the general 72h
+    #: eligibility window: that window prevents an abandoned page, while this
+    #: one guarantees that a healthy pipeline is visibly moving.
+    frontpage_fresh_max_age_hours: float = 24.0
     #: Weight of the day-seeded jitter added to relevance when selecting which
     #: stories reach the page. Deterministic per (story, day): the page is
     #: stable across reloads within a day and rotates comparable candidates

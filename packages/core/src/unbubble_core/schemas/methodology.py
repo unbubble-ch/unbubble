@@ -114,6 +114,8 @@ class FrontpageParameters(DisplaySchema):
     max_age_hours: float
     scarce_max_age_hours: float
     min_pool: int
+    fresh_min: int
+    fresh_max_age_hours: float
     daily_jitter: float
     #: The blind-spot guarantee and the facet cycle length, so the
     #: methodology page reads them live instead of hard-coding prose that

@@ -505,3 +505,26 @@ def test_a_stalled_lean_gate_fills_the_page_rather_than_starving_it() -> None:
     assert len(chosen) == 8
     # The balanced pass still leads: the scarce side's story is always shown.
     assert any(balance_class(s) == "left_only" for s in chosen)
+
+
+def test_selection_guarantees_a_fresh_share_without_displacing_scarce_stories() -> None:
+    """Durable reach and quality must not make a healthy page look abandoned.
+
+    Old broad stories deliberately outrank fresh narrow ones on raw relevance.
+    The freshness floor replaces generic old entries while retaining the old
+    blind spots whose longer cadence is intentional.
+    """
+    old_broad = [_story(centre=8, hours_old=48, quality=[(79.0, "mqr_0_100")]) for _ in range(20)]
+    old_blind_spots = [_story(right=2, hours_old=72) for _ in range(2)]
+    fresh = [_story(centre=1, hours_old=float(hour)) for hour in range(1, 11)]
+
+    chosen = select(
+        [*old_broad, *old_blind_spots, *fresh],
+        limit=16,
+        now=NOW,
+        settings=SETTINGS,
+    )
+
+    cutoff = NOW - timedelta(hours=SETTINGS.frontpage_fresh_max_age_hours)
+    assert sum(bool(s.first_published_at and s.first_published_at >= cutoff) for s in chosen) >= 10
+    assert {s.id for s in old_blind_spots} <= {s.id for s in chosen}

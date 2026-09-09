@@ -4,6 +4,7 @@ import uuid
 
 from unbubble_core.frontpage import (
     FACETS,
+    SECTION_CAPS,
     SKELETON,
     Placement,
     by_section,
@@ -166,6 +167,11 @@ def test_unique_perspectives_are_on_every_homepage() -> None:
     """The niche voice is a core product promise, not occasional furniture."""
     assert "unique_perspective" in SKELETON
     assert all("unique_perspective" not in facet for facet in FACETS)
+
+
+def test_latest_can_absorb_an_empty_rotating_facet() -> None:
+    """An empty four-card facet should make the news list longer, not the page shorter."""
+    assert SECTION_CAPS["latest"] == 12
 
 
 def test_hidden_overflow_fills_a_visible_vacancy() -> None:
