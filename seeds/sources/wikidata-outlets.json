@@ -407,6 +407,63 @@
       ]
     }
   },
+  "Q56293828": {
+    "description": {
+      "de": "Schweizer Online-Magazin",
+      "fr": "journal en ligne suisse (en allemand)"
+    },
+    "label": {
+      "de": "Republik",
+      "fr": "Republik"
+    },
+    "logo": {
+      "author": "Republik AG",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:Republik_Logo.svg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/Republik_Logo.svg/330px-Republik_Logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q56293828",
+    "summary": {
+      "de": {
+        "text": "Die Republik ist ein deutschsprachiges Schweizer Onlinemagazin für Politik, Wirtschaft, Gesellschaft und Kultur, das seit dem 14. Januar 2018 herausgegeben wird. Gegründet wurde es von sechs Personen, darunter die Journalisten Constantin Seibt (früher WOZ Die Wochenzeitung und Tages-Anzeiger) und Christof Moser (früher Facts, Weltwoche, SonntagsBlick und Schweiz am Sonntag). Täglich werden ein bis drei Beiträge publiziert.\nDie Publikation ist nicht von herkömmlichen Verlagen abhängig, sondern von den Abonnenten, die in Form einer Genossenschaft den Verlag bilden. Die Republik hat nach eigenen Angaben über 30'000 Abonnenten. Sie ist ausschliesslich leserfinanziert und erzielt keine Werbeeinnahmen.\nVorbild für das Medienprojekt war das 2013 ebenfalls mit Crowdfunding gegründete niederländische Onlinemagazin De Correspondent.\n2019 wurde die Republik für den Grimme-Online-Award nominiert. 2020 überschritt das Projekt nach eigenen Angaben erstmals die Schwelle zum selbsttragenden Unternehmen. Ein Jahr darauf schloss das Magazin das erste volle Geschäftsjahr mit Gewinn ab. Das jährliche Budget (2021/22) beträgt 6,3 Millionen Schweizer Franken. 2021 wurde das Magazin in einer repräsentativen Studie des Forschungsinstituts Publicom vor dem Beobachter und Radio SRF2 zur «kompetentesten Medienmarke der Schweiz» gewählt.",
+        "title": "Republik (Magazin)",
+        "url": "https://de.wikipedia.org/wiki/Republik_%28Magazin%29"
+      },
+      "fr": {
+        "text": "Republik est un magazine d'actualité en ligne suisse lancé en janvier 2018. Financé principalement par ses lecteurs, le magazine est centré sur le journalisme d'investigation, l'interaction entre lecteurs et rédacteurs et les articles grand format. Les rédacteurs et les fondateurs du magazine sont aussi à l'origine de Project R, un mouvement promouvant la durabilité du journalisme de qualité en Suisse.",
+        "title": "Republik",
+        "url": "https://fr.wikipedia.org/wiki/Republik"
+      }
+    },
+    "url": "https://www.wikidata.org/wiki/Q56293828",
+    "watched": {
+      "headquarters": [
+        "Q72"
+      ],
+      "inception": [
+        "+2018-01-01T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.republik.ch/",
+        "http://nbn-resolving.de/urn/resolver.pl?urn=urn:nbn:ch:bel-5445667",
+        "http://www.e-helvetica.nb.admin.ch/directAccess?callnumber=bel-5445667"
+      ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Zürich"
+      ],
+      "inception": [
+        "+2018-01-01T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.republik.ch/",
+        "http://nbn-resolving.de/urn/resolver.pl?urn=urn:nbn:ch:bel-5445667",
+        "http://www.e-helvetica.nb.admin.ch/directAccess?callnumber=bel-5445667"
+      ]
+    }
+  },
   "Q658945": {
     "description": {
       "de": "Schweizer Tageszeitung",
