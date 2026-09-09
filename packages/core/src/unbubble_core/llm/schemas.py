@@ -11,7 +11,7 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from unbubble_core.enums import Language
+from unbubble_core.enums import AnalysisScope, Language
 
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
 
@@ -92,6 +92,10 @@ class PerspectiveParagraph(BaseModel):
 
     #: In its original language; the paragraph carries the translation.
     quote: str | None = None
+    #: Set by the caller from the evidence actually used. Older published rows
+    #: predate limited-preview analysis and therefore legitimately default to
+    #: full text.
+    evidence_scope: AnalysisScope = AnalysisScope.FULL_TEXT
 
 
 class ArticlePerspective(BaseModel):

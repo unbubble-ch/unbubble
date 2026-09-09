@@ -52,9 +52,11 @@ def test_corrections_need_valid_references():
             repairable(review("factual_error", refs=refs), 2)
 
 
-def test_an_excerpt_marker_blocks_analysis_without_erasing_source():
-    assert source_risk("Opening paragraph […]\nRelated story")
-    assert source_risk("Opening [...] more")
+def test_only_a_standalone_excerpt_marker_signals_a_page_cut():
+    assert source_risk("Opening paragraph\n[…]\nRelated story")
+    assert source_risk("Opening\n[...]\nRelated story")
+    assert source_risk("The speaker said […] and continued the quotation.") is None
+    assert source_risk("The speaker said [...] and continued the quotation.") is None
     assert source_risk("The official said … then clarified the point.") is None
 
 

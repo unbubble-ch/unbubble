@@ -11,7 +11,7 @@ from datetime import datetime
 
 from pydantic import Field
 
-from unbubble_core.enums import Language, StoryStatus
+from unbubble_core.enums import AnalysisScope, Language, StoryStatus
 from unbubble_core.schemas.common import DisplaySchema
 from unbubble_core.schemas.media import LeanSide, NewsroomRead, OutletRead
 
@@ -89,6 +89,7 @@ class Perspective(DisplaySchema):
     text: str
     #: In its original language, with a translation in the paragraph.
     quote: str | None = None
+    evidence_scope: AnalysisScope = AnalysisScope.FULL_TEXT
 
 
 class SynthesisRead(DisplaySchema):

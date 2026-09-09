@@ -335,7 +335,9 @@ class Settings(BaseSettings):
     #: long enough that a burst settles into one re-run, short enough that a
     #: false blind-spot claim is not served for a whole news cycle.
     resynthesis_cooldown_hours: int = 3
-    teaser_max_chars: int = 200
+    #: Publisher-supplied public preview retained for display and explicitly
+    #: limited-scope analysis. The database and API both enforce the same cap.
+    teaser_max_chars: int = 400
     #: Whether preview image URLs are served to browsers at all. Capture is
     #: always on -- a stored URL is not a reproduction -- but display is a
     #: separate decision, because a press photograph has none of the brevity

@@ -188,7 +188,7 @@ Disclaimer: this section summarizes research and reasoning, it is not legal advi
 ### 2.2 The two-store architecture (legal design made structural)
 
 - **Analysis store:** full article text lives in a dedicated table (`article_content`) with no API code path to it, ever. A retention job purges full text after a fixed window (default 30 days after publication).
-- **Display store:** everything the API can serve: headline, teaser capped at ~200 characters, URL, outlet metadata, ratings with citations, and the AI-generated comparative synthesis.
+- **Display store:** everything the API can serve: headline, publisher-visible preview capped at 400 characters, URL, outlet metadata, ratings with citations, and the AI-generated comparative synthesis.
 - Quotes in syntheses are capped at 25 words, always attributed, max one per newsroom per synthesis.
 - This makes "we process but do not republish" a structural property a lawyer can verify in the schema, not a policy promise.
 
@@ -583,7 +583,7 @@ feed
 article
   id, outlet_id -> outlet, feed_id -> feed
   url (unique), canonical_url
-  title, teaser                    display-safe, teaser <= ~200 chars
+  title, teaser                    display-safe, public preview <= 400 chars
   language, published_at, fetched_at
   is_opinion                       classified by Apertus Mini
   paywalled                        what the publisher does, NOT "we got little"

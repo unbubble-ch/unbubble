@@ -161,10 +161,11 @@ def input_metadata(article: Article) -> dict[str, str | bool]:
 
 
 def needs_extraction(article: Article, settings: Settings | None = None) -> bool:
-    from unbubble_pipeline.framing_review import source_risk
+    """Whether either the basic extract or private-alpha framing needs work."""
+    return needs_basic_extraction(article) or needs_framing(article, settings)
 
-    if article.content and source_risk(article.content.fulltext):
-        return False
+
+def needs_basic_extraction(article: Article) -> bool:
     if article.fulltext_status == FulltextStatus.PENDING:
         return False
     if not article.extraction:
@@ -172,28 +173,43 @@ def needs_extraction(article: Article, settings: Settings | None = None) -> bool
     # Retention expiry must not replace a full-text analysis with a teaser.
     if article.fulltext_status == FulltextStatus.PURGED:
         return False
-    if (
-        settings
-        and settings.release_policy == "private_alpha"
-        and article.extraction.get("framing_prompt_version")
-        != load_prompt("framing_evidence_v2")[1]
-    ):
-        return True
     return article.extraction.get("input") != input_metadata(article)
 
 
-def extract_one(
-    session: Session, article: Article, client: LlmClient, settings: Settings
-) -> ArticleExtraction | None:
+def needs_framing(article: Article, settings: Settings | None) -> bool:
+    """Select a bounded framing repair without repeating the basic extract."""
+    if not settings or settings.release_policy != "private_alpha" or not article.extraction:
+        return False
+    if article.fulltext_status in (FulltextStatus.PENDING, FulltextStatus.PURGED):
+        return False
+    from unbubble_pipeline.synthesis.framing import framing_source
+
+    if framing_source(article) is None:
+        return False
+    current_version = load_prompt("framing_evidence_v2")[1]
+    if article.extraction.get("framing_prompt_version") != current_version:
+        return True
+    status = article.extraction.get("framing_status")
+    if status == "ready":
+        return False
+    if status == "failed":
+        # Existing failures predate the bounded corrective retry. Once a new
+        # attempt has been recorded, do not spend on the same item forever.
+        return int(article.extraction.get("framing_attempts") or 0) < 1
+    return True
+
+
+def extract_one(session: Session, article: Article, client: LlmClient, settings: Settings) -> bool:
     if article.fulltext_status == FulltextStatus.PENDING:
-        return None
+        return False
+    if article.extraction and not needs_basic_extraction(article):
+        if needs_framing(article, settings):
+            from unbubble_pipeline.synthesis.framing import enrich
+
+            return enrich(session, article, client, settings)
+        return False
     template, prompt_version = load_prompt(PROMPT)
     source = input_metadata(article)
-    from unbubble_pipeline.framing_review import source_risk
-
-    if article.content and source_risk(article.content.fulltext):
-        # Do not infer claims/framing from an excerpt plus related-story teasers.
-        return None
     user = render(
         template,
         outlet_name=article.outlet.name,
@@ -220,7 +236,7 @@ def extract_one(
             payload={"url": article.url, "prompt_version": prompt_version},
             error=str(exc),
         )
-        return None
+        return False
     except Exception as exc:  # noqa: BLE001  # recorded in llm_call and counted; the asset raises when nothing worked
         # A provider error is not dead-lettered, matching Stage 2: the dead-letter
         # queue is for output a human must look at, and an outage needs no
@@ -230,7 +246,7 @@ def extract_one(
         # were extracted by the next healthy run, nothing was lost.
         record(session, purpose="extract", model=model, subject_id=article.id, error=str(exc))
         log.warning("extract.provider_error", article=str(article.id), error=str(exc)[:200])
-        return None
+        return False
 
     record(session, purpose="extract", model=model, subject_id=article.id, result=result)
     _apply(article, extraction, prompt_version, had_fulltext=_has_fulltext(article))
@@ -246,7 +262,7 @@ def extract_one(
         from unbubble_pipeline.synthesis.framing import enrich
 
         enrich(session, article, client, settings)
-    return extraction
+    return True
 
 
 @dataclass(frozen=True, slots=True)

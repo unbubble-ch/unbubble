@@ -58,6 +58,16 @@
         "title": "AnalysisBreakdown",
         "type": "object"
       },
+      "AnalysisScope": {
+        "description": "How much publisher text supported a reader-facing assessment.",
+        "enum": [
+          "full_text",
+          "public_preview",
+          "truncated_text"
+        ],
+        "title": "AnalysisScope",
+        "type": "string"
+      },
       "ArticleTeaser": {
         "description": "A member article as it appears on the story page.\n\n``title`` is always exactly what the publisher printed. ``title_translated``\nis the same headline in the reader's language, and it is what the page\nleads with: an untranslated French headline shown to a reader who does not\nread French keeps them inside precisely the bubble this product exists to\nopen. The original stays on the page underneath it -- seeing that a French\nnewsroom said this, in French, is the other half of the point -- but it is\nno longer the only thing offered.",
         "properties": {
@@ -1930,6 +1940,10 @@
       "Perspective": {
         "description": "One newsroom's framing, as data.\n\nThe API deliberately does not serve the model's markdown. Rendering\nmodel-written markup in a browser is an XSS surface for no benefit, and the\nstory page wants these as components anyway so a claim can link to the\narticles behind it.",
         "properties": {
+          "evidence_scope": {
+            "$ref": "#/components/schemas/AnalysisScope",
+            "default": "full_text"
+          },
           "outlet_slug": {
             "title": "Outlet Slug",
             "type": "string"

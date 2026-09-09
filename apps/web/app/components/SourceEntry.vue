@@ -38,6 +38,14 @@ const localePath = useLocalePath()
 const article = computed(() => props.article)
 const age = computed(() => relativeAge(article.value.published_at, locale.value))
 const show = computed(() => props.show ?? 'region')
+const limitedAssessment = computed(() =>
+  props.perspective?.evidence_scope && props.perspective.evidence_scope !== 'full_text'
+)
+const limitedAssessmentHint = computed(() =>
+  props.perspective?.evidence_scope === 'public_preview'
+    ? t('story.limitedAssessmentPreviewHint')
+    : t('story.limitedAssessmentTruncatedHint')
+)
 
 const region = computed(() => t(`coverage.region_${props.source.outlet.language}`))
 
@@ -187,9 +195,16 @@ const read = computed(() => isArticleRead(article.value.id))
       v-if="perspective"
       class="min-w-0 border-t border-default pt-3 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0"
     >
-      <p class="eyebrow mb-1.5 !text-[10.5px]">
-        {{ $t('story.ourAssessment') }}
-      </p>
+      <div class="mb-1.5 flex flex-wrap items-center gap-2">
+        <p class="eyebrow !text-[10.5px]">
+          {{ $t('story.ourAssessment') }}
+        </p>
+        <mark
+          v-if="limitedAssessment"
+          class="px-1.5 py-0.5 text-[10.5px] leading-none"
+          :title="limitedAssessmentHint"
+        >{{ $t('story.limitedAssessment') }}</mark>
+      </div>
       <!-- A step smaller than the newsroom's abstract beside it: our reading
            is the secondary voice on this row and must not outweigh the
            article it reads. -->

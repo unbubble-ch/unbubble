@@ -30,6 +30,7 @@ from unbubble_pipeline.crawl import (
     detect,
     extract,
     polite_client,
+    public_preview,
 )
 from unbubble_pipeline.crawl.preview import find as find_preview
 from unbubble_pipeline.crawl.robots import RobotsUnreadableError
@@ -246,7 +247,13 @@ def fetch_fulltext(context: AssetExecutionContext, db: PostgresResource) -> Outp
                 # a half-hour of event silence as a dead worker.
                 context.log.info("fetched %d/%d", index, len(pending))
             try:
-                outcome = _fetch_one(session, fetcher, article, settings.fulltext_retention_days)
+                outcome = _fetch_one(
+                    session,
+                    fetcher,
+                    article,
+                    settings.fulltext_retention_days,
+                    settings.teaser_max_chars,
+                )
             except RobotsUnreadableError:
                 # Left PENDING and retried next run; counted apart from real refusals.
                 robots_unreadable += 1
@@ -279,6 +286,7 @@ def _fetch_one(
     fetcher: PoliteFetcher,
     article: Article,
     retention_days: int,
+    teaser_max_chars: int,
 ) -> FulltextStatus | None:
     """Fetch one article. Returns its new status, or None if robots blocked it."""
     try:
@@ -310,6 +318,13 @@ def _fetch_one(
         return FulltextStatus.TEASER_ONLY
 
     extraction = extract(result.text, article.url)
+
+    # RSS entries usually carry a teaser; sitemap entries do not. The fetched
+    # page commonly exposes an abstract or opening paragraph even when the rest
+    # is gated. Keep only the same bounded preview the display store permits,
+    # before the paywall branch deliberately discards the retrieved body.
+    if article.teaser is None:
+        article.teaser = public_preview(extraction, teaser_max_chars)
 
     # Recorded whatever the paywall verdict: the publisher nominated this image
     # for previews, and a teaser-only article still deserves one.

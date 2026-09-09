@@ -59,8 +59,9 @@ def repairable(review: CardReview, count: int) -> bool:
 
 
 def source_risk(body: str) -> str | None:
-    # Conservative screening, not paywall detection or proof of completeness.
-    # The observed Le Courrier record is an excerpt followed by related teasers.
-    if "[…]" in body or "[...]" in body:
-        return "explicit_excerpt_marker_requires_source_review"
+    # A marker on its own line denotes a page-level cut. Inline bracketed
+    # ellipses are ordinary omissions inside quotations; treating every one as
+    # a truncated page rejected valid Le Temps and RTS articles in production.
+    if any(line.strip() in {"[…]", "[...]"} for line in body.splitlines()):
+        return "standalone_excerpt_marker"
     return None

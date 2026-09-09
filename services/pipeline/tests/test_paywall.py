@@ -73,6 +73,11 @@ def test_short_body_on_a_hard_paywalled_outlet_is_a_wall() -> None:
     assert "short_body" in verdict.reason
 
 
+def test_a_full_free_article_is_kept_even_for_a_metered_outlet() -> None:
+    verdict = detect("<html></html>", BODY, outlet_paywall_model="metered")
+    assert not verdict.paywalled
+
+
 def test_missing_extraction_counts_as_walled() -> None:
     assert detect("<html></html>", None, outlet_paywall_model="hard").paywalled
 

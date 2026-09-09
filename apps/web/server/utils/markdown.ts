@@ -36,6 +36,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     right: 'rechts eingestuft',
     unrated: 'nicht eingestuft',
     paywalled: 'Bezahlartikel',
+    limited: 'Begrenzte Grundlage: öffentlich sichtbare Vorschau oder gekürzter Text',
     opinion: 'Meinung',
     noVerdict: 'unbubble beurteilt nicht, wer recht hat; es beschreibt, wie unterschiedlich berichtet wird. Politische Einstufungen stammen aus der fög-Studie (Universität Zürich) und sind mit Quelle auf der Seite jedes Titels belegt.',
     stories: 'Aktuelle Storys',
@@ -63,6 +64,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     right: 'classé à droite',
     unrated: 'non classé',
     paywalled: 'payant',
+    limited: 'Base limitée: aperçu public ou texte tronqué',
     opinion: 'opinion',
     noVerdict: 'unbubble ne juge pas qui a raison; il décrit les différences de traitement. Les positionnements politiques proviennent de l\'étude du fög (Université de Zurich) et sont sourcés sur la page de chaque titre.',
     stories: 'Sujets actuels',
@@ -90,6 +92,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     right: 'classificato a destra',
     unrated: 'non classificato',
     paywalled: 'a pagamento',
+    limited: 'Base limitata: anteprima pubblica o testo troncato',
     opinion: 'opinione',
     noVerdict: 'unbubble non giudica chi ha ragione; descrive come la copertura differisce. Le classificazioni politiche provengono dallo studio fög (Università di Zurigo) e sono documentate con fonte sulla pagina di ogni testata.',
     stories: 'Storie attuali',
@@ -136,6 +139,7 @@ export function storyMarkdown(story: StoryDetail, locale: Locale, site: string):
       const name = outlet?.name ?? p.outlet_slug
       const side = (outlet ? L[sideOf(outlet)] : L.unrated) ?? ''
       out.push(`### ${name} (${side})`, '', p.text, '')
+      if (p.evidence_scope && p.evidence_scope !== 'full_text') out.push(`*${L.limited}*`, '')
       if (p.quote) out.push(`> ${p.quote}`, '')
     }
   }

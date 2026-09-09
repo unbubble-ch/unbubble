@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session, selectinload
 from unbubble_core.config import Settings, get_settings
 from unbubble_core.enums import (
     ALL_LANGUAGES,
+    AnalysisScope,
     Language,
     RatingDimension,
     StoryStatus,
@@ -60,7 +61,7 @@ PERSPECTIVE_PROMPT = "perspective_v3"
 #: Filtering them changes the evidence as materially as a prompt edit, so it
 #: must make those artefacts eligible for regeneration instead of leaving their
 #: broadened headlines and comparisons published indefinitely.
-INPUT_POLICY_VERSION = "confirmed-commentary-v1"
+INPUT_POLICY_VERSION = "scope-aware-framing-v2"
 # A perspective is at most 600 characters by prompt and 900 by the defensive
 # validator. Do not give it the global 12k-token synthesis allowance: a model
 # ignoring the prose instruction can otherwise spend minutes and thousands of
@@ -419,9 +420,7 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
         (link.article, True) for link in story.commentary if is_confirmed_commentary(link.article)
     ]
     for article, is_commentary in members:
-        from unbubble_pipeline.framing_review import source_risk
-
-        if not article.extraction or (article.content and source_risk(article.content.fulltext)):
+        if not article.extraction:
             continue
         # Syndicated copies add nothing to a comparison of newsrooms.
         if article.syndication_group_id and not article.is_syndication_primary:
@@ -613,6 +612,19 @@ def extract_block(slug: str, entry: dict[str, Any]) -> str:
             else ""
         )
         + (
+            "\nFraming evidence scope: "
+            + str(extraction.get("framing_scope") or AnalysisScope.FULL_TEXT.value)
+            + (
+                ". LIMITED INPUT: describe only what the supplied public preview or "
+                "bounded text shows; never infer what the complete article omits."
+                if extraction.get("framing_scope")
+                in (AnalysisScope.PUBLIC_PREVIEW.value, AnalysisScope.TRUNCATED_TEXT.value)
+                else ""
+            )
+            if extraction.get("framing")
+            else ""
+        )
+        + (
             "\nSourced outlet context (not evidence of article stance): " + stable(entry["profile"])
             if entry.get("profile")
             else ""
@@ -644,6 +656,24 @@ BUCKET_LABELS = {
     "right": "rechts / droite / destra",
 }
 REGION_LABELS = REGION_NAMES
+
+
+_SCOPE_RANK = {
+    AnalysisScope.FULL_TEXT.value: 0,
+    AnalysisScope.TRUNCATED_TEXT.value: 1,
+    AnalysisScope.PUBLIC_PREVIEW.value: 2,
+}
+
+
+def representative_with_framing(entries: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Prefer usable full text over partial text and public previews."""
+    usable = [entry for entry in entries if entry["extraction"].get("framing")]
+    if not usable:
+        return None
+    return min(
+        usable,
+        key=lambda entry: _SCOPE_RANK.get(str(entry["extraction"].get("framing_scope")), 3),
+    )
 
 
 def coverage_breakdown(story: Story) -> tuple[str, set[str]]:
@@ -754,23 +784,33 @@ def perspectives_for(
     # Only the model calls run in threads. `record()` and the session stay on
     # the calling thread: a SQLAlchemy Session is not thread-safe, and the
     # ordering of the log rows is worth nothing next to the risk.
-    def call(slug: str, entries: list[dict[str, Any]]) -> tuple[str, Any, Any, Exception | None]:
+    def call(
+        slug: str, entries: list[dict[str, Any]]
+    ) -> tuple[str, Any, Any, Exception | None, AnalysisScope | None]:
         # The representative article: one paragraph per newsroom is what the
         # page keys by, and a second block from the same masthead would only
         # give the model something to compare against.
         if settings.release_policy == "private_alpha":
-            evidence = entries[0]["extraction"].get("framing")
-            if not evidence:
-                return slug, None, None, ValueError("No usable full-text framing evidence")
+            representative = representative_with_framing(entries)
+            if representative is None:
+                return slug, None, None, ValueError("No usable framing evidence"), None
+            evidence = representative["extraction"]["framing"]
+            scope = AnalysisScope(
+                representative["extraction"].get("framing_scope") or AnalysisScope.FULL_TEXT.value
+            )
             user = render(
                 template,
-                evidence=stable(evidence),
+                evidence=stable({"scope": scope.value, "analysis": evidence}),
                 profile=stable(
-                    {**entries[0].get("profile", {}), "article_headline": entries[0]["title"]}
+                    {
+                        **representative.get("profile", {}),
+                        "article_headline": representative["title"],
+                    }
                 ),
                 language=LANGUAGE_NAMES[language],
             )
         else:
+            scope = AnalysisScope.FULL_TEXT
             user = render(
                 template,
                 target_language=language.value,
@@ -802,10 +842,10 @@ def perspectives_for(
                     ),
                 )
             except Exception as exc:  # noqa: BLE001  # handed back to the caller, which records it in llm_call
-                return slug, None, None, exc
+                return slug, None, None, exc, scope
             detected = detect(output.text)
             if detected is None or detected == language:
-                return slug, output, result, None
+                return slug, output, result, None, scope
             log.warning(
                 "perspective.wrong_language",
                 story=story.slug,
@@ -818,7 +858,13 @@ def perspectives_for(
                 f"{LANGUAGE_NAMES[language]}. Schreibe `text` in {LANGUAGE_NAMES[language]}."
             )
         wrong = detected.value if detected is not None else "?"
-        return slug, None, None, RuntimeError(f"perspective in {wrong!r}, not {language.value!r}")
+        return (
+            slug,
+            None,
+            None,
+            RuntimeError(f"perspective in {wrong!r}, not {language.value!r}"),
+            scope,
+        )
 
     work = [(slug, entries) for slug, entries in snapshot["outlets"].items() if entries]
     if not work:
@@ -828,7 +874,7 @@ def perspectives_for(
         done = list(pool.map(lambda pair: call(*pair), work))
 
     written: list[PerspectiveParagraph] = []
-    for slug, output, result, exc in done:
+    for slug, output, result, exc, scope in done:
         if exc is not None:
             record(
                 session,
@@ -840,7 +886,14 @@ def perspectives_for(
             log.warning("perspective.failed", story=story.slug, outlet=slug, error=str(exc)[:160])
             continue
         record(session, purpose="perspective", model=model, subject_id=story.id, result=result)
-        written.append(PerspectiveParagraph(outlet_slug=slug, text=output.text, quote=output.quote))
+        written.append(
+            PerspectiveParagraph(
+                outlet_slug=slug,
+                text=output.text,
+                quote=output.quote,
+                evidence_scope=scope or AnalysisScope.FULL_TEXT,
+            )
+        )
 
     return written
 

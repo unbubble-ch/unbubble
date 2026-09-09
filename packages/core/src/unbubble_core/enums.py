@@ -34,6 +34,14 @@ class FulltextStatus(StrEnum):
     PURGED = "purged"
 
 
+class AnalysisScope(StrEnum):
+    """How much publisher text supported a reader-facing assessment."""
+
+    FULL_TEXT = "full_text"
+    PUBLIC_PREVIEW = "public_preview"
+    TRUNCATED_TEXT = "truncated_text"
+
+
 class Cadence(StrEnum):
     """How often an outlet publishes.
 

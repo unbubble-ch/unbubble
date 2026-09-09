@@ -1,6 +1,6 @@
 """Polite, lawful crawling: robots.txt, rate limiting, sitemaps, extraction."""
 
-from unbubble_pipeline.crawl.extract import Extraction, extract
+from unbubble_pipeline.crawl.extract import Extraction, extract, public_preview
 from unbubble_pipeline.crawl.fetcher import (
     DisallowedByRobotsError,
     FetchResult,
@@ -29,4 +29,5 @@ __all__ = [
     "parse_index",
     "parse_urlset",
     "polite_client",
+    "public_preview",
 ]

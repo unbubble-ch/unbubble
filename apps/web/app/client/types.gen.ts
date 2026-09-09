@@ -52,6 +52,13 @@ export type AnalysisBreakdown = {
 };
 
 /**
+ * AnalysisScope
+ *
+ * How much publisher text supported a reader-facing assessment.
+ */
+export type AnalysisScope = 'full_text' | 'public_preview' | 'truncated_text';
+
+/**
  * ArticleTeaser
  *
  * A member article as it appears on the story page.
@@ -1234,6 +1241,7 @@ export type PaywallModel = 'free' | 'metered' | 'hard';
  * articles behind it.
  */
 export type Perspective = {
+    evidence_scope?: AnalysisScope;
     /**
      * Outlet Slug
      */

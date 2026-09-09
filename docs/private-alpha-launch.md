@@ -46,12 +46,13 @@ ownership/position context across articles, rather than merely repeating the
 language-region map. Static prompt prefixes and language-last rendering retain
 cross-language prompt-cache compatibility.
 
-Teaser-only, oversized and detected excerpt-plus-related-links inputs do not
-get full-text framing cards. Other sources can still support the story. Source
-completeness is not independently proven; the excerpt detector is deliberately
-narrow. Article findings remain fallible model inferences. The existing
-whole-story reviewer is advisory; the experimental per-card repair/verifier
-workflow is not an automatic gate.
+Every permitted article URL is fetched. Free articles use bounded retrieved
+text; gated articles use only the publisher-visible headline and public preview.
+Oversized or explicitly cut inputs are bounded and marked as truncated. The
+evidence scope travels with every perspective and limited cards are labelled in
+the frontend. Source completeness is not independently proven. Article findings
+remain fallible model inferences. The existing whole-story reviewer is advisory;
+the experimental per-card repair/verifier workflow is not an automatic gate.
 
 ## Current production state
 
