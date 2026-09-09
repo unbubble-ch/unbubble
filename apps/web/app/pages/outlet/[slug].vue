@@ -14,10 +14,12 @@ const { t, locale } = useI18n()
 const localePath = useLocalePath()
 
 const { data: outlet, isPending, error, refresh } = useQuery(
-  () => getOutletQuery({ path: { slug: String(route.params.slug) } })
+  () => transportIndependentQuery(
+    getOutletQuery({ path: { slug: String(route.params.slug) } })
+  )
 )
 useNotFound(error, refresh, 'Outlet not found')
-const { data: all } = useQuery(() => listOutletsQuery())
+const { data: all } = useQuery(() => transportIndependentQuery(listOutletsQuery()))
 
 useSeoMeta({ title: () => outlet.value?.name ?? t('common.loading') })
 

@@ -24,7 +24,8 @@ const ends = computed(() => {
   const last = bins[bins.length - 1]!.points[0]!
   return first.key === last.key ? null : { left: first, right: last }
 })
-const age = computed(() => relativeAge(props.story.first_published_at, locale.value))
+const renderedAt = useState<number>('rendered-at', () => Date.now())
+const age = computed(() => relativeAge(props.story.first_published_at, locale.value, renderedAt.value))
 const to = computed(() => localePath(`/story/${props.story.slug}`))
 const { isStorySeen } = useReadMarks()
 const seen = computed(() => isStorySeen(props.story.slug))

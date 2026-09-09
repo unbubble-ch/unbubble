@@ -21,7 +21,7 @@ const { isStorySeen } = useReadMarks()
 // size the page to ~25-30 stories. The parameter remains an override ceiling
 // for tools like /balance, not something the reader-facing page tunes.
 const { data, isPending, error, refresh } = useQuery(
-  () => homeQuery({ query: { lang: locale.value } })
+  () => transportIndependentQuery(homeQuery({ query: { lang: locale.value } }))
 )
 
 useSeoMeta({
@@ -215,12 +215,9 @@ const balanceRows = computed(() =>
       :actions="[{ label: $t('common.retry'), onClick: () => refresh() }]"
     />
 
-    <!-- `isPending` (no data yet), never `isLoading` (any fetch running). The
-         page is server-rendered with its data; on hydration the query refetched
-         -- the HTML had sat in the SWR cache long enough to count as stale --
-         and `isLoading` flipped to true, so the browser replaced the rendered
-         page with these skeletons for a moment and then put the page back.
-         Exactly the flash SSR exists to prevent (owner, 2026-09-07). -->
+    <!-- `isPending` means there is no data yet. Normal document loads arrive
+         server-rendered and hydrate from the same transport-independent cache
+         key; this remains a fallback for client navigation without cached data. -->
     <div
       v-else-if="isPending"
       class="space-y-8"

@@ -13,9 +13,13 @@ const STEPS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['month', 2629800]
 ]
 
-export function relativeAge(published: string | null | undefined, locale: string): string | null {
+export function relativeAge(
+  published: string | null | undefined,
+  locale: string,
+  now = Date.now()
+): string | null {
   if (!published) return null
-  const seconds = (Date.now() - new Date(published).getTime()) / 1000
+  const seconds = (now - new Date(published).getTime()) / 1000
   const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
   let chosen = STEPS[0]!
   for (const step of STEPS) {

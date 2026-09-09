@@ -12,6 +12,7 @@ const localePath = useLocalePath()
 const head = useLocaleHead({ seo: false })
 const route = useRoute()
 const runtimeConfig = useRuntimeConfig()
+const renderedAt = useState<number>('rendered-at', () => Date.now())
 
 const requestUrl = useRequestURL()
 
@@ -111,10 +112,10 @@ const today = computed(() =>
     day: 'numeric',
     month: 'long',
     year: 'numeric'
-  }).format(new Date())
+  }).format(new Date(renderedAt.value))
 )
 
-const year = new Date().getFullYear()
+const year = computed(() => new Date(renderedAt.value).getFullYear())
 
 // Read marks live in the reader's browser; they load after mount so the
 // server-rendered page never depends on them.

@@ -24,7 +24,7 @@ useSeoMeta({
   description: () => t('imprint.intro')
 })
 
-const { data: methodology } = useQuery(() => methodologyQuery())
+const { data: methodology } = useQuery(() => transportIndependentQuery(methodologyQuery()))
 
 const operator = computed(() => ({
   name: config.public.operatorName,

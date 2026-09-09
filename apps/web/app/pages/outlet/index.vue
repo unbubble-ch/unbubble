@@ -16,7 +16,9 @@ import { listOutletsQuery } from '~/client/@pinia/colada.gen'
  */
 const { t } = useI18n()
 const localePath = useLocalePath()
-const { data: outlets, isPending } = useQuery(() => listOutletsQuery())
+const { data: outlets, isPending } = useQuery(() =>
+  transportIndependentQuery(listOutletsQuery())
+)
 
 useSeoMeta({ title: () => t('nav.outlets') })
 

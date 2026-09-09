@@ -65,7 +65,8 @@ const rowClamp = computed(() =>
 const rowImage = computed(() => Boolean(props.image && props.story.preview_image_url))
 
 const { t, locale } = useI18n()
-const age = computed(() => relativeAge(props.story.first_published_at, locale.value))
+const renderedAt = useState<number>('rendered-at', () => Date.now())
+const age = computed(() => relativeAge(props.story.first_published_at, locale.value, renderedAt.value))
 const { isStorySeen } = useReadMarks()
 const seen = computed(() => isStorySeen(props.story.slug))
 

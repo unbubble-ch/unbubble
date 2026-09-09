@@ -35,8 +35,11 @@
 		}
 	}
 
-	# Private alpha: protect BOTH the app and /api. Empty/missing hash fails closed.
-	basic_auth {
+	# Private alpha: protect BOTH the app and /api. Browser metadata and icons
+	# are public because manifest fetches do not reliably reuse document Basic
+	# Auth credentials. They contain no private-alpha content.
+	@private_alpha not path /favicon* /icon-* /apple-touch-icon.png /site.webmanifest
+	basic_auth @private_alpha {
 		alpha {$ALPHA_BASICAUTH_HASH}
 	}
 

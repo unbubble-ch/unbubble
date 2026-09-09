@@ -7,7 +7,9 @@ const localePath = useLocalePath()
 const slug = computed(() => String(route.params.slug))
 
 const { data: story, isPending, error, refresh } = useQuery(
-  () => getStoryQuery({ path: { slug: slug.value }, query: { lang: locale.value } })
+  () => transportIndependentQuery(
+    getStoryQuery({ path: { slug: slug.value }, query: { lang: locale.value } })
+  )
 )
 useNotFound(error, refresh, 'Story not found')
 
@@ -56,7 +58,8 @@ useSeoMeta({
 useStoryJsonLd(story, origin)
 
 const outlets = computed(() => story.value?.outlets ?? [])
-const age = computed(() => relativeAge(story.value?.first_published_at, locale.value))
+const renderedAt = useState<number>('rendered-at', () => Date.now())
+const age = computed(() => relativeAge(story.value?.first_published_at, locale.value, renderedAt.value))
 
 /**
  * The facts in the side column, all from the member articles: who filed first

@@ -29,10 +29,12 @@ import { embeddingMapQuery, listOutletsQuery, methodologyQuery, pairRelationship
 const { t, tm, rt } = useI18n()
 const localePath = useLocalePath()
 
-const { data } = useQuery(() => methodologyQuery())
-const { data: outlets } = useQuery(() => listOutletsQuery())
-const { data: embeddingMap } = useQuery(() => embeddingMapQuery())
-const { data: pairRelationships } = useQuery(() => pairRelationshipsQuery())
+const { data } = useQuery(() => transportIndependentQuery(methodologyQuery()))
+const { data: outlets } = useQuery(() => transportIndependentQuery(listOutletsQuery()))
+const { data: embeddingMap } = useQuery(() => transportIndependentQuery(embeddingMapQuery()))
+const { data: pairRelationships } = useQuery(() =>
+  transportIndependentQuery(pairRelationshipsQuery())
+)
 
 // Shared with the short trilingual page, so the two can never disagree.
 const { figures, triage } = useMethodologyFigures(data, outlets)

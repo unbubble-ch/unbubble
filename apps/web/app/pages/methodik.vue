@@ -21,8 +21,8 @@ const { t, tm, rt, locale } = useI18n()
  * names a model the pipeline stopped using is the one page on this site that
  * must never be stale, and it was.
  */
-const { data: report } = useQuery(() => methodologyQuery())
-const { data: outlets } = useQuery(() => listOutletsQuery())
+const { data: report } = useQuery(() => transportIndependentQuery(methodologyQuery()))
+const { data: outlets } = useQuery(() => transportIndependentQuery(listOutletsQuery()))
 const { figures, triage } = useMethodologyFigures(report, outlets)
 
 interface Section { h: string, p: string[] }

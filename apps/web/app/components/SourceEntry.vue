@@ -36,7 +36,8 @@ const { locale, t } = useI18n()
 const localePath = useLocalePath()
 
 const article = computed(() => props.article)
-const age = computed(() => relativeAge(article.value.published_at, locale.value))
+const renderedAt = useState<number>('rendered-at', () => Date.now())
+const age = computed(() => relativeAge(article.value.published_at, locale.value, renderedAt.value))
 const show = computed(() => props.show ?? 'region')
 const limitedAssessment = computed(() =>
   props.perspective?.evidence_scope && props.perspective.evidence_scope !== 'full_text'

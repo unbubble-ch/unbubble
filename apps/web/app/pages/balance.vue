@@ -4,7 +4,9 @@ import { balanceQuery } from '~/client/@pinia/colada.gen'
 /** The front page's self-audit, arranged around the four bias mechanisms from
  * the methodology rather than around the database entities being counted. */
 const { t, locale } = useI18n()
-const { data, isPending } = useQuery(() => balanceQuery({ query: { lang: locale.value } }))
+const { data, isPending } = useQuery(() =>
+  transportIndependentQuery(balanceQuery({ query: { lang: locale.value } }))
+)
 const page = computed(() => data.value?.page)
 
 useSeoMeta({ title: () => t('balance.title'), description: () => t('balance.lede') })
