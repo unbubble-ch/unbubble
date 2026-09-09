@@ -1,0 +1,49 @@
+name: Register checks
+
+# Weekly alarm for the two things that can go stale silently: a seeded
+# `legal_form` drifting from the commercial register, and a seeded fact
+# drifting from Wikidata. Neither script fixes anything -- a human still
+# edits the YAML -- this only makes the drift loud instead of unnoticed
+# (CLAUDE.md 5, "failures are loud"). A scheduled run that fails sends
+# GitHub's own notification to whoever last touched this workflow file, which
+# is enough alerting for a check that fires at most weekly.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Monday 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  wikidata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Where Wikidata disagrees with the seeds
+        run: uv run python -m unbubble_pipeline.wikidata_diff
+
+  register:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Require Zefix credentials
+        env:
+          ZEFIX_API_USER: ${{ secrets.ZEFIX_API_USER }}
+          ZEFIX_API_PASSWORD: ${{ secrets.ZEFIX_API_PASSWORD }}
+        run: |
+          if [ -z "$ZEFIX_API_USER" ] || [ -z "$ZEFIX_API_PASSWORD" ]; then
+            echo "::error::Add ZEFIX_API_USER and ZEFIX_API_PASSWORD as repository secrets."
+            exit 1
+          fi
+      - name: Where the commercial register disagrees with the seeds
+        env:
+          ZEFIX_API_USER: ${{ secrets.ZEFIX_API_USER }}
+          ZEFIX_API_PASSWORD: ${{ secrets.ZEFIX_API_PASSWORD }}
+        run: uv run python -m unbubble_pipeline.zefix_diff

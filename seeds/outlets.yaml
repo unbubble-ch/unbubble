@@ -259,17 +259,24 @@
           WochenZeitung (WOZ)».
 
     - dimension: quality
-      value: 79
-      scale: mqr_0_100
-      valid_from: 2024-01-01
+      # Was the MQR brand row ("Neue Zürcher Zeitung", 79/100, print+online
+      # merged per MQR's own methodology). Switched 2026-09-09 to the fög
+      # Jahrbuch's own website-specific row: unbubble ingests nzz.ch, and this
+      # is nzz.ch's own measured score rather than a merged-brand figure --
+      # the same "don't transfer between measured titles" rule CLAUDE.md 3.1
+      # already states for left_right, now applied to quality too.
+      value: 8.1
+      scale: foeg_qualitaetsscore_0_10
+      valid_from: 2025-01-01
       citation:
-        study: Medienqualitätsrating (MQR)
-        measured_title: Neue Zürcher Zeitung
-        year: 2024
+        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
+        measured_title: nzz.ch
+        year: 2025
         url: https://www.foeg.uzh.ch/
         note: >-
-          Gesamtqualität 0–100. Rohwerte in
-          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
+          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
+          Einordnungsleistung und Professionalität. Rohwerte in
+          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
 - slug: tages-anzeiger
   active: true
   wikidata_qid: Q677683
@@ -324,22 +331,25 @@
           WochenZeitung (WOZ)».
 
     - dimension: quality
-      value: 71
-      scale: mqr_0_100
-      valid_from: 2024-01-01
+      # Was the MQR brand row ("Tages-Anzeiger", 71/100). Switched 2026-09-09
+      # to the fög Jahrbuch's own tagesanzeiger.ch row, for the same reason as
+      # nzz.ch above: unbubble ingests the website, not the print+online
+      # brand merge. (This is also where the duplicate-`note:` YAML bug lived
+      # until 2026-09-09 -- a discarded first note wrongly claimed this
+      # citation's url had already been fixed away from the bare institute
+      # homepage; moot now that the citation points at the Jahrbuch instead.)
+      value: 6.6
+      scale: foeg_qualitaetsscore_0_10
+      valid_from: 2025-01-01
       citation:
-        study: Medienqualitätsrating (MQR)
-        measured_title: Tages-Anzeiger
-        year: 2024
+        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
+        measured_title: tagesanzeiger.ch
+        year: 2025
         url: https://www.foeg.uzh.ch/
         note: >-
-          Studie III, Abbildung auf S. 14. Die Zitation zeigte vorher nur
-          foeg.uzh.ch, also die Startseite des Instituts statt der Studie --
-          für ein Angebot, dessen ganzes Versprechen "die Studie sagt es, mit
-          Quelle" ist, war das die schwächste Stelle der ganzen Kette.
-        note: >-
-          Gesamtqualität 0–100. Rohwerte in
-          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
+          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
+          Einordnungsleistung und Professionalität. Rohwerte in
+          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
 - slug: le-temps
   active: true
   wikidata_qid: Q673324
@@ -386,22 +396,22 @@
           WochenZeitung (WOZ)».
 
     - dimension: quality
-      value: 74
-      scale: mqr_0_100
-      valid_from: 2024-01-01
+      # Was the MQR brand row ("Le Temps", 74/100). Switched 2026-09-09 to the
+      # fög Jahrbuch's own letemps.ch row, same reasoning as nzz.ch above.
+      # (This is also where the duplicate-`note:` YAML bug lived until
+      # 2026-09-09, same as tages-anzeiger's citation -- moot now.)
+      value: 7.4
+      scale: foeg_qualitaetsscore_0_10
+      valid_from: 2025-01-01
       citation:
-        study: Medienqualitätsrating (MQR)
-        measured_title: Le Temps
-        year: 2024
+        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
+        measured_title: letemps.ch
+        year: 2025
         url: https://www.foeg.uzh.ch/
         note: >-
-          Studie III, Abbildung auf S. 14. Die Zitation zeigte vorher nur
-          foeg.uzh.ch, also die Startseite des Instituts statt der Studie --
-          für ein Angebot, dessen ganzes Versprechen "die Studie sagt es, mit
-          Quelle" ist, war das die schwächste Stelle der ganzen Kette.
-        note: >-
-          Gesamtqualität 0–100. Rohwerte in
-          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
+          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
+          Einordnungsleistung und Professionalität. Rohwerte in
+          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
 - slug: woz
   active: true
   wikidata_qid: Q684726
@@ -702,17 +712,21 @@
           Redaktion bei +56 misst. Der Wert stützt die Einstufung, er ersetzt
           sie nicht.
     - dimension: quality
-      value: 57
-      scale: mqr_0_100
-      valid_from: 2024-01-01
+      # Was the MQR brand row ("Watson Online", 57/100). Switched 2026-09-09
+      # to the fög Jahrbuch's own watson.ch row, same reasoning as nzz.ch
+      # above.
+      value: 5.3
+      scale: foeg_qualitaetsscore_0_10
+      valid_from: 2025-01-01
       citation:
-        study: Medienqualitätsrating (MQR)
-        measured_title: Watson Online
-        year: 2024
+        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
+        measured_title: watson.ch
+        year: 2025
         url: https://www.foeg.uzh.ch/
         note: >-
-          Gesamtqualität 0–100. Rohwerte in
-          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
+          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
+          Einordnungsleistung und Professionalität. Rohwerte in
+          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
 - slug: blick
   active: true
   wikidata_qid: Q269300
@@ -772,17 +786,21 @@
           WochenZeitung (WOZ)».
 
     - dimension: quality
-      value: 50
-      scale: mqr_0_100
-      valid_from: 2024-01-01
+      # Was the MQR brand row ("Blick", 50/100, print+online merged).
+      # Switched 2026-09-09 to the fög Jahrbuch's own Blick.ch row -- unbubble
+      # ingests blick.ch, not the merged brand, same reasoning as nzz.ch above.
+      value: 4.9
+      scale: foeg_qualitaetsscore_0_10
+      valid_from: 2025-01-01
       citation:
-        study: Medienqualitätsrating (MQR)
-        measured_title: Blick
-        year: 2024
+        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
+        measured_title: Blick.ch
+        year: 2025
         url: https://www.foeg.uzh.ch/
         note: >-
-          Gesamtqualität 0–100. Rohwerte in
-          seeds/sources/mqr-gesamtscores-nach-medienmarken.tsv.
+          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
+          Einordnungsleistung und Professionalität. Rohwerte in
+          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
 - slug: blick-romandie
   active: true
   wikidata_qid: Q269300
@@ -855,6 +873,24 @@
           des Leitungsteams Blick, dessen deutschsprachiger Titel als
           Mitte-Medium gemessen ist. Was gemessen ist und was unsere Einschätzung
           ist, bleibt hier getrennt.
+
+    # Added 2026-09-09: fög's Jahrbuch CSV carries a `blick.ch/fr` row,
+    # separate from the German `Blick.ch` row above (which happens to share
+    # the same value, 4.9 -- confirmed as two independently measured rows, not
+    # one score copied across a language edition).
+    - dimension: quality
+      value: 4.9
+      scale: foeg_qualitaetsscore_0_10
+      valid_from: 2025-01-01
+      citation:
+        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
+        measured_title: blick.ch/fr
+        year: 2025
+        url: https://www.foeg.uzh.ch/
+        note: >-
+          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
+          Einordnungsleistung und Professionalität. Rohwerte in
+          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
 - slug: corriere-del-ticino
   active: true
   wikidata_qid: Q1135346
@@ -916,6 +952,11 @@
 
 - slug: republik
   active: true
+  # Confirmed via de.wikipedia.org "Republik (Magazin)" -> pageprops
+  # wikibase_item on 2026-09-09. The entity carries no legal_form or
+  # owned-by statement of its own, which is why the ownership research
+  # stays in seeds/owners.yaml sourced from Zefix rather than from here.
+  wikidata_qid: Q56293828
   name: Republik
   newsroom: republik
   url: https://www.republik.ch
@@ -960,6 +1001,27 @@
           Eigene Einstufung von unbubble. Bewusst ohne Zahl -- eine erfundene
           Zahl auf der fög-Skala wäre von einer gemessenen nicht zu
           unterscheiden.
+
+    # Added 2026-09-09: unlike the left_right positioning study, the fög
+    # Jahrbuch's quality table does include a `republik.ch` row (under its
+    # "Online Pure" category, alongside heidinews.ch/BlueNews/nau.ch/watson.ch)
+    # -- a distinct study measuring a distinct thing, so this does not
+    # contradict the left_right note above. MQR also has a "Republik-Magazin"
+    # row (76/100); the Jahrbuch's website-specific row is used instead, same
+    # preference as nzz.ch/tagesanzeiger.ch/letemps.ch/Blick.ch/watson.ch.
+    - dimension: quality
+      value: 7.2
+      scale: foeg_qualitaetsscore_0_10
+      valid_from: 2025-01-01
+      citation:
+        study: fög – Jahrbuch Qualität der Medien, Gesamtausgabe
+        measured_title: republik.ch
+        year: 2025
+        url: https://www.foeg.uzh.ch/
+        note: >-
+          Qualitätsscore 0–10, aggregiert aus Relevanz, Vielfalt,
+          Einordnungsleistung und Professionalität. Rohwerte in
+          seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
 
 - slug: schaffhauser-az
   active: true

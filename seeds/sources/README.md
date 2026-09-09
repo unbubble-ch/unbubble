@@ -5,40 +5,47 @@ live here so a rating can always be traced back to what a study actually
 printed, rather than to whoever transcribed it (CLAUDE.md 3.1: a rating is
 never a bare number).
 
-## `foeg-jahrbuch-2025-qualitaetsscore.csv` — in use
+## `foeg-jahrbuch-2025-qualitaetsscore.csv` — the primary source for `quality`
 
 fög, *Jahrbuch Qualität der Medien*, Gesamtausgabe 2025. Qualitätsscore 0–10
 aggregated from Relevanz, Vielfalt, Einordnungsleistung and Professionalität.
-This is what currently backs `dimension: quality`, for 8 of the 11 outlets.
+It measures websites, not brands (`nzz.ch` separately from the print NZZ), so
+it is preferred over MQR below wherever both cover the same outlet: unbubble
+ingests the website, and MQR's row would be a different, merged-brand claim.
+
+Updated 2026-09-09: this now backs `dimension: quality` for eight outlets --
+`corriere-del-ticino` (cdt.ch, MQR has no row for it at all), `nzz` (nzz.ch),
+`tages-anzeiger` (tagesanzeiger.ch), `le-temps` (letemps.ch), `watson`
+(watson.ch), `blick` (Blick.ch), `blick-romandie` (blick.ch/fr) and `republik`
+(republik.ch, under the CSV's "Online Pure" category). The last three were
+previously unrated: MQR does not separately measure the Romandie mastheads
+or Republik at brand level with a matching CSV row this precise, and the
+Jahrbuch's website-specific rows were only found and adopted on this date.
 
 Format note: it is not a valid CSV. The title is comma-separated from the
 scores, but the five scores are space-separated and each is a German decimal
 written with a comma — `cdt.ch, 5,5 5,5 5,8 4,8 6,0` is one title and five
 values, not eleven fields.
 
-## `mqr-gesamtscores-nach-medienmarken.tsv` — NOT in use yet
+## `mqr-gesamtscores-nach-medienmarken.tsv` — the fallback for `quality`
 
 Medienqualitätsrating (MQR): rank, Berichterstattungsqualität, Gesamtqualität
 and Qualitätswahrnehmung per Medienmarke, on a 0–100 scale, plus the change
 against the previous period. Converted from UTF-16 to UTF-8 as received;
-content untouched.
+content untouched. Rates *brands* (print+online merged, per MQR's own
+methodology note), which is why the Jahrbuch above wins wherever both cover
+an outlet.
 
-Not seeded, because adopting it is a decision rather than an import:
+Backs `dimension: quality` for the four outlets the Jahrbuch has no
+website-specific row for: `srf-news` (srf.ch/news), `rts-info` (rts.ch/info),
+`woz` (WOZ - Die Wochenzeitung) and `weltwoche` (Weltwoche) -- all four
+broadcast, weekly print-descended, or otherwise without a plain `.ch`-domain
+row of their own in the Jahrbuch CSV. `rsi-news` is rated by neither study and
+carries no quality score at all.
 
-- **It covers different outlets.** MQR has `srf.ch/news` (70) and `rts.ch/info`
-  (68), which the Jahrbuch table lacks entirely — so it would fill the
-  broadcaster gap. But it has no RSI and no Corriere del Ticino, and the
-  Jahrbuch has cdt.ch. Neither source covers all eleven; together they miss
-  only RSI.
-- **The scales differ** (0–100 against 0–10) and so do the methodologies, so
-  the two cannot be mixed inside one `quality` dimension without inventing a
-  conversion nobody published.
-- **It rates brands, not always websites.** MQR lists `Neue Zürcher Zeitung`
-  and `Blick`, where the Jahrbuch distinguishes `nzz.ch` from the print title
-  and `Blick.ch` from `Blick`. unbubble ingests the websites, and the two
-  numbers are different claims about different products.
-- **The edition year is unknown**, and a citation without one is not shippable.
-
-CLAUDE.md 3.1 names MQR as the intended source for quality, so this probably
-*should* become the primary — but which study backs a published rating is the
-owner's call, not a detail to settle silently.
+This file briefly said "NOT in use yet" and, later the same review, described
+the Jahrbuch-vs-MQR choice above as still open with no decision recorded.
+Neither was ever true for long: the seeds moved to this file's numbers, then
+the open question was resolved the same day (2026-09-09, owner's decision:
+prefer the Jahrbuch's website-specific row wherever one exists). Kept here as
+the record of that decision, not as a live question.

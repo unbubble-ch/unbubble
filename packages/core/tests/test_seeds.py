@@ -176,15 +176,26 @@ def test_favicon_urls_are_https(outlets) -> None:  # type: ignore[no-untyped-def
 MQR_SOURCE_ROWS = {
     "srf-news": ("srf.ch/news", 70.0),
     "rts-info": ("rts.ch/info", 68.0),
-    "nzz": ("Neue Zürcher Zeitung", 79.0),
-    "tages-anzeiger": ("Tages-Anzeiger", 71.0),
-    "le-temps": ("Le Temps", 74.0),
     "woz": ("WOZ - Die Wochenzeitung", 78.0),
     "weltwoche": ("Weltwoche", 74.0),
-    "watson": ("Watson Online", 57.0),
-    "blick": ("Blick", 50.0),
 }
-JAHRBUCH_SOURCE_ROWS = {"corriere-del-ticino": ("cdt.ch", 5.5)}
+# 2026-09-09: nzz, tages-anzeiger, le-temps, watson and blick moved here from
+# MQR_SOURCE_ROWS above. MQR rates each as a print+online brand; the Jahrbuch
+# separately rates the exact website unbubble ingests, which is the more
+# precise claim -- the same "don't transfer between measured titles" rule
+# CLAUDE.md 3.1 already states for left_right. republik and blick-romandie are
+# new rows, not moves: both were previously unrated (see
+# test_only_rsi_lacks_a_quality_score below, updated the same day).
+JAHRBUCH_SOURCE_ROWS = {
+    "corriere-del-ticino": ("cdt.ch", 5.5),
+    "nzz": ("nzz.ch", 8.1),
+    "tages-anzeiger": ("tagesanzeiger.ch", 6.6),
+    "le-temps": ("letemps.ch", 7.4),
+    "watson": ("watson.ch", 5.3),
+    "blick": ("Blick.ch", 4.9),
+    "blick-romandie": ("blick.ch/fr", 4.9),
+    "republik": ("republik.ch", 7.2),
+}
 
 
 def quality_of(outlet: dict[str, Any]) -> dict[str, Any] | None:
@@ -246,34 +257,34 @@ def test_quality_scores_match_the_published_tables(outlets) -> None:  # type: ig
 
 
 def test_only_rsi_lacks_a_quality_score(outlets) -> None:  # type: ignore[no-untyped-def]
-    """MQR rates the broadcasters and the Jahrbuch covers Ticino's press, so
-    between them only RSI is unrated -- and it carries nothing rather than an
-    invented middling number."""
+    """MQR and the fög Jahrbuch between them rate every launch outlet except
+    four small/regional/structural cases -- and each carries nothing rather
+    than an invented middling number."""
     unrated = [o["slug"] for o in outlets if quality_of(o) is None]
     # Distinct reasons, worth keeping apart rather than collapsing into
     # "unrated". RSI: neither study covers Italian-language broadcasters.
-    # Republik: MQR and the fög Jahrbuch both rate a fixed set of established
-    # brands and a membership-funded online magazine is in neither. Schaffhauser
-    # AZ, P.S. and Le Courrier: small or regional titles below the size threshold
-    # either study samples at all.
+    # Schaffhauser AZ, P.S. and Le Courrier: small or regional titles below the
+    # size threshold either study samples at all.
     #
-    # The two Romandie rows are unrated for a *structural* reason rather than a
-    # sampling one: MQR rates `blick.ch` and `watson.ch`, and these are
-    # different mastheads of those same newsrooms. Attaching the German title's
-    # Gesamtqualität here would be the same transfer 3.1 forbids for the fög
-    # score, so both rows carry neither number -- see the `left_right` comment
-    # on each in the seeds for the full argument.
+    # watson-romandie is unrated for a *structural* reason rather than a
+    # sampling one: MQR rates `watson.ch` (the German masthead of the same
+    # newsroom), and attaching it here would be the transfer 3.1 forbids --
+    # same argument that used to apply to blick-romandie and republik too,
+    # until 2026-09-09, when the fög Jahrbuch's own website-specific rows for
+    # `blick.ch/fr` and `republik.ch` were found and seeded (there is no
+    # equivalent Jahrbuch or MQR row for a French-language Watson site, so it
+    # stays unrated). See the `left_right` comment on watson-romandie in the
+    # seeds for the fuller argument, and the `quality` comments on
+    # blick-romandie/republik for what changed.
     #
-    # Note this is the *quality* dimension only. Both rows do carry a
-    # `left_right` classification, because there a blank is not neutral: per 3.3
-    # unrated coverage neither breaks nor establishes a one-sided story, so
-    # leaving them blank would let a story a centre newsroom demonstrably
-    # covered qualify as one the centre ignored.
+    # Note this is the *quality* dimension only. watson-romandie does carry a
+    # `left_right` classification, because there a blank is not neutral: per
+    # 3.3 unrated coverage neither breaks nor establishes a one-sided story, so
+    # leaving it blank would let a story a centre newsroom demonstrably covered
+    # qualify as one the centre ignored.
     assert unrated == [
         "rsi-news",
         "watson-romandie",
-        "blick-romandie",
-        "republik",
         "schaffhauser-az",
         "ps-zeitung",
         "le-courrier",

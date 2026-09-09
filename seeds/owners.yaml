@@ -57,9 +57,13 @@
         SMD Schweizer Mediendatenbank AG, 1996 von Ringier, Tamedia und der SRG
         gegründet; Medienmonitor nennt je 33.3 % für SRG und Ringier
     - publisher: tx-group
+      # Was "ihr Anteil ist nicht publiziert" -- checked 2026-09-09:
+      # medienmonitor-schweiz.ch/beteiligungen/txgroup/ does state 33.3 %,
+      # the same figure it gives for Ringier and SRG, matching this tie's own
+      # header comment that these are medienmonitor's percentages throughout.
       via: >-
-        SMD Schweizer Mediendatenbank AG; die SMD nennt die TX Group als eine
-        der drei Gründerinnen, ihr Anteil ist nicht publiziert
+        SMD Schweizer Mediendatenbank AG, 1996 von Ringier, Tamedia und der SRG
+        gegründet; Medienmonitor nennt auch hier 33.3 % für TX Group
   notes_md: |
     Die SRG SSR hat keine Eigentümer. Sie ist ein Verein mit Sitz in Bern, dem
     rund 24'000 Mitglieder über vier Regionalgesellschaften angehören; ihr im
@@ -190,7 +194,9 @@
   name: TX Group AG
   legal_form: Aktiengesellschaft (kotiert an der SIX Swiss Exchange)
   shareholders:
-    - name: Aktionärsbindungsvertrag der Gründerfamilie Coninx/Supino (32 Beteiligte)
+    # Recounted 2026-09-09 against the actual 13.3.2026 SIX filing's named
+    # beneficial-owner list: 31 names, not 32 -- the figure had been off by one.
+    - name: Aktionärsbindungsvertrag der Gründerfamilie Coninx/Supino (31 Beteiligte)
       percent: 75.973
       note: >-
         Meldung vom 13.3.2026; der Geschäftsbericht nennt für den 31.12.2025
@@ -221,7 +227,12 @@
     - name: Raphaela Birrer
       role: Chefredaktorin «Tages-Anzeiger»
     - name: Simon Bärtschi
-      role: Publizistischer Leiter Tamedia Deutschschweiz
+      # Was "... Tamedia Deutschschweiz". TX Group's own announcement (1.5.2024)
+      # and the 13.11.2024 Romandie restructuring both give him the title with
+      # no regional qualifier -- the Romandie editor-in-chief now reports to
+      # him too, so the old label understated his actual remit. Corrected
+      # 2026-09-09.
+      role: Publizistischer Leiter Tamedia
   ties:
     - publisher: ringier
       via: >-
@@ -235,7 +246,13 @@
         Schweizerische Mobiliar und den gesamten Pool der Familie Coninx/Supino
         als eine gemeldete Aktionärsgruppe mit 70.25 % aus
     - publisher: nzz-ag
-      via: Presse TV AG, Zürich, TX Group 20 % und NZZ 38 %
+      # Checked 2026-09-09: NZZ's own participations page confirms its 38 %
+      # directly, but TX Group's own annual report/IR pages do not confirm the
+      # 20 % figure -- only third-party aggregators do, inconsistently. So this
+      # is one-sided, not "belegt von beiden Seiten" as an earlier note here
+      # claimed; re-source the TX Group side from a primary TX Group document
+      # before citing this to a publisher.
+      via: Presse TV AG, Zürich, TX Group 20 % (nur drittquellenbestätigt) und NZZ 38 % (aus eigener Beteiligungsliste)
     # Keystone-SDA (TX Group 24.4 %) and SMD (33.3 %) are deliberately absent.
     # Both are plausible cross-publisher vehicles, but neither company publishes
     # its shareholders and no counterparty's own list names them, so a tie would
@@ -345,7 +362,9 @@
   # there are no external owners -- so `false`. Recorded as a judgement rather
   # than a fact: the statutes are not published (the register shows only a
   # Statutendatum), so what may happen to a surplus is undocumented, and the
-  # 2024 accounts do show a Jahresgewinn of CHF 65,030.
+  # 2024 accounts do show a Jahresgewinn (the Geschäftsbericht's own prose gives
+  # "65 000 Franken", a round figure -- no more precise number appears anywhere
+  # in the document, so notes_md below does not invent one).
   for_profit: false
   publicly_traded: false
   controlled_by: Die Mitarbeiter:innen selbst (Plenum, ein Kopf eine Stimme)
@@ -355,6 +374,9 @@
   # "Wochenzeitung" at all; infolink is the only vehicle for the paper.
   name: Genossenschaft infolink
   legal_form: Genossenschaft
+  # Confirmed CHE-105.966.324 = "Genossenschaft infolink", Zürich, against the
+  # register on 2026-09-09.
+  zefix_uid: CHE-105.966.324
   shareholders: []
   key_people:
     # The three elected Redaktionsleitung members hold, in the WOZ's own words,
@@ -368,8 +390,15 @@
       wikidata_qid: Q132943624
     - name: Florian Keller
       role: Redaktionsleitung (ohne inhaltliche Weisungsbefugnis)
-    - name: Camille Stéphane Roseau
-      role: Verlagsleitung und Verwaltung
+    # Was one person ("Camille Stéphane Roseau, Verlagsleitung und Verwaltung").
+    # woz.ch/impressum currently names three under Verlagsleitung, none with
+    # the middle name "Stéphane" -- corrected 2026-09-09.
+    - name: Claudia Gillardon
+      role: Verlagsleitung
+    - name: Camille Roseau
+      role: Verlagsleitung
+    - name: Roman Stäheli
+      role: Verlagsleitung
   ties: []
   notes_md: |
     Herausgeberin von WOZ Die Wochenzeitung ist die Genossenschaft infolink mit
@@ -394,6 +423,9 @@
   ownership_type: private_company
   for_profit: true
   publicly_traded: false
+  # Confirmed CHE-113.232.365 = "Weltwoche Verlags AG", Zollikon, against the
+  # register on 2026-09-09.
+  zefix_uid: CHE-113.232.365
   controlled_by: Roger Köppel
   # Not the company's own statement. The Impressum declares no namhafte
   # Beteiligungen at all, so the only published figure is a third party's.
@@ -458,6 +490,9 @@
   # (a company deleted from the register in June 2023), and still carries
   # TeleBärn as a pending sale that closed in February 2026.
   source_url: https://chmedia.ch/beteiligungen
+  # Confirmed CHE-409.973.833 = "CH Media Holding AG", Aarau, against the
+  # register on 2026-09-09 -- the post-merger UID notes_md already describes.
+  zefix_uid: CHE-409.973.833
   name: CH Media Holding AG
   legal_form: Aktiengesellschaft
   shareholders:
@@ -636,11 +671,13 @@
         TicinOnline SA (tio.ch, 20minuti.ch), an der die Gruppe Corriere del
         Ticino 44.6 % hält; für den Anteil der TX Group nennen die Quellen
         zwischen 27.8 % und 33.8 %
-    - publisher: ringier
-      via: >-
-        Indirekt über die Rezzonico Editore SA, an der die Gruppe 45 % hält und
-        die mit Ringier die Sonntagszeitung «il Caffè» verlegt; zwischen Ringier
-        und dem Corriere del Ticino selbst besteht keine Beteiligung
+    # A Ringier tie via Rezzonico Editore SA's «il Caffè» stood here until
+    # 2026-09-09, checked and found stale: Ringier sold its 50 % in the
+    # publishing entity to Rezzonico in September 2017, and «il Caffè» itself
+    # closed permanently on 4 July 2021, replaced by the CdT-owned «la
+    # Domenica» with no Ringier involvement. Removed rather than reworded to
+    # past tense -- `ties` records current cross-ownership, and none remains
+    # between Ringier and this house.
   notes_md: |
     Der Corriere del Ticino gehört keiner Familienholding, sondern steht unter
     einer Stiftung: der 1941 gegründeten Fondazione per il Corriere del Ticino
@@ -673,27 +710,74 @@
     eine Nachfolge für die Redaktionsleitung ist nicht bekannt.
 
 - slug: republik-ag
-  ownership_type: private_company
-  for_profit: true
+  # Was researched as "Republik AG, Aktiengesellschaft" -- true of that one
+  # entity, but one layer too low. Checked against Zefix (CHE-256.391.251 and
+  # CHE-488.827.911) on 2026-09-09: Republik AG is the operating publisher,
+  # but the Handelsregister-eingetragene Zweck of Project R Genossenschaft
+  # names, verbatim, "die Trägerschaft der Republik AG und ihres unabhängigen
+  # digitalen Magazins «Republik»" as its purpose. That is the controlling
+  # entity, so it is what this row now describes -- the same move already made
+  # for Fondation Aventinus / Le Temps SA and for NZZ AG / Neue Zürcher Zeitung
+  # AG: the owner row is the controlling entity, the operating publisher is
+  # documented in notes_md. The slug stays `republik-ag` on purpose, so nothing
+  # in newsrooms.yaml has to move -- the same choice already made for
+  # `woz-genossenschaft`, whose slug does not match its legal name either.
+  ownership_type: cooperative
+  # The register's own words, not ours: the Zweck article opens "Die
+  # gemeinnützige Genossenschaft ...".
+  for_profit: false
   publicly_traded: false
-  # Name from the publication's own copyright line in its RSS feed
-  # ("(c) 2017-2026 Republik AG"). The Impressum returns 403 to UnbubbleBot, so
-  # the ownership structure is NOT researched to the standard of the other nine
-  # houses -- no share split, no named organs, no Zefix extract. Recorded as
-  # unresearched rather than filled in from a search engine.
-  source_url: https://www.republik.ch/feed.xml
-  name: Republik AG
-  legal_form: Aktiengesellschaft
+  controlled_by: >-
+    Mitglieder der Project R Genossenschaft, auf der Republik-Website als
+    Verlegerinnen und Verleger geführt; operativ ein fünfköpfiger
+    Verwaltungsrat und eine Geschäftsführerin.
+  source_url: https://zh.chregister.ch/cr-portal/auszug/auszug.xhtml?uid=CHE-488.827.911
+  zefix_uid: CHE-488.827.911
+  name: Project R Genossenschaft
+  legal_form: Genossenschaft
+  # No wikidata_qid: Wikidata has an item for the magazine (Q56293828, now on
+  # the outlet row) but none for the cooperative that carries it -- the same
+  # gap already recorded for `fondazione-cdt`.
+  #
+  # A Genossenschaft has members, not shareholders, same reasoning as
+  # `woz-genossenschaft`.
   shareholders: []
-  key_people: []
+  key_people:
+    # republik.ch/impressum, cross-checked against Zefix's own SHAB mutation
+    # history for CHE-488.827.911 on 2026-09-09: the register's most recent
+    # entry lists the identical five Verwaltung members, and an earlier entry
+    # independently confirms Hemmer's appointment as Geschäftsführerin.
+    - name: Katharina Hemmer
+      role: Geschäftsführerin (CEO)
+    - name: Alexandra Borchardt
+      role: Mitglied der Verwaltung
+    - name: Michaël Jarjour
+      role: Mitglied der Verwaltung
+    - name: Michel Huissoud
+      role: Mitglied der Verwaltung
+    - name: Moritz Zumbühl
+      role: Mitglied der Verwaltung
+    - name: Nina Scheu
+      role: Mitglied der Verwaltung
   ties: []
   notes_md: |
-    Die Republik ist ein 2018 gestartetes, werbefreies Onlinemagazin aus Zürich,
-    das sich über Mitgliedschaften finanziert. Zu Eigentumsverhältnissen und
-    Organen liegt unbubble bislang keine eigene Recherche vor: das Impressum ist
-    für unseren Crawler nicht erreichbar, und die Angaben anderer Häuser in
-    diesem Verzeichnis stammen aus Handelsregister und
-    Investor-Relations-Quellen. Diese Lücke ist bewusst als Lücke ausgewiesen.
+    Herausgeberin des Onlinemagazins «Republik» ist die Republik AG
+    (Sihlhallenstrasse 1, 8004 Zürich, CHE-256.391.251), die operative
+    Verlagsgesellschaft; ihre eigene Bekanntgabe nach Art. 322 StGB lautet
+    "Keine Beteiligungen" -- es gibt also keine einzelne meldepflichtige
+    Aktionärin. Getragen wird sie von der Project R Genossenschaft
+    (CHE-488.827.911, dieselbe Adresse), deren im Handelsregister
+    eingetragener Zweck es ausdrücklich ist, "die Trägerschaft der Republik AG
+    und ihres unabhängigen digitalen Magazins «Republik»" wahrzunehmen. Die
+    Genossenschaft ist als gemeinnützig eingetragen; ihre Mitglieder werden auf
+    der Republik-Website als Verlegerinnen und Verleger geführt.
+
+    Ein Aktienbuch der Republik AG ist nicht öffentlich, und die
+    Kapitalbeteiligung der Genossenschaft daran ist im
+    Handelsregisterauszug nicht beziffert -- das bleibt eine Lücke. Frühere
+    Fassung dieser Zeile beschrieb nur die Republik AG als Aktiengesellschaft,
+    ohne die Genossenschaft zu erwähnen; korrigiert am 2026-09-09 nach Prüfung
+    im Handelsregister.
 
 - slug: az-verlags-ag
   ownership_type: private_company
@@ -706,6 +790,9 @@
   # for the legal entity here -- the Impressum-first rule (CLAUDE.md 8.3) finds
   # the newsroom, not always the company.
   source_url: https://www.shaz.ch/agb-und-datenschutz/
+  # Confirmed CHE-108.495.261 = "AZ Verlags AG", Schaffhausen, against the
+  # register on 2026-09-09.
+  zefix_uid: CHE-108.495.261
   name: AZ Verlags AG
   legal_form: Aktiengesellschaft
   # Not researched, not "none": a small Schaffhausen AG need not publish a share
@@ -731,16 +818,28 @@
   legal_form: null
   shareholders: []
   key_people:
+    # Re-checked against pszeitung.ch/impressum on 2026-09-09: the page has two
+    # distinct sections, "Redaktion" and "Mitarbeit", and the previous entry
+    # here put Min Li Marti in the wrong one and was missing two current
+    # Redaktion names entirely.
+    - name: Sergio Scagliola
+      role: Redaktion Politik/Verlag
+    - name: Nicole Soland
+      role: Redaktion Politik/Produktion
+    - name: Thierry Frochaux
+      role: Redaktion Kultur/Produktion
+    - name: Noctua Rosa Moser
+      role: Redaktion Politik/Online
     - name: Min Li Marti
-      role: Redaktion Politik
+      # Was listed under "Redaktion Politik"; the Impressum currently places
+      # her under "Mitarbeit" (no department given), a step below core
+      # editorial staff. Kept in key_people regardless, because the reason for
+      # including her isn't the section she's filed under.
+      role: Mitarbeit
       note: >-
         Also SP national councillor. Public record, and the firmest evidence
         behind the left classification of any outlet we rate ourselves -- a
         stated fact about a named person rather than an impression of a tone.
-    - name: Thierry Frochaux
-      role: Redaktion Kultur/Produktion
-    - name: Nicole Soland
-      role: Redaktion Politik/Produktion
   ties: []
 
 - slug: nac-le-courrier
@@ -757,6 +856,11 @@
   # (l'association éditrice)". The abbreviation is what the source gives, so the
   # abbreviation is what is recorded -- expanding it would be an inference.
   source_url: https://lecourrier.ch/soutenir-le-courrier/
+  # Confirmed CHE-103.172.980 = "Nouvelle association du Courrier", Genève,
+  # legalFormId 6 (Association), against the register on 2026-09-09 -- upgrades
+  # `legal_form` from inferred (no legal form was published on the source page
+  # above) to register-sourced.
+  zefix_uid: CHE-103.172.980
   name: NAC – association éditrice du Courrier
   legal_form: Association
   shareholders: []

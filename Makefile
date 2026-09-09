@@ -54,6 +54,10 @@ people: ## Refresh Wikidata facts and Commons portraits for seeded QIDs
 people-diff: ## Where Wikidata disagrees with our seeded facts
 	uv run python -m unbubble_pipeline.wikidata_diff
 
+.PHONY: register-diff
+register-diff: ## Where the commercial register disagrees with our seeded legal_form (needs ZEFIX_API_USER/PASSWORD)
+	uv run python -m unbubble_pipeline.zefix_diff
+
 .PHONY: prune
 prune: ## Drop story members the clustering disagrees with (ARGS="<slug> --apply")
 	uv run python -m unbubble_pipeline.prune $(ARGS)
