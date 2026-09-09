@@ -75,7 +75,8 @@
     "read": "lu",
     "period": "Période",
     "firstReporter": "Premier à couvrir",
-    "pendingPerspectives": "1 article attend encore son analyse et n'est donc pas listé. | {n} articles attendent encore leur analyse et ne sont donc pas listés.",
+    "assessmentUnavailable": "Pas d’analyse",
+    "assessmentUnavailableHint": "Cette version ne contient pas d’analyse suffisamment étayée pour cet article.",
     "noAssessmentCommentary": "Pas un compte rendu de l'événement mais une contribution au sujet – donc sans analyse.",
     "sameNewsroomNote": "Autre article de cette rédaction – l'analyse ci-dessus vaut pour l'ensemble de sa couverture."
   },

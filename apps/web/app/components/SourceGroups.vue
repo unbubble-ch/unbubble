@@ -123,8 +123,6 @@ interface Group {
   key: string
   label: string
   entries: Entry[]
-  /** Coverage held back because its reading is not written yet. */
-  pending: number
   /** Distinct newsroom names, for the margin. */
   newsrooms: string[]
   /** Outlets in the group, for the small spectrum in the margin. */
@@ -146,12 +144,11 @@ function outletsOf(entries: Entry[]): OutletRead[] {
 }
 
 function build(key: string, label: string, candidates: Entry[], gap = false): Group {
-  const shown = ordered(candidates.filter(hasReading))
+  const shown = ordered(candidates)
   return {
     key,
     label,
     entries: shown,
-    pending: candidates.length - shown.length,
     newsrooms: newsroomNames(shown),
     outlets: outletsOf(shown),
     gap
@@ -227,17 +224,6 @@ function rows(group: Group): { entry: Entry, perspective?: Perspective, followUp
     seen.add(newsroom)
     return { entry, perspective: followUp ? undefined : perspectiveFor(entry), followUp }
   })
-}
-
-/**
- * Coverage without a reading is not listed (owner, 2026-09-07): a row with an
- * empty right column leaves the reader wondering why, and the only honest
- * answer is "not yet". The group states how many it is holding back instead,
- * so the count the reader sees still adds up. Commentary is exempt: it has
- * no reading by design, and its row says so.
- */
-function hasReading(entry: Entry): boolean {
-  return Boolean(entry.commentary) || perspectiveFor(entry) !== undefined
 }
 
 /** Who published first, across every source regardless of grouping. */
@@ -345,16 +331,10 @@ const firstId = computed(() => {
           </div>
         </template>
         <p
-          v-else-if="!group.pending"
+          v-else
           class="py-5 text-[13.5px] italic text-muted"
         >
           {{ lens === 'region' ? $t('story.noCoverageHere') : $t('story.gapRowHint') }}
-        </p>
-        <p
-          v-if="group.pending"
-          class="py-3 text-[12.5px] text-muted"
-        >
-          {{ $t('story.pendingPerspectives', { n: group.pending }, group.pending) }}
         </p>
       </div>
     </div>

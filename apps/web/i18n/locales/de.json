@@ -75,7 +75,8 @@
     "read": "gelesen",
     "period": "Zeitraum",
     "firstReporter": "Zuerst berichtet",
-    "pendingPerspectives": "1 Artikel wartet noch auf seine Einordnung und ist darum nicht aufgeführt. | {n} Artikel warten noch auf ihre Einordnung und sind darum nicht aufgeführt.",
+    "assessmentUnavailable": "Keine Einordnung",
+    "assessmentUnavailableHint": "Für diesen Artikel liegt in dieser Fassung keine belastbare Einordnung vor.",
     "noAssessmentCommentary": "Kein Bericht über das Ereignis, sondern ein Beitrag zum Thema – darum ohne Einordnung.",
     "sameNewsroomNote": "Weiterer Artikel dieser Redaktion – die Einordnung oben gilt für ihre gesamte Berichterstattung."
   },

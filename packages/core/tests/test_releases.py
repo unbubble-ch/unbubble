@@ -52,7 +52,7 @@ def _draft(story_id: uuid.UUID, language: Language, revision: int = 2) -> Simple
         language=language,
         status=SynthesisStatus.PUBLISHED,
         source_revision=revision,
-        sections={"insight": "Ready"},
+        sections={"insight": "Ready", "shared_facts": "Facts", "perspectives": ["Reading"]},
         input_snapshot={"outlets": {"member": []}},
         release_id=None,
     )
@@ -133,6 +133,55 @@ def test_release_refuses_an_incomplete_language_set_without_moving_pointer() -> 
     assert not session.added
 
 
+def test_release_accepts_a_valid_synthesis_without_optional_insight() -> None:
+    story_id = uuid.uuid4()
+    report = SimpleNamespace(
+        article_id=uuid.uuid4(),
+        article=SimpleNamespace(outlet=SimpleNamespace(slug="member")),
+        added_at=None,
+    )
+    story = SimpleNamespace(
+        id=story_id,
+        slug="no-insight",
+        status=StoryStatus.PUBLISHED,
+        source_revision=2,
+        language_coverage=["de"],
+        topic_tags=[],
+        story_articles=[report],
+        commentary=[],
+        published_release_id=None,
+        published_release=None,
+    )
+    syntheses = {language.value: _draft(story_id, language) for language in ALL_LANGUAGES}
+    for synthesis in syntheses.values():
+        synthesis.sections["insight"] = ""
+
+    release = release_story(FakeSession(story), story, syntheses)  # type: ignore[arg-type]
+
+    assert story.published_release_id == release.id
+
+
+@pytest.mark.parametrize("missing", ["shared_facts", "perspectives"])
+def test_release_refuses_missing_required_content(missing: str) -> None:
+    story_id = uuid.uuid4()
+    story = SimpleNamespace(
+        id=story_id,
+        slug=f"missing-{missing}",
+        status=StoryStatus.PUBLISHED,
+        source_revision=2,
+        language_coverage=["de"],
+        topic_tags=[],
+        story_articles=[],
+        commentary=[],
+        published_release_id=None,
+    )
+    syntheses = {language.value: _draft(story_id, language) for language in ALL_LANGUAGES}
+    syntheses["de"].sections[missing] = "" if missing == "shared_facts" else []
+
+    with pytest.raises(ReleaseNotReadyError, match=missing.replace("_", " ")):
+        release_story(FakeSession(story), story, syntheses)  # type: ignore[arg-type]
+
+
 def test_release_refuses_synthesis_that_names_an_unreleased_outlet() -> None:
     story_id = uuid.uuid4()
     story = SimpleNamespace(
@@ -206,7 +255,7 @@ def test_release_round_trip_uses_one_database_transaction(session: Session) -> N
             sections={
                 "insight": "Ready",
                 "shared_facts": "Facts",
-                "perspectives": [],
+                "perspectives": [{"outlet_slug": "nzz", "text": "Reading", "quote": None}],
                 "blind_spots": "None",
             },
             output_md="Test",

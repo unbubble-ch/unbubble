@@ -205,21 +205,20 @@ const read = computed(() => isArticleRead(article.value.id))
         {{ perspective.quote }}
       </blockquote>
     </div>
-    <!-- A commentary has no reading of ours by design; the column says why
-         instead of standing empty. Coverage without a reading is not shown
-         at all (SourceGroups), so this is the only empty case a reader meets. -->
+    <!-- A commentary has no reading of ours by design. A reporting article may
+         also lack one when the available evidence could not support a
+         defensible framing assessment. The article and outbound link still
+         belong on the page: silently hiding an outlet while counting its
+         political side makes the coverage instrument impossible to verify. -->
     <div
-      v-else-if="commentary || followUp"
+      v-else
       class="min-w-0 border-t border-default pt-3 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0"
     >
-      <p
-        v-if="commentary"
-        class="eyebrow mb-1.5 !text-[10.5px]"
-      >
-        {{ $t('story.commentary') }}
+      <p class="eyebrow mb-1.5 !text-[10.5px]">
+        {{ commentary ? $t('story.commentary') : followUp ? $t('story.ourAssessment') : $t('story.assessmentUnavailable') }}
       </p>
       <p class="text-[12.5px] leading-[1.5] text-muted">
-        {{ commentary ? $t('story.noAssessmentCommentary') : $t('story.sameNewsroomNote') }}
+        {{ commentary ? $t('story.noAssessmentCommentary') : followUp ? $t('story.sameNewsroomNote') : $t('story.assessmentUnavailableHint') }}
       </p>
     </div>
   </article>

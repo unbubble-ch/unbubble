@@ -63,8 +63,15 @@ def release_story(
             raise ReleaseNotReadyError(f"{code} synthesis is not published")
         if synthesis.source_revision != locked.source_revision:
             raise ReleaseNotReadyError(f"{code} synthesis describes an older source revision")
-        if not (synthesis.sections or {}).get("insight"):
-            raise ReleaseNotReadyError(f"{code} synthesis has no insight")
+        sections = synthesis.sections or {}
+        # Stage 2 may deliberately clear a weak ``insight`` after validation;
+        # the story page then leads with shared facts and the source-scoped
+        # perspectives. The release boundary must enforce that same contract,
+        # rather than turning an accepted omission into a batch-ending error.
+        if not sections.get("shared_facts"):
+            raise ReleaseNotReadyError(f"{code} synthesis has no shared facts")
+        if not sections.get("perspectives"):
+            raise ReleaseNotReadyError(f"{code} synthesis has no perspectives")
         if synthesis.release_id is not None:
             raise ReleaseNotReadyError(f"{code} synthesis already belongs to a release")
         described = set((synthesis.input_snapshot or {}).get("outlets", {}))
