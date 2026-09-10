@@ -378,6 +378,7 @@ def _summary(
         language_coverage=list(_release(story).language_coverage),
         topic_tags=list(_release(story).topic_tags),
         first_published_at=story.first_published_at,
+        last_activity_at=story.last_activity_at,
         outlets=[outlet_read(outlet, settings) for outlet in outlets.values()],
         coverage=describe(articles, settings, tracked, unique_perspective=alone),
         preview_image_url=_preview(articles, settings),

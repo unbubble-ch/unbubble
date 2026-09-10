@@ -193,6 +193,14 @@ class StorySummary(DisplaySchema):
     language_coverage: list[str] = []
     topic_tags: list[str] = []
     first_published_at: datetime | None = None
+    #: When the story last changed -- a newsroom joined, a member was added.
+    #:
+    #: Served because the sitemap needs it for `lastmod`: a story that gained a
+    #: newsroom yesterday should be recrawled, and first publication does not
+    #: say that. The pipeline has maintained this column all along; it simply
+    #: was never exposed, so every `lastmod` silently fell back to
+    #: `first_published_at`.
+    last_activity_at: datetime | None = None
     outlets: list[OutletRead] = []
     coverage: Coverage = Coverage()
     #: A story carried by one newsroom and nobody else, promoted deliberately.

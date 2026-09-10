@@ -2511,6 +2511,18 @@
             "title": "Language Coverage",
             "type": "array"
           },
+          "last_activity_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity At"
+          },
           "newsroom_count": {
             "title": "Newsroom Count",
             "type": "integer"
@@ -2791,6 +2803,18 @@
             },
             "title": "Language Coverage",
             "type": "array"
+          },
+          "last_activity_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity At"
           },
           "newsroom_count": {
             "title": "Newsroom Count",

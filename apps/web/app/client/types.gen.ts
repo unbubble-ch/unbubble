@@ -1597,6 +1597,10 @@ export type StoryDetail = {
      */
     language_coverage?: Array<string>;
     /**
+     * Last Activity At
+     */
+    last_activity_at?: string | null;
+    /**
      * Newsroom Count
      */
     newsroom_count: number;
@@ -1749,6 +1753,10 @@ export type StorySummary = {
      * Language Coverage
      */
     language_coverage?: Array<string>;
+    /**
+     * Last Activity At
+     */
+    last_activity_at?: string | null;
     /**
      * Newsroom Count
      */
