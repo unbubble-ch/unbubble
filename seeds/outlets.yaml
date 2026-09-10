@@ -1023,74 +1023,6 @@
           Einordnungsleistung und Professionalität. Rohwerte in
           seeds/sources/foeg-jahrbuch-2025-qualitaetsscore.csv.
 
-- slug: schaffhauser-az
-  active: true
-  name: Schaffhauser AZ
-  newsroom: schaffhauser-az
-  url: https://www.shaz.ch
-  # Declared by the site's own <link rel="icon">, hotlinked like every other
-  # (CLAUDE.md 8.2).
-  favicon_url: https://www.shaz.ch/wp-content/uploads/2018/11/cropped-AZ_logo_kompakt.icon_-1-32x32.jpg
-  language: de
-  region: SH
-  paywall_model: free
-  # Weekly, and measured rather than assumed: the feed shows Thursday
-  # publication with occasional extra days -- the same shape as the WOZ, and the
-  # opposite of the Weltwoche, whose seed label said weekly while it published on
-  # all seven weekdays.
-  cadence: weekly
-  description_md:
-    de: Linke Schaffhauser Wochenzeitung, Nachfolgerin der Schaffhauser Arbeiter-Zeitung.
-    fr: Hebdomadaire de gauche de Schaffhouse.
-    it: Settimanale di sinistra di Sciaffusa.
-  feeds:
-    # Advertised by the homepage's <link rel="alternate">, not guessed. Carries
-    # **full text** -- 7600 to 13900 characters per entry -- which makes it a far
-    # better clustering participant than a teaser-only source: body text is what
-    # made bge-m3 work (docs/decisions/0002).
-    - url: https://www.shaz.ch/feed/
-      kind: rss
-      verified: true
-      probe: { date: 2026-08-24, status: 200, entries: 10 }
-  # No fög rating, and the reason is the same as Republik's: the study measured
-  # 24 titles and this is not one of them. An unsourced badge is exactly what
-  # unbubble must never ship (CLAUDE.md 1.3), so it carries none until either a
-  # citable measurement exists or an explicitly-attributed unbubble rating is
-  # adopted as policy.
-  #
-  # **Measured after the first ingestion: it does not cluster.** All ten articles
-  # embedded, four inside the seven-day window, and none joined any cluster. Best
-  # cosine to any published story member ran 0.464-0.581, median about 0.51 --
-  # against 0.691 for the WOZ's best unlinked piece, and a 0.56 connectedness
-  # floor that only one of the ten clears. The headlines say why: a hall in
-  # Beringen, two data centres for Beringen. It is a regional weekly doing
-  # regional journalism, and no national outlet covers Schaffhausen.
-  #
-  # Kept as a distinct voice rather than a comparison partner, and recorded so
-  # the next left-leaning candidate is judged on *subject reach* rather than on
-  # politics: balance is measured on stories, stories need overlap, and a
-  # regional title has none. A left outlet covering national subjects would.
-  #
-  # Classified left by unbubble, with **no score**. fög never measured this
-  # title, and inventing a number would put an unsourced figure beside eight
-  # real ones where no query could tell them apart. A side is the whole of what
-  # we are willing to claim, so a side is all the row carries.
-  ratings:
-    - dimension: left_right
-      side: left
-      scale: unbubble_editorial
-      valid_from: 2026-08-24
-      citation:
-        study: unbubble – eigene Einstufung
-        measured_title: Schaffhauser AZ
-        year: 2026
-        url: https://unbubble.ch/methodik
-        note: >-
-          Keine fög-Messung: die Studie erfasst 24 etablierte Titel, eine
-          regionale Wochenzeitung ist nicht darunter. Eigene Einstufung von
-          unbubble, gestützt auf die Selbstbeschreibung und die Herkunft aus
-          der Schaffhauser Arbeiter-Zeitung. Bewusst ohne Zahl.
-
 - slug: ps-zeitung
   active: true
   name: P.S. Zeitung
@@ -1131,8 +1063,9 @@
   # in the Nationalrat for the SP. Still our inference from that fact, so still
   # our own row and still no number.
   #
-  # Added because the Schaffhauser AZ experiment showed what actually decides
-  # whether a left title helps the balance: subject reach, not politics. P.S.
+  # Added because a trial of the Schaffhauser AZ, a regional left weekly since
+  # dropped, showed what actually decides whether a left title helps the
+  # balance: subject reach, not politics. It clustered nothing at all. P.S.
   # writes about federal business -- the Bundesrat implementing Motion Schilliger
   # on Tempo 30 -- which national outlets also cover, where Beringen data centres
   # have no counterpart anywhere.
