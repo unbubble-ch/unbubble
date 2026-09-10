@@ -56,6 +56,7 @@ def _working_view(story: Story) -> Story:
         slug=story.slug,
         status=story.status,
         first_published_at=story.first_published_at,
+        last_activity_at=story.last_activity_at,
         published_release=SimpleNamespace(
             sources=sources,
             language_coverage=list(story.language_coverage),

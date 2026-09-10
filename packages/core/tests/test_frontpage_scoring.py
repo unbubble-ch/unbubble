@@ -369,45 +369,57 @@ def test_an_unrated_single_source_story_lands_in_the_unique_row() -> None:
     assert scores["unique_perspective"] > scores["top"]
 
 
-# -- freshness, rotation and the daily seed ---------------------------------
+# -- freshness and the daily seed --------------------------------------------
 #
 # Owner's decision 2026-09-02: the page holds ~25-30 stories instead of 133,
-# stories compete only while young (72h, 7 days for the scarce sections), a
-# day-seeded jitter rotates comparable candidates between days, and exactly one
-# facet section appears per day. These tests pin each mechanism.
+# and stories compete only while young (72h, 7 days for the scarce sections).
+# A day-seeded jitter rotates comparable candidates between days.
+#
+# The one-facet-per-day rotation from that same decision was reverted on
+# 2026-09-10: a section that only appeared one day in three hid stories that
+# fit it perfectly (a French- or Italian-only story landed in `latest` on any
+# day the language facet was not picked), and the owner wants the page's own
+# structure to never change. Every facet is active every day now, which is
+# why the page grew to ~42 stories (`FRONTPAGE_STORY_CAP`), after `public_only`
+# was dropped on 2026-09-10: four candidates existed corpus-wide for a cap of
+# four, so the row could never fill.
+
+
+def test_page_blocks_cover_every_section_exactly_once() -> None:
+    """The methodology page tells the reader how many blocks the front page
+    has, and that number is `len(PAGE_BLOCKS)`. A section added to `SECTIONS`
+    without a home here would be rendered but uncounted -- or counted and
+    never rendered, which is how the figure came to say seven blocks over a
+    six-block page."""
+    from unbubble_core.frontpage import PAGE_BLOCKS, SECTIONS
+
+    flat = [section for block in PAGE_BLOCKS for section in block]
+    assert len(flat) == len(set(flat)), "a section appears in two blocks"
+    assert sorted(flat) == sorted(SECTIONS)
 
 
 def test_active_sections_always_carry_the_skeleton() -> None:
-    from datetime import date
-
     from unbubble_core.frontpage import SKELETON, active_sections
 
-    for ordinal in range(730000, 730008):
-        active = active_sections(date.fromordinal(ordinal))
-        assert set(SKELETON) <= set(active)
+    assert set(SKELETON) <= set(active_sections())
 
 
-def test_active_sections_cycle_through_every_facet() -> None:
-    """Each facet appears exactly once over one full cycle of days, so no facet
-    is unreachable and none appears twice as often as another."""
-    from datetime import date
+def test_active_sections_include_every_facet_every_day() -> None:
+    """No more rotation: every facet section is active at once, always."""
+    from unbubble_core.frontpage import FACETS, active_sections
 
-    from unbubble_core.frontpage import FACETS, SKELETON, active_sections
-
-    seen: set[tuple[str, ...]] = set()
-    for ordinal in range(730000, 730000 + len(FACETS)):
-        active = active_sections(date.fromordinal(ordinal))
-        seen.add(tuple(sorted(name for name in active if name not in SKELETON)))
-    assert seen == {tuple(sorted(facet)) for facet in FACETS}
+    active = set(active_sections())
+    for facet in FACETS:
+        assert set(facet) <= active
 
 
 def test_active_sections_keep_reading_order() -> None:
-    from datetime import date
-
     from unbubble_core.frontpage import SECTIONS, active_sections
 
-    active = active_sections(date(2026, 9, 2))
+    active = active_sections()
     assert list(active) == [name for name in SECTIONS if name in set(active)]
+    # Nothing is left out: with no rotation, "active" is simply everything.
+    assert set(active) == set(SECTIONS)
 
 
 def test_daily_jitter_is_deterministic_within_a_day_and_moves_between_days() -> None:
@@ -483,13 +495,31 @@ def test_fresh_pool_falls_back_to_the_newest_rather_than_empty() -> None:
     assert ages == sorted(ages)
 
 
-def test_the_scarce_window_is_still_a_window() -> None:
-    """Scarce does not mean immortal: a blind-spot story older than the scarce
-    window drops too, once the pool is healthy without it."""
+def test_a_scarce_story_never_ages_out() -> None:
+    """Age is not what empties the scarce sections, so it no longer gates them.
+
+    Measured 2026-09-10: at any age the corpus held ~50 single-voice and ~45
+    right-blind-spot candidates, while the seven-day window left one of each
+    and the sections rendered empty. A heading that says "the right is not
+    covering this" is worth reading whenever it is true, not only when it
+    became true this week (owner's decision).
+    """
     from unbubble_core.frontpage import fresh_pool
 
     fresh = [_story(centre=3, hours_old=float(h + 1)) for h in range(SETTINGS.frontpage_min_pool)]
-    ancient = _story(right=2, hours_old=SETTINGS.frontpage_scarce_max_age_hours + 24.0)
+    ancient = _story(right=2, hours_old=SETTINGS.frontpage_max_age_hours * 100)
+    kept = fresh_pool([*fresh, ancient], now=NOW, settings=SETTINGS)
+    assert ancient.id in {s.id for s in kept}
+
+
+def test_the_general_window_still_retires_an_ordinary_story() -> None:
+    """The exemption is for scarce stories only. Without this the page fills
+    with month-old centre coverage and reads as abandoned, which is the
+    failure `fresh_pool` was written against."""
+    from unbubble_core.frontpage import fresh_pool
+
+    fresh = [_story(centre=3, hours_old=float(h + 1)) for h in range(SETTINGS.frontpage_min_pool)]
+    ancient = _story(centre=3, hours_old=SETTINGS.frontpage_max_age_hours + 24.0)
     kept = fresh_pool([*fresh, ancient], now=NOW, settings=SETTINGS)
     assert ancient.id not in {s.id for s in kept}
 

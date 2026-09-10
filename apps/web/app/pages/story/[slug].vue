@@ -175,10 +175,13 @@ const gapSides = computed(() => (['left', 'right'] as const).filter(side =>
             {{ $t('story.articleCount', { n: story.article_count }, story.article_count) }}
             · {{ $t('story.newsroomCount', { n: story.newsroom_count }, story.newsroom_count) }}
           </span>
-          <span
-            v-if="age"
-            class="shrink-0 normal-case tracking-normal"
-          >{{ age }}</span>
+          <span class="flex shrink-0 items-center gap-3">
+            <span
+              v-if="age"
+              class="normal-case tracking-normal"
+            >{{ age }}</span>
+            <StoryShare :title="story.title" />
+          </span>
         </p>
         <h1 class="headline max-w-[840px] text-3xl sm:text-4xl lg:text-[2.7rem]">
           {{ story.title }}

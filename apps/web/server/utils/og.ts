@@ -21,11 +21,11 @@ import it from '../../i18n/locales/it.json'
  * with the image route keeps the card identical wherever it is rendered.
  */
 
-export const OG_WIDTH = 1200
-export const OG_HEIGHT = 630
+const OG_WIDTH = 1200
+const OG_HEIGHT = 630
 
 export type OgLocale = 'de' | 'fr' | 'it'
-export const OG_LOCALES: readonly OgLocale[] = ['de', 'fr', 'it']
+const OG_LOCALES: readonly OgLocale[] = ['de', 'fr', 'it']
 
 export function asOgLocale(value: unknown): OgLocale | null {
   return OG_LOCALES.includes(value as OgLocale) ? (value as OgLocale) : null
@@ -37,12 +37,11 @@ const MESSAGES: Record<OgLocale, Record<string, unknown>> = { de, fr, it }
 export const INK = '#161513'
 export const INK_500 = '#7A776F'
 export const INK_300 = '#BDB9AE'
-export const PAPER = '#FCFBF8'
-export const PAPER_2 = '#F4F2EC'
+const PAPER = '#FCFBF8'
 export const MARKER = '#F5E15A'
 
 export const SERIF = 'Newsreader'
-export const GROTESK = 'Schibsted Grotesk'
+const GROTESK = 'Schibsted Grotesk'
 
 /** A leaf or node in satori's element tree. */
 export type OgNode = string | { type: string, props: Record<string, unknown> & { children?: OgNode | OgNode[] } }
@@ -72,7 +71,7 @@ let fontsPromise: Promise<{ name: string, data: ArrayBuffer, weight: 400 | 500 |
  * 500 is the headline weight; the grotesk carries meta at 400 and labels at
  * 600 -- the same three cuts the page itself relies on most.
  */
-export function ogFonts() {
+function ogFonts() {
   fontsPromise ??= (async () => {
     const storage = useStorage('assets:server')
     const read = async (file: string): Promise<ArrayBuffer> => {
@@ -91,7 +90,7 @@ export function ogFonts() {
   return fontsPromise
 }
 
-export async function renderOgPng(tree: OgNode): Promise<Uint8Array> {
+async function renderOgPng(tree: OgNode): Promise<Uint8Array> {
   const svg = await satori(tree as never, {
     width: OG_WIDTH,
     height: OG_HEIGHT,

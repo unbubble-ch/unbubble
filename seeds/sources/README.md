@@ -5,6 +5,38 @@ live here so a rating can always be traced back to what a study actually
 printed, rather than to whoever transcribed it (CLAUDE.md 3.1: a rating is
 never a bare number).
 
+## Why only some rows are here
+
+Each file holds the header and **only the rows unbubble actually cites** --
+eight of 56 in the Jahrbuch table, four of 42 in the MQR one. Both studies
+publish under terms that do not permit wholesale republication by a commercial
+project (below), and copyright protects a compilation's selection and
+arrangement rather than the measurements themselves. A short excerpt of the
+rows a citation names is reporting the numbers with attribution; a copy of the
+whole table is reproducing someone else's work. Regenerate an entry by reading
+the published source named below, never by widening these files.
+
+## Sources and terms
+
+**fög Jahrbuch Qualität der Medien 2025** -- fög, Forschungszentrum
+Öffentlichkeit und Gesellschaft, Universität Zürich, published by Schwabe on
+behalf of the Kurt Imhof Stiftung für Medienqualität.
+<https://doi.org/10.24894/978-3-7965-5366>,
+PDF at <https://www.foeg.uzh.ch/de/jahrbuch-qdm/gesamtausgabe.html>.
+Licensed **CC BY-NC-ND 4.0**, and the imprint adds that commercial exploitation
+needs the publisher's prior consent and that using the content to develop or
+train AI systems is prohibited without it. unbubble trains nothing on it; it
+reads eight measurements and cites them. Getting written consent for the
+excerpt is a Phase 6 task, alongside the other publisher conversations.
+
+**Medienqualitätsrating (MQR-24)** -- Verein Medienqualität Schweiz.
+<https://medienqualitaet-schweiz.ch/medienqualitaetsrating-mqr-24/>.
+No licence is stated; the site carries a bare copyright notice, so the same
+excerpt-not-reproduction reasoning applies with less to go on. Note the
+association resolved on 2026-05-20 to dissolve at the end of 2026, so the
+published source may not stay reachable -- which is a reason to keep the
+citation precise, not a reason to mirror more of the table.
+
 ## `foeg-jahrbuch-2025-qualitaetsscore.csv` — the primary source for `quality`
 
 fög, *Jahrbuch Qualität der Medien*, Gesamtausgabe 2025. Qualitätsscore 0–10

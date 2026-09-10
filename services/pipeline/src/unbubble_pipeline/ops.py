@@ -150,6 +150,109 @@ def retract_topic(topic: str, *, apply: bool) -> int:
     return 0
 
 
+def purge_outlet(slug: str, *, apply: bool) -> int:
+    """Delete everything ingested from one outlet, for a source we drop.
+
+    Removing an outlet from `seeds/outlets.yaml` stops the next poll and
+    nothing else: the seed loader never deletes, because an outlet row is
+    referenced by every article. So a source dropped to respect a publisher's
+    wish would keep its text in `article_content` until retention caught up,
+    and its rows for good. This is the other half of that removal.
+
+    Refuses while a published story still cites the outlet. Retract or reprune
+    those first -- silently pulling a source out from under a published story
+    would leave the page claiming coverage it can no longer show.
+
+    Dry run by default; `--apply` writes.
+    """
+    from sqlalchemy import delete, func, select
+
+    from unbubble_core.db import session_scope
+    from unbubble_core.enums import StoryStatus
+    from unbubble_core.models import (
+        Article,
+        ArticleContent,
+        ClusterMember,
+        Feed,
+        Outlet,
+        Story,
+        StoryArticle,
+        StoryCommentary,
+    )
+
+    with session_scope() as session:
+        outlet = session.scalar(select(Outlet).where(Outlet.slug == slug))
+        if outlet is None:
+            raise SystemExit(f"no outlet with slug {slug!r}")
+
+        article_ids = list(
+            session.scalars(select(Article.id).where(Article.outlet_id == outlet.id))
+        )
+        published = (
+            session.scalar(
+                select(func.count(func.distinct(Story.id)))
+                .join(StoryArticle, StoryArticle.story_id == Story.id)
+                .where(
+                    StoryArticle.article_id.in_(article_ids),
+                    Story.status == StoryStatus.PUBLISHED,
+                )
+            )
+            or 0
+        )
+
+        counts = {
+            "articles": len(article_ids),
+            "full texts": session.scalar(
+                select(func.count())
+                .select_from(ArticleContent)
+                .where(ArticleContent.article_id.in_(article_ids))
+            )
+            or 0,
+            "story memberships": session.scalar(
+                select(func.count())
+                .select_from(StoryArticle)
+                .where(StoryArticle.article_id.in_(article_ids))
+            )
+            or 0,
+            "commentary links": session.scalar(
+                select(func.count())
+                .select_from(StoryCommentary)
+                .where(StoryCommentary.article_id.in_(article_ids))
+            )
+            or 0,
+            "feeds": session.scalar(
+                select(func.count()).select_from(Feed).where(Feed.outlet_id == outlet.id)
+            )
+            or 0,
+        }
+        for label, n in counts.items():
+            print(f"  {n:6d}  {label}")
+        print(f"  {published:6d}  published stories citing it")
+
+        if published:
+            raise SystemExit(
+                f"{slug} is cited by {published} published stor"
+                f"{'y' if published == 1 else 'ies'}; retract those before purging"
+            )
+        if not apply:
+            print(f"dry run: pass --apply to delete the above and the {slug} outlet row")
+            return 0
+
+        if article_ids:
+            for model, column in (
+                (ArticleContent, ArticleContent.article_id),
+                (StoryArticle, StoryArticle.article_id),
+                (StoryCommentary, StoryCommentary.article_id),
+                (ClusterMember, ClusterMember.article_id),
+            ):
+                session.execute(delete(model).where(column.in_(article_ids)))
+            session.execute(delete(Article).where(Article.id.in_(article_ids)))
+        session.execute(delete(Feed).where(Feed.outlet_id == outlet.id))
+        session.delete(outlet)
+    print(f"purged {slug}; drop its vectors with a Qdrant rebuild, they are derived")
+    return 0
+
+
 def backfill(limit: int, max_usd: float | None) -> int:
     """Launch `synthesis_backfill` with per-run config, through the queue.
 
@@ -190,11 +293,16 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("retract-topic")
     r.add_argument("topic")
     r.add_argument("--apply", action="store_true")
+    o = sub.add_parser("purge-outlet")
+    o.add_argument("slug")
+    o.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     if args.cmd == "backfill":
         return backfill(args.limit, args.max_usd)
     if args.cmd == "retract-topic":
         return retract_topic(args.topic, apply=args.apply)
+    if args.cmd == "purge-outlet":
+        return purge_outlet(args.slug, apply=args.apply)
 
     instance = DagsterInstance.get()
     if args.cmd == "queue":

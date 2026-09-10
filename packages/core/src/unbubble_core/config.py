@@ -556,13 +556,6 @@ class Settings(BaseSettings):
     #: the page reads as abandoned. 72 hours keeps "what is Switzerland reading
     #: now" literal.
     frontpage_max_age_hours: float = 72.0
-    #: The window for stories feeding the scarce sections -- the two blind spots
-    #: and the single voices. Those pools refill on weekly cadences (the WOZ
-    #: publishes on Thursdays; one-sided stories arrive in ones), so the general
-    #: window would empty them most days of the week. Same reasoning as
-    #: `singleton_window_days`: standing alone is a different question with a
-    #: longer natural timescale.
-    frontpage_scarce_max_age_hours: float = 168.0
     #: If the fresh pool falls below this, the page falls back to the newest
     #: stories regardless of the window. A pipeline outage or a quiet weekend
     #: must degrade to "slightly older news", never to a thin front page --

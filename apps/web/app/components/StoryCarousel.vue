@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useResizeObserver, useScroll } from '@vueuse/core'
 import type { StorySummary } from '~/client'
 
 /**
@@ -12,24 +13,41 @@ import type { StorySummary } from '~/client'
 const props = defineProps<{ stories: StorySummary[], image?: boolean }>()
 
 const track = ref<HTMLElement | null>(null)
-const atStart = ref(true)
-const atEnd = ref(false)
+
+/**
+ * 2px of slack: sub-pixel layout means scrollLeft rarely lands exactly on the
+ * maximum, so an exact comparison leaves the right arrow permanently enabled.
+ */
+const { arrivedState, measure } = useScroll(track, { offset: { left: 2, right: 2 } })
+
+const atStart = computed(() => arrivedState.left)
+const atEnd = computed(() => arrivedState.right)
 
 /**
  * Whether the row overflows at all. Without this the arrows appear on a row of
  * two cards that has nowhere to scroll, which reads as a broken control.
+ *
+ * Derived by hand rather than with `useElementOverflow`, which is the obvious
+ * fit and is **broken in @vueuse/core 14.4.0**: it returns an object literal
+ * containing `stop`, and no `stop` is declared anywhere in the module, so every
+ * call throws `ReferenceError: stop is not defined` -- on the server and in the
+ * browser alike. Adopting it turned this row into a 500. Re-check on upgrade.
  */
 const scrollable = ref(false)
 
-function measure() {
+/**
+ * `useScroll` observes DOM *mutations* only, so neither the overflow flag nor
+ * the arrived state survives a plain resize -- the row's width changes without
+ * any node changing. `useResizeObserver` also fires once when it starts
+ * observing, which is what sets the initial state after mount.
+ */
+function remeasure() {
   const el = track.value
-  if (!el) return
-  // 2px of slack: sub-pixel layout means scrollLeft rarely lands exactly on the
-  // maximum, so an exact comparison leaves the right arrow permanently enabled.
-  scrollable.value = el.scrollWidth > el.clientWidth + 2
-  atStart.value = el.scrollLeft <= 2
-  atEnd.value = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2
+  if (el) scrollable.value = el.scrollWidth > el.clientWidth + 2
+  measure()
 }
+
+useResizeObserver(track, remeasure)
 
 function page(direction: -1 | 1) {
   const el = track.value
@@ -39,22 +57,10 @@ function page(direction: -1 | 1) {
   el.scrollBy({ left: direction * el.clientWidth * 0.9, behavior: 'smooth' })
 }
 
-let observer: ResizeObserver | undefined
-
-onMounted(() => {
-  measure()
-  if (track.value && 'ResizeObserver' in window) {
-    observer = new ResizeObserver(measure)
-    observer.observe(track.value)
-  }
-})
-
-onBeforeUnmount(() => observer?.disconnect())
-
-// Re-measure when the row's contents change: switching language or reloading
-// the feed replaces the cards, and stale arrow state would either hide a
-// scrollable row's controls or offer controls that do nothing.
-watch(() => props.stories.map(s => s.id).join(), () => nextTick(measure))
+// A card list swapped out under a stationary scroll position leaves both the
+// overflow flag and `arrivedState` describing the old row, and VueUse's own
+// guidance is to re-measure on the next tick after a content change.
+watch(() => props.stories.map(s => s.id).join(), () => nextTick(remeasure))
 </script>
 
 <template>
@@ -63,7 +69,6 @@ watch(() => props.stories.map(s => s.id).join(), () => nextTick(measure))
       ref="track"
       class="flex snap-x snap-mandatory gap-8 overflow-x-auto scroll-smooth pb-2
              [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      @scroll.passive="measure"
     >
       <StoryTile
         v-for="story in stories"

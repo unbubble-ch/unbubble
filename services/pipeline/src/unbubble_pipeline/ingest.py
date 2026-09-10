@@ -170,7 +170,6 @@ def upsert_article(
 
 
 def record_feed_success(feed: Feed) -> None:
-    feed.last_success_at = datetime.now(UTC)
     feed.consecutive_failures = 0
     feed.last_error = None
 

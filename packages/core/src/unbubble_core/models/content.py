@@ -115,8 +115,6 @@ class ArticleContent(Base):
         ForeignKey("article.id", ondelete="CASCADE"), primary_key=True
     )
     fulltext: Mapped[str] = mapped_column(Text)
-    #: spaCy NER output, used for the lexical boost during clustering.
-    extracted_entities: Mapped[dict[str, Any] | None]
     #: ``published_at + settings.fulltext_retention_days``.
     purge_after: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

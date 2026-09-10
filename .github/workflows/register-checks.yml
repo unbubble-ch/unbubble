@@ -1,35 +1,37 @@
 name: Register checks
 
-# Weekly alarm for the two things that can go stale silently: a seeded
-# `legal_form` drifting from the commercial register, and a seeded fact
-# drifting from Wikidata. Neither script fixes anything -- a human still
-# edits the YAML -- this only makes the drift loud instead of unnoticed
-# (CLAUDE.md 5, "failures are loud"). A scheduled run that fails sends
-# GitHub's own notification to whoever last touched this workflow file, which
-# is enough alerting for a check that fires at most weekly.
+# Seeded ownership facts are copies of public registers, so they go stale
+# without anything in this repository changing and no other check would ever
+# notice. These scripts report drift only; correcting it means editing the
+# seed YAML by hand.
 
 on:
   schedule:
     - cron: "0 6 * * 1" # Monday 06:00 UTC
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   wikidata:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           enable-cache: true
       - run: uv sync --frozen
       - name: Where Wikidata disagrees with the seeds
-        run: uv run python -m unbubble_pipeline.wikidata_diff
+        run: make people-diff
 
   register:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           enable-cache: true
       - run: uv sync --frozen
@@ -46,4 +48,4 @@ jobs:
         env:
           ZEFIX_API_USER: ${{ secrets.ZEFIX_API_USER }}
           ZEFIX_API_PASSWORD: ${{ secrets.ZEFIX_API_PASSWORD }}
-        run: uv run python -m unbubble_pipeline.zefix_diff
+        run: make register-diff

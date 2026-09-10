@@ -55,7 +55,7 @@ export interface SpectrumModel {
   rightMin: number
 }
 
-export const BIN_WIDTH = 10
+const BIN_WIDTH = 10
 
 /** Percent along the axis for a value on −100…+100, clamped to the track. */
 export function pct(value: number): number {
@@ -67,7 +67,7 @@ export function leanRating(outlet: OutletRead): RatingRead | undefined {
 }
 
 /** The lower edge of the bin a value falls in, edges aligned to `leftMax`. */
-export function binEdge(value: number, leftMax: number): number {
+function binEdge(value: number, leftMax: number): number {
   const edge = Math.floor((value - leftMax) / BIN_WIDTH) * BIN_WIDTH + leftMax
   return Math.min(100 - BIN_WIDTH, Math.max(-100, edge))
 }
@@ -173,4 +173,45 @@ export function zoneOf(point: SpectrumPoint, model: SpectrumModel): LeanSide {
     return 'centre'
   }
   return point.side ?? 'centre'
+}
+
+/**
+ * A fourth answer the spectrum itself does not need: no rating at all.
+ *
+ * `zoneOf` places a point that is already on the axis, so "unmeasured" cannot
+ * arise there. Every list *beside* the instrument needs it, because an outlet
+ * no study measured is a gap in our data rather than a centrist -- and sorting
+ * or labelling it as centre would be the unsourced judgement CLAUDE.md 1.3
+ * forbids.
+ */
+export type OutletZone = LeanSide | 'unmeasured'
+
+/**
+ * Which of the three kinds of knowledge we have about an outlet, and where it
+ * puts it: measured against the served cut, classified by us without a number,
+ * or not rated at all.
+ *
+ * One function because this was written out four times -- the outlet index, the
+ * story source list, the per-source card and the spectrum's own tray -- and
+ * `SourceGroups`' own note says the list and the instrument above it must not
+ * disagree. Deriving the same boundary independently is exactly the drift that
+ * put a "Mitte" badge inside an axis shaded as "links".
+ *
+ * The thresholds come off the outlet, never a local default: the server owns
+ * where the cut sits (CLAUDE.md 8.2b) and the fallbacks here only cover a
+ * response that predates those fields.
+ *
+ * `outlet.lean` is a last resort and provably redundant -- the API derives it
+ * from this same rating row (`ratings.bucket_of` returns null when there is no
+ * left-right row), so it cannot contradict the branches above it.
+ */
+export function outletZone(outlet: OutletRead): OutletZone {
+  const rating = leanRating(outlet)
+  if (rating?.value != null) {
+    if (rating.value <= (outlet.lean_left_max ?? -15)) return 'left'
+    if (rating.value >= (outlet.lean_right_min ?? 15)) return 'right'
+    return 'centre'
+  }
+  const side = rating?.side ?? outlet.lean
+  return side === 'left' || side === 'centre' || side === 'right' ? side : 'unmeasured'
 }

@@ -142,10 +142,9 @@ def assemble(
 
     now = datetime.now(UTC)
 
-    # Today's sections: the fixed skeleton plus one facet, rotating daily
-    # (frontpage.FACETS). The page budget follows from what actually renders,
-    # so a facet with big caps does not inflate the pool on days it is absent.
-    active = active_sections(now.date())
+    # Every section renders every day (no more daily facet rotation,
+    # frontpage.FACETS). The page budget follows from what actually renders.
+    active = active_sections()
     budget = min(
         FRONTPAGE_STORY_CAP,
         sum(min(cap, SECTION_CAPS.get(name, cap)) for name in active) + 1,  # +1 hero

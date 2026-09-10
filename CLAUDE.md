@@ -574,7 +574,7 @@ outlet_rating       never a bare number, always with provenance
 
 feed
   id, outlet_id -> outlet
-  url, kind ('rss'|'sitemap'), active, last_polled_at, etag, last_modified
+  url, kind ('rss'|'sitemap'), active, etag, last_modified
   crawl_delay_seconds              honours robots.txt Crawl-delay
   consecutive_failures, last_error isolate a broken source, keep the rest
   config jsonb                     sitemap traversal options:
@@ -596,8 +596,12 @@ article
 article_content     ANALYSIS STORE. No API schema, no API code path. Ever.
   article_id -> article (PK)
   fulltext
-  extracted_entities jsonb         spaCy NER output
   purge_after                      published_at + 30 days (default)
+                    No `extracted_entities`: the entity boost computes spaCy
+                    output at scoring time and never persisted it, so the
+                    column was written by nothing for its whole life and was
+                    dropped on 2026-09-10. The boost itself defaults to 0.0
+                    (4.4), which is why nobody noticed.
 
 cluster             raw clustering output, mutable, recreated by backfills
   id, window_start, window_end, params_hash
@@ -734,14 +738,22 @@ Post-generation validation on every synthesis:
 
 Placement is now two separate decisions, and keeping them apart is what makes a section's contents explainable:
 
-1. **Which stories reach the page**, balanced across four classes — left-only, right-only, mixed, unrated — round-robin, most relevant unpicked story from each in turn. **This is the load-bearing part.** The Weltwoche publishes on all seven weekdays and the WOZ on one, so ranking by relevance alone fills the page with right-only stories — not because they matter more but because there are more of them. A product about media bias cannot let the highest-volume outlet set its agenda by volume. A class that runs dry donates its slots; balance is a target, not a quota enforced against reality. The page prints its own balance counts, because that claim is worth more as a number a reader can check than as a promise here.
+1. **Which stories reach the page**, balanced across seven coverage classes — `all_sides`, `left_lean`, `right_lean`, `left_only`, `right_only`, `centre_only`, `unrated` — round-robin, most relevant unpicked story from each in turn. **This is the load-bearing part.** The Weltwoche publishes on all seven weekdays and the WOZ on one, so ranking by relevance alone fills the page with right-only stories — not because they matter more but because there are more of them. A product about media bias cannot let the highest-volume outlet set its agenda by volume. A class that runs dry donates its slots; balance is a target, not a quota enforced against reality. The page prints its own balance counts, because that claim is worth more as a number a reader can check than as a promise here.
 2. **Where each story goes**, from a fit score per (story, section) where **zero is a hard exclusion, never a low score** — a story the left did cover can never appear under "the left is not covering this", however empty that section is.
 
 Relevance is recency (exponential, 36-hour half-life), prestige and reach. Prestige is the **best** quality score among covering outlets, not the mean: one deeply reported piece is what makes a story worth a click, and averaging lets a swarm of commodity coverage drag down a story the NZZ also carried. Unrated outlets count neutral rather than zero, or the public broadcasters get pushed off the page on a number nobody published about them. Reach saturates at eight newsrooms — one against four is niche against national, eight against eleven is noise.
 
 Distribution is best-fit then rebalance: everyone to their highest-scoring section, then while any section holds two more than another, move the story that *loses the least* fit. Two earlier designs are recorded in `unbubble_core.frontpage` because both looked right and each failed a test: draining "protected" sections first turned protection back into priority, and least-loaded-section-first balanced well but placed badly — a rare section, being empty, gets first pick and takes a story that fitted a later section far better.
 
-Layout: hero (most relevant **and at most 24 hours old**, because prestige and breadth outlive the recency term and a page headed by last week reads as abandoned), then the broad stories as a horizontal carousel, then the two blind-spot sections **vertical and side by side, left on the left**. Stacked pages apart they are two lists; level with each other they are the comparison this product exists to make. Then the rest. Twelve stories per section, so at most ~120 on the page, and every row states how many it left out — a capped row that looks complete is a quiet lie about how much coverage exists.
+Layout: hero (most relevant **and at most 24 hours old**, because prestige and breadth outlive the recency term and a page headed by last week reads as abandoned), then the broad stories as a horizontal carousel, then the two blind-spot sections **vertical and side by side, left on the left**. Stacked pages apart they are two lists; level with each other they are the comparison this product exists to make. Then the rest. Each section has its own cap rather than a shared one — 12 for `latest`, 6 for the broad row, 2–4 elsewhere — totalling 41 plus the hero, and every row states how many it left out, because a capped row that looks complete is a quiet lie about how much coverage exists. The count a reader sees is `len(PAGE_BLOCKS)`, **six**, not the ten sections: the two blind spots render as one side-by-side comparison and the language sections share one ground. The methodology page said seven for a while, because it counted the blind-spot pair twice.
+
+**Three changes on 2026-09-10, each measured before and after.**
+
+- **Every section renders every day.** A one-facet-per-day rotation hid stories that fitted a section perfectly — a French-only story landed in `latest` on any day the language facet was not drawn — and the owner wants the page's own structure to be the same every morning. The page grew from ~30 slots to 42.
+- **`public_only` is gone.** "Only the licence-funded broadcasters covered it" had **4 qualifying stories in the entire 294-story published corpus**, against a cap of 4. Three of fifteen newsrooms are public broadcasters, so the row was structurally near-empty rather than temporarily thin, and no window or cap change reaches it. Its `ledger` layout went with it.
+- **Scarce sections no longer age out at all.** They had a seven-day window against the general 72 hours, on the theory that those pools refill weekly. Measured, the window was not the constraint: at any age the corpus holds ~50 single-voice and ~45 right-blind-spot candidates, while seven days left **one of each** and both rows rendered empty. Removing the limit took the page from 29 filled slots to 38, with `unique_perspective` going 0 → 4 and `latest` 4 → 12. The general window still governs everything else, because the failure it guards against — a page headed by last week — is real. The justification is the one already in the copy: a blind spot does not stop being one after a week.
+
+Worth keeping in view: the remaining gaps are ordinary recency on a thin corpus, not design. Publication is gated by review throughput, so on any given day fewer stories exist than the page has room for.
 
 **Where the fög scale is cut is unbubble's decision, not the study's**, and it is stated on the methodology page. At ±15 the eight measured titles fall out as one left (WOZ −79), five centre (blick.ch −14 … SRF −1) and two right (nzz.ch +17, Weltwoche +59). Two consequences follow and both are recorded in tests:
 

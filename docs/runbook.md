@@ -239,6 +239,58 @@ in one pass:
     make ops ARGS="retract-topic sport"          # dry run, lists them
     make ops ARGS="retract-topic sport --apply"
 
+## Restoring from a backup
+
+Backup sets are timestamped directories holding `application.dump`,
+`dagster.dump`, `umami.dump` and `SHA256SUMS`, encrypted at rest in the rclone
+crypt remote. Restore verifies that checksum file before touching a database.
+
+    make restore SET=backups/20260910T021700Z        # a set already on disk
+    make prod-restore SET=backups/20260910T021700Z   # on the VPS, interactive
+    make restore-drill                               # newest remote set, timed
+
+`restore-drill` is the Phase 6 acceptance criterion made runnable: it pulls the
+newest set out of object storage and restores it here, timed. Run it on a
+scratch box, not on anything serving readers.
+
+What the restore does, and why each part is there:
+
+- **Refuses to start while a Dagster run container is alive.** Run workers are
+  standalone containers, not compose services, so stopping the services does
+  not reach them. One still writing during `dropdb` leaves a database that is
+  neither the backup nor what preceded it.
+- **Loads each dump in a single transaction.** A failure leaves the freshly
+  created database empty rather than half-loaded, because an empty database is
+  obviously broken and a half-loaded one looks like data.
+- **Leaves the stack down if it fails.** Only a clean restore restarts the
+  services. The alternative is serving a half-restored database to readers.
+
+Qdrant is not in the backup. Vectors are derived; rebuild them with the
+embedding backfill after the databases are back.
+
+## Dropping a source (Schaffhauser AZ, 2026-09-10)
+
+Removing an outlet from `seeds/outlets.yaml` stops the next poll and nothing
+else -- the seed loader never deletes, because an outlet row is referenced by
+every article. Their text stays in `article_content` until retention catches
+up, and their rows stay for good. When a source is dropped to respect a
+publisher's wish, that is not enough:
+
+    make ops ARGS="purge-outlet <slug>"            # dry run, counts what goes
+    make ops ARGS="purge-outlet <slug> --apply"
+
+It refuses while a published story still cites the outlet; retract or reprune
+those first. Qdrant is not touched -- vectors are derived, so a rebuild drops
+them.
+
+**Order matters: deploy the seed removal first, then purge.** The other way
+round, the next scheduled ingest re-adds the articles between the purge and
+the deploy.
+
+**Pending on production:** `schaffhauser-az` is out of the seeds and purged
+locally, not yet on the VPS. Run the `--apply` line above after the next
+release lands.
+
 ## Stories that are not finished are not shown (since 2026-08-28)
 
 The API serves a story only when it is past the gate *and* has a published

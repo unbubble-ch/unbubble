@@ -258,13 +258,13 @@ def test_quality_scores_match_the_published_tables(outlets) -> None:  # type: ig
 
 def test_only_rsi_lacks_a_quality_score(outlets) -> None:  # type: ignore[no-untyped-def]
     """MQR and the fög Jahrbuch between them rate every launch outlet except
-    four small/regional/structural cases -- and each carries nothing rather
+    three small/regional/structural cases -- and each carries nothing rather
     than an invented middling number."""
     unrated = [o["slug"] for o in outlets if quality_of(o) is None]
     # Distinct reasons, worth keeping apart rather than collapsing into
     # "unrated". RSI: neither study covers Italian-language broadcasters.
-    # Schaffhauser AZ, P.S. and Le Courrier: small or regional titles below the
-    # size threshold either study samples at all.
+    # P.S. and Le Courrier: small or regional titles below the size threshold
+    # either study samples at all.
     #
     # watson-romandie is unrated for a *structural* reason rather than a
     # sampling one: MQR rates `watson.ch` (the German masthead of the same
@@ -285,7 +285,6 @@ def test_only_rsi_lacks_a_quality_score(outlets) -> None:  # type: ignore[no-unt
     assert unrated == [
         "rsi-news",
         "watson-romandie",
-        "schaffhauser-az",
         "ps-zeitung",
         "le-courrier",
     ], unrated

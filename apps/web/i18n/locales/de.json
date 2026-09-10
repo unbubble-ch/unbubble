@@ -1,8 +1,8 @@
 {
   "site": {
     "name": "unbubble",
-    "tagline": "Wie Schweizer Redaktionen dasselbe Thema rahmen",
-    "description": "unbubble vergleicht, wie Deutschschweizer, Westschweizer und Tessiner Medien über dieselbe Story berichten – mit Quellenangabe, ohne Urteil."
+    "tagline": "Artikel vergleichen, Perspektiven sehen, eigene Meinung bilden",
+    "description": "unbubble macht es einfach, Schweizer Berichterstattung über Sprachgrenzen und politische Lager hinweg zu vergleichen, blinde Flecken zu erkennen und sich selbst ein Bild zu machen."
   },
   "nav": {
     "feed": "Aktuell",
@@ -13,67 +13,40 @@
     "balance": "Ausgewogenheit"
   },
   "feed": {
-    "title": "Aktuelle Storys",
-    "subtitle": "Der Feed zeigt standardmässig das ganze Land, nicht nur Ihre Sprachregion.",
-    "empty": "Noch keine veröffentlichten Storys.",
-    "filterByLanguage": "Nur meine Sprachregion"
+    "title": "Aktuelle Storys"
   },
   "story": {
     "sharedFacts": "Worum es geht",
-    "perspectives": "Zu den Bubbles",
     "blindSpots": "Was fehlt",
-    "counts": "{articles}, {newsrooms}",
     "articleCount": "{n} Artikel | {n} Artikel",
     "newsroomCount": "{n} Redaktion | {n} Redaktionen",
-    "syndicationHint": "Mehrere Titel können denselben Text übernehmen. Wir zählen Redaktionen, nicht Zeitungsköpfe.",
     "synthesisPending": "Zusammenfassung folgt",
     "synthesisPendingHint": "Diese Story ist veröffentlicht, die vergleichende Einordnung wird noch geprüft.",
     "noVerdict": "unbubble beurteilt nicht, wer recht hat. Wir beschreiben, wie unterschiedlich berichtet wird.",
     "opinion": "Meinung",
     "paywalled": "Bezahlartikel",
-    "coverageDetails": "Details zur Berichterstattung",
     "commentary": "Kommentar",
     "commentaryHint": "Kein Bericht über das Ereignis, sondern ein Beitrag zum Thema.",
     "firstToReport": "zuerst berichtet",
     "alsoAt": "Derselbe Text auch bei",
     "languageRegions": "Sprachregionen",
-    "ownership": "Eigentümerschaft",
-    "publicBroadcaster": "Öffentlich (SRG SSR)",
-    "privatePublishers": "Privat",
-    "spread": "Spannweite",
-    "spreadPoints": "Punkte auf der fög-Skala",
-    "spreadHint": "Abstand zwischen der am weitesten links und der am weitesten rechts eingestuften berichtenden Redaktion.",
-    "howWeMeasure": "Wie unbubble messt und was die KI tut",
-    "moreFromNewsroom": "Weiter aus dieser Redaktion",
-    "claimBackedBy": "Diese Aussage machen: {outlets}",
-    "noPerspectiveHere": "Keine Redaktion in dieser Gruppe.",
+    "howWeMeasure": "Wie unbubble misst und was die KI tut",
     "noCoverageHere": "Keine Berichterstattung in dieser Sprachregion.",
-    "politicalBubble": "Politik-Bubble",
-    "languageBubble": "Sprach-Bubble",
     "ourAssessment": "Unsere Einordnung",
     "limitedAssessment": "Begrenzte Grundlage",
     "limitedAssessmentPreviewHint": "Diese Einordnung beruht nur auf der öffentlich sichtbaren Schlagzeile und Vorschau, nicht auf dem vollständigen Artikel.",
     "limitedAssessmentTruncatedHint": "Diese Einordnung beruht auf einem begrenzten Ausschnitt des abgerufenen Artikels.",
     "insight": "Was auffällt",
-    "originalHeadline": "Original",
     "sortBy": "Sortiert nach",
-    "sort_quality": "Qualität",
-    "sort_recency": "Aktualität",
     "alsoPublishedAs": "Derselbe Text auch veröffentlicht als",
-    "showMoreArticles": "1 weiteren Artikel zeigen | {count} weitere Artikel zeigen",
-    "spreadShort": "Spannweite {n}",
     "articles": "Die Artikel",
-    "sortedByQuality": "sortiert nach Qualität, dann Aktualität",
     "lens_position": "Nach Position",
     "lens_region": "Nach Sprachraum",
     "lens_time": "Chronologisch",
     "chronological": "Chronologisch",
-    "firstBy": "zuerst {outlet}",
-    "firstAt": "Zuerst",
-    "lastAt": "Zuletzt",
     "ofArticles": "{n} von {total} Artikeln",
     "publicPrivate": "Öffentlich / privat",
-    "noneOnSide": "Keine Redaktion {side} hat berichtet.",
+    "noneOnSide": "Keine Redaktion von {side} hat berichtet.",
     "gapRowHint": "Diese Zeile bleibt stehen, damit die Lücke eine Aussage ist und kein leeres Feld.",
     "read": "gelesen",
     "period": "Zeitraum",
@@ -81,28 +54,24 @@
     "assessmentUnavailable": "Keine Einordnung",
     "assessmentUnavailableHint": "Für diesen Artikel liegt in dieser Fassung keine belastbare Einordnung vor.",
     "noAssessmentCommentary": "Kein Bericht über das Ereignis, sondern ein Beitrag zum Thema – darum ohne Einordnung.",
-    "sameNewsroomNote": "Weiterer Artikel dieser Redaktion – die Einordnung oben gilt für ihre gesamte Berichterstattung."
+    "sameNewsroomNote": "Weiterer Artikel dieser Redaktion – die Einordnung oben gilt für ihre gesamte Berichterstattung.",
+    "share": "Teilen",
+    "linkCopied": "Link kopiert"
   },
   "outlet": {
     "owner": "Eigentümer",
     "newsroom": "Redaktion",
-    "language": "Sprache",
     "ratings": "Einstufungen",
     "noRating": "Keine fög-Einstufung",
     "noRatingHint": "Dieser Titel wurde in der fög-Studie nicht gemessen. Wir erfinden keinen Wert.",
-    "leanScale": "Links–rechts-Skala −100 bis +100",
     "accordingTo": "gemäss {study}, {year}",
     "measuredTitle": "gemessener Titel: {title}",
-    "recentArticles": "Neueste Artikel",
-    "qualityScore": "Qualitätsscore {score}",
-    "qualityAria": "Qualitätsscore {value} von {max}",
     "founded": "gegründet {year}",
     "whoIsBehind": "Wer dahinter steht",
     "theTitle": "Titel",
     "moreOnPublisher": "Mehr über {name}",
     "paywall_metered": "teilweise kostenpflichtig",
     "paywall_hard": "kostenpflichtig",
-    "viaWikipedia": "Kurzbeschreibung aus",
     "languageRegion": "Sprachregion",
     "ownJudgement": "Einstufung von unbubble, nicht von der fög-Studie gemessen.",
     "noPositionOnScale": "Keine Position auf der fög-Skala: eigene Einstufung, bewusst ohne Zahl.",
@@ -146,10 +115,10 @@
       {
         "h": "Wie die Startseite entsteht",
         "p": [
-          "Die Startseite zeigt bewusst wenig – rund 25 bis 30 Storys. Kandidatin ist jede veröffentlichte Story mit geprüfter Synthese; um einen Platz konkurriert sie in den ersten 72 Stunden nach der Veröffentlichung, Storys für die blinden Flecken und die Einzelstimmen sieben Tage lang, weil sich diese Bestände in Wochenrhythmen füllen.",
+          "Die Startseite zeigt bewusst wenig – höchstens 42 Storys. Kandidatin ist jede veröffentlichte Story mit geprüfter Synthese; um einen Platz konkurriert sie in den ersten 72 Stunden nach der Veröffentlichung. Für die blinden Flecken und die Einzelstimmen gilt keine Frist – diese Bestände füllen sich zu langsam dafür.",
           "Ausgewählt wird nicht einfach nach Relevanz. Die Seite wechselt reihum zwischen Abdeckungsklassen – nur links berichtet, nur rechts, beide Seiten, nur Mitte, unbewertet –, damit das Publikationsvolumen des lautesten Titels nicht die Agenda setzt. Die Bilanz dieser Auswahl steht am Fuss jeder Startseite.",
-          "Damit die Seite sich täglich erneuert, erhält jede Story pro Kalendertag einen kleinen, aus Story und Datum berechneten Zufallswert. Die Seite ist für alle gleich und über den Tag stabil – keine Personalisierung –, am nächsten Tag gewinnt eine andere Auswahl. «Eine Stimme allein» erscheint in jeder Ausgabe; zusätzlich zeigt sie genau eine von drei wechselnden Facetten-Rubriken.",
-          "Die beiden blinden Flecken sind garantiert: mindestens zwei Storys pro Spalte, wann immer so viele qualifizieren – notfalls ältere, denn ein blinder Fleck hört nicht nach einer Woche auf, einer zu sein. Eine Story fällt von der Seite, wenn ihr Zeitfenster abläuft, frischere sie verdrängen oder die Tagesrotation sie auslost; über ihre eigene Seite bleibt sie erreichbar."
+          "Damit die Seite sich täglich erneuert, erhält jede Story pro Kalendertag einen kleinen, aus Story und Datum berechneten Zufallswert. Die Seite ist für alle gleich und über den Tag stabil – keine Personalisierung –, am nächsten Tag gewinnt eine andere Auswahl. Alle Rubriken erscheinen in jeder Ausgabe, auch «Eine Stimme allein» und die beiden Rubriken für Kontroversen und Sprachregionen.",
+          "Die beiden blinden Flecken sind garantiert: mindestens zwei Storys pro Spalte, wann immer so viele qualifizieren – notfalls ältere, denn ein blinder Fleck hört nicht nach einer Woche auf, einer zu sein. Eine Story fällt von der Seite, wenn ihr Zeitfenster abläuft oder frischere sie verdrängen; über ihre eigene Seite bleibt sie erreichbar."
         ]
       },
       {
@@ -244,8 +213,6 @@
     "latest": "Zuletzt",
     "allThree": "Über alle drei Sprachgrenzen",
     "allThreeHint": "Storys, über die auf Deutsch, Französisch und Italienisch berichtet wird.",
-    "publicOnly": "Nur beim öffentlichen Rundfunk",
-    "publicOnlyHint": "Von SRG-Redaktionen berichtet, von privaten Verlagen nicht.",
     "regionDe": "In der Deutschschweiz",
     "regionFr": "In der Romandie",
     "regionIt": "In der Svizzera italiana",
@@ -269,20 +236,6 @@
     "languageBordersHint": "Was in einer Sprachregion am stärksten berichtet wird, nebeneinander.",
     "showAll": "Alle {n} anzeigen",
     "storyCount": "{n} Story | {n} Storys"
-  },
-  "tag": {
-    "for_the_left": "Von links nicht berichtet",
-    "for_the_right": "Von rechts nicht berichtet",
-    "contested": "Umstritten",
-    "all_languages": "Alle drei Sprachen",
-    "public_only": "Nur SRG",
-    "for_the_leftHint": "Nur von der Mitte und von rechts berichtet.",
-    "for_the_rightHint": "Nur von der Mitte und von links berichtet.",
-    "contestedHint": "Die berichtenden Medien liegen auf der fög-Skala weit auseinander.",
-    "all_languagesHint": "In allen drei Sprachregionen berichtet.",
-    "public_onlyHint": "Nur von SRG-Redaktionen berichtet.",
-    "unique_perspective": "Einzigartige Perspektive",
-    "unique_perspectiveHint": "Keine andere von uns verfolgte Redaktion hat darüber berichtet. Dieses Medium teilt seine Themen fast nie mit den Tageszeitungen, deshalb steht der Beitrag für sich."
   },
   "ownership": {
     "public_broadcaster": "Öffentlich-rechtlich",
@@ -395,7 +348,7 @@
   "paper": {
     "eyebrow": "unbubble.ch · Methodik",
     "title": "Wie unbubble funktioniert",
-    "subtitle": "unbubble liest Schweizer Nachrichtenseiten in drei Sprachen, sucht die Artikel, die vom selben Ereignis erzählen, und stellt nebeneinander, wie verschieden die Redaktionen darüber schreiben. Diese Seite erklärt, wie das abläuft und wo es hakt.",
+    "subtitle": "unbubble liest Schweizer Nachrichtenseiten in drei Sprachen, sucht die Artikel, die vom selben Ereignis erzählen, und analysiert, wie verschieden die Redaktionen darüber schreiben. Diese Seite erklärt, wie unsere KI-Modelle und Algorithmen funktionieren.",
     "generatedAt": "Stand: {date}",
     "toc": {
       "heading": "Inhalt",
@@ -405,16 +358,12 @@
           "label": "Das Prinzip"
         },
         {
-          "id": "bias",
-          "label": "Wo Verzerrung entsteht"
-        },
-        {
           "id": "quellen",
           "label": "Die Quellen"
         },
         {
           "id": "einstufungen",
-          "label": "Links, rechts, Qualität"
+          "label": "Politische Einordnung und Qualität"
         },
         {
           "id": "ereignis",
@@ -422,15 +371,11 @@
         },
         {
           "id": "story",
-          "label": "Ab wann eine Story erscheint"
+          "label": "Schwellen für Storys"
         },
         {
           "id": "text",
-          "label": "Der Vergleichstext"
-        },
-        {
-          "id": "pruefung",
-          "label": "Die Prüfung"
+          "label": "Vergleichstext und Prüfung"
         },
         {
           "id": "startseite",
@@ -441,16 +386,16 @@
           "label": "Ähnliche Angebote"
         },
         {
-          "id": "wer",
-          "label": "Wer dahintersteht"
-        },
-        {
           "id": "grenzen",
-          "label": "Was unbubble nicht kann"
+          "label": "Grenzen"
         },
         {
           "id": "weiter",
           "label": "Was als Nächstes kommt"
+        },
+        {
+          "id": "wer",
+          "label": "Wer dahintersteht"
         },
         {
           "id": "technik",
@@ -474,183 +419,175 @@
     "prinzip": {
       "title": "Das Prinzip",
       "p": [
-        "Fast niemand liest mehr als zwei oder drei Nachrichtenquellen. Über Jahre entscheiden diese wenigen Quellen mit, welche Themen einem überhaupt begegnen und in welchem Ton. Das ist keine Verschwörung, sondern der normale Betrieb einer Redaktion, die auswählen muss. Nur merkt man es von innen kaum, weil zum Vergleich nichts daneben liegt.",
-        "Diese Blase hat zwei Wände. Die eine ist politisch. Ob ein Artikel eher links oder eher rechts eingeordnet wird, hängt selten an einer falschen Angabe, sondern an Auswahl, Auslassung und Wortwahl, und diese Unterschiede sind so fein, dass sie beim Lesen eines einzelnen Textes fast unsichtbar bleiben. Der nächste Abschnitt zeigt, wo sie entstehen. Die andere Wand ist sprachlich: Was die Deutschschweizer Zeitungen eine Woche lang beschäftigt, kann in der Romandie fast unbemerkt bleiben, und umgekehrt. Dazu kommt, dass ein grosser Teil der Titel wenigen Häusern gehört, sodass derselbe Text unter mehreren Namen erscheint. Wer viel liest, hat deshalb nicht automatisch viele Perspektiven gelesen.",
-        "Da setzt unbubble an. Wir sammeln Artikel aus {outlets} Schweizer Titeln und suchen jene, die vom selben Ereignis erzählen. Ein solches Bündel nennen wir eine Story. Dazu schreiben wir einen Vergleich in allen drei Landessprachen. Er sagt, was alle berichten, wo die Berichterstattung auseinandergeht und wer geschwiegen hat. Beide Wände zählen dabei gleich viel: Jede Story lässt sich nach politischer Einordnung und nach Sprachregion durchsehen.",
-        "Wer recht hat, sagen wir nicht. Wir wollen niemanden entlarven, und wir ersetzen auch keinen Artikel. Der Vergleichstext soll neugierig machen, und auf jeder Story ist der Klick zum Original die wichtigste Handlung. Das Ziel ist ein Publikum, das die feinen Unterschiede selbst erkennt, weil es sie einmal nebeneinander gesehen hat.",
-        "Zwischen dem Erscheinen eines Artikels und einer fertigen Story liegen sieben Stationen und meist ein paar Stunden. Die Abbildung zeigt den Weg, die Abschnitte danach gehen jede Station einzeln durch."
+        "Wer ein, zwei Zeitungen liest, hält sich für gut informiert. Meistens stimmt das auch. Nur bemerkt man so meistens nicht, welche Geschichten in den eigenen Quellen gar nicht vorkommen und welchen Dreh eine andere Redaktion derselben Meldung gegeben hätte.",
+        "Dieser Bubble-Effekt hat zwei Schichten. Die eine ist politisch: Ob ein Medium eher links oder rechts wirkt, liegt an der Auswahl der Themen, die gedruckt werden, sowie an dem, was die Artikel berichtet bzw. nicht berichtet. Die andere Schicht ist sprachlich: Was die Deutschschweizer Presse eine Woche lang beschäftigt, kann in der Romandie kaum wahrgenommen werden, und umgekehrt. Hinzu kommt, dass viele Titel wenigen Häusern gehören und derselbe Text unter mehreren Namen erscheint.",
+        "unbubble sammelt Artikel aus {outlets} Schweizer Titeln, sucht jene, die vom selben Ereignis handeln, bündelt sie zu einer Story und schreibt dazu einen Vergleich in drei Landessprachen. Der Vergleich beschreibt, was alle berichten, wo die Darstellungen auseinandergehen und wer geschwiegen hat. Ein Urteil darüber, wer recht hat, fällen wir nicht. Der Vergleichstext soll neugierig machen; auf jeder Story ist der Klick zum Original die wichtigste Handlung.",
+        "Zwischen dem Erscheinen eines Artikels in einem der getrackten Medien und einer fertigen Story auf unbubble.ch liegen sieben Stationen. Die Abbildung zeigt den Weg, die Abschnitte danach gehen jede Station einzeln durch."
       ],
-      "figureCaption": "Abbildung 1. Der Weg eines Artikels, vom Feed des Verlags bis auf die Startseite.",
+      "figureCaption": "Abbildung 1. Der Weg eines Artikels, vom Feed des Verlags bis auf unsere Startseite.",
       "steps": [
         {
           "title": "Einsammeln",
-          "detail": "Wir fragen mehrmals pro Stunde die Kanäle ab, über die die Verlage neue Artikel selbst ankündigen.",
+          "detail": "Wir fragen mehrmals pro Stunde die Kanäle ab, über die die Verlage neue Artikel ankündigen.",
           "note": "{articles24h} Artikel in 24 Std."
         },
         {
           "title": "Lesen",
-          "detail": "Ist ein Artikel frei zugänglich, lesen wir seinen Text. Steckt er hinter einer Bezahlschranke, bleibt es beim Vorschautext."
+          "detail": "Ist ein Artikel frei zugänglich, lesen wir seinen Text. Hinter einer Bezahlschranke bleibt es beim Vorschautext."
         },
         {
           "title": "Vergleichen",
-          "detail": "Ein KI-Modell sucht Artikel mit ähnlichem Inhalt, über die Sprachgrenzen hinweg. Ein zweites prüft Paar für Paar, ob es wirklich dasselbe Ereignis ist."
+          "detail": "Ein KI-Modell sucht inhaltlich ähnliche Artikel über die Sprachgrenzen hinweg. Ein weiteres, spezialisiertes KI-Modell prüft Paar für Paar, ob es tatsächlich dasselbe Ereignis ist."
         },
         {
           "title": "Bündeln",
-          "detail": "Berichten mindestens {minNewsrooms} unabhängige Redaktionen über dasselbe Ereignis, entsteht eine Story.",
+          "detail": "Berichten mindestens {minNewsrooms} unabhängige Redaktionen, entsteht eine Story.",
           "note": "{storiesPublished} Storys bisher"
         },
         {
           "title": "Schreiben",
-          "detail": "Ein Sprachmodell liest jeden Artikel der Story einzeln und schreibt daraus den Vergleich, dreimal, je einmal pro Landessprache."
+          "detail": "Ein drittes KI-Modell liest jeden Artikel einzeln und verfasst daraus den Vergleich, jeweils einmal pro Landessprache."
         },
         {
           "title": "Prüfen",
-          "detail": "Mechanische Kontrollen gleichen jede Aussage des Textes mit den Quellen ab. Erst nach einer Freigabe erscheint die Story."
+          "detail": "Mechanische Kontrollen gleichen jede Aussage mit den Quellen ab. Ein letztes KI-Modell gibt die Fassung frei oder legt sie einem Menschen vor."
         },
         {
           "title": "Anzeigen",
-          "detail": "Die Startseite wählt daraus rund 25 bis 30 Storys und mischt sie jeden Tag neu."
+          "detail": "Die Startseite wählt daraus höchstens 42 Storys und mischt sie täglich neu."
         }
       ]
     },
     "quellen": {
       "title": "Die Quellen",
       "p": [
-        "Wir beobachten eine von Hand zusammengestellte Auswahl Schweizer Nachrichtenseiten, aktuell {outlets} Titel. Dahinter stehen {newsrooms} eigenständige Redaktionen und {owners} Verlagshäuser. Die Auswahl muss drei Dinge leisten: alle drei Sprachregionen abdecken, das gemessene politische Spektrum von links bis rechts erreichen und genug frei lesbaren Text liefern, damit ein Vergleich möglich ist.",
-        "Neue Artikel finden wir über die Kanäle, die die Verlage dafür selbst anbieten, meist einen Nachrichten-Feed oder ein maschinenlesbares Artikelverzeichnis. Welcher Kanal taugt, ist von Haus zu Haus verschieden und wird pro Titel geprüft. Ein Feed, der zuverlässig antwortet, kann trotzdem nur die letzten zwölf Stunden enthalten, und dann fehlt uns der halbe Tag.",
-        "Was wir mit den Texten machen, ist eng begrenzt. Ist ein Artikel frei zugänglich, lesen wir seinen ganzen Text für die Analyse. Er liegt in einer eigenen Tabelle, auf die der Teil der Software, der diese Website ausliefert, keinen Zugriff hat, und er wird {retentionDays} Tage nach Erscheinen gelöscht. Öffentlich zeigen wir die Schlagzeile, einen Vorschautext von höchstens {teaserChars} Zeichen, den Link und was wir über das Medium wissen. Zitate im Vergleichstext sind auf {quoteMaxWords} Wörter begrenzt und tragen immer den Namen der Redaktion.",
-        "Bezahlartikel bleiben Bezahlartikel. Wir umgehen keine Schranke, sondern arbeiten mit dem, was der Verlag öffentlich zeigt. Was das für die Analyse kostet, steht weiter unten unter «Was unbubble nicht kann».",
-        "Rätoromanisch fehlt. Die vierte Landessprache hat kein Nachrichtenangebot, das wir heute verfolgen, und solange das so ist, schreiben wir «drei Sprachen» statt «alle Landessprachen»."
+        "{outlets} Titel, {newsrooms} eigenständige Redaktionen, {owners} Verlagshäuser. Die Auswahl muss drei Bedingungen erfüllen: alle drei Sprachregionen abdecken, das politische Spektrum von links bis rechts erreichen und genug frei lesbaren Text liefern.",
+        "Neue Artikel finden wir über die Kanäle, die die Verlage selbst anbieten, meist einen Nachrichten-Feed oder ein maschinenlesbares Verzeichnis. Welcher Kanal zuverlässig funktioniert, prüfen wir pro Titel.",
+        "Bezahlartikel bleiben Bezahlartikel. Wir umgehen keine Schranke. Was das für die Analyse bedeutet, steht unter «Grenzen».",
+        "Rätoromanisch fehlt. Die vierte Landessprache hat kein Nachrichtenangebot, das wir heute verfolgen."
       ],
       "outletsLink": "Alle {outlets} Titel mit Eigentümern und Bewertungen"
     },
     "einstufungen": {
-      "title": "Links, rechts, Qualität",
+      "title": "Politische Einordnung und Qualität",
       "p": [
-        "Neben jedem Medium steht auf dieser Website ein kleines Zeichen, das es links, in der Mitte oder rechts einordnet. Bei {measuredCount} der verfolgten Redaktionen stammt diese Einordnung nicht von uns. Sie kommt aus einer Studie des fög an der Universität Zürich. Dafür haben Menschen gelesen, wie 23 Titel über 44 eidgenössische Volksabstimmungen zwischen 2018 und 2023 berichtet haben, und daraus für jeden Titel eine Position auf einer Achse von −100 bis +100 abgeleitet. Wie sie dabei vorgegangen sind, steht in der Studie, die unten verlinkt ist.",
-        "Für {editorialCount} weitere Redaktionen hat das fög keinen Wert gemessen. Kleinere Titel waren nicht im Sample, italienischsprachige nie. Dort sagen wir selbst, auf welcher Seite ein Titel steht, und stützen uns dabei auf öffentlich Nachprüfbares: Bei RSI darauf, dass das fög die beiden Schwesterredaktionen SRF und RTS in der Mitte gemessen hat. Bei der Zeitung P.S. darauf, wer sie herausgibt. Wir nennen dann nur eine Seite und nie eine Zahl. Eine Zahl zu erfinden käme nicht in Frage: sie stünde neben den gemessenen Zahlen und wäre von ihnen nicht zu unterscheiden. Auf der Achse sind diese Einordnungen hohl gezeichnet und sitzen am Schnitt, und in der Quellenangabe steht, dass sie von uns kommen.",
-        "Auch der Schnitt selbst ist unsere Entscheidung, und er hat Folgen. Die Studie veröffentlicht Zahlen, keine Etiketten. Wir nennen einen Titel ab {leanCut} Punkten Abstand zur Mitte links oder rechts. Verschiebt man diesen Schnitt um fünf Punkte, wechseln Titel die Seite, und damit auch die Rubriken auf der Startseite, die zeigen, wo eine Seite des Spektrums geschwiegen hat. Deshalb steht der Schnitt hier und nicht im Kleingedruckten.",
-        "Dazu zeigen wir eine Qualitätsbewertung als Sterne. Sie stammt aus dem Medienqualitätsrating MQR-24 und, wo dieses ein Medium nicht bewertet, aus dem Jahrbuch Qualität der Medien des fög. Die beiden Studien messen unterschiedlich und werden nie zu einer Zahl verrechnet. Wer mit dem Zeiger auf die Sterne fährt, sieht den Originalwert, seine Skala und die Studie dahinter. Wem ein Medium gehört, steht auf der Seite des Verlagshauses."
+        "Neben jedem Medium steht ein Zeichen, das es links, in der Mitte oder rechts verortet. Bei {measuredCount} der verfolgten Redaktionen stammt diese Einordnung aus einer Studie des fög an der Universität Zürich. Dafür haben Menschen ausgewertet, wie 23 Titel über 44 eidgenössische Volksabstimmungen zwischen 2018 und 2023 berichtet haben, und daraus für jeden Titel eine Position auf einer Achse von −100 bis +100 errechnet. Ab wann «links» oder «rechts» beginnt, legen wir fest: bei ±{leanCut} Punkten Abstand zur Mitte.",
+        "Für {editorialCount} weitere Redaktionen fehlen gemessene Werte. Dort ordnen wir selbst ein, gestützt auf Nachprüfbares: Bei RSI darauf, dass das fög die Schwesterredaktionen SRF und RTS in der Mitte gemessen hat. Bei P.S. darauf, wer sie herausgibt. Auf der Achse sind solche Einordnungen hohl gezeichnet, und in der Quellenangabe steht, dass sie von uns stammen.",
+        "Die Qualitätsbewertung in Sternen stammt aus dem Medienqualitätsrating MQR-24 und, wo dieses ein Medium nicht erfasst, aus dem Jahrbuch Qualität der Medien des fög. Die beiden Studien messen unterschiedlich und werden nie verrechnet. Wer mit dem Zeiger auf die Sterne fährt, sieht den Originalwert, seine Skala und die Quelle."
       ],
-      "figureCaption": "Abbildung 2. Die Achse der fög-Studie von −100 bis +100. Der gewählte Titel steht dunkel zwischen den übrigen, blassen Redaktionen – genauso wie auf jeder Medienseite. Ein hohles Zeichen bezeichnet eine Einordnung von unbubble ohne erfundenen Zahlenwert. Zwei Titel mit derselben Redaktion erscheinen nur einmal.",
+      "figureCaption": "Abbildung 2. Die Achse der fög-Studie von −100 bis +100. Der gewählte Titel steht dunkel zwischen den übrigen, blassen Redaktionen – genauso wie auf jeder Medienseite. Ein hohles Zeichen bezeichnet eine Einordnung von unbubble.",
       "chooseOutlet": "Titel auf der Achse hervorheben"
     },
     "ereignis": {
       "title": "Dasselbe Ereignis erkennen",
       "p": [
-        "Das ist der schwierigste Teil und der einzige, an dem das Ganze technisch scheitern kann. Ein deutschsprachiger und ein französischsprachiger Artikel über dieselbe Abstimmung teilen praktisch kein Wort. Ein Vergleich von Stichwörtern findet sie also nie zusammen.",
-        "Wir lassen darum zwei spezialisierte KI-Modelle hintereinander arbeiten, weil sie verschiedene Dinge gut können. Das erste liest einen Artikel und gibt eine Reihe von {dimensions} Zahlen zurück. Diese Zahlen beschreiben nicht die Wörter, sondern was das Modell inhaltlich aus dem Text herausliest, und zwar in allen Sprachen nach demselben Muster. Zwei Artikel über verwandte Dinge bekommen darum ähnliche Zahlenreihen, auch wenn der eine auf Deutsch und der andere auf Italienisch geschrieben ist.",
-        "Damit lässt sich rechnen. Wie ähnlich zwei Artikel sind, ist der Abstand zwischen ihren Zahlenreihen, und für ein Bild kann man diesen Abstand als Nachbarschaft zeichnen: Artikel, deren Zahlen nah beieinanderliegen, kommen nah beieinander zu stehen.",
-        "Die Abbildung zeigt so eine echte Woche. Jedes Zeichen ist ein Artikel, die Form steht für seine Sprache. Ausgefüllt heisst, der Artikel ist in einer Story gelandet, hohl heisst, er steht allein. Interessant sind die Stellen, an denen Kreise, Quadrate und Dreiecke dicht beieinanderliegen. Dort hat das Modell deutsche, französische und italienische Artikel über verwandte Themen zusammengeführt, ohne ein Wort zu übersetzen.",
-        "Zwei Warnungen zum Bild. Jeder Artikel steht dort für {dimensions} Zahlen, das Blatt hat aber nur zwei Achsen, es ist also eine flachgedrückte Fassung. Wer nah beieinandersteht, ist auch wirklich verwandt; wie weit zwei Punkte auseinanderliegen, ist dagegen nur ein Ungefähr. Und Nähe im Bild heisst noch nicht, dass wir die beiden Artikel zusammengelegt haben.",
-        "Denn Ähnlichkeit bedeutet ähnliches Thema, nicht dasselbe Ereignis. Zwei Berichte über zwei verschiedene Auftritte derselben Politikerin sind engste Nachbarn. Hier kommt das zweite Modell dazu. Es liest ein Artikelpaar im Ganzen und beantwortet eine einzige Frage: Geht es um dasselbe Ereignis? Die Antwort ist kein Ja oder Nein, sondern ein Wert zwischen 0 und 1, und ab einer festen Schwelle behandeln wir das Paar als dasselbe Ereignis. Dieses Lesen ist teuer, deshalb bekommt das zweite Modell nur Paare, die nach dem ersten überhaupt in Frage kommen.",
-        "Die Abbildung dazu zeigt echte Artikelpaare. Waagrecht steht ihre Ähnlichkeit, senkrecht der Wert des zweiten Modells. Die senkrechte gestrichelte Linie ist die Ähnlichkeit, ab der ein Paar dem zweiten Modell überhaupt vorgelegt wird; die waagrechte ist die Schwelle, ab der es als dasselbe Ereignis gilt. Ausgefüllt heisst, die beiden Artikel sind tatsächlich in derselben Story gelandet.",
-        "Was man daran sieht: Fast alle ausgefüllten Zeichen liegen über der waagrechten Linie, darunter liegen fast nur hohle. Von links nach rechts betrachtet sind die beiden Gruppen dagegen kaum zu unterscheiden. Die Ähnlichkeit allein hätte die Frage also nicht beantwortet, und deshalb gibt es das zweite Modell.",
-        "Über der Linie stehen auch Paare, die am Ende doch nicht zusammen in einer Story sind. Nach dem Urteil des zweiten Modells geht die Arbeit nämlich weiter. Sehr grosse Gruppen werden entlang ihrer schwächsten Verbindungen weiter aufgeteilt, und eine Gruppe, die sich nicht sauber aufteilen lässt, verwerfen wir ganz. Im Zweifel trennen wir zu viel statt zu wenig. Zwei getrennte Storys sind ein Schönheitsfehler. Eine Story, in der Dinge zusammengeworfen sind, die nichts miteinander zu tun haben, kostet Vertrauen.",
-        "Der Vergleich der Zahlenreihen zeigt noch etwas. Übernimmt ein zweiter Titel denselben Text fast unverändert, fällt das hier auf, und wir behandeln solche Kopien als eine Stimme."
+        "Zwei spezialisierte KI-Modelle arbeiten hier hintereinander. Das erste liest einen Artikel und gibt einen Vektor mit {dimensions} Zahlen zurück. Dieser Vektor bildet den Inhalt mathematisch ab. Zwei Artikel zum selben Thema erhalten ähnliche Vektoren, egal ob der eine auf Deutsch und der andere auf Italienisch verfasst ist.",
+        "Ähnliche Vektoren heissen aber: ähnliches Thema, nicht zwingend dasselbe Ereignis. Zwei Berichte über zwei verschiedene Auftritte derselben Politikerin landen direkt nebeneinander. Deshalb folgt ein zweites, auf Paare spezialisiertes Modell. Es liest ein Artikelpaar im Ganzen und gibt einen Wert zwischen 0 und 1 zurück: Handelt es sich um dasselbe Ereignis? Dieses zweite Modell bekommt nur Paare vorgelegt, deren Ähnlichkeit über einer ersten Schwelle liegt, weil diese Prüfung aufwendig ist.",
+        "Sehr grosse Gruppen teilen wir entlang ihrer schwächsten Verbindungen weiter auf. Gruppen, die sich nicht sauber trennen lassen, verwerfen wir. Lieber zwei getrennte Storys als eine, die Zusammenhangloses vermischt.",
+        "Wenn ein zweiter Titel denselben Text fast unverändert übernimmt, fällt das beim Vektorvergleich auf. Solche Kopien zählen als eine Stimme."
       ],
       "spaceCaption": "Abbildung 3. Eine Woche Artikel. Jedes Zeichen steht für {dimensions} Zahlen, gezeichnet auf zwei Achsen.",
       "pairsCaption": "Abbildung 4. Artikelpaare aus einer Woche. Waagrecht ihre Ähnlichkeit, senkrecht der Wert des zweiten Modells. Die gestrichelten Linien sind die Schwellen, mit denen das System tatsächlich arbeitet."
     },
     "story": {
-      "title": "Ab wann eine Story erscheint",
+      "title": "Schwellen für Storys",
       "p": [
-        "Aus einer Gruppe von Artikeln wird eine öffentliche Story, wenn mindestens {minNewsrooms} voneinander unabhängige Redaktionen darüber berichtet haben, also Redaktionen, die nicht zum selben Verlag gehören. Gezählt werden Redaktionen, nicht Zeitungstitel. Dieselbe Meldung erscheint in der Schweiz oft in mehreren Blättern desselben Hauses, geschrieben wurde sie einmal. Solche Kopien zählen einmal. Auf jeder Story stehen darum beide Zahlen, «X Artikel, Y Redaktionen». Der Abstand zwischen ihnen zeigt, wie viel von der Berichterstattung aus derselben Feder kommt.",
-        "Eine Ausnahme dreht die Regel um. Liegt die ganze eingestufte Berichterstattung auf einer Seite des Spektrums, genügen {oneSidedMinNewsrooms} Redaktionen. Ein Ereignis, über das nur rechts eingestufte Titel schreiben und sonst niemand, ist genau der blinde Fleck, für den diese Website existiert: eine Geschichte, die an einem Teil des Publikums vorbeigeht, weil dessen Zeitungen sie nicht bringen. Berichtet auch die Mitte, gilt wieder die normale Schwelle.",
-        "Dasselbe gilt für Sprachen. Eine Story, die nur in einer Sprachregion erschienen ist, kommt mit der tieferen Schwelle durch. Sonst wäre sie strukturell nie zu sehen, denn in der Deutschschweiz verfolgen wir deutlich mehr Redaktionen als in der Romandie oder im Tessin, und drei Redaktionen aus einer einzigen Sprachregion sind dort schwer zu erreichen.",
-        "Und es gibt den umgekehrten Fall. Ein Artikel, den sonst niemand aufgegriffen hat, kann als Einzelstimme erscheinen. Dafür muss er aus einem Titel kommen, der selten in Gruppen landet, inhaltlich zum übrigen Nachrichtengeschehen Bezug haben und im Volltext vorliegen. Die WOZ erscheint einmal pro Woche: würde nur zählen, wer Gesellschaft hat, wäre eine Wochenzeitung hier nie zu lesen. Auf der Startseite stehen solche Storys in einer eigenen Rubrik."
+        "Eine Story erscheint, sobald mindestens {minNewsrooms} voneinander unabhängige Redaktionen berichtet haben, also Redaktionen verschiedener Verlage. Auf jeder Story stehen beide Zahlen: «X Artikel, Y Redaktionen».",
+        "Zwei Ausnahmen senken die Schwelle auf {oneSidedMinNewsrooms} Redaktionen. Erstens: Die gesamte eingestufte Berichterstattung liegt auf einer Seite des Spektrums. Ein Thema, über das nur rechts eingestufte Titel schreiben, ist genau der blinde Fleck, für den unbubble existiert. Sobald auch die Mitte berichtet, gilt wieder die normale Schwelle. Zweitens: Eine Story ist nur in einer Sprachregion erschienen.",
+        "Ein Artikel, den sonst niemand aufgegriffen hat, kann als Einzelstimme erscheinen. Bedingung: Er kommt aus einem Titel, der selten in Gruppen auftaucht, hat inhaltlich Bezug zum übrigen Nachrichtengeschehen und liegt im Volltext vor. Die WOZ erscheint einmal pro Woche. Würde nur zählen, wer Gesellschaft hat, käme eine Wochenzeitung hier nie vor."
       ],
-      "sport": "Sport lassen wir weg. Fussballtransfers melden viele Redaktionen gleichzeitig, sie passieren jede Schwelle mühelos und tragen zum Blick über die eigene Blase nichts bei. Gruppen, die überwiegend aus den Sportressorts der Verlage stammen, werden darum nicht zu Storys."
+      "sport": "Sport lassen wir weg. Fussballtransfers passieren jede Schwelle mühelos und tragen zum Blick über die eigene Bubble nichts bei."
     },
     "text": {
-      "title": "Der Vergleichstext",
+      "title": "Vergleichstext und Prüfung",
       "p": [
-        "Den Vergleichstext schreibt ein Sprachmodell in zwei Schritten, und keiner der beiden übersetzt.",
-        "Im ersten Schritt liest das Modell jeden Artikel der Story einzeln, in seiner Originalsprache, und notiert in fester Form, was darin steht: die Kernaussagen, die Rahmung, den Ton, die Wortwahl, was der Artikel weglässt, höchstens ein wörtliches Zitat, dazu die Schlagzeile in den beiden anderen Landessprachen.",
-        "Im zweiten Schritt bekommt es alle diese Notizen zusammen, unverändert in ihren Sprachen, dazu die Einstufungen der Titel. Daraus schreibt es den Vergleich dreimal, je einmal auf Deutsch, Französisch und Italienisch, jedes Mal aus demselben Material. Eine Fassung zu schreiben und zu übersetzen würde die Nuancen kosten, um die es hier geht.",
-        "Der Text hat eine feste Form. «Worum es geht» sammelt, was alle Quellen gemeinsam berichten. «Was auffällt» beschreibt, wo die Berichterstattung auseinandergeht, nach Inhalt, nach Tonlage und nach dem, was ungesagt bleibt. Dann folgt ein kurzer Absatz pro Redaktion. «Was fehlt» nennt die Sprachregion oder die Seite, von der nichts kam.",
-        "Ein Urteil darüber, wer recht hat, ist dem Modell verboten. Eine Redaktion heisst «rechts eingestuft», nie «rechts». Der Unterschied trennt unsere Behauptung von der Messung einer Studie, die man nachlesen kann. Und das Modell muss Redaktionen beim Namen nennen. «Die Deutschschweizer Medien betonen …» klingt nach einem Befund, kann aber niemand prüfen, wir eingeschlossen."
-      ]
-    },
-    "pruefung": {
-      "title": "Die Prüfung",
-      "p": [
-        "Sprachmodelle erfinden gelegentlich Dinge, und bei einem Angebot über Medienvergleiche ist eine erfundene Zuschreibung der schlimmste denkbare Fehler. Ein «Blick schreibt …» über einer Story, über die der Blick nie geschrieben hat, würde alles andere auf dieser Website mitentwerten. Vor der Veröffentlichung läuft deshalb eine Reihe stumpfer, mechanischer Kontrollen.",
-        "Jedes Medium, das im Text vorkommt, muss die Story tatsächlich tragen. Geprüft wird der ganze Text, auch die Absätze, die das Modell frei formuliert. Jedes Zitat muss wörtlich in den Notizen des zitierten Titels stehen, höchstens {quoteMaxWords} Wörter lang sein und darf nicht von einer Redaktion zur anderen wandern. Der Text muss in der verlangten Sprache stehen. Eine behauptete Lücke wird mit der tatsächlichen Abdeckung abgeglichen, denn der Satz «keine Berichterstattung aus der Romandie» stand schon einmal über einem Absatz, in dem RTS zitiert war.",
-        "Fällt eine Kontrolle durch, bekommt das Modell die Fehler zurück und schreibt neu. Fällt sie erneut durch, wird der Text verworfen und die Story wartet. In den letzten {guardrailDays} Tagen haben diese Kontrollen {guardrailChecked} Fassungen geprüft und {guardrailFailures} beanstandet. Eine Beanstandung heisst nicht, dass ein falscher Text erschienen ist, sondern dass er nicht erschienen ist. Die häufigsten beiden sind eine behauptete Abdeckungslücke, die es nicht gab, und eine Einstufung, die das Modell schärfer benennt als die Studie: «rechts», wo die Studie einen Wert in der Mitte gemessen hat.",
+        "Erster Schritt: Ein KI-Modell liest jeden Artikel der Story einzeln, in seiner Originalsprache, und hält in fester Form fest, was darin steht. Kernaussagen, Rahmung, Ton, Wortwahl, Auslassungen, höchstens ein wörtliches Zitat, dazu die Schlagzeile in den beiden anderen Landessprachen.",
+        "Zweiter Schritt: Ein weiteres KI-Modell erhält alle diese Notizen zusammen, unverändert in ihren Sprachen, dazu die Einstufungen der Titel. Daraus verfasst es den Vergleich dreimal: auf Deutsch, auf Französisch, auf Italienisch, jedes Mal aus demselben Material. Eine einzige Fassung zu schreiben und dann zu übersetzen, würde die Nuancen zerstören, um die es hier geht.",
+        "Der Text folgt einer festen Struktur. «Worum es geht» sammelt, was alle Quellen gemeinsam berichten. «Was auffällt» benennt die Unterschiede in Inhalt, Ton und dem, was ungesagt bleibt. Dann folgt ein kurzer Absatz pro Redaktion. «Was fehlt» nennt die Seite oder Region, von der nichts kam.",
+        "Vor der Veröffentlichung durchläuft jede Fassung eine Reihe mechanischer Kontrollen. Jedes genannte Medium muss in der Story tatsächlich vertreten sein. Jedes Zitat muss wörtlich in den Notizen des zitierten Titels stehen, darf {quoteMaxWords} Wörter nicht überschreiten und nicht von einer Redaktion zur anderen wandern. Der Text muss in der verlangten Sprache stehen. Jede behauptete Lücke wird mit der tatsächlichen Abdeckung abgeglichen.",
+        "Fällt eine Kontrolle durch, schreibt das Modell neu. Fällt sie erneut durch, wird der Text verworfen. In den letzten {guardrailDays} Tagen haben diese Kontrollen {guardrailChecked} Fassungen geprüft und {guardrailFailures} beanstandet.",
         "{review}",
-        "Ein Vergleichstext wird nie überschrieben. Ändern wir die Anweisung an das Modell, oder gewinnt eine Story eine Redaktion dazu, entsteht eine neue Fassung neben der alten, samt dem Material, aus dem sie geschrieben wurde. Ob die neue Anweisung besser ist als die alte, entscheiden die Freigabequoten beider und nicht ein Eindruck. Jede Story hat drei Sprachfassungen, und jede Überarbeitung kommt dazu, deshalb gibt es mehr Fassungen als Storys: derzeit {synthesesPublished} veröffentlichte, {synthesesDraft} wartende und {synthesesRejected} verworfene zu {storiesPublished} Storys."
+        "Gewinnt eine Story eine Redaktion dazu, entsteht eine neue Fassung, und der ganze oben beschriebene Prozess beginnt von Neuem."
       ],
-      "reviewHuman": "Danach liest ein Mensch alle drei Fassungen und gibt sie frei oder weist sie zurück. Ohne diese Freigabe erscheint nichts.",
-      "reviewTriage": "Danach liest ein zweites Sprachmodell ({modelReview}) jede Fassung gegen die Notizen und gegen die Liste der Redaktionen, die berichtet haben. Es gibt sie frei oder legt sie mit Begründung einem Menschen vor. In den letzten {triageDays} Tagen gingen {triageApproved} Fassungen durch und {triageRaised} an einen Menschen, das sind {raiseRate} Prozent."
+      "reviewHuman": "Anschliessend liest ein Mensch alle drei Fassungen und gibt sie frei oder weist sie zurück. Ohne diese Freigabe erscheint nichts.",
+      "reviewTriage": "Anschliessend liest ein zweites Sprachmodell jede Fassung gegen die Notizen und die Liste der Redaktionen, die berichtet haben. Es gibt sie frei oder legt sie mit Begründung einem Menschen vor. In den letzten {triageDays} Tagen gingen {triageApproved} Fassungen automatisch durch und {triageRaised} an einen Menschen, das sind {raiseRate} Prozent."
     },
     "startseite": {
       "title": "Die Startseite",
       "p": [
-        "Die Startseite zeigt rund 25 bis 30 Storys, nicht alles, was veröffentlicht ist. Das ist eine Entscheidung. Bei etwa zwei Dutzend neuen Storys pro Tag wäre eine Seite mit hundert Einträgen am nächsten Morgen fast dieselbe. Eine Seite mit dreissig ist es nicht. Um einen Platz konkurrieren die Storys der letzten Tage, und wenn zu wenige übrig bleiben, nimmt die Seite die neuesten unabhängig vom Alter. Ein ruhiges Wochenende führt so zu etwas älteren Nachrichten, aber nie zu einer leeren Seite.",
-        "Welche Storys es aufs Blatt schaffen, entscheidet nicht die Relevanz allein. Die Seite geht fünf Gruppen der Reihe nach durch und nimmt aus jeder die relevanteste Story, die noch nicht dran war: nur links berichtet, nur rechts, beide Seiten, nur die Mitte, nicht eingestuft. Ohne diesen Wechsel würde das Publikationsvolumen die Agenda setzen, denn die Weltwoche publiziert an sieben Wochentagen und die WOZ an einem. Was die Auswahl ergeben hat, steht am Fuss der Startseite als Auszählung, die sich nachrechnen lässt.",
-        "Jede Story erscheint einmal, in der Rubrik, zu der sie am besten passt. Eine Story, über die links berichtet wurde, kann unter «Von links nicht berichtet» nicht auftauchen, wie leer die Spalte auch wäre. Eine leere Rubrik ist der kleinere Fehler. Die blinden Flecken sind der Grund, warum es diese Website gibt, und sie sind die einzige Rubrik mit einer Garantie: Sie halten ihre Plätze, notfalls mit älteren Storys, denn ein blinder Fleck hört nach einer Woche nicht auf, einer zu sein. Personalisiert wird nichts. Die Seite ist über den Tag für alle gleich, und am nächsten Tag mischen wir sie neu, damit nicht wochenlang dieselben Storys oben stehen.",
-        "Die kleine Karte neben den Storys zeigt, aus welchen Sprachregionen berichtet wurde. Hell heisst, keine Redaktion der Region hat das Thema aufgegriffen. Je dunkler, desto mehr der dort verfolgten Redaktionen haben berichtet. Jeder Kanton ist der Sprache seiner Mehrheit zugeordnet, auch die mehrsprachigen, was den Medienmärkten ungefähr folgt. Die Karte zeigt Berichterstattung, keine Sprachstatistik."
+        "Die Startseite zeigt höchstens 42 Storys.",
+        "Jede Story erscheint einmal, in der Rubrik, zu der sie gehört. Die blinden Flecken behalten ihre Plätze, notfalls mit älteren Storys, denn ein blinder Fleck hört nach einer Woche nicht auf, einer zu sein. Personalisiert wird nichts. Die Seite ist tagsüber für alle gleich und wird täglich neu gemischt.",
+        "Die kleine Karte neben den Storys zeigt, aus welchen Sprachregionen berichtet wurde. Hell bedeutet: keine Berichterstattung. Je dunkler, desto mehr Redaktionen der Region haben berichtet. Jeder Kanton ist der Sprache seiner Mehrheit zugeordnet."
       ]
     },
     "andere": {
       "title": "Ähnliche Angebote",
       "p": [
-        "Ist das nicht einfach Ground News? Das amerikanische Angebot hat die Idee vorgemacht, arbeitet aber innerhalb des Englischen und mittelt seine politischen Einstufungen aus drei amerikanischen Bewertungssystemen, die selbst urteilen. In der Schweiz gibt es dialög von SRF, RTS, RSI, RTR und SWI, wo eine KI moderierte Debatten in alle Landessprachen überträgt. Auf europäischer Ebene gruppiert der Europe Media Monitor der EU-Kommission täglich hunderttausende Artikel in über 70 Sprachen, als Werkzeug für Analystinnen und Analysten. Keines der drei vergleicht, wie Redaktionen desselben Landes über dasselbe Ereignis schreiben, und das ist hier die Aufgabe. Konkurrenten sind sie nicht, und von allen dreien haben wir etwas gelernt."
+        "Ground News hat die Idee vorgemacht, arbeitet aber innerhalb des Englischen und stützt seine Einstufungen auf drei amerikanische Bewertungssysteme. dialög von der SRG überträgt moderierte Debatten in alle Landessprachen. Der Europe Media Monitor der EU-Kommission gruppiert täglich hunderttausende Artikel in über 70 Sprachen als Werkzeug für Analystinnen und Analysten. Keines dieser Angebote vergleicht, wie die Redaktionen desselben Landes über dasselbe Ereignis schreiben. Von allen dreien haben wir gelernt."
       ]
     },
     "grenzen": {
-      "title": "Was unbubble nicht kann",
+      "title": "Grenzen",
       "p": [
-        "Bezahlschranken sind die härteste Grenze. Wir umgehen keine, also liest die Analyse bei einem durchgehend kostenpflichtigen Titel nur den Vorschautext. Das trifft ausgerechnet nzz.ch, einen der beiden gemessenen Pole der Skala. Aus drei Zeilen Vorschau lässt sich die Rahmung eines Artikels höchstens ahnen. Das lässt sich nur mit einer Vereinbarung mit dem Verlag lösen, nicht mit Technik.",
-        "Gemessen links des Schnitts liegt nur ein einziger Titel: {leftTitles}. {editorialLeftCount} weitere ordnen wir selbst links ein, aber eine eigene Einordnung ist kein gemessener Gegenpol. Die linke Seite des Spektrums wird darum fast nur über Einzelstimmen sichtbar. Das liegt an unserer heutigen Quellenauswahl und ist der wichtigste Grund, weitere Titel aufzunehmen.",
+        "Bezahlschranken. Bei einem durchgehend kostenpflichtigen Titel liest die Analyse nur den Vorschautext. Das trifft ausgerechnet nzz.ch, einen der gemessenen Pole der Skala. Aus drei Zeilen Vorschau lässt sich die Rahmung eines Artikels bestenfalls erahnen. Dieses Problem lässt sich nur über eine Vereinbarung mit dem Verlag lösen.",
+        "Linke Abdeckung. Gemessen links des Schnitts liegt ein einziger Titel: {leftTitles}. {editorialLeftCount} weitere ordnen wir selbst links ein, aber eine eigene Einordnung ist kein gemessener Gegenpol. Die linke Seite des Spektrums wird deshalb fast nur über Einzelstimmen sichtbar. Das ist der wichtigste Grund, weitere Titel aufzunehmen.",
         "{review}",
-        "Die Gruppierung übersieht Artikel. Wir zählen nach, welche Artikel eigentlich in eine bestehende Story gehört hätten, und die Ausfälle verteilen sich ungleich. Sie treffen eher die italienischsprachigen und die wöchentlichen Titel, also die Stimmen, die eine Story von den übrigen unterscheiden würden. Meist geht es um einen weiteren Artikel einer schon vertretenen Redaktion, manchmal aber um eine fehlende Stimme.",
-        "Die Einstufungen sind Momentaufnahmen. Die Studie hat Berichterstattung von 2018 bis 2023 ausgewertet. Redaktionen wechseln Leitungen und Linien, und ein Wert von 2023 beschreibt nicht garantiert das Blatt von heute. Etwas Aktuelleres mit demselben Anspruch ist derzeit nicht veröffentlicht.",
-        "Und der Vergleichstext bleibt der Text einer Maschine. Die Kontrollen fangen falsche Namen, falsche Zitate und falsche Lücken. Sie fangen nicht jede schiefe Betonung. Wenn Ihnen eine auffällt, schreiben Sie uns, die Adresse steht im Impressum."
+        "Gruppierungsfehler. Wir messen nach, welche Artikel eigentlich in eine bestehende Story gehört hätten. Die Ausfälle betreffen überproportional die italienischsprachigen und die wöchentlichen Titel, also genau jene Stimmen, die eine Story von den übrigen unterscheiden würden.",
+        "Veraltende Einstufungen. Die fög-Studie hat Berichterstattung von 2018 bis 2023 ausgewertet. Redaktionen wechseln Leitungen und Linien. Eine aktuellere Messung mit demselben Anspruch gibt es derzeit nicht."
       ],
-      "reviewHuman": "Die Freigabe hängt an einem Menschen, der jeden Text liest. Die Website erscheint also nur so schnell, wie eine Person lesen kann, und was erscheint, hängt an deren Aufmerksamkeit.",
-      "reviewTriage": "Über die feineren Fälle entscheidet derzeit ein Sprachmodell. Die mechanischen Kontrollen sind hart, aber wer den Rest beurteilt, ist selbst keine Person. Ein Mensch sieht nur, was das Modell zurückweist."
+      "reviewHuman": "Maschinelles Urteil. Die Freigabe hängt an einem Menschen, der jeden Text liest. Die Website erscheint also nur so schnell, wie eine Person lesen kann, und was erscheint, hängt an deren Aufmerksamkeit.",
+      "reviewTriage": "Maschinelles Urteil. Die mechanischen Kontrollen sind hart, aber die feineren Entscheidungen trifft ein Sprachmodell. Ein Mensch sieht nur, was das Modell ihm vorlegt."
     },
     "weiter": {
       "title": "Was als Nächstes kommt",
       "p": [
-        "Als Erstes ein Abstimmungs-Modus. Zu jeder eidgenössischen Volksabstimmung eine eigene Seite, die zeigt, wie die Titel der drei Sprachregionen die Vorlage rahmen. Die Studie, aus der unsere Einstufungen stammen, hat diese Art Berichterstattung gemessen, insofern ist es der naheliegendste Ausbau.",
+        "Ein Abstimmungs-Modus: Zu jeder eidgenössischen Volksabstimmung eine eigene Seite, die zeigt, wie die Titel der drei Sprachregionen die Vorlage rahmen.",
         "Danach ein Wahl-Modus, weitere Quellen, darunter ein zweiter gemessener Titel links des Schnitts, und der Quellcode, damit sich jede Schwelle auf dieser Seite nachrechnen lässt."
       ]
+    },
+    "wer": {
+      "title": "Wer dahintersteht",
+      "p": [
+        "unbubble ist ein Projekt der LatentSpace Labs GmbH in Zürich. Geführt wird es von Joel Barmettler, mit einem Studium in Künstlicher Intelligenz und Forschung zu politischen Verzerrungen in Sprachmodellen.",
+        "Das Projekt finanziert sich bisher aus eigenen Mitteln. Wir suchen Fördergeld bei Stiftungen, weil ein Angebot, das Medien vergleicht, nicht von der Werbung leben sollte, die dieselben Medienhäuser verkaufen."
+      ],
+      "personLink": "Joel Barmettler auf souverana.ch"
     },
     "technik": {
       "title": "Technische Angaben",
       "intro": "Für alle, die es genauer wissen wollen. Die Werte gelten für den Stand oben auf dieser Seite.",
       "rows": {
-        "embedding": "Modell für die Ähnlichkeit",
-        "embeddingValue": "{model}, Zahlenreihe mit {dimensions} Zahlen, erste {bodyChars} Zeichen je Artikel",
-        "reranker": "Modell für die Paarentscheidung",
+        "embedding": "Embedding-Modell",
+        "embeddingValue": "{model}, {dimensions} Dimensionen, erste {bodyChars} Zeichen je Artikel",
+        "reranker": "Reranker",
         "rerankerValue": "{rerankerModel}",
-        "thresholds": "Schwellen",
-        "thresholdsValue": "Ähnlichkeit {cosineThreshold}, Paarentscheidung {rerankThreshold}",
-        "llm": "Sprachmodelle",
-        "llmValue": "{modelExtraction} für die Artikelnotizen, {modelSynthesis} für den Vergleichstext",
-        "gate": "Schwelle für eine Story",
+        "similarityThreshold": "Ähnlichkeitsschwelle",
+        "similarityThresholdValue": "{cosineThreshold}",
+        "rerankThreshold": "Reranker-Schwelle",
+        "rerankThresholdValue": "{rerankThreshold}",
+        "llm": "Sprachmodell",
+        "llmValue": "{modelExtraction} für die Notizen, {modelSynthesis} für den Vergleichstext, {modelReview} für die Freigabe",
+        "llmValueSame": "{modelSynthesis} für Notizen, Vergleichstext und Freigabe",
+        "gate": "Story-Schwelle",
         "gateValue": "{minNewsrooms} Redaktionen, {oneSidedMinNewsrooms} bei einseitiger Abdeckung",
-        "cut": "Schnitt links und rechts",
-        "cutValue": "±{leanCut} auf der Skala der fög-Studie",
+        "cut": "Schnitt links/rechts",
+        "cutValue": "±{leanCut} (fög-Skala)",
         "quote": "Zitatlänge",
         "quoteValue": "höchstens {quoteMaxWords} Wörter",
-        "retention": "Aufbewahrung der Volltexte",
-        "retentionValue": "{retentionDays} Tage nach Erscheinen",
+        "retention": "Volltext-Aufbewahrung",
+        "retentionValue": "{retentionDays} Tage",
         "teaser": "Vorschautext",
         "teaserValue": "höchstens {teaserChars} Zeichen",
-        "crawler": "Kennung unseres Abrufs",
+        "crawler": "Bot-Kennung",
         "crawlerValue": "{userAgent}",
-        "llmValueSame": "{modelSynthesis} für die Artikelnotizen und für den Vergleichstext",
-        "frontpage": "Fenster auf der Startseite",
-        "frontpageValue": "{maxAgeHours} Stunden, {scarceDays} Tage für die knappen Rubriken, Aufmacher möglichst unter {leadMaxAgeHours} Stunden",
-        "relevance": "Relevanz",
-        "relevanceValue": "Aktualität halbiert sich alle {halfLife} Stunden, Breite zählt bis {reachFull} Redaktionen",
+        "frontpage": "Startseiten-Fenster",
+        "frontpageValue": "{maxAgeHours} Std.",
+        "relevanceHalfLife": "Relevanz-Halbwertszeit",
+        "relevanceHalfLifeValue": "{halfLife} Std.",
+        "relevanceReach": "Relevanz-Breite",
+        "relevanceReachValue": "bis {reachFull} Redaktionen",
         "sections": "Rubriken",
-        "sectionsValue": "fünf feste plus täglich eine von {facetCount}, mindestens {blindSpotFloor} Storys pro blinder Fleck"
+        "sectionsValue": "{sectionCount} feste Rubriken, mindestens {blindSpotFloor} Storys pro blindem Fleck"
       }
     },
     "references": {
@@ -708,55 +645,6 @@
       "legendFilled": "ausgefüllt = gleiche Story",
       "legendHollow": "hohl = nicht gruppiert",
       "legendDashed": "gestrichelt = verwendete Schwellen"
-    },
-    "wer": {
-      "title": "Wer dahintersteht",
-      "p": [
-        "unbubble ist ein Projekt der LatentSpace Labs GmbH in Zürich. Geführt wird es von Joel Barmettler, mit einem Studium in Künstlicher Intelligenz und mit Forschung zu politischen Verzerrungen in Sprachmodellen, also zu der Sorte Werkzeug, die hier die Vergleichstexte schreibt. Die rechtlichen Angaben stehen im Impressum.",
-        "Bezahlt wird das Projekt bisher aus eigener Tasche. Wir suchen Geld bei Stiftungen und über Fördergelder, weil ein Angebot, das Medien vergleicht, nicht von der Werbung leben sollte, die dieselben Medienhäuser verkaufen. Wenn Sie hier je Werbung sehen, ist etwas schiefgegangen.",
-        "Kein Verlag hat dem hier zugestimmt. Wir lesen frei zugängliche Artikel, halten uns an das, was die Verlage maschinenlesbar erlauben, verlinken auf ihre Originale und veröffentlichen keinen ihrer Texte. Gefragt haben wir sie aber noch nicht, und die Reihenfolge ist Absicht. Die Seite steht derzeit in einer geschlossenen Testphase. Bevor sie öffentlich wird, gehen wir auf jedes Haus zu, dessen Titel wir lesen, damit die Redaktionen die fertige Seite ansehen und ihr zustimmen können, statt über eine Idee zu diskutieren."
-      ],
-      "personLink": "Joel Barmettler auf souverana.ch"
-    },
-    "bias": {
-      "title": "Wo Verzerrung entsteht",
-      "intro": [
-        "Verzerrung ist selten eine Lüge. Ein Artikel kann in jeder einzelnen Angabe stimmen und trotzdem ein schiefes Bild der Welt hinterlassen. Das passiert an vier Stellen. Jede davon hat auf dieser Website einen Mechanismus, der ihr entgegenarbeitet, und die stehen hier jeweils gleich daneben."
-      ],
-      "mechanisms": [
-        {
-          "h": "Was überhaupt vorkommt",
-          "p": [
-            "Eine Zeitung, die über Monate vor allem über Migration und Kriminalität schreibt, prägt ihr Publikum auch dann, wenn jeder Text für sich sachlich ist. Eine Zeitung, die über dieselben Monate vor allem über Vermögensverteilung schreibt, tut dasselbe in die andere Richtung. Beide können in jeder Zeile recht haben. Die Welt, die dabei entsteht, ist eine andere.",
-            "Dagegen arbeitet die Auswahl auf der Startseite. Sie nimmt nicht die relevantesten dreissig Storys, sondern geht fünf Gruppen der Reihe nach durch: nur links berichtet, nur rechts, beide Seiten, nur die Mitte, nicht eingestuft. Sonst würde das Publikationsvolumen die Agenda setzen, und das Volumen ist ungleich verteilt. Innerhalb einer Gruppe zählt ausserdem die beste Qualitätsbewertung unter den berichtenden Titeln und nicht die Menge der Übernahmen, damit ein einzelner recherchierter Beitrag eine Story nach oben bringt.",
-            "Links und rechts stehen dabei bewusst gleichrangig. Die zwei Rubriken «von links nicht berichtet» und «von rechts nicht berichtet» liegen als zwei gleich breite Spalten nebeneinander, und beide halten ihre Plätze, solange im Bestand überhaupt etwas dafür qualifiziert. Erst nebeneinander sind sie ein Vergleich; untereinander wären es zwei Listen."
-          ]
-        },
-        {
-          "h": "Was weggelassen wird",
-          "p": [
-            "Die zweite Stelle liegt innerhalb eines Textes. Ein Bericht kann sauber und nachprüfbar sein und trotzdem eine Zahl, einen Einwand oder eine betroffene Gruppe nicht erwähnen, die anderswo im Zentrum steht. Wer nur diesen Bericht liest, merkt es nicht. Was fehlt, sieht man einem Text nicht an.",
-            "Sichtbar wird eine Auslassung erst im Schwarm. Sobald mehrere Redaktionen dasselbe Ereignis behandeln, ist die Summe dessen, was alle zusammen berichten, der Massstab für den einzelnen Text: Was in fünf Artikeln steht und im sechsten nicht, ist eine Auslassung und keine Platzfrage. Die Analyse notiert darum zu jedem Artikel ausdrücklich, was er weglässt, und der Vergleichstext hat einen eigenen Abschnitt «Was fehlt». Auf derselben Grundlage steht auf jeder Story, welche Sprachregion oder welche Seite des Spektrums gar nicht berichtet hat."
-          ]
-        },
-        {
-          "h": "Wie es gesagt wird",
-          "p": [
-            "Die dritte Stelle ist die Sprache. «Bei einem Militäreinsatz kamen zwölf Menschen ums Leben» und «Das Regime tötete zwölf Menschen» können denselben Vorgang beschreiben und dieselben Fakten enthalten. Der erste Satz hat niemanden, der handelt, der zweite einen Täter. Wer wird genannt, wer bleibt im Passiv, wer kommt zu Wort, welches Wort fällt für dieselbe Sache: Das entscheidet mit, was hängen bleibt.",
-            "Diese Ebene liest ein Sprachmodell für uns, und zwar mit einer festen Fragenliste pro Artikel. Es notiert die Kernaussagen, die Rahmung, den Ton, die Wortwahl, wen der Text zitiert und was er weglässt. Aus diesen Notizen entsteht der Vergleich, und dort steht neben jeder Beobachtung, welche Redaktion gemeint ist, damit sich der Satz am Original prüfen lässt. Ein Urteil darüber, wer recht hat, ist dem Modell untersagt, und mechanische Kontrollen prüfen anschliessend jede Zuschreibung und jedes Zitat."
-          ]
-        },
-        {
-          "h": "Wer gar nicht vorkommt",
-          "p": [
-            "Die vierte Stelle ist die unauffälligste. Ein Vergleich, der Breite belohnt, bevorzugt automatisch die Themen, die alle bringen, und begräbt die Stimme, die als einzige etwas aufgegriffen hat. Damit wäre am Ende genau das Mainstream-Bild wieder da, gegen das die drei Punkte oben antreten.",
-            "Deshalb kann eine Story auch mit weniger Stimmen entstehen. Liegt die eingestufte Berichterstattung ganz auf einer Seite des Spektrums, oder erschien eine Story nur in einer Sprachregion, genügen {oneSidedMinNewsrooms} statt {minNewsrooms} Redaktionen: Eine Blase ist per Definition der Ort, an dem weniger Redaktionen waren, und eine Schwelle, die niemand erreichen kann, ist keine Qualitätsregel, sondern ein Ausschluss. Ein Artikel, den sonst niemand aufgegriffen hat, kann als Einzelstimme in einer eigenen Rubrik erscheinen. Und ein Kommentar oder ein Essay, der nicht dasselbe Ereignis behandelt, sondern dessen Thema, wird der Story als Kommentar beigelegt und ist dort so beschriftet: Er zählt zu keiner Redaktionszahl, weil er Perspektive ist und nicht Berichterstattung."
-          ]
-        }
-      ],
-      "close": [
-        "Einzeln sind diese Unterschiede kaum zu sehen. Nebeneinander sind sie oft offensichtlich. Genau darin liegt der Zweck dieser Website: nicht ein Medium zu benoten, sondern die Unterschiede so hinzustellen, dass man sie beim nächsten Artikel selbst bemerkt."
-      ]
     }
   },
   "imprint": {

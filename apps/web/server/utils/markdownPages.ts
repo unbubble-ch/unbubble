@@ -33,7 +33,7 @@ function node(locale: Locale, path: string): unknown {
 }
 
 /** vue-i18n style `{name}` interpolation, and `1 x | {n} y` plurals when `n` is given. */
-export function fill(text: string, params: Record<string, string | number> = {}, n?: number): string {
+function fill(text: string, params: Record<string, string | number> = {}, n?: number): string {
   let out = text
   if (n !== undefined && out.includes('|')) {
     const forms = out.split('|').map(s => s.trim())
@@ -188,64 +188,52 @@ export function methodologyMarkdown(report: MethodologyReport | null, outlets: O
   const triage = triageInForce(report)
   const out: string[] = []
 
-  if (locale === 'de') {
-    // The long German text, walked in file order: every `paper` entry with a
-    // title and paragraphs is a chapter. Numbered figures and dated samples
-    // stay on the page; the prose is what an agent needs.
-    const paper = node('de', 'paper') as Record<string, unknown>
-    out.push(`# ${msg('de', 'paper.title')}`, '', `> ${fill(msg('de', 'paper.subtitle'), params)} · ${site}/de/methodik`, '')
-    const sport = report?.parameters.story_gate?.sport_filtered === true
-    for (const [key, raw] of Object.entries(paper)) {
-      const section = raw as Partial<PaperSection>
-      if (!section || typeof section !== 'object' || typeof section.title !== 'string' || !Array.isArray(section.p)) continue
-      out.push(`## ${section.title}`, '')
-      for (const paragraph of section.p) {
-        if (paragraph === '{review}') {
-          const sentence = triage ? section.reviewTriage : section.reviewHuman
-          if (sentence) out.push(fill(sentence, params), '')
-          continue
-        }
-        out.push(fill(paragraph, params), '')
+  // The long text, walked in file order: every `paper` entry with a title and
+  // paragraphs is a chapter. Renders in all three locales as of 2026-09-10,
+  // once French and Italian were translated from the German original; the
+  // short `methodology.*` fallback stays in the locale files unused. Numbered
+  // figures and dated samples stay on the page; the prose is what an agent
+  // needs.
+  const paper = node(locale, 'paper') as Record<string, unknown>
+  out.push(`# ${msg(locale, 'paper.title')}`, '', `> ${fill(msg(locale, 'paper.subtitle'), params)} · ${site}/${locale}/methodik`, '')
+  const sport = report?.parameters.story_gate?.sport_filtered === true
+  for (const [key, raw] of Object.entries(paper)) {
+    const section = raw as Partial<PaperSection>
+    if (!section || typeof section !== 'object' || typeof section.title !== 'string' || !Array.isArray(section.p)) continue
+    out.push(`## ${section.title}`, '')
+    for (const paragraph of section.p) {
+      if (paragraph === '{review}') {
+        const sentence = triage ? section.reviewTriage : section.reviewHuman
+        if (sentence) out.push(fill(sentence, params), '')
+        continue
       }
-      if (key === 'story' && sport && section.sport) out.push(fill(section.sport, params), '')
-      for (const step of section.steps ?? []) {
-        out.push(`- **${step.title}** — ${fill(step.detail, params)}${step.note ? ` _(${fill(step.note, params)})_` : ''}`)
-      }
-      if (section.steps?.length) out.push('')
+      out.push(fill(paragraph, params), '')
     }
-    // The compact parameter block, as label: value.
-    const technik = node('de', 'paper.technik') as { title?: string, intro?: string, rows?: Record<string, string> } | undefined
-    if (technik?.rows) {
-      out.push(`## ${technik.title ?? 'Technik'}`, '')
-      if (technik.intro) out.push(fill(technik.intro, params), '')
-      const oneModel = params.modelExtraction === params.modelSynthesis
-      for (const [key, label] of Object.entries(technik.rows)) {
-        if (key.endsWith('Value') || key.endsWith('ValueSame')) continue
-        const valueKey = key === 'llm' && oneModel && technik.rows[`${key}ValueSame`] ? `${key}ValueSame` : `${key}Value`
-        const value = technik.rows[valueKey]
-        if (value) out.push(`- ${label}: ${fill(value, params)}`)
-      }
-      out.push('')
+    if (key === 'story' && sport && section.sport) out.push(fill(section.sport, params), '')
+    for (const step of section.steps ?? []) {
+      out.push(`- **${step.title}** — ${fill(step.detail, params)}${step.note ? ` _(${fill(step.note, params)})_` : ''}`)
     }
-    const refs = node('de', 'paper.references') as { title?: string, items?: { label: string, url: string }[] } | undefined
-    if (refs?.items?.length) {
-      out.push(`## ${refs.title ?? 'Literatur'}`, '')
-      for (const ref of refs.items) out.push(`- [${ref.label}](${ref.url})`)
-      out.push('')
+    if (section.steps?.length) out.push('')
+  }
+  // The compact parameter block, as label: value.
+  const technik = node(locale, 'paper.technik') as { title?: string, intro?: string, rows?: Record<string, string> } | undefined
+  if (technik?.rows) {
+    out.push(`## ${technik.title ?? 'Technik'}`, '')
+    if (technik.intro) out.push(fill(technik.intro, params), '')
+    const allSameModel = params.modelExtraction === params.modelSynthesis && params.modelSynthesis === params.modelReview
+    for (const [key, label] of Object.entries(technik.rows)) {
+      if (key.endsWith('Value') || key.endsWith('ValueSame')) continue
+      const valueKey = key === 'llm' && allSameModel && technik.rows[`${key}ValueSame`] ? `${key}ValueSame` : `${key}Value`
+      const value = technik.rows[valueKey]
+      if (value) out.push(`- ${label}: ${fill(value, params)}`)
     }
-  } else {
-    out.push(`# ${msg(locale, 'methodology.title')}`, '', `> ${msg(locale, 'methodology.intro')} · ${site}/${locale}/methodik`, '')
-    const sections = node(locale, 'methodology.sections') as { h: string, p: string[] }[]
-    for (const section of sections ?? []) {
-      out.push(`## ${section.h}`, '')
-      for (const paragraph of section.p) {
-        if (paragraph === '{review}') {
-          out.push(fill(msg(locale, triage ? 'methodology.reviewTriage' : 'methodology.reviewHuman'), params), '')
-          continue
-        }
-        out.push(fill(paragraph, params), '')
-      }
-    }
+    out.push('')
+  }
+  const refs = node(locale, 'paper.references') as { title?: string, items?: { label: string, url: string }[] } | undefined
+  if (refs?.items?.length) {
+    out.push(`## ${refs.title ?? 'Literatur'}`, '')
+    for (const ref of refs.items) out.push(`- [${ref.label}](${ref.url})`)
+    out.push('')
   }
   return [...out, ...footer(locale)].join('\n')
 }

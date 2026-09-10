@@ -8,101 +8,99 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
+# Throwaway credentials for the ephemeral Postgres container below, which is
+# reachable only from its own runner. They stay literal rather than becoming
+# secrets so that pull requests from forks, which receive no secrets, can still
+# run the suite.
 env:
-  UNBUBBLE_DATABASE_URL: postgresql+psycopg://unbubble:unbubble@localhost:5432/unbubble
+  POSTGRES_USER: unbubble
+  POSTGRES_PASSWORD: unbubble
+  POSTGRES_DB: unbubble
 
 jobs:
   python:
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: unbubble
-          POSTGRES_PASSWORD: unbubble
-          POSTGRES_DB: unbubble
+          POSTGRES_USER: ${{ env.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ env.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ env.POSTGRES_DB }}
         ports: ["5432:5432"]
         options: >-
           --health-cmd pg_isready --health-interval 10s
           --health-timeout 5s --health-retries 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           enable-cache: true
 
       - name: Install
         run: uv sync --frozen
 
-      - name: Lint
+      # Composed here rather than written out a second time, so the suite and
+      # the service container cannot disagree about the credentials.
+      - name: Point the suite at the service container
         run: |
-          uv run ruff format --check .
-          uv run ruff check .
+          echo "UNBUBBLE_DATABASE_URL=postgresql+psycopg://$POSTGRES_USER:$POSTGRES_PASSWORD@localhost:5432/$POSTGRES_DB" >> "$GITHUB_ENV"
+
+      - name: Lint
+        run: make lint-py
 
       - name: Typecheck
-        run: uv run mypy packages/core/src services/api/src services/pipeline/src
+        run: make types-py
 
       - name: Migrate
-        run: cd packages/core && uv run alembic upgrade head
+        run: make migrate
 
       - name: Models and migrations agree
         # Catches a model change that was never turned into a migration.
-        run: cd packages/core && uv run alembic check
+        run: make migration-check
 
       - name: Test
-        run: uv run pytest
-
-      - name: Dagster definitions resolve
-        # get_repository_def() is what the code server does at start: it
-        # resolves every asset, check, job and schedule. A bare import passes
-        # on definitions that then refuse to load in the container.
-        run: uv run python -c "from unbubble_pipeline.definitions import defs; r = defs.get_repository_def(); print(len(r.get_all_jobs()), 'jobs', len(r.schedule_defs), 'schedules')"
+        run: make test
 
   openapi:
-    # The committed spec is the contract between backend and frontend. If a
-    # backend schema changes without regenerating it, this job fails; once
-    # regenerated, the frontend's typecheck fails until the client is rebuilt.
-    # That broken build is the point (CLAUDE.md 5).
+    # The committed spec is the contract between backend and frontend. A
+    # backend schema change that skips it fails here, and once regenerated it
+    # fails the frontend typecheck until the client is rebuilt.
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           enable-cache: true
       - run: uv sync --frozen
-      - name: Regenerate the spec
-        run: uv run unbubble-export-openapi openapi.json
       - name: Spec is up to date
-        run: |
-          if ! git diff --quiet -- openapi.json; then
-            echo "::error::openapi.json is stale. Run 'make client' and commit the result."
-            git --no-pager diff -- openapi.json
-            exit 1
-          fi
+        run: make openapi-check
 
   web:
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
 
+      # Regenerates from the committed spec, never from a live API, so this
+      # compares the two committed artefacts against each other.
       - name: Generated client matches the spec
-        run: |
-          pnpm --filter @unbubble/web generate:client
-          if ! git diff --quiet -- apps/web/app/client; then
-            echo "::error::The generated client is stale. Run 'make client' and commit."
-            git --no-pager diff --stat -- apps/web/app/client
-            exit 1
-          fi
+        run: make client-check
 
-      - run: pnpm --filter @unbubble/web lint
-      - run: pnpm --filter @unbubble/web typecheck
-      - run: pnpm --filter @unbubble/web build
+      - run: make lint-web
+      - run: make types-web
+      - run: make web-build

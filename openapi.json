@@ -852,10 +852,6 @@
             "title": "Daily Jitter",
             "type": "number"
           },
-          "facet_count": {
-            "title": "Facet Count",
-            "type": "integer"
-          },
           "fresh_max_age_hours": {
             "title": "Fresh Max Age Hours",
             "type": "number"
@@ -900,12 +896,12 @@
             "title": "Recency Half Life Hours",
             "type": "number"
           },
-          "scarce_max_age_hours": {
-            "title": "Scarce Max Age Hours",
-            "type": "number"
-          },
           "section_cap": {
             "title": "Section Cap",
+            "type": "integer"
+          },
+          "section_count": {
+            "title": "Section Count",
             "type": "integer"
           },
           "weight_quality": {
@@ -935,13 +931,12 @@
           "lean_right_min",
           "contested_spread",
           "max_age_hours",
-          "scarce_max_age_hours",
           "min_pool",
           "fresh_min",
           "fresh_max_age_hours",
           "daily_jitter",
           "blind_spot_floor",
-          "facet_count"
+          "section_count"
         ],
         "title": "FrontpageParameters",
         "type": "object"
@@ -2511,6 +2506,18 @@
             "title": "Language Coverage",
             "type": "array"
           },
+          "last_activity_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity At"
+          },
           "newsroom_count": {
             "title": "Newsroom Count",
             "type": "integer"
@@ -2791,6 +2798,18 @@
             },
             "title": "Language Coverage",
             "type": "array"
+          },
+          "last_activity_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity At"
           },
           "newsroom_count": {
             "title": "Newsroom Count",

@@ -22,31 +22,18 @@ const { data: outlets, isPending } = useQuery(() =>
 
 useSeoMeta({ title: () => t('nav.outlets') })
 
-type Side = 'left' | 'centre' | 'right' | 'unmeasured'
-const ORDER: Record<Side, number> = { left: 0, centre: 1, right: 2, unmeasured: 3 }
-
-/** Which side of the cut a title sits on, measured or classified; the same rule the tally draws. */
-function sideOf(outlet: NonNullable<typeof outlets.value>[number]): Side {
-  const rating = leanRating(outlet)
-  if (rating?.value != null) {
-    if (rating.value <= (outlet.lean_left_max ?? -15)) return 'left'
-    if (rating.value >= (outlet.lean_right_min ?? 15)) return 'right'
-    return 'centre'
-  }
-  if (rating?.side === 'left' || rating?.side === 'right' || rating?.side === 'centre') return rating.side
-  return 'unmeasured'
-}
+const ORDER: Record<OutletZone, number> = { left: 0, centre: 1, right: 2, unmeasured: 3 }
 
 /** Left to right, unmeasured last; alphabetical within a side. */
 const sorted = computed(() =>
   [...(outlets.value ?? [])].sort((a, b) => {
-    const order = ORDER[sideOf(a)] - ORDER[sideOf(b)]
+    const order = ORDER[outletZone(a)] - ORDER[outletZone(b)]
     return order !== 0 ? order : a.name.localeCompare(b.name)
   })
 )
 
 function sideLabel(outlet: NonNullable<typeof outlets.value>[number]): string {
-  const side = sideOf(outlet)
+  const side = outletZone(outlet)
   return side === 'unmeasured' ? t('spectrum.unmeasured') : t(`coverage.${side}`)
 }
 
@@ -158,7 +145,7 @@ const ownerCount = computed(() => new Set((outlets.value ?? []).map(o => o.newsr
               </td>
               <td
                 class="py-2.5 text-right"
-                :class="sideOf(outlet) === 'unmeasured' ? 'text-muted' : 'text-default'"
+                :class="outletZone(outlet) === 'unmeasured' ? 'text-muted' : 'text-default'"
               >
                 {{ sideLabel(outlet) }}
               </td>

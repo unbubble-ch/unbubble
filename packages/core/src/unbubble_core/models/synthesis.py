@@ -178,7 +178,6 @@ class DeadLetter(TimestampMixin, Base):
     subject_id: Mapped[uuid.UUID | None]
     payload: Mapped[dict[str, Any]]
     error: Mapped[str] = mapped_column(Text)
-    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 __all__ = ["DeadLetter", "LlmCall", "Synthesis", "SynthesisReview"]

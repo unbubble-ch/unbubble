@@ -14,7 +14,7 @@ PROD_SSH := ssh -i $(PROD_SSH_KEY) -o BatchMode=yes -o StrictHostKeyChecking=yes
 .PHONY: help
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
-		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-26s\033[0m %s\n", $$1, $$2}'
 
 # --- setup -----------------------------------------------------------------
 
@@ -65,6 +65,19 @@ prune: ## Drop story members the clustering disagrees with (ARGS="<slug> --apply
 .PHONY: quality
 quality: ## Weekly quality report (ARGS="--days 30")
 	uv run python -m unbubble_pipeline.quality $(ARGS)
+
+# Both backfills exist because `fetch_fulltext` only ever selects articles at
+# `fulltext_status == PENDING`: once an article reaches a terminal status it is
+# never revisited, so a field added to the fetch path later is filled for new
+# articles and stays NULL for every older one. Each fills only NULL and never
+# overwrites, so both are safe to re-run and safe to interrupt.
+.PHONY: backfill-previews
+backfill-previews: ## Fill missing preview images (ARGS="<limit> [--all]", default 200, story members only)
+	uv run python -m unbubble_pipeline.backfill_previews $(ARGS)
+
+.PHONY: backfill-public-previews
+backfill-public-previews: ## Fill missing article teasers (ARGS="--limit 200 [--story <slug>]")
+	uv run python -m unbubble_pipeline.backfill_public_previews $(ARGS)
 
 .PHONY: bot
 bot: ## Run the Telegram review bot (approve stories from a phone)
@@ -132,9 +145,24 @@ dagster: ## Run the Dagster UI locally
 openapi: ## Regenerate the committed OpenAPI spec
 	uv run unbubble-export-openapi openapi.json
 
-.PHONY: client
-client: openapi ## Regenerate the typed frontend client from the spec
+.PHONY: client-generate
+client-generate: ## Regenerate the typed frontend client from the committed spec
 	pnpm --filter @unbubble/web generate:client
+
+.PHONY: client
+client: openapi client-generate ## Regenerate the spec and the typed frontend client
+
+.PHONY: openapi-check
+openapi-check: openapi ## Fail if the committed spec no longer matches the API
+	@git diff --quiet -- openapi.json || { \
+		echo 'openapi.json is stale. Run `make client` and commit the result.' >&2; \
+		git --no-pager diff -- openapi.json; exit 1; }
+
+.PHONY: client-check
+client-check: client-generate ## Fail if the committed client no longer matches the committed spec
+	@git diff --quiet -- apps/web/app/client || { \
+		echo 'The generated client is stale. Run `make client` and commit.' >&2; \
+		git --no-pager diff --stat -- apps/web/app/client; exit 1; }
 
 .PHONY: map
 map: ## Rebuild the language-region map asset from its base map
@@ -150,23 +178,42 @@ fmt: ## Format Python and fix lint
 	uv run ruff check --fix .
 	pnpm --filter @unbubble/web exec eslint . --fix
 
-.PHONY: lint
-lint: ## Lint everything
+# Python and frontend stay on separate targets because CI installs one
+# toolchain per job: the Python jobs have no pnpm and the web job has no uv.
+
+.PHONY: lint-py
+lint-py: ## Lint Python
 	uv run ruff format --check .
 	uv run ruff check .
+
+.PHONY: lint-web
+lint-web: ## Lint the frontend
 	pnpm --filter @unbubble/web lint
 
-.PHONY: types
-types: ## Typecheck everything
+.PHONY: lint
+lint: lint-py lint-web ## Lint everything
+
+.PHONY: types-py
+types-py: ## Typecheck Python
 	uv run mypy packages/core/src services/api/src services/pipeline/src
+
+.PHONY: types-web
+types-web: ## Typecheck the frontend
 	pnpm --filter @unbubble/web typecheck
+
+.PHONY: types
+types: types-py types-web ## Typecheck everything
 
 .PHONY: test
 test: ## Run the Python test suite
 	uv run pytest
 
+.PHONY: web-build
+web-build: ## Production build of the frontend
+	pnpm --filter @unbubble/web build
+
 .PHONY: check
-check: lint types test migration-check ## Everything CI runs
+check: lint types test migration-check web-build openapi-check client-check ## Everything CI runs
 
 # --- ops --------------------------------------------------------------------
 
@@ -181,6 +228,46 @@ build: ## Build all container images
 .PHONY: deploy
 deploy: ## Build (SHA-tagged), cancel in-flight runs, recreate, verify the running SHA
 	./deploy/scripts/deploy.sh
+
+# Every script below sources .env itself, so these targets stay one line and
+# work the same from a shell, a make target or a bare SSH command.
+
+.PHONY: restore
+restore: ## Restore all three databases from a local set: make restore SET=backups/<stamp>
+	@test -n "$(SET)" || { echo 'usage: make restore SET=backups/<timestamp>' >&2; exit 1; }
+	./deploy/scripts/restore.sh "$(SET)"
+
+.PHONY: prod-restore
+prod-restore: ## DANGEROUS: restore production from a set on the VPS: make prod-restore SET=...
+	@test -n "$(SET)" || { echo 'usage: make prod-restore SET=backups/<timestamp>' >&2; exit 1; }
+	ssh -t -i $(PROD_SSH_KEY) -o StrictHostKeyChecking=yes $(PROD_USER)@$(PROD_HOST) \
+		'cd $(PROD_DIR) && ./deploy/scripts/restore.sh "$(SET)"'
+
+.PHONY: restore-drill
+restore-drill: ## Phase 6 drill: fetch the newest remote backup set and restore it here, timed
+	@set -a; . ./.env; set +a; \
+	remote="$${UNBUBBLE_BACKUP_REMOTE:-unbubble-backup-crypt:unbubble-db}"; \
+	stamp="$$(rclone lsf --dirs-only "$$remote" | sort | tail -1 | tr -d /)"; \
+	test -n "$$stamp" || { echo "no backup sets in $$remote" >&2; exit 1; }; \
+	echo "restoring $$stamp from $$remote"; \
+	rclone copy "$$remote/$$stamp" "backups/$$stamp"; \
+	time ./deploy/scripts/restore.sh "backups/$$stamp"
+
+.PHONY: umami-db
+umami-db: ## Create Umami's role and database on the running Postgres (idempotent)
+	./deploy/scripts/ensure-umami-db.sh
+
+.PHONY: backup-remote
+backup-remote: ## (Re)configure the encrypted rclone backup remote from .env
+	./deploy/scripts/configure-backup-remote.sh
+
+.PHONY: backup-cron
+backup-cron: ## Install or refresh the nightly backup cron entry for this checkout
+	./deploy/scripts/install-backup-cron.sh
+
+.PHONY: vps-cloud-init
+vps-cloud-init: ## Print the VPS bootstrap cloud-config to paste into the provider console
+	@cat deploy/cloud-init.yaml
 
 .PHONY: prod-status
 prod-status: ## Show production services, health, and the deployed image tag

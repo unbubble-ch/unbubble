@@ -58,3 +58,27 @@ tools/embedding-benchmark/labelled.json
 tools/embedding-benchmark/story_pairs.json
 tools/embedding-benchmark/rerank_results.json
 tools/embedding-benchmark/corpus_bodies.json
+
+# Credential-shaped files. None of these exist in the tree; the point is that a
+# careless `git add -A` cannot publish one.
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+known_hosts
+.netrc
+.npmrc
+.pypirc
+kubeconfig*
+credentials.json
+service-account*.json
+
+# Database snapshots, beyond the *.dump and *.sqlite3 rules above.
+*.sqlite
+*.db
+*.sql

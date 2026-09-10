@@ -88,7 +88,6 @@ def rss_poll(context: AssetExecutionContext, db: PostgresResource) -> Output[int
             if feed.last_modified:
                 headers["If-Modified-Since"] = feed.last_modified
 
-            feed.last_polled_at = datetime.now(UTC)
             try:
                 response = fetcher.head_only(feed.url, headers)
             except DisallowedByRobotsError:
@@ -153,7 +152,6 @@ def sitemap_poll(context: AssetExecutionContext, db: PostgresResource) -> Output
 
         for feed in feeds:
             options: dict[str, Any] = feed.config or {}
-            feed.last_polled_at = datetime.now(UTC)
             # A sitemap the outlet's own robots.txt names is permitted even if
             # it lives on a CDN host that serves no robots.txt of its own.
             fetcher.grant_declared_sitemaps(feed.outlet.url)

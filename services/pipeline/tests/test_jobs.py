@@ -1,4 +1,4 @@
-"""The hourly schedule must not stack runs.
+"""The Dagster definitions resolve, and the hourly schedule does not stack runs.
 
 Both halves of the overlap guard are asserted: the run carries the tag the
 coordinator limits, and the schedule declines to tick while a run is in flight.
@@ -47,6 +47,15 @@ def _repo():  # type: ignore[no-untyped-def]
     from unbubble_pipeline.definitions import defs
 
     return defs.get_repository_def()
+
+
+def test_the_whole_repository_resolves() -> None:
+    """A bare import succeeds on definitions the code server then refuses to
+    load, so resolve every asset, check, job and schedule the way it does."""
+    repo = _repo()
+    assert repo.get_all_jobs()
+    assert repo.schedule_defs
+    assert repo.asset_checks_defs_by_key
 
 
 def test_the_schedules_themselves_skip_while_their_lane_is_in_flight() -> None:

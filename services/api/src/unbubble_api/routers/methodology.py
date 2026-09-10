@@ -25,7 +25,7 @@ from unbubble_api.deps import AppSettings, DbSession
 from unbubble_api.routers.stories import _published_stories
 from unbubble_core.config import Settings
 from unbubble_core.enums import StoryStatus, SynthesisStatus
-from unbubble_core.frontpage import FACETS, SECTION_FLOORS
+from unbubble_core.frontpage import PAGE_BLOCKS, SECTION_FLOORS
 from unbubble_core.llm.budget import spend_today
 from unbubble_core.llm.validation import BUCKETS, shape_of
 from unbubble_core.models import (
@@ -151,13 +151,12 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             weight_reach=settings.frontpage_weight_reach,
             quality_when_unrated=settings.frontpage_quality_when_unrated,
             max_age_hours=settings.frontpage_max_age_hours,
-            scarce_max_age_hours=settings.frontpage_scarce_max_age_hours,
             min_pool=settings.frontpage_min_pool,
             fresh_min=settings.frontpage_fresh_min,
             fresh_max_age_hours=settings.frontpage_fresh_max_age_hours,
             daily_jitter=settings.frontpage_daily_jitter,
             blind_spot_floor=SECTION_FLOORS["for_the_left"],
-            facet_count=len(FACETS),
+            section_count=len(PAGE_BLOCKS),
             lean_left_max=settings.lean_left_max,
             lean_right_min=settings.lean_right_min,
             contested_spread=settings.lean_contested_spread,

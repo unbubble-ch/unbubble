@@ -1,8 +1,8 @@
 {
   "site": {
     "name": "unbubble",
-    "tagline": "Comment les rédactions suisses cadrent le même sujet",
-    "description": "unbubble compare la manière dont les médias alémaniques, romands et tessinois traitent une même actualité – avec sources, sans verdict."
+    "tagline": "Comparer les articles, voir les perspectives, se faire son opinion",
+    "description": "unbubble permet de comparer facilement la couverture des médias suisses par-delà les frontières linguistiques et le spectre politique, de repérer les angles morts et de se faire sa propre idée."
   },
   "nav": {
     "feed": "Actualité",
@@ -13,67 +13,40 @@
     "balance": "Équilibre"
   },
   "feed": {
-    "title": "Sujets du moment",
-    "subtitle": "Par défaut, le fil couvre tout le pays, pas seulement votre région linguistique.",
-    "empty": "Aucun sujet publié pour l'instant.",
-    "filterByLanguage": "Uniquement ma région linguistique"
+    "title": "Sujets du moment"
   },
   "story": {
     "sharedFacts": "De quoi il s'agit",
-    "perspectives": "Voir les bulles",
     "blindSpots": "Ce qui manque",
-    "counts": "{articles}, {newsrooms}",
     "articleCount": "{n} article | {n} articles",
     "newsroomCount": "{n} rédaction | {n} rédactions",
-    "syndicationHint": "Plusieurs titres peuvent reprendre le même texte. Nous comptons les rédactions, pas les mastheads.",
     "synthesisPending": "Synthèse à venir",
     "synthesisPendingHint": "Ce sujet est publié, la comparaison est encore en cours de vérification.",
     "noVerdict": "unbubble ne juge pas qui a raison. Nous décrivons les différences de traitement.",
     "opinion": "Opinion",
     "paywalled": "Article payant",
-    "coverageDetails": "Détails de la couverture",
     "commentary": "Commentaire",
     "commentaryHint": "Pas un compte rendu de l'événement, mais une contribution sur le sujet.",
     "firstToReport": "a publié en premier",
     "alsoAt": "Le même texte aussi chez",
     "languageRegions": "Régions linguistiques",
-    "ownership": "Propriété",
-    "publicBroadcaster": "Public (SSR)",
-    "privatePublishers": "Privé",
-    "spread": "Écart",
-    "spreadPoints": "points sur l'échelle fög",
-    "spreadHint": "Distance entre la rédaction la plus à gauche et la plus à droite parmi celles qui ont couvert le sujet.",
     "howWeMeasure": "Ce que mesure unbubble et ce que fait l'IA",
-    "moreFromNewsroom": "Autres articles de cette rédaction",
-    "claimBackedBy": "Cette affirmation est faite par: {outlets}",
-    "noPerspectiveHere": "Aucune rédaction dans ce groupe.",
     "noCoverageHere": "Aucune couverture dans cette région linguistique.",
-    "politicalBubble": "Bulle politique",
-    "languageBubble": "Bulle linguistique",
     "ourAssessment": "Notre analyse",
     "limitedAssessment": "Base limitée",
     "limitedAssessmentPreviewHint": "Cette analyse repose uniquement sur le titre et l’aperçu accessibles au public, pas sur l’article complet.",
     "limitedAssessmentTruncatedHint": "Cette analyse repose sur une partie limitée de l’article récupéré.",
     "insight": "Ce qui ressort",
-    "originalHeadline": "Original",
     "sortBy": "Trié par",
-    "sort_quality": "Qualité",
-    "sort_recency": "Actualité",
     "alsoPublishedAs": "Le même texte également publié sous le titre",
-    "showMoreArticles": "Afficher 1 article de plus | Afficher {count} articles de plus",
-    "spreadShort": "Écart {n}",
     "articles": "Les articles",
-    "sortedByQuality": "triés par qualité, puis par actualité",
     "lens_position": "Par position",
     "lens_region": "Par région linguistique",
     "lens_time": "Chronologique",
     "chronological": "Chronologique",
-    "firstBy": "d'abord {outlet}",
-    "firstAt": "D'abord",
-    "lastAt": "En dernier",
     "ofArticles": "{n} sur {total} articles",
     "publicPrivate": "Public / privé",
-    "noneOnSide": "Aucune rédaction {side} n’a couvert le sujet.",
+    "noneOnSide": "Aucune rédaction de {side} n’a couvert le sujet.",
     "gapRowHint": "Cette ligne reste en place pour que le vide soit une information et non une case vide.",
     "read": "lu",
     "period": "Période",
@@ -81,28 +54,24 @@
     "assessmentUnavailable": "Pas d’analyse",
     "assessmentUnavailableHint": "Cette version ne contient pas d’analyse suffisamment étayée pour cet article.",
     "noAssessmentCommentary": "Pas un compte rendu de l'événement mais une contribution au sujet – donc sans analyse.",
-    "sameNewsroomNote": "Autre article de cette rédaction – l'analyse ci-dessus vaut pour l'ensemble de sa couverture."
+    "sameNewsroomNote": "Autre article de cette rédaction – l'analyse ci-dessus vaut pour l'ensemble de sa couverture.",
+    "share": "Partager",
+    "linkCopied": "Lien copié"
   },
   "outlet": {
     "owner": "Propriétaire",
     "newsroom": "Rédaction",
-    "language": "Langue",
     "ratings": "Classifications",
     "noRating": "Pas de classification fög",
     "noRatingHint": "Ce titre n'a pas été mesuré par l'étude fög. Nous n'inventons pas de valeur.",
-    "leanScale": "Échelle gauche–droite de −100 à +100",
     "accordingTo": "selon {study}, {year}",
     "measuredTitle": "titre mesuré : {title}",
-    "recentArticles": "Articles récents",
-    "qualityScore": "Score de qualité {score}",
-    "qualityAria": "Score de qualité {value} sur {max}",
     "founded": "fondé en {year}",
     "whoIsBehind": "Qui est derrière",
     "theTitle": "titre",
     "moreOnPublisher": "En savoir plus sur {name}",
     "paywall_metered": "partiellement payant",
     "paywall_hard": "payant",
-    "viaWikipedia": "Description tirée de",
     "languageRegion": "Région linguistique",
     "ownJudgement": "Classement d'unbubble, non mesuré par l'étude fög.",
     "noPositionOnScale": "Aucune position sur l'échelle fög : classement propre, volontairement sans chiffre.",
@@ -146,10 +115,10 @@
       {
         "h": "Comment se construit la une",
         "p": [
-          "La une montre volontairement peu: 25 à 30 sujets environ. Tout sujet publié avec une synthèse vérifiée est candidat; il concourt pendant les 72 heures qui suivent sa publication – sept jours pour les angles morts et les voix uniques, car ces réserves se remplissent au rythme hebdomadaire.",
+          "La une montre volontairement peu: 42 sujets au plus. Tout sujet publié avec une synthèse vérifiée est candidat; il concourt pendant les 72 heures qui suivent sa publication. Les angles morts et les voix uniques n'ont pas de délai – ces réserves se remplissent trop lentement pour cela.",
           "La sélection ne suit pas simplement la pertinence. La page alterne entre classes de couverture – couvert seulement à gauche, seulement à droite, des deux côtés, seulement au centre, non classé – afin que le volume de publication du titre le plus prolifique ne dicte pas l'agenda. Le bilan de cette sélection figure au bas de chaque une.",
-          "Pour que la page se renouvelle chaque jour, chaque sujet reçoit par jour calendaire une petite valeur aléatoire, calculée de manière déterministe à partir du sujet et de la date. La page est identique pour tout le monde et stable au fil de la journée – aucune personnalisation; le lendemain, une autre sélection l'emporte. «Une voix seule» figure dans chaque édition, qui montre en plus exactement une des trois rubriques tournantes.",
-          "Les deux angles morts sont garantis: au moins deux sujets par colonne dès que ce nombre existe quelque part dans le corpus – au besoin des sujets plus anciens, car un angle mort ne cesse pas d'en être un après une semaine. Un sujet quitte la une quand sa fenêtre expire, quand des sujets plus récents le remplacent ou quand la rotation quotidienne l'écarte; il reste accessible par sa propre page."
+          "Pour que la page se renouvelle chaque jour, chaque sujet reçoit par jour calendaire une petite valeur aléatoire, calculée de manière déterministe à partir du sujet et de la date. La page est identique pour tout le monde et stable au fil de la journée – aucune personnalisation; le lendemain, une autre sélection l'emporte. Toutes les rubriques figurent dans chaque édition, y compris «Une voix seule» et les deux rubriques consacrées aux sujets controversés et aux régions linguistiques.",
+          "Les deux angles morts sont garantis: au moins deux sujets par colonne dès que ce nombre existe quelque part dans le corpus – au besoin des sujets plus anciens, car un angle mort ne cesse pas d'en être un après une semaine. Un sujet quitte la une quand sa fenêtre expire ou quand des sujets plus récents le remplacent; il reste accessible par sa propre page."
         ]
       },
       {
@@ -241,11 +210,9 @@
     "forTheRightHint": "Couvert par le centre et la gauche, par aucune rédaction classée à droite.",
     "mostContested": "Les plus éloignés",
     "mostContestedHint": "Les positions des rédactions qui couvrent le sujet sont ici les plus éloignées.",
-    "latest": "En dernier",
+    "latest": "Les plus récents",
     "allThree": "Au-delà des trois frontières linguistiques",
     "allThreeHint": "Sujets traités en allemand, en français et en italien.",
-    "publicOnly": "Uniquement le service public",
-    "publicOnlyHint": "Couvert par les rédactions de la SSR, mais par aucun éditeur privé.",
     "regionDe": "En Suisse alémanique",
     "regionFr": "En Suisse romande",
     "regionIt": "En Suisse italienne",
@@ -269,20 +236,6 @@
     "languageBordersHint": "Ce qui est le plus couvert dans chaque région linguistique, côte à côte.",
     "showAll": "Afficher les {n}",
     "storyCount": "{n} sujet | {n} sujets"
-  },
-  "tag": {
-    "for_the_left": "Pas couvert à gauche",
-    "for_the_right": "Pas couvert à droite",
-    "contested": "Contesté",
-    "all_languages": "Trois langues",
-    "public_only": "SSR uniquement",
-    "for_the_leftHint": "Couvert seulement par le centre et la droite.",
-    "for_the_rightHint": "Couvert seulement par le centre et la gauche.",
-    "contestedHint": "Les médias qui en parlent sont très éloignés sur l'échelle fög.",
-    "all_languagesHint": "Couvert dans les trois régions linguistiques.",
-    "public_onlyHint": "Couvert uniquement par des rédactions de la SSR.",
-    "unique_perspective": "Perspective unique",
-    "unique_perspectiveHint": "Aucune autre rédaction que nous suivons n'en a parlé. Ce média partage presque jamais ses sujets avec les quotidiens, ce texte tient donc seul."
   },
   "ownership": {
     "public_broadcaster": "Service public",
@@ -442,5 +395,307 @@
         ]
       }
     ]
+  },
+  "paper": {
+    "eyebrow": "unbubble.ch · Méthodologie",
+    "title": "Comment fonctionne unbubble",
+    "subtitle": "unbubble lit les sites d'actualité suisses dans trois langues, cherche les articles qui racontent le même événement, et analyse à quel point les rédactions en parlent différemment. Cette page explique comment fonctionnent nos modèles d'IA et nos algorithmes.",
+    "generatedAt": "État au {date}",
+    "toc": {
+      "heading": "Contenu",
+      "items": [
+        {
+          "id": "prinzip",
+          "label": "Le principe"
+        },
+        {
+          "id": "quellen",
+          "label": "Les sources"
+        },
+        {
+          "id": "einstufungen",
+          "label": "Positionnement politique et qualité"
+        },
+        {
+          "id": "ereignis",
+          "label": "Reconnaître le même événement"
+        },
+        {
+          "id": "story",
+          "label": "Seuils pour les sujets"
+        },
+        {
+          "id": "text",
+          "label": "Texte comparatif et vérification"
+        },
+        {
+          "id": "startseite",
+          "label": "La une"
+        },
+        {
+          "id": "andere",
+          "label": "Offres similaires"
+        },
+        {
+          "id": "grenzen",
+          "label": "Limites"
+        },
+        {
+          "id": "weiter",
+          "label": "Ce qui vient ensuite"
+        },
+        {
+          "id": "wer",
+          "label": "Qui est derrière unbubble"
+        },
+        {
+          "id": "technik",
+          "label": "Données techniques"
+        },
+        {
+          "id": "literatur",
+          "label": "Études et sources"
+        }
+      ]
+    },
+    "stats": {
+      "outlets": "Titres",
+      "newsrooms": "Rédactions",
+      "owners": "Maisons d'édition",
+      "articles24h": "Articles, 24 dernières heures",
+      "sampleDate": "Échantillon du {date}",
+      "loading": "Chargement…",
+      "noSample": "Pas encore d'échantillon récent disponible."
+    },
+    "prinzip": {
+      "title": "Le principe",
+      "p": [
+        "Qui lit un ou deux journaux se croit bien informé. C'est souvent vrai. Mais on ne remarque presque jamais quelles histoires n'apparaissent pas du tout dans ses propres sources, ni sous quel angle une autre rédaction aurait présenté la même nouvelle.",
+        "Cet effet de bulle a deux couches. La première est politique : le fait qu'un média paraisse plutôt de gauche ou de droite tient au choix des sujets traités, ainsi qu'à ce que les articles rapportent ou passent sous silence. La seconde couche est linguistique : ce qui occupe la presse alémanique pendant une semaine peut passer presque inaperçu en Suisse romande, et inversement. À cela s'ajoute que de nombreux titres appartiennent à quelques maisons d'édition, si bien que le même texte paraît sous plusieurs noms.",
+        "unbubble rassemble des articles de {outlets} titres suisses, cherche ceux qui traitent du même événement, les regroupe en un sujet et rédige à leur propos une comparaison dans les trois langues nationales. La comparaison décrit ce que tout le monde rapporte, où les versions divergent et qui a gardé le silence. Nous ne jugeons pas qui a raison. Le texte comparatif doit donner envie d'en savoir plus ; sur chaque sujet, cliquer vers l'article original reste l'action la plus importante.",
+        "Entre la parution d'un article dans l'un des médias suivis et un sujet terminé sur unbubble.ch, il y a sept étapes. Le schéma montre ce parcours ; les sections suivantes détaillent chaque étape."
+      ],
+      "figureCaption": "Illustration 1. Le parcours d'un article, du flux de l'éditeur jusqu'à notre page d'accueil.",
+      "steps": [
+        {
+          "title": "Collecte",
+          "detail": "Nous interrogeons plusieurs fois par heure les canaux par lesquels les éditeurs annoncent leurs nouveaux articles.",
+          "note": "{articles24h} articles en 24 h"
+        },
+        {
+          "title": "Lecture",
+          "detail": "Si un article est en libre accès, nous en lisons le texte. Derrière un mur payant, nous nous limitons au chapeau."
+        },
+        {
+          "title": "Comparaison",
+          "detail": "Un modèle d'IA cherche des articles similaires par leur contenu, par-delà les frontières linguistiques. Un autre modèle d'IA, spécialisé, vérifie paire par paire s'il s'agit vraiment du même événement."
+        },
+        {
+          "title": "Regroupement",
+          "detail": "Dès que {minNewsrooms} rédactions indépendantes au moins en parlent, un sujet est créé.",
+          "note": "{storiesPublished} sujets à ce jour"
+        },
+        {
+          "title": "Rédaction",
+          "detail": "Un troisième modèle d'IA lit chaque article individuellement et en tire la comparaison, une fois par langue nationale."
+        },
+        {
+          "title": "Vérification",
+          "detail": "Des contrôles mécaniques comparent chaque affirmation aux sources. Un dernier modèle d'IA valide la version ou la soumet à une personne."
+        },
+        {
+          "title": "Publication",
+          "detail": "La une en sélectionne au plus 42 et les redistribue chaque jour."
+        }
+      ]
+    },
+    "quellen": {
+      "title": "Les sources",
+      "p": [
+        "{outlets} titres, {newsrooms} rédactions indépendantes, {owners} maisons d'édition. Cette sélection doit remplir trois conditions : couvrir les trois régions linguistiques, représenter le spectre politique de la gauche à la droite, et fournir suffisamment de texte en libre accès.",
+        "Nous trouvons les nouveaux articles via les canaux que les éditeurs proposent eux-mêmes, le plus souvent un flux d'actualité ou un répertoire lisible par machine. Nous vérifions pour chaque titre quel canal fonctionne de manière fiable.",
+        "Un article payant reste payant. Nous ne contournons aucun mur payant. Ce que cela signifie pour l'analyse est expliqué sous «Limites».",
+        "Le romanche manque. Cette quatrième langue nationale n'a aujourd'hui aucun média d'actualité que nous suivions."
+      ],
+      "outletsLink": "Les {outlets} titres, avec propriétaires et évaluations"
+    },
+    "einstufungen": {
+      "title": "Positionnement politique et qualité",
+      "p": [
+        "À côté de chaque média figure un signe qui le situe à gauche, au centre ou à droite. Pour {measuredCount} des rédactions suivies, ce positionnement provient d'une étude du fög de l'Université de Zurich. Des chercheurs y ont analysé comment 23 titres ont couvert 44 votations fédérales entre 2018 et 2023, et en ont déduit pour chaque titre une position sur une échelle de −100 à +100. C'est nous qui fixons où commence «la gauche» ou «la droite» : à ±{leanCut} points d'écart par rapport au centre.",
+        "Pour {editorialCount} autres rédactions, aucune valeur mesurée n'existe. Nous les positionnons alors nous-mêmes, en nous appuyant sur des éléments vérifiables : pour la RSI, sur le fait que le fög a mesuré au centre ses rédactions sœurs SRF et RTS. Pour le P.S., sur qui l'édite. Sur l'échelle, ces positionnements sont représentés par un signe creux, et la source indique qu'ils viennent de nous.",
+        "L'évaluation de qualité en étoiles provient du Medienqualitätsrating MQR-24 et, lorsque celui-ci ne couvre pas un média, de l'Annuaire qualité des médias (Jahrbuch Qualität der Medien) du fög. Les deux études mesurent différemment et ne sont jamais combinées en une seule valeur. En survolant les étoiles avec le curseur, on voit la valeur d'origine, son échelle et la source."
+      ],
+      "figureCaption": "Illustration 2. L'échelle de l'étude du fög, de −100 à +100. Le titre sélectionné apparaît en foncé parmi les autres rédactions, plus pâles – comme sur chaque page média. Un signe creux indique un positionnement établi par unbubble.",
+      "chooseOutlet": "Mettre en évidence un titre sur l'échelle"
+    },
+    "ereignis": {
+      "title": "Reconnaître le même événement",
+      "p": [
+        "Deux modèles d'IA spécialisés travaillent ici l'un après l'autre. Le premier lit un article et en tire un vecteur de {dimensions} nombres. Ce vecteur représente mathématiquement le contenu. Deux articles sur le même sujet reçoivent des vecteurs semblables, que l'un soit rédigé en allemand et l'autre en italien.",
+        "Mais des vecteurs semblables signifient : sujet semblable, pas forcément même événement. Deux comptes rendus sur deux apparitions différentes de la même personnalité politique se retrouvent juste côte à côte. C'est pourquoi intervient un second modèle, spécialisé dans les paires. Il lit une paire d'articles dans son ensemble et retourne une valeur entre 0 et 1 : s'agit-il du même événement ? Ce second modèle ne reçoit que les paires dont la similarité dépasse un premier seuil, car cette vérification est coûteuse.",
+        "Les groupes très volumineux, nous les divisons encore le long de leurs liens les plus faibles. Les groupes qui ne peuvent pas être séparés proprement, nous les écartons. Mieux vaut deux sujets distincts qu'un seul qui mélange des éléments sans rapport.",
+        "Quand un second titre reprend le même texte presque sans le modifier, la comparaison des vecteurs le révèle. De telles copies ne comptent que pour une seule voix."
+      ],
+      "spaceCaption": "Illustration 3. Une semaine d'articles. Chaque signe représente {dimensions} nombres, projetés sur deux axes.",
+      "pairsCaption": "Illustration 4. Paires d'articles issues d'une semaine. En horizontal, leur similarité ; en vertical, la valeur du second modèle. Les lignes pointillées sont les seuils avec lesquels le système travaille réellement."
+    },
+    "story": {
+      "title": "Seuils pour les sujets",
+      "p": [
+        "Un sujet apparaît dès que {minNewsrooms} rédactions indépendantes les unes des autres au moins en ont parlé, c'est-à-dire des rédactions d'éditeurs différents. Sur chaque sujet figurent les deux chiffres : «X articles, Y rédactions».",
+        "Deux exceptions abaissent ce seuil à {oneSidedMinNewsrooms} rédactions. Premièrement : toute la couverture classée se situe d'un seul côté du spectre. Un sujet dont seuls des titres classés à droite parlent est exactement l'angle mort pour lequel unbubble existe. Dès que le centre en parle aussi, le seuil normal s'applique de nouveau. Deuxièmement : un sujet n'est paru que dans une seule région linguistique.",
+        "Un article que personne d'autre n'a repris peut apparaître comme voix isolée. À condition qu'il provienne d'un titre qui se retrouve rarement en groupe, qu'il ait un lien de contenu avec l'actualité du moment et qu'il soit disponible en texte intégral. La WOZ paraît une fois par semaine. Si seule comptait la compagnie d'autres articles, un hebdomadaire n'apparaîtrait jamais ici."
+      ],
+      "sport": "Nous laissons le sport de côté. Les transferts de football franchissent tous les seuils sans effort et n'aident en rien à sortir de sa bulle."
+    },
+    "text": {
+      "title": "Texte comparatif et vérification",
+      "p": [
+        "Première étape : un modèle d'IA lit chaque article du sujet individuellement, dans sa langue d'origine, et consigne dans un format fixe ce qu'il contient. Messages clés, angle de traitement, ton, choix des mots, omissions, au maximum une citation littérale, ainsi que le titre traduit dans les deux autres langues nationales.",
+        "Deuxième étape : un autre modèle d'IA reçoit toutes ces notes ensemble, inchangées dans leurs langues respectives, ainsi que les positionnements des titres. Il en rédige la comparaison trois fois : en allemand, en français, en italien, chaque fois à partir du même matériau. Rédiger une seule version puis la traduire détruirait les nuances qui sont justement en jeu ici.",
+        "Le texte suit une structure fixe. «De quoi il s'agit» rassemble ce que toutes les sources rapportent en commun. «Ce qui ressort» nomme les différences de contenu, de ton et ce qui reste non-dit. Suit ensuite un court paragraphe par rédaction. «Ce qui manque» nomme le camp ou la région dont rien n'est venu.",
+        "Avant publication, chaque version passe par une série de contrôles mécaniques. Chaque média cité doit réellement figurer dans le sujet. Chaque citation doit se trouver mot pour mot dans les notes du titre cité, ne pas dépasser {quoteMaxWords} mots et ne pas migrer d'une rédaction à une autre. Le texte doit être dans la langue demandée. Chaque lacune affirmée est comparée à la couverture réelle.",
+        "Si un contrôle échoue, le modèle réécrit. S'il échoue à nouveau, le texte est rejeté. Au cours des {guardrailDays} derniers jours, ces contrôles ont examiné {guardrailChecked} versions et en ont refusé {guardrailFailures}.",
+        "{review}",
+        "Si un sujet gagne une rédaction supplémentaire, une nouvelle version est créée, et tout le processus décrit ci-dessus recommence."
+      ],
+      "reviewHuman": "Ensuite, une personne lit les trois versions et les valide ou les refuse. Sans cette validation, rien n'est publié.",
+      "reviewTriage": "Ensuite, un second modèle de langue relit chaque version en la confrontant aux notes et à la liste des rédactions qui en ont parlé. Il la valide ou la soumet, avec justification, à une personne. Au cours des {triageDays} derniers jours, {triageApproved} versions sont passées automatiquement et {triageRaised} ont été soumises à une personne, soit {raiseRate} pour cent."
+    },
+    "startseite": {
+      "title": "La une",
+      "p": [
+        "La une affiche au plus 42 sujets.",
+        "Chaque sujet apparaît une fois, dans la rubrique à laquelle il appartient. Les angles morts gardent leur place, au besoin avec des sujets plus anciens, car un angle mort ne cesse pas d'en être un après une semaine. Rien n'est personnalisé. La page est identique pour tout le monde durant la journée et se renouvelle chaque jour.",
+        "La petite carte à côté des sujets montre dans quelles régions linguistiques on en a parlé. Clair signifie : aucune couverture. Plus c'est foncé, plus de rédactions de la région en ont parlé. Chaque canton est rattaché à la langue de sa majorité."
+      ]
+    },
+    "andere": {
+      "title": "Offres similaires",
+      "p": [
+        "Ground News a montré la voie, mais travaille uniquement en anglais et fonde ses classements sur trois systèmes d'évaluation américains. dialög, de la SSR, traduit des débats modérés dans toutes les langues nationales. L'Europe Media Monitor de la Commission européenne regroupe chaque jour des centaines de milliers d'articles en plus de 70 langues, comme outil pour des analystes. Aucune de ces offres ne compare comment les rédactions d'un même pays écrivent sur le même événement. Nous avons appris de ces trois-là."
+      ]
+    },
+    "grenzen": {
+      "title": "Limites",
+      "p": [
+        "Murs payants. Pour un titre entièrement payant, l'analyse ne lit que le chapeau. Cela touche justement nzz.ch, l'un des pôles mesurés de l'échelle. Trois lignes de chapeau permettent tout au plus de deviner le cadrage d'un article. Ce problème ne peut se résoudre que par un accord avec l'éditeur.",
+        "Couverture à gauche. Un seul titre mesuré se situe à gauche de la coupure : {leftTitles}. Nous classons nous-mêmes {editorialLeftCount} autres à gauche, mais un classement de notre part n'est pas un contrepoids mesuré. Le côté gauche du spectre ne devient donc visible presque exclusivement que par des voix isolées. C'est la principale raison d'intégrer d'autres titres.",
+        "{review}",
+        "Erreurs de regroupement. Nous vérifions après coup quels articles auraient en fait dû rejoindre un sujet existant. Les échecs touchent de façon disproportionnée les titres italophones et hebdomadaires, c'est-à-dire précisément les voix qui distingueraient un sujet des autres.",
+        "Classements qui vieillissent. L'étude du fög a analysé la couverture de 2018 à 2023. Les rédactions changent de direction et de ligne éditoriale. Il n'existe actuellement aucune mesure plus récente avec la même rigueur."
+      ],
+      "reviewHuman": "Jugement automatisé. La validation dépend d'une personne qui lit chaque texte. Le site avance donc seulement aussi vite qu'une personne peut lire, et ce qui paraît dépend de son attention.",
+      "reviewTriage": "Jugement automatisé. Les contrôles mécaniques sont stricts, mais les décisions plus fines sont prises par un modèle de langue. Une personne ne voit que ce que le modèle lui soumet."
+    },
+    "weiter": {
+      "title": "Ce qui vient ensuite",
+      "p": [
+        "Un mode votations : pour chaque votation fédérale, une page dédiée montrant comment les titres des trois régions linguistiques cadrent l'objet soumis au vote.",
+        "Ensuite un mode élections, d'autres sources, dont un second titre mesuré à gauche de la coupure, et le code source, pour que chaque seuil de cette page puisse être recalculé."
+      ]
+    },
+    "wer": {
+      "title": "Qui est derrière unbubble",
+      "p": [
+        "unbubble est un projet de LatentSpace Labs GmbH, à Zurich. Il est dirigé par Joel Barmettler, diplômé en intelligence artificielle et chercheur sur les biais politiques dans les modèles de langue.",
+        "Le projet s'autofinance pour l'instant. Nous cherchons des financements auprès de fondations, car une offre qui compare les médias ne devrait pas vivre de la publicité que ces mêmes maisons de presse vendent."
+      ],
+      "personLink": "Joel Barmettler sur souverana.ch"
+    },
+    "technik": {
+      "title": "Données techniques",
+      "intro": "Pour celles et ceux qui veulent en savoir plus. Les valeurs correspondent à l'état indiqué en haut de cette page.",
+      "rows": {
+        "embedding": "Modèle d'embedding",
+        "embeddingValue": "{model}, {dimensions} dimensions, les premiers {bodyChars} caractères par article",
+        "reranker": "Reranker",
+        "rerankerValue": "{rerankerModel}",
+        "similarityThreshold": "Seuil de similarité",
+        "similarityThresholdValue": "{cosineThreshold}",
+        "rerankThreshold": "Seuil du reranker",
+        "rerankThresholdValue": "{rerankThreshold}",
+        "llm": "Modèle de langue",
+        "llmValue": "{modelExtraction} pour les notes, {modelSynthesis} pour le texte comparatif, {modelReview} pour la validation",
+        "llmValueSame": "{modelSynthesis} pour les notes, le texte comparatif et la validation",
+        "gate": "Seuil pour un sujet",
+        "gateValue": "{minNewsrooms} rédactions, {oneSidedMinNewsrooms} en cas de couverture unilatérale",
+        "cut": "Coupure gauche/droite",
+        "cutValue": "±{leanCut} (échelle fög)",
+        "quote": "Longueur des citations",
+        "quoteValue": "au maximum {quoteMaxWords} mots",
+        "retention": "Conservation du texte intégral",
+        "retentionValue": "{retentionDays} jours",
+        "teaser": "Chapeau",
+        "teaserValue": "au maximum {teaserChars} caractères",
+        "crawler": "Identifiant du robot",
+        "crawlerValue": "{userAgent}",
+        "frontpage": "Fenêtre de la une",
+        "frontpageValue": "{maxAgeHours} h",
+        "relevanceHalfLife": "Demi-vie de pertinence",
+        "relevanceHalfLifeValue": "{halfLife} h",
+        "relevanceReach": "Portée de pertinence",
+        "relevanceReachValue": "jusqu'à {reachFull} rédactions",
+        "sections": "Rubriques",
+        "sectionsValue": "{sectionCount} rubriques fixes, au moins {blindSpotFloor} sujets par angle mort"
+      }
+    },
+    "references": {
+      "title": "Études et sources",
+      "items": [
+        {
+          "label": "fög, Studie zur politischen Positionierung Schweizer Medien (2023)",
+          "url": "https://www.foeg.uzh.ch/de/news/2023/Studie-Abstimmungsberichterstattung.html"
+        },
+        {
+          "label": "fög, Jahrbuch Qualität der Medien, Methodik",
+          "url": "https://www.foeg.uzh.ch/de/jahrbuch-qdm/methodik.html"
+        },
+        {
+          "label": "Verein Medienqualität Schweiz, Medienqualitätsrating MQR-24",
+          "url": "https://medienqualitaet-schweiz.ch/medienqualitaetsrating-mqr-24/"
+        },
+        {
+          "label": "Ground News, Rating System",
+          "url": "https://ground.news/rating-system"
+        },
+        {
+          "label": "Poynter (2021), Should you trust media bias charts?",
+          "url": "https://www.poynter.org/fact-checking/media-literacy/2021/should-you-trust-media-bias-charts/"
+        },
+        {
+          "label": "SRG SSR, Lancierung des Pilotprojekts dialög",
+          "url": "https://www.srgssr.ch/de/news-medien/news/die-srg-ssr-lanciert-das-pilotprojekt-dialog"
+        },
+        {
+          "label": "Europe Media Monitor, Überblick des Joint Research Centre",
+          "url": "https://emm.newsbrief.eu/overview.html"
+        }
+      ]
+    },
+    "embedding": {
+      "ariaLabel": "Nuage de points : une semaine d'articles, ramenés à deux dimensions",
+      "legendDe": "Allemand",
+      "legendFr": "Français",
+      "legendIt": "Italien",
+      "legendFill": "plein = dans un sujet · creux = seul",
+      "clustered": "dans un sujet",
+      "standalone": "seul"
+    },
+    "relationships": {
+      "ariaLabel": "Nuage de points : similarité contre le jugement du second modèle",
+      "xAxis": "Similarité dans l'espace",
+      "yAxis": "Jugement du second modèle",
+      "cosineLabel": "Similarité",
+      "rerankLabel": "Jugement",
+      "sameStory": "même sujet",
+      "differentStory": "non regroupés",
+      "crossLanguage": "entre langues",
+      "sameLanguage": "même langue",
+      "legendFilled": "plein = même sujet",
+      "legendHollow": "creux = non regroupés",
+      "legendDashed": "pointillé = seuils utilisés"
+    }
   }
 }

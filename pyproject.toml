@@ -3,6 +3,7 @@ name = "unbubble"
 version = "0.1.0"
 description = "unbubble.ch - Swiss news perspective platform (workspace root)"
 requires-python = ">=3.12,<3.13"
+license = { text = "FSL-1.1-ALv2" }
 dependencies = [
     "unbubble-core",
     "unbubble-api",

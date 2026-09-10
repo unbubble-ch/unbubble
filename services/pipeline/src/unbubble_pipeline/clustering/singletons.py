@@ -207,17 +207,16 @@ def choose(
                 # "unique perspective" is the failure this filter exists to stop.
                 log.warning("singletons.unverifiable_candidate", article_id=str(article_id))
                 continue
-            if True:
-                results = reranker.score(text, [member_texts[m] for m in nearest])
-                event = max((r.score for r in results), default=0.0)
-                if event >= settings.rerank_threshold:
-                    log.info(
-                        "singleton.is_a_clustering_miss",
-                        title=articles[article_id].title[:70],
-                        topic=round(score, 3),
-                        event_score=round(event, 3),
-                    )
-                    continue
+            results = reranker.score(text, [member_texts[m] for m in nearest])
+            event = max((r.score for r in results), default=0.0)
+            if event >= settings.rerank_threshold:
+                log.info(
+                    "singleton.is_a_clustering_miss",
+                    title=articles[article_id].title[:70],
+                    topic=round(score, 3),
+                    event_score=round(event, 3),
+                )
+                continue
         chosen.append(
             Candidate(
                 article_id=article_id,

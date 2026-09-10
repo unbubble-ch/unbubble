@@ -117,10 +117,12 @@ const today = computed(() =>
 
 const year = computed(() => new Date(renderedAt.value).getFullYear())
 
-// Read marks live in the reader's browser; they load after mount so the
-// server-rendered page never depends on them.
-const readMarks = useReadMarks()
-onMounted(() => readMarks.load())
+// Read marks live in the reader's browser and load themselves after mount, so
+// the server-rendered page never depends on them. Claimed here at the root on
+// purpose: the shared store binds its deferred first read to whichever
+// component asks for it first, and the root is the one component guaranteed to
+// be mounted before any tile that renders a mark.
+useReadMarks()
 </script>
 
 <template>

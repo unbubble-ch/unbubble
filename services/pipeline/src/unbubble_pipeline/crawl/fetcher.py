@@ -35,7 +35,6 @@ class FetchResult:
     url: str
     status_code: int
     text: str
-    content_type: str
     #: The URL after redirects; used to spot a redirect to a login wall.
     final_url: str
 
@@ -168,7 +167,6 @@ class PoliteFetcher:
             url=url,
             status_code=response.status_code,
             text=response.text,
-            content_type=response.headers.get("content-type", "").split(";")[0].strip(),
             final_url=final_url,
         )
 

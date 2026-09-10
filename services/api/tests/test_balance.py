@@ -25,6 +25,9 @@ class _Story:
 
     def __init__(self, articles: list[object], commentary: list[object] | None = None) -> None:
         self.id = uuid.uuid4()
+        # Read by `_summary` for the sitemap's `lastmod`. Here rather than set
+        # per-test, because a story always has the attribute even when empty.
+        self.last_activity_at = None
         sources = [
             SimpleNamespace(
                 article=article,

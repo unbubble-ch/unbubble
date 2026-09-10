@@ -49,7 +49,12 @@ Combined estimate: USD 0.044664.
 
 ## Artifacts and limits
 
-Runner: services/pipeline/src/unbubble_pipeline/verification_benchmark.py.
+Runner: `services/pipeline/src/unbubble_pipeline/verification_benchmark.py`, deleted on
+2026-09-10. It benchmarked `framing_eval`'s evidence audit, which was never wired into
+the production synthesis path, and it read the full text of two named stories -- which
+the retention job purges after `fulltext_retention_days`, so it would have stopped
+working on its own. This report and the raw outputs beside it are the record; recover
+the script from git history if the experiment is ever resumed.
 Source text is read from local storage and not included in this report. The fixture stores paraphrased observations and expected labels, not source bodies. Source/prompt hashes and raw structured model outputs are saved beside this report.
 
 This small hand-selected diagnostic set was developed after inspecting the failure cases. It is not blind, statistically meaningful, or representative of the full editorial workload. It tests verification, not how well these models would generate article perspectives. Production prompts, models and publication status remain unchanged.

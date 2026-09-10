@@ -1,3 +1,5 @@
+import { createSharedComposable, useLocalStorage } from '@vueuse/core'
+
 /**
  * What this reader has already read, remembered in their own browser.
  *
@@ -11,7 +13,7 @@
  * after mount, so server-rendered HTML never depends on it and hydration stays
  * deterministic; the marks fade in a tick after the page does.
  *
- * Kept small on purpose: entries older than ninety days are dropped on load,
+ * Kept small on purpose: entries older than ninety days are dropped on read,
  * and the store is capped, so a heavy reader's browser is not asked to hold
  * years of ids.
  */
@@ -24,57 +26,95 @@ interface Marks {
   stories: Record<string, number>
 }
 
-export function useReadMarks() {
-  const marks = useState<Marks>('read-marks', () => ({ articles: {}, stories: {} }))
-  const hydrated = useState<boolean>('read-marks-hydrated', () => false)
+const empty = (): Marks => ({ articles: {}, stories: {} })
 
-  function prune(map: Record<string, number>): Record<string, number> {
-    const cutoff = Date.now() - MAX_AGE_MS
-    const kept = Object.entries(map).filter(([, at]) => at > cutoff)
-    kept.sort((a, b) => b[1] - a[1])
-    return Object.fromEntries(kept.slice(0, CAP))
-  }
+function prune(map: Record<string, number>): Record<string, number> {
+  const cutoff = Date.now() - MAX_AGE_MS
+  const kept = Object.entries(map).filter(([, at]) => at > cutoff)
+  kept.sort((a, b) => b[1] - a[1])
+  return Object.fromEntries(kept.slice(0, CAP))
+}
 
-  function load() {
-    if (!import.meta.client || hydrated.value) return
+/**
+ * Pruning lives in the serializer because that is the one place a stored value
+ * is turned back into state, which is exactly where the ninety-day cutoff and
+ * the cap should apply. A corrupt or foreign value in our key is treated as a
+ * first visit rather than an error: nothing here is worth a broken page.
+ */
+const serializer = {
+  read(raw: string): Marks {
     try {
-      const raw = window.localStorage.getItem(KEY)
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<Marks>
-        marks.value = {
-          articles: prune(parsed.articles ?? {}),
-          stories: prune(parsed.stories ?? {})
-        }
+      const parsed = JSON.parse(raw) as Partial<Marks>
+      return {
+        articles: prune(parsed.articles ?? {}),
+        stories: prune(parsed.stories ?? {})
       }
     } catch {
-      // Storage unavailable or corrupt: behave as a first visit.
+      return empty()
     }
-    hydrated.value = true
+  },
+  write(value: Marks): string {
+    return JSON.stringify(value)
   }
+}
 
-  function save() {
-    if (!import.meta.client) return
-    try {
-      window.localStorage.setItem(KEY, JSON.stringify(marks.value))
-    } catch {
-      // Quota or private mode: the marks simply do not persist this session.
-    }
-  }
+/**
+ * One shared ref for the whole page.
+ *
+ * Eight components read these marks on a single story page, and independent
+ * `useLocalStorage` calls would *not* stay in step: the browser's `storage`
+ * event fires in other documents, never in the one that wrote, so each copy
+ * would keep its own stale view. `createSharedComposable` ref-counts a single
+ * instance instead, and on the server it returns the plain composable, so each
+ * request still gets its own empty state and nothing leaks between them.
+ *
+ * `initOnMounted` defers the first read to mount, which is what keeps the
+ * server's "nothing read" markup and the browser's first paint identical.
+ * Note that it binds its hook to whichever component calls this first -- `app.vue`
+ * calls it at the root, so that is the root component and the timing is
+ * deterministic rather than dependent on which tile rendered first.
+ */
+const useMarks = createSharedComposable(() =>
+  useLocalStorage<Marks>(KEY, empty(), {
+    initOnMounted: true,
+    // Nothing is stored until the reader actually reads something: an empty
+    // store should not create a key in every visitor's browser.
+    writeDefaults: false,
+    /**
+     * Synchronous writes, and this one is load-bearing rather than a
+     * preference.
+     *
+     * The story page marks itself read in its own `onMounted`, and Vue mounts
+     * children before parents, so that fires *before* the root's deferred
+     * first read. With the default `'pre'` flush the mark is still sitting in
+     * a pending watcher when that read runs, the read finds an empty key and
+     * assigns the default over it, and the visit is forgotten -- measured, not
+     * theorised: `stories` came back `{}` on every story page.
+     *
+     * Writing synchronously means the read finds the mark already in storage
+     * and keeps it, which is exactly why the hand-rolled version this replaced
+     * called `localStorage.setItem` inline.
+     */
+    flush: 'sync',
+    serializer
+  })
+)
+
+export function useReadMarks() {
+  const marks = useMarks()
 
   function markArticle(id: string) {
     if (!id) return
     marks.value = { ...marks.value, articles: { ...marks.value.articles, [id]: Date.now() } }
-    save()
   }
 
   function markStory(slug: string) {
     if (!slug) return
     marks.value = { ...marks.value, stories: { ...marks.value.stories, [slug]: Date.now() } }
-    save()
   }
 
   const isArticleRead = (id: string | undefined | null) => Boolean(id && marks.value.articles[id])
   const isStorySeen = (slug: string | undefined | null) => Boolean(slug && marks.value.stories[slug])
 
-  return { load, markArticle, markStory, isArticleRead, isStorySeen, hydrated }
+  return { markArticle, markStory, isArticleRead, isStorySeen }
 }

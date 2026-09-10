@@ -43,7 +43,6 @@ const I18N_KEY: Record<string, string> = {
   for_the_right: 'forTheRight',
   most_contested: 'mostContested',
   all_three_languages: 'allThree',
-  public_only: 'publicOnly',
   region_de: 'regionDe',
   region_fr: 'regionFr',
   region_it: 'regionIt',
@@ -65,7 +64,7 @@ function hintFor(key: string): string | undefined {
  * Each block in the form its data asks for. The API's own `layout` hint
  * (carousel / list) is the fallback for anything not named here.
  */
-const LAYOUT: Record<string, 'feature' | 'spread' | 'trilingual' | 'voices' | 'classic' | 'ledger' | 'carousel' | 'rhythm'> = {
+const LAYOUT: Record<string, 'feature' | 'spread' | 'trilingual' | 'voices' | 'carousel' | 'rhythm'> = {
   top: 'feature',
   most_contested: 'spread',
   all_three_languages: 'trilingual',
@@ -74,8 +73,7 @@ const LAYOUT: Record<string, 'feature' | 'spread' | 'trilingual' | 'voices' | 'c
   // afterthought, and the picture-led feature split looked wrong without
   // pictures -- which stay reserved for the lead and the broad block
   // (decision 2026-08-28). Order stays purely chronological.
-  latest: 'rhythm',
-  public_only: 'ledger'
+  latest: 'rhythm'
 }
 
 /**
@@ -102,7 +100,6 @@ const ORDER = [
   'blind-spots',
   'most_contested',
   'languages',
-  'public_only',
   'latest'
 ] as const
 

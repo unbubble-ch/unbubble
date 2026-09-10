@@ -1,8 +1,9 @@
 {
   "name": "unbubble",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",
-  "packageManager": "pnpm@10.20.0",
+  "packageManager": "pnpm@10.34.5",
   "engines": {
     "node": ">=22"
   },
@@ -12,5 +13,11 @@
     "lint": "pnpm --filter @unbubble/web lint",
     "typecheck": "pnpm --filter @unbubble/web typecheck",
     "generate:client": "pnpm --filter @unbubble/web generate:client"
+  },
+  "pnpm": {
+    "overrides": {
+      "js-yaml@^4": "^4.3.2",
+      "fflate@^0.7": "^0.7.5"
+    }
   }
 }

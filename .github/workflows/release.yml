@@ -6,8 +6,11 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
-# Explicit deploys only. No Watchtower: a container that updates itself is a
-# container nobody chose to update.
+permissions:
+  contents: read
+
+# Deployments queue rather than cancel each other: interrupting one mid-flight
+# leaves the VPS holding a half-applied release.
 concurrency:
   group: deploy
   cancel-in-progress: false
@@ -22,6 +25,7 @@ jobs:
   images:
     needs: quality
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
@@ -34,21 +38,20 @@ jobs:
             dockerfile: services/pipeline/Dockerfile
           - name: web
             dockerfile: apps/web/Dockerfile
-          # Caddy with the rate-limit plugin. Built and published like the
-          # application images, so a change to deploy/caddy/Dockerfile is
-          # released the same way code is -- and the VPS never compiles Go.
+          # The rate-limit plugin rules out the upstream Caddy image, and a
+          # custom build belongs on the same release path as the application.
           - name: caddy
             dockerfile: deploy/caddy/Dockerfile
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/metadata-action@v5
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
         with:
           images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/unbubble-${{ matrix.name }}
@@ -57,7 +60,7 @@ jobs:
             type=ref,event=tag
             type=raw,value=latest,enable={{is_default_branch}}
 
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
         with:
           context: .
           file: ${{ matrix.dockerfile }}
@@ -68,71 +71,78 @@ jobs:
           cache-to: type=gha,mode=max
           sbom: true
           provenance: mode=max
-          # Stamped into the image so `make health` can compare the running
-          # commit against HEAD (deploy/scripts/deploy.sh does the same locally).
+          # Stamped in so `make health` can tell which commit is actually
+          # serving; deploy/scripts/deploy.sh stamps the same value locally.
           build-args: |
             GIT_SHA=${{ github.sha }}
 
   deploy:
     needs: images
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment: production
     permissions:
       contents: read
       packages: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The bundle must contain every reachable parent object so the VPS
-          # can initialize a complete repository without GitHub credentials.
+          # The bundle must carry every reachable parent object, or the VPS
+          # cannot build a complete repository out of it.
           fetch-depth: 0
 
-      # The VPS intentionally has no long-lived GitHub credential.  Ship a
-      # single-commit bundle over the already authenticated deployment SSH
-      # channel instead of asking the server to clone the private repository.
+      # The VPS holds no long-lived GitHub credential, so the source travels
+      # over the deployment SSH channel that is already authenticated instead
+      # of the server cloning a private repository.
       - name: Create source bundle
         run: git bundle create unbubble.bundle HEAD
 
-      - name: Copy source bundle to the VPS
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          source: "unbubble.bundle"
-          target: "/opt/unbubble"
+      # Every other production task in this repository reaches the VPS with
+      # plain ssh under a pinned host key (PROD_SSH in the Makefile). The
+      # deploy path does the same, so no third party handles the key. The
+      # timeouts matter as much as the credentials: an unreachable VPS must
+      # fail in seconds rather than hold the deploy concurrency group.
+      - name: Authorize the deployment SSH channel
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          umask 077
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          # The secret carries key type and material only. Naming the host here
+          # keeps it correct whichever address DEPLOY_HOST holds.
+          printf '%s %s\n' "$DEPLOY_HOST" "$DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<CONFIG
+          Host vps
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            IdentityFile ~/.ssh/deploy
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            ConnectTimeout 30
+            ServerAliveInterval 15
+            ServerAliveCountMax 4
+          CONFIG
+
+      - name: Copy the source bundle to the VPS
+        run: scp unbubble.bundle vps:/opt/unbubble/
 
       - name: Pull and restart on the VPS
-        uses: appleboy/ssh-action@v1
         env:
-          # This job-scoped token expires when the deployment finishes. Using
-          # the long-lived GHCR PAT here made it visible in the remote shell's
-          # process arguments for the duration of every deployment.
+          # Scoped to this job and expired by the time it ends, so exposure
+          # cannot outlive the run. It travels in the piped script rather than
+          # in arguments, which the remote process list would show.
           GHCR_USERNAME: ${{ github.repository_owner }}
           GHCR_READ_TOKEN: ${{ github.token }}
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          fingerprint: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
-          envs: GHCR_USERNAME,GHCR_READ_TOKEN
-          script: |
-            set -euo pipefail
-            printf '%s' "$GHCR_READ_TOKEN" | docker login ghcr.io --username "$GHCR_USERNAME" --password-stdin >/dev/null
-            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
-            cd /opt/unbubble
-            if [ ! -d .git ]; then git init -q; fi
-            # The initial bootstrap may have left an unpacked source tree in
-            # this directory. Remove only untracked files from that tree;
-            # production secrets and backup state are deliberately preserved.
-            git clean -fd -e .env -e backups -e unbubble.bundle
-            # A previous interrupted/manual release may have left tracked files
-            # modified. Reset them before checking out the immutable release
-            # commit so deployment is self-healing and never depends on the
-            # VPS working tree state.
-            git reset --hard HEAD
-            git fetch --no-tags ./unbubble.bundle ${{ github.sha }}
-            git checkout --detach ${{ github.sha }}
-            rm -f ./unbubble.bundle
-            ./deploy/scripts/deploy-release.sh ${{ github.sha }}
+          GIT_SHA: ${{ github.sha }}
+        run: |
+          {
+            printf 'GHCR_USERNAME=%q\n' "$GHCR_USERNAME"
+            printf 'GHCR_READ_TOKEN=%q\n' "$GHCR_READ_TOKEN"
+            printf 'GIT_SHA=%q\n' "$GIT_SHA"
+            cat deploy/scripts/remote-release.sh
+          } | ssh vps bash -s
