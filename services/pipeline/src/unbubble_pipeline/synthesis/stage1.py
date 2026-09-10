@@ -8,10 +8,8 @@ was derived from is not.
 """
 
 import hashlib
-import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
 
 import structlog
 from sqlalchemy import select
@@ -376,13 +374,3 @@ def _checked_headlines(headlines: dict[str, str], article: Article) -> dict[str,
     cannot be trusted on write, and the same predicate guards the read side.
     """
     return usable_headlines(headlines, original=article.title, language=article.language)
-
-
-def extractions_for(
-    session: Session, article_ids: list[uuid.UUID]
-) -> dict[uuid.UUID, dict[str, Any]]:
-    """The Stage 1 output Stage 2 consumes, keyed by article."""
-    rows = session.scalars(
-        select(Article).where(Article.id.in_(article_ids), Article.extraction.isnot(None))
-    ).all()
-    return {row.id: row.extraction for row in rows if row.extraction}

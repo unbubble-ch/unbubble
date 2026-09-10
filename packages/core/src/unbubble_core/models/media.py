@@ -8,14 +8,13 @@ portals share an owner but are distinct newsrooms.
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
+from datetime import date
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Date,
-    DateTime,
     Float,
     ForeignKey,
     Index,
@@ -242,8 +241,6 @@ class Feed(TimestampMixin, Base):
     crawl_delay_seconds: Mapped[float] = mapped_column(Float, default=2.0)
 
     # Conditional-request bookkeeping: be a polite crawler.
-    last_polled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     etag: Mapped[str | None] = mapped_column(String(300))
     last_modified: Mapped[str | None] = mapped_column(String(120))
     consecutive_failures: Mapped[int] = mapped_column(default=0)

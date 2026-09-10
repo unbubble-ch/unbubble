@@ -24,14 +24,6 @@ def lean_of(outlet: Outlet) -> float | None:
     return None
 
 
-def quality_of(outlet: Outlet) -> float | None:
-    """The outlet's measured quality score, or None if never measured."""
-    for rating in outlet.ratings:
-        if rating.dimension == RatingDimension.QUALITY:
-            return rating.value
-    return None
-
-
 def lean_rating_of(outlet: Outlet) -> OutletRating | None:
     """The left-right rating row itself, so callers can read its provenance.
 
