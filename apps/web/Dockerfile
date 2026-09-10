@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build context is the repo root: pnpm workspace files live there.
-FROM node:22-bookworm-slim AS build
+FROM node:22-bookworm-slim@sha256:83f487e0a63425e5b4d146fb5e5be574bcbe1b7b843d3ebafdd95eaf7767a7e5 AS build
 
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable
@@ -19,7 +19,7 @@ COPY apps/web apps/web
 RUN pnpm --filter @unbubble/web run generate:client \
  && pnpm --filter @unbubble/web run build
 
-FROM node:22-bookworm-slim AS runtime
+FROM node:22-bookworm-slim@sha256:83f487e0a63425e5b4d146fb5e5be574bcbe1b7b843d3ebafdd95eaf7767a7e5 AS runtime
 ENV NODE_ENV=production NITRO_PORT=3000 NITRO_HOST=0.0.0.0
 WORKDIR /app
 

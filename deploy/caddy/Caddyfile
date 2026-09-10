@@ -58,6 +58,11 @@
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY
+		Permissions-Policy "geolocation=(), microphone=(), camera=(), interest-cohort=()"
+		# Publisher favicons and preview images are hotlinked from the outlets
+		# themselves, so img-src has to be open; everything else is same-origin.
+		# No inline scripts: Nuxt ships its own bundles under /_nuxt.
+		Content-Security-Policy "default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 		-Server
 	}
 
@@ -73,16 +78,58 @@
 # behind basic auth on its own hostname (CLAUDE.md 5). WireGuard-only is the
 # stricter alternative -- if you take it, delete this block entirely.
 {$OPS_DOMAIN} {
+	# Far tighter than the public site's floor: nobody legitimately reaches
+	# this host in a loop, and it is guarded by one static password.
+	rate_limit {
+		zone per_ip_ops {
+			key {remote_host}
+			events 10
+			window 1m
+		}
+	}
+
 	basic_auth {
 		admin {$OPS_BASICAUTH_HASH}
 	}
 	reverse_proxy dagster-webserver:3001
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+		-Server
+	}
+
+	# Caddy logs per site, so without this there is no record of who reached
+	# the host that can trigger runs and read every table.
+	log {
+		output file /data/ops-access.log {
+			roll_size 20mb
+			roll_keep 5
+		}
+	}
 }
 
 # Umami authenticates its dashboard and management API itself. The collector is
 # public so the site can send events without credentials.
 {$ANALYTICS_DOMAIN} {
 	encode zstd gzip
+
+	# The collector has to stay open for browsers to send events, but the rest
+	# of Umami is a login form with a well-known default account, so it gets a
+	# credential-guessing floor.
+	rate_limit {
+		zone per_ip_analytics {
+			match {
+				not path /script.js /api/send
+			}
+			key {remote_host}
+			events 20
+			window 1m
+		}
+	}
+
 	reverse_proxy umami:3000
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"

@@ -47,6 +47,14 @@ restore_previous_images() {
 		echo "deploy failed before migration; restoring IMAGE_TAG=${PREVIOUS_TAG}" >&2
 		sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=${PREVIOUS_TAG}|" .env
 		IMAGE_TAG="${PREVIOUS_TAG}" "${COMPOSE[@]}" up -d --remove-orphans || true
+	elif [[ "${status}" -ne 0 ]]; then
+		# Past the migration there is no safe image rollback, but the writers
+		# were stopped before it and nothing else brings them back. Leaving
+		# them down means `web` serves 502s until a human notices, so start
+		# whatever the current tag is and say plainly that it is unverified.
+		echo "deploy failed after migration; restarting on IMAGE_TAG=${SHA} unverified" >&2
+		echo "check the logs, and restore from the pre-migration backup if needed" >&2
+		"${COMPOSE[@]}" up -d --remove-orphans || true
 	fi
 	exit "${status}"
 }
@@ -73,8 +81,18 @@ echo "== checking inference provider contracts"
 echo "== canceling runs and quiescing writers"
 "${COMPOSE[@]}" exec -T dagster-webserver \
 	uv run --no-sync python -m unbubble_pipeline.ops cancel-in-flight \
-	--reason "deploy ${SHA}" || true
+	--reason "deploy ${SHA}" \
+	|| echo "   (no running webserver to ask; continuing to the sweep)"
 "${COMPOSE[@]}" stop api review-bot dagster-code dagster-webserver dagster-daemon ops-monitor
+
+# Run workers are standalone containers, so the stop above does not reach them.
+# Nothing may be writing across the schema change below; this catches a worker
+# the launcher lost, which is the failure that started all of this on 27 August.
+mapfile -t STRAGGLERS < <(docker ps -q -f label=unbubble.run)
+if [[ "${#STRAGGLERS[@]}" -gt 0 ]]; then
+	docker stop -t 10 "${STRAGGLERS[@]}" >/dev/null
+	echo "   stopped ${#STRAGGLERS[@]} straggler(s)"
+fi
 
 echo "== creating verified pre-migration backup"
 # On the first release there is no application stack yet. Starting only
@@ -87,7 +105,7 @@ for _ in $(seq 1 30); do
 	fi
 	sleep 2
 done
-"${COMPOSE[@]}" exec -T postgres pg_isready -U \
+"${COMPOSE[@]}" exec -T postgres pg_isready -q -U \
 	"$("${COMPOSE[@]}" exec -T postgres sh -euc 'printf %s "$POSTGRES_USER"')"
 set -a
 # shellcheck disable=SC1091
@@ -98,9 +116,14 @@ set +a
 ./deploy/scripts/backup.sh
 
 echo "== migrating"
+# Set before, not after. Alembic commits one revision at a time, so a failure
+# on revision 3 of 5 leaves 1 and 2 applied -- and rolling the images back onto
+# a partly-migrated schema gives a boot loop, because the API refuses to start
+# unless the database is at head. The flag means "is an image rollback still
+# safe", and attempting the migration is what ends that.
+MIGRATED=true
 "${COMPOSE[@]}" run --rm dagster-code sh -c \
 	'cd packages/core && uv run --no-sync alembic upgrade head'
-MIGRATED=true
 
 echo "== seeding reference data"
 # The loader is idempotent and belongs in every release: a fresh database
@@ -137,10 +160,14 @@ done
 "${COMPOSE[@]}" exec -T api python -c \
 	"import urllib.request; urllib.request.urlopen('http://localhost:8000/ready', timeout=3)"
 
-SITE_DOMAIN="$(sed -n 's/^SITE_DOMAIN=//p' .env | tail -n 1)"
-[[ -n "${SITE_DOMAIN}" ]] || { echo "SITE_DOMAIN is missing" >&2; exit 1; }
+# Already exported by the `source .env` above. Re-reading it with sed would
+# hand back any surrounding quotes verbatim and build https://"unbubble.ch"/.
+[[ -n "${SITE_DOMAIN:-}" ]] || { echo "SITE_DOMAIN is missing" >&2; exit 1; }
 for path in /api/ready /; do
-	status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 15 "https://${SITE_DOMAIN}${path}")"
+	# `|| true` so a DNS or connection failure reaches the comparison below as
+	# an empty status. Without it the assignment fails under `set -e` and the
+	# message this loop exists to print can never be reached.
+	status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 "https://${SITE_DOMAIN}${path}" || true)"
 	# Private-alpha deliberately protects both routes with Basic Auth. A 401
 	# therefore proves that Caddy/TLS is serving; the internal API check above
 	# remains the authoritative application readiness check.

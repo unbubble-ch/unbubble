@@ -16,6 +16,16 @@ updates:
       python:
         patterns: ["*"]
 
+  # `update-types` keeps majors out of the group, and that is the whole point.
+  # With `patterns: ["*"]` alone, PR #2 arrived carrying eight bumps plus
+  # typescript 6 -> 7; TypeScript 7 cannot be adopted while typescript-eslint
+  # peers `typescript >=4.8.4 <6.1.0`, so the `web` job failed, the PR was
+  # closed unmerged, and all eight had to be applied by hand. One
+  # un-adoptable major poisons everything grouped with it.
+  #
+  # Dependabot does not mark a semver-rejected dependency as handled, so a
+  # major still arrives as its own PR -- it just fails alone instead of taking
+  # the routine patches down with it.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -23,9 +33,17 @@ updates:
     groups:
       frontend:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
 
+  # Every Dockerfile is listed because this ecosystem reads the directories it
+  # is given and does not descend into subdirectories. A new service needs its
+  # path added here or its base image is never updated.
   - package-ecosystem: docker
-    directory: /
+    directories:
+      - /apps/web
+      - /deploy/caddy
+      - /services/api
+      - /services/pipeline
     schedule:
       interval: weekly
     groups:

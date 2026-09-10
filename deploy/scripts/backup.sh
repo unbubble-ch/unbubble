@@ -18,11 +18,28 @@ fi
 BACKUP_DIR="${UNBUBBLE_BACKUP_DIR:-${REPO_DIR}/backups}"
 REMOTE="${UNBUBBLE_BACKUP_REMOTE:-unbubble-backup-crypt:unbubble-db}"
 RETAIN_DAYS="${UNBUBBLE_BACKUP_RETAIN_DAYS:-14}"
+# `rclone delete --min-age 0d` matches everything, so a retention of zero would
+# empty the remote immediately after a successful upload and still report
+# success. There is no "keep forever" value; refuse rather than interpret.
+[[ "${RETAIN_DAYS}" =~ ^[1-9][0-9]*$ ]] || {
+	echo "UNBUBBLE_BACKUP_RETAIN_DAYS must be a positive integer, got '${RETAIN_DAYS}'" >&2
+	exit 1
+}
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 SET_DIR="${BACKUP_DIR}/${STAMP}"
 COMPOSE=(docker compose --project-directory "${REPO_DIR}" -f "${REPO_DIR}/docker-compose.yml")
 
 mkdir -p "${SET_DIR}"
+
+verify_dump() {
+	# A full read, not `pg_restore --list`. The TOC sits at the front of a
+	# custom-format archive, so --list returns 0 on a dump truncated to a few
+	# percent of its length -- and the checksum below is taken afterwards, so
+	# it would certify the truncation rather than catch it. Decompressing every
+	# block costs seconds and is the difference between "verified" meaning
+	# something and meaning the header parsed.
+	"${COMPOSE[@]}" exec -T postgres pg_restore -f /dev/null < "$1" >/dev/null
+}
 
 dump_database() {
 	local database_env="$1"
@@ -31,7 +48,7 @@ dump_database() {
 		'database="$(printenv "$1")"; pg_dump --format=custom --no-owner --username "$POSTGRES_USER" "$database"' \
 		sh "${database_env}" > "${target}"
 	[[ -s "${target}" ]] || { echo "empty database dump: ${target}" >&2; return 1; }
-	"${COMPOSE[@]}" exec -T postgres pg_restore --list < "${target}" >/dev/null
+	verify_dump "${target}"
 }
 
 dump_named_database() {
@@ -40,7 +57,7 @@ dump_named_database() {
 	"${COMPOSE[@]}" exec -T postgres pg_dump --format=custom --no-owner \
 		--username "$POSTGRES_USER" "$database" > "${target}"
 	[[ -s "${target}" ]] || { echo "empty database dump: ${target}" >&2; return 1; }
-	"${COMPOSE[@]}" exec -T postgres pg_restore --list < "${target}" >/dev/null
+	verify_dump "${target}"
 }
 
 dump_database POSTGRES_DB "${SET_DIR}/application.dump"
@@ -82,11 +99,13 @@ done
 rclone delete "${REMOTE}" --min-age "${RETAIN_DAYS}d" --fast-list
 rclone rmdirs "${REMOTE}" --leave-root 2>/dev/null || true
 
-touch "${BACKUP_DIR}/latest-success"
-echo "verified backup ${STAMP}: $(du -sh "${SET_DIR}" | cut -f1), remote ${REMOTE}/${STAMP}"
-
 # Local staging copies are recoverable from object storage. Remote pruning runs
 # only after a verified upload; if the VPS is down, no new backup is produced
 # and no remote data is deleted.
+SIZE="$(du -sh "${SET_DIR}" | cut -f1)"
 find "${BACKUP_DIR}" -mindepth 2 -maxdepth 2 -type f -mtime "+${RETAIN_DAYS}" -delete
 find "${BACKUP_DIR}" -mindepth 1 -maxdepth 1 -type d -name '20????????T??????Z' -empty -delete
+
+# Last, so the marker the staleness alarm reads cannot outlive a failed prune.
+touch "${BACKUP_DIR}/latest-success"
+echo "verified backup ${STAMP}: ${SIZE}, remote ${REMOTE}/${STAMP}"

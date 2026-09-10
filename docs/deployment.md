@@ -75,14 +75,37 @@ the Makefile:
 make prod-status PROD_HOST=203.0.113.10 PROD_USER=ubuntu
 ```
 
+## Provisioning a new box
+
+`deploy/cloud-init.yaml` is the cloud-config that turns a bare Ubuntu VPS into
+one this repository can deploy to: it creates `/opt/unbubble` and
+`/opt/unbubble/backups`, gives them to the deploy user, installs Docker,
+`rclone`, `jq` and `curl`, and applies the hardening (key-only SSH, ufw,
+fail2ban, unattended-upgrades, Docker log rotation, swap). Every script here
+assumes all of that already exists.
+
+It is pasted into the provider console at instance creation, so nothing in this
+repository ever executes it. `make vps-cloud-init` prints it. After a rebuild,
+refresh `DEPLOY_HOST_KEY` (below) before the next release.
+
 ## Secrets and authentication
 
 Local `.env.production` is ignored, mode `600`, and is the source for runtime
 secret rotation. The VPS copy is the authoritative production file. GitHub
 Actions only needs deployment access:
 
-- `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_HOST_FINGERPRINT`
-- `GHCR_USERNAME`, `GHCR_READ_TOKEN`
+- `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_HOST_KEY`
+
+`DEPLOY_HOST_KEY` is the host's public key as key type and material only, with
+no hostname column, because the workflow writes `known_hosts` itself and names
+the host from `DEPLOY_HOST`. Refresh it after a VPS rebuild:
+
+```sh
+ssh-keyscan -t ed25519 "$PROD_HOST" | awk '{print $2, $3}'
+```
+
+Registry access needs no stored credential: the release job authenticates to
+GHCR with its own `github.token`, which expires when the job does.
 
 The public site uses the private-alpha Basic Auth account `alpha`. Dagster is
 separate at `ops.unbubble.ch` with username `admin` and its own generated
