@@ -142,6 +142,23 @@ def test_json_object_mode_still_validates_and_retries(monkeypatch: pytest.Monkey
     assert requests[1]["messages"][:2] == requests[0]["messages"]
 
 
+def test_official_deepseek_chat_uses_json_object_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    requests: list[dict[str, Any]] = []
+
+    def fake(**kwargs: Any) -> Any:
+        requests.append(kwargs)
+        return _response('{"headline": "Fertig"}')
+
+    monkeypatch.setenv("UNBUBBLE_LLM_API_BASE", "https://api.deepseek.com")
+    monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "deepseek-flash")
+    monkeypatch.setattr(litellm, "completion", fake)
+    answer, _result = LlmClient(_settings()).structured(
+        model="openai/deepseek-flash", system="Return JSON.", user="u", schema=Answer
+    )
+    assert answer.headline == "Fertig"
+    assert requests[0]["response_format"] == {"type": "json_object"}
+
+
 def test_calls_are_paced_to_the_allowed_rate(monkeypatch: pytest.MonkeyPatch) -> None:
     """Pacing is what stops the burst happening at all; the retry only covers
     what pacing cannot see, since the limit is shared per account."""
@@ -355,6 +372,16 @@ def test_scaleway_reasoning_can_be_enabled_explicitly(
     monkeypatch.setenv("UNBUBBLE_LLM_REASONING", "high")
     body = client_mod.LlmClient(_settings())._completion_kwargs()["extra_body"]
     assert body["reasoning_effort"] == "high"
+
+
+def test_official_deepseek_disables_thinking_with_its_native_switch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("UNBUBBLE_LLM_API_BASE", "https://api.deepseek.com")
+    monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "deepseek-flash")
+    body = client_mod.LlmClient(_settings())._completion_kwargs()["extra_body"]
+    assert body["thinking"] == {"type": "disabled"}
+    assert "chat_template_kwargs" not in body
 
 
 def test_auto_profile_follows_the_model_name(monkeypatch: pytest.MonkeyPatch) -> None:

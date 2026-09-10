@@ -19,6 +19,8 @@ must never look the same in a cost report.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import structlog
 
 log = structlog.get_logger(__name__)
@@ -37,6 +39,13 @@ RATES: dict[str, tuple[float, float]] = {
     # use a deliberately conservative fixed ceiling rather than understating
     # spend when the exchange rate moves; the provider invoice remains exact.
     "deepseek-v4-flash-0731": (0.50, 1.00),
+    # DeepSeek's official API.  The ordinary two-rate entry is deliberately
+    # the peak, cache-miss ceiling: callers that do not know when the request
+    # ran or how many tokens hit cache must overestimate rather than disarm the
+    # spend cap.  ``cost_usd`` applies the documented cache and off-peak rates
+    # when both pieces of usage metadata are available.
+    # https://api-docs.deepseek.com/quick_start/pricing/
+    "deepseek-flash": (0.30, 1.20),
     # Scaleway EUR input/output rates checked 2026-09-06 at
     # https://www.scaleway.com/en/pricing/model-as-a-service/
     # Same fixed 1.25 conversion buffer as DeepSeek; estimates, not invoice USD.
@@ -45,6 +54,8 @@ RATES: dict[str, tuple[float, float]] = {
     "qwen3.5-397b-a17b": (0.75, 4.50),
     "glm-5.2": (2.25, 6.875),
 }
+
+_DEEPSEEK_CACHE_HIT_RATE = 0.006
 
 
 def _canonical(model: str) -> str:
@@ -70,18 +81,47 @@ def _canonical(model: str) -> str:
 _unpriced_reported: set[str] = set()
 
 
-def cost_usd(model: str, prompt_tokens: int | None, completion_tokens: int | None) -> float | None:
+def _deepseek_is_off_peak(at: datetime) -> bool:
+    """Whether DeepSeek's documented half-price window covers ``at``."""
+    at = at.astimezone(UTC)
+    peak = at.isoweekday() <= 5 and (1 <= at.hour < 4 or 6 <= at.hour < 10)
+    return not peak
+
+
+def cost_usd(
+    model: str,
+    prompt_tokens: int | None,
+    completion_tokens: int | None,
+    *,
+    cached_prompt_tokens: int | None = None,
+    created_at: datetime | None = None,
+) -> float | None:
     """The call's cost, or None if the model is unpriced or usage is unknown.
 
     None is reported loudly the first time each model produces it: an unpriced
     model disarms the daily spend cap (see budget.unpriced_today), so silence
     here is exactly the failure the cap exists to prevent.
     """
-    rates = RATES.get(_canonical(model))
+    canonical = _canonical(model)
+    rates = RATES.get(canonical)
     if rates is None and model not in _unpriced_reported:
         _unpriced_reported.add(model)
         log.error("pricing.unpriced_model", model=model, fix="add a row to pricing.RATES")
     if rates is None or prompt_tokens is None or completion_tokens is None:
         return None
     per_million_in, per_million_out = rates
-    return (prompt_tokens * per_million_in + completion_tokens * per_million_out) / 1_000_000
+    if canonical != "deepseek-flash":
+        return (prompt_tokens * per_million_in + completion_tokens * per_million_out) / 1_000_000
+
+    # No timestamp means a conservative peak estimate.  Live calls provide
+    # one; historical/standalone callers that omit it therefore cannot
+    # accidentally understate the budget.  Likewise, absent cache metadata is
+    # treated as a complete cache miss.
+    multiplier = 0.5 if created_at is not None and _deepseek_is_off_peak(created_at) else 1.0
+    cached = min(prompt_tokens, max(0, cached_prompt_tokens or 0))
+    uncached = prompt_tokens - cached
+    return (
+        uncached * per_million_in * multiplier
+        + cached * _DEEPSEEK_CACHE_HIT_RATE * multiplier
+        + completion_tokens * per_million_out * multiplier
+    ) / 1_000_000

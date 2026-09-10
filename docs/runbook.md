@@ -268,12 +268,16 @@ A container here whose run is terminal in Dagster is a leak: `docker stop` it.
 
 ## Current generation model
 
-The private-alpha deployment uses DeepSeek v4 Flash 0731 through Scaleway.
-Structured calls have bounded output, schema validation, retry repair, and
-token accounting. Prompt prefixes and chat history are kept stable where
-possible so Scaleway prompt caching can apply. Changing a model or prompt
-version should be measured against validation failures, latency, cache hits,
-and `llm_call.cost_usd` before broad backfilling.
+The private-alpha deployment uses DeepSeek V4.1 Flash through DeepSeek's
+official API. Structured calls have bounded output, schema validation, retry
+repair, and token accounting. Thinking is disabled for extraction and
+synthesis; the official Chat Completions API's JSON Object mode is followed by
+local Pydantic validation. Prompt prefixes and chat history are kept stable so
+DeepSeek's automatic cache can apply. The ledger calculates cost from the
+provider's token and cache-hit counts using its peak/off-peak tariff because
+the response does not include a billed-dollar field. Changing a model or
+prompt version should be measured against validation failures, latency, cache
+hits, and `llm_call.cost_usd` before broad backfilling.
 
 ## Guardrail lessons
 
@@ -295,10 +299,11 @@ and `llm_call.cost_usd` before broad backfilling.
   fix a study value, and it cost a full synthesis call per attempt.
 
 Historical model comparisons are retained in `docs/evaluations/`. The live
-model is DeepSeek v4 Flash 0731 through Scaleway; provider-specific experiments
-must not be copied into the production environment without a fresh contract
-check and cost/latency comparison. Repetition, language, outlet-id, and schema
-guardrails remain active regardless of model choice.
+model is DeepSeek V4.1 Flash through DeepSeek's official API;
+provider-specific experiments must not be copied into the production
+environment without a fresh contract check and cost/latency comparison.
+Repetition, language, outlet-id, and schema guardrails remain active regardless
+of model choice.
 
 ## A raised story gets another go (2026-08-28, 18:00)
 

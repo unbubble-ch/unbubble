@@ -1,5 +1,9 @@
 """Cost has to be computed here, because the provider does not report it."""
 
+from datetime import UTC, datetime
+
+import pytest
+
 from unbubble_core.llm.pricing import RATES, cost_usd
 
 APERTUS = "swiss-ai/apertus-v1.5-70b-thinking"
@@ -42,6 +46,23 @@ def test_every_configured_model_has_both_rates() -> None:
 
 def test_scaleway_deepseek_is_covered_by_the_spend_cap() -> None:
     assert cost_usd("openai/deepseek-v4-flash-0731", 1_000_000, 1_000_000) == 1.5
+
+
+def test_official_deepseek_defaults_to_the_peak_cache_miss_ceiling() -> None:
+    assert cost_usd("openai/deepseek-flash", 1_000_000, 1_000_000) == 1.5
+
+
+def test_official_deepseek_uses_reported_cache_hits_and_off_peak_rate() -> None:
+    sunday = datetime(2026, 9, 13, 8, tzinfo=UTC)
+    got = cost_usd(
+        "openai/deepseek-flash",
+        1_000_000,
+        1_000_000,
+        cached_prompt_tokens=250_000,
+        created_at=sunday,
+    )
+    # Off peak: uncached input 0.15/M, cached input 0.003/M, output 0.60/M.
+    assert got == pytest.approx(0.75 * 0.15 + 0.25 * 0.003 + 0.60)
 
 
 def test_scaleway_verifier_estimates_include_currency_buffer() -> None:

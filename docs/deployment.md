@@ -19,7 +19,7 @@ Caddy is the only public ingress and terminates HTTPS for `unbubble.ch`,
 
 Inference is intentionally split across providers:
 
-- Scaleway supplies the LLM through its OpenAI-compatible API.
+- DeepSeek supplies V4.1 Flash through its official OpenAI-compatible API.
 - OVHcloud supplies BGE-M3 through its `/api/text2vec` endpoint.
 - Infomaniak supplies the Cohere-compatible reranker.
 

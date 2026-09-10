@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import threading
 import time
+from datetime import UTC, datetime
 from typing import Any, Literal, TypeVar
 
 import httpx
@@ -165,6 +166,15 @@ class LlmClient:
                 if settings.llm_disable_thinking or settings.llm_reasoning == "off"
                 else settings.llm_reasoning
             )
+        elif is_deepseek(settings.llm_api_base):
+            # The official Chat Completions API enables high-effort thinking by
+            # default.  That is costly output for extraction jobs and its
+            # switch is a DeepSeek-specific top-level object, not Qwen's
+            # chat-template flag.
+            disabled = settings.llm_disable_thinking or settings.llm_reasoning == "off"
+            extra_body["thinking"] = {"type": "disabled" if disabled else "enabled"}
+            if not disabled:
+                kwargs["reasoning_effort"] = settings.llm_reasoning
         elif settings.llm_disable_thinking:
             extra_body["chat_template_kwargs"] = {"enable_thinking": False}
         kwargs["extra_body"] = extra_body
@@ -269,9 +279,16 @@ class LlmClient:
                 # the prompt. Validation below still runs -- a schema-conformant
                 # answer can still name an outlet that does not exist.
                 response_format=(
-                    _json_schema_format(schema)
-                    if response_format == "json_schema"
-                    else {"type": "json_object"}
+                    # DeepSeek Chat Completions supports JSON Object mode, while
+                    # JSON Schema belongs to its Responses API.  Pydantic still
+                    # validates the full schema immediately below.
+                    {"type": "json_object"}
+                    if is_deepseek(self.settings.llm_api_base)
+                    else (
+                        _json_schema_format(schema)
+                        if response_format == "json_schema"
+                        else {"type": "json_object"}
+                    )
                 ),
                 max_tokens=max_tokens or self.settings.llm_max_output_tokens,
             )
@@ -317,12 +334,18 @@ class LlmClient:
                 prompt_tokens=prompt_tokens,
                 completion_tokens=completion_tokens,
                 cached_prompt_tokens=int(cached) if isinstance(cached, int) else None,
-                provider=getattr(response, "provider", None),
+                provider=(
+                    getattr(response, "provider", None)
+                    or ("deepseek" if is_deepseek(self.settings.llm_api_base) else None)
+                    or ("scaleway" if is_scaleway(self.settings.llm_api_base) else None)
+                ),
                 cost_usd=_response_cost(
                     response,
                     model=model,
                     prompt_tokens=prompt_tokens,
                     completion_tokens=completion_tokens,
+                    cached_prompt_tokens=(int(cached) if isinstance(cached, int) else None),
+                    api_base=self.settings.llm_api_base,
                 ),
                 latency_ms=int((time.monotonic() - started) * 1000),
                 attempts=attempt + 1,
@@ -434,20 +457,42 @@ def is_scaleway(api_base: str) -> bool:
     return "api.scaleway.ai" in api_base.lower()
 
 
+def is_deepseek(api_base: str) -> bool:
+    return "api.deepseek.com" in api_base.lower()
+
+
 def _response_cost(
-    response: object, *, model: str, prompt_tokens: int | None, completion_tokens: int | None
+    response: object,
+    *,
+    model: str,
+    prompt_tokens: int | None,
+    completion_tokens: int | None,
+    cached_prompt_tokens: int | None = None,
+    api_base: str | None = None,
 ) -> float | None:
     """The call's cost in USD, from the most authoritative source available.
 
     1. The provider's own figure on the response -- OpenRouter's `usage.cost`.
        That is the bill itself, so it wins.
-    2. litellm's price map, for providers it knows.
-    3. Our own rate table, for gateways neither of the above can price.
+    2. DeepSeek's official time- and cache-aware tariff, because its response
+       carries usage but no price and LiteLLM's catalog is static.
+    3. litellm's price map, for providers it knows.
+    4. Our own rate table, for gateways neither of the above can price.
     """
     usage = getattr(response, "usage", None)
     provider_cost = getattr(usage, "cost", None)
     if isinstance(provider_cost, (int, float)) and not isinstance(provider_cost, bool):
         return float(provider_cost)
+    if api_base is not None and is_deepseek(api_base):
+        # DeepSeek reports token and cache usage, but not a dollar amount.  Use
+        # its official time-dependent tariff before LiteLLM's static catalog.
+        return cost_usd(
+            model,
+            prompt_tokens,
+            completion_tokens,
+            cached_prompt_tokens=cached_prompt_tokens,
+            created_at=datetime.now(UTC),
+        )
     try:
         return float(litellm.completion_cost(completion_response=response))
     except Exception as exc:  # noqa: BLE001  # litellm has no price for this model; our own rate table answers, and says so if it cannot
