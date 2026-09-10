@@ -194,15 +194,6 @@ mark,
 }
 
 /*
- * Publishers' photographs, taken into the ink/paper world (decision 4). A
- * duotone rather than full colour, so that four houses' images do not bring
- * four colour worlds onto one page; no hover reveal, on purpose.
- */
-.duotone {
-  filter: grayscale(1) sepia(0.12) contrast(0.95);
-}
-
-/*
  * Hover labels for the instruments. A dot in the tally or a region on the
  * map is a glyph; the label says what it stands for -- «SRF News · Mitte»,
  * «Romandie · 2 Redaktionen» -- immediately, in the site's own type, which
@@ -274,8 +265,13 @@ mark,
   filter: contrast(1.25) brightness(1.03);
 }
 
-/* The photograph stays legible: near the duotone, only slightly lifted so the
-   screen has room to darken it back. */
+/*
+ * Publishers' photographs, taken into the ink/paper world (decision 4). A
+ * duotone rather than full colour, so that four houses' images do not bring
+ * four colour worlds onto one page; no hover reveal, on purpose. Slightly
+ * lifted against the bare duotone, so the dot screen below has room to darken
+ * it back and the photograph stays legible.
+ */
 .halftone > img {
   filter: grayscale(1) sepia(0.12) brightness(1.08) contrast(0.95);
 }

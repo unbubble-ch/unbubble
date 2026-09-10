@@ -7,10 +7,15 @@ import type { StorySummary } from '~/client'
  *
  * Each block has the form its data asks for (`layout`), which is what keeps
  * a long page from reading as one grid repeated: a feature split for the
- * broad stories, spread rows for the most distant, a ledger for a blind
- * spot, map-led tiles for the stories that crossed all three borders, an ink
- * band for single voices, a classic list for the latest. The header grammar
+ * broad stories, spread rows for the most distant, map-led tiles for the
+ * stories that crossed all three borders, an ink
+ * band for single voices, a 2-1-2-1 rhythm for the latest. The header grammar
  * stays the same throughout; the variety is in the bodies.
+ *
+ * `carousel` is the fallback rather than a choice a section makes: it catches
+ * a lone blind-spot side, which renders full width instead of as a pair, and
+ * any section key the API starts sending that the page has no layout for yet
+ * (`pages/index.vue`).
  *
  * No "and N more" in the heads, and no fold either (owner, 2026-09-02):
  * nothing on the home page hides behind a click. A block shows everything it
@@ -21,7 +26,7 @@ const props = defineProps<{
   title: string
   hint?: string
   stories: StorySummary[]
-  layout?: 'carousel' | 'feature' | 'spread' | 'trilingual' | 'voices' | 'classic' | 'ledger' | 'rhythm'
+  layout?: 'carousel' | 'feature' | 'spread' | 'trilingual' | 'voices' | 'rhythm'
   /** Show preview images on the tiles (carousel, rhythm; feature has its own rule). */
   image?: boolean
   /** Head the column with the map: one region lit, or all three ('all'). */
@@ -160,19 +165,6 @@ const rhythmRows = computed<StorySummary[][]>(() => {
       />
     </div>
 
-    <!-- The latest, classically: time, headline, tally, as long as the list. -->
-    <ol
-      v-else-if="layout === 'classic'"
-      class="divide-y divide-default"
-    >
-      <li
-        v-for="story in stories"
-        :key="story.id"
-      >
-        <StoryClassicRow :story="story" />
-      </li>
-    </ol>
-
     <!-- The rhythm: two side by side, then one wide, repeating. The wide
          row uses the two-column row tile (text left, instruments right),
          so the cadence alternates in form as well as in count. -->
@@ -210,24 +202,6 @@ const rhythmRows = computed<StorySummary[][]>(() => {
           :image="image"
         />
       </div>
-    </div>
-
-    <!-- A ledger: stacked entries, instruments beneath. All of them, always
-         -- nothing on the home page hides behind a click. (The blind-spot
-         pair no longer renders through this: it is one shared grid on the
-         page itself, so its hairlines align across both columns.) -->
-    <div
-      v-else-if="layout === 'ledger'"
-      class="divide-y divide-default"
-    >
-      <StoryTile
-        v-for="story in stories"
-        :key="story.id"
-        :story="story"
-        variant="row"
-        stacked
-        class="py-6 first:pt-0 last:pb-0"
-      />
     </div>
 
     <StoryCarousel

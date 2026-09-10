@@ -90,14 +90,6 @@ const showTray = computed(() => props.tray ?? size.value === 'lg')
 /** Every measured newsroom, flat, in axis order. */
 const measured = computed(() => model.value.bins.flatMap(bin => bin.points))
 
-/** Which of the three zones a measured value falls in, by the site's cut. */
-function zoneOf(point: SpectrumPoint): 'left' | 'centre' | 'right' {
-  const v = point.value ?? 0
-  if (v <= model.value.leftMax) return 'left'
-  if (v >= model.value.rightMin) return 'right'
-  return 'centre'
-}
-
 /**
  * How many newsrooms the site's own cut puts on each side. Measured titles by
  * value against ±15, classified-only titles by their side; unmeasured titles
@@ -107,7 +99,7 @@ function zoneOf(point: SpectrumPoint): 'left' | 'centre' | 'right' {
  */
 const counts = computed(() => {
   const m = model.value
-  const by = (zone: 'left' | 'centre' | 'right') => measured.value.filter(p => zoneOf(p) === zone).length
+  const by = (zone: 'left' | 'centre' | 'right') => measured.value.filter(p => zoneOf(p, model.value) === zone).length
   return {
     left: by('left') + m.editorial.left.length,
     centre: by('centre') + m.editorial.centre.length,
@@ -227,7 +219,7 @@ const axisTitle = computed(() =>
       ><i
         class="block h-full"
         :class="[
-          zoneOf(point) === 'centre' ? 'bg-ink-500' : 'bg-ink-950',
+          zoneOf(point, model) === 'centre' ? 'bg-ink-500' : 'bg-ink-950',
           highlight && point.key === highlight ? 'w-[3px] outline outline-2 outline-[var(--color-paper)]' : 'w-[2px]'
         ]"
         aria-hidden="true"

@@ -12,14 +12,14 @@
     "generate:client": "openapi-ts"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.123",
-    "@iconify-json/simple-icons": "^1.2.93",
-    "@nuxt/ui": "^4.10.0",
+    "@iconify-json/lucide": "^1.2.131",
+    "@nuxt/ui": "^4.11.1",
     "@nuxtjs/i18n": "^10.6.0",
-    "@pinia/colada": "^1.4.2",
-    "@pinia/colada-nuxt": "^1.0.2",
+    "@pinia/colada": "^1.4.4",
+    "@pinia/colada-nuxt": "^1.1.0",
     "@pinia/nuxt": "^1.0.2",
     "@resvg/resvg-js": "^2.6.2",
+    "@vueuse/core": "^14.4.0",
     "nuxt": "^4.5.2",
     "pinia": "^4.0.3",
     "satori": "^0.33.4",
@@ -28,9 +28,10 @@
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.99.0",
     "@nuxt/eslint": "^1.17.0",
-    "@types/node": "^26.5.0",
-    "eslint": "^10.8.1",
+    "@types/node": "^26.5.1",
+    "eslint": "^10.10.0",
+    "h3": "^1.15.11",
     "typescript": "^6.0.3",
-    "vue-tsc": "^3.3.10"
+    "vue-tsc": "^3.3.11"
   }
 }

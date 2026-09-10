@@ -1,3 +1,4 @@
+import { createSharedComposable, useLocalStorage } from '@vueuse/core'
 import type { OutletRead, OwnershipType } from '~/client'
 
 /**
@@ -48,44 +49,61 @@ export type SourceFilters = {
 
 const EMPTY: SourceFilters = { ownership: [], minQuality: null, allowUnrated: true }
 
-function read(): SourceFilters {
-  if (import.meta.server) return { ...EMPTY }
-  try {
-    const raw = window.localStorage.getItem(KEY)
-    if (!raw) return { ...EMPTY }
-    const parsed = JSON.parse(raw) as Partial<SourceFilters>
-    return {
-      ownership: Array.isArray(parsed.ownership) ? parsed.ownership : [],
-      minQuality: typeof parsed.minQuality === 'number' ? parsed.minQuality : null,
-      allowUnrated: parsed.allowUnrated !== false
+/**
+ * Every field is checked rather than trusted.
+ *
+ * A corrupt or foreign value in that key is not worth a broken page, and "show
+ * everything" is the safe reading of an unreadable preference -- so each field
+ * falls back on its own rather than the whole object being discarded. This runs
+ * on read, which is the only moment a stored value becomes state.
+ */
+const serializer = {
+  read(raw: string): SourceFilters {
+    try {
+      const parsed = JSON.parse(raw) as Partial<SourceFilters>
+      return {
+        ownership: Array.isArray(parsed.ownership) ? parsed.ownership : [],
+        minQuality: typeof parsed.minQuality === 'number' ? parsed.minQuality : null,
+        allowUnrated: parsed.allowUnrated !== false
+      }
+    } catch {
+      return { ...EMPTY }
     }
-  } catch {
-    // A corrupt or foreign value in that key is not worth a broken page, and
-    // "show everything" is the safe reading of an unreadable preference.
-    return { ...EMPTY }
+  },
+  write(value: SourceFilters): string {
+    return JSON.stringify(value)
   }
 }
 
-export function useSourceFilters() {
-  // `useState` so every component on the page shares one instance: the story
-  // page reads it in two lenses and a sidebar, and three copies would drift.
-  const filters = useState<SourceFilters>('source-filters', () => ({ ...EMPTY }))
-
-  // Hydrated on the client only. Reading localStorage during SSR is impossible
-  // and guessing would mean the server rendering one order and the browser
-  // another, which is a hydration mismatch on the SEO-critical route.
-  onMounted(() => {
-    filters.value = read()
+/**
+ * One shared ref for the whole page.
+ *
+ * The story page reads these filters in two lenses and a sidebar, and
+ * independent `useLocalStorage` calls would *not* stay in step: the browser's
+ * `storage` event fires in other documents, never in the one that wrote, so the
+ * menu could set a filter the source list never saw. `createSharedComposable`
+ * ref-counts a single instance instead, and on the server it returns the plain
+ * composable, so each request keeps its own empty state.
+ *
+ * `initOnMounted` defers the first read to mount: reading `localStorage` during
+ * SSR is impossible, and guessing would mean the server rendering one order and
+ * the browser another -- a hydration mismatch on the SEO-critical route.
+ *
+ * What this gains over reading the key by hand is cross-*tab* sync, which the
+ * previous version did not have: a reader with two unbubble tabs open no longer
+ * sees one of them keep a filter they just cleared in the other.
+ */
+const useFilterState = createSharedComposable(() =>
+  useLocalStorage<SourceFilters>(KEY, { ...EMPTY }, {
+    initOnMounted: true,
+    // An untouched filter should not write a key into every visitor's browser.
+    writeDefaults: false,
+    serializer
   })
+)
 
-  watch(filters, (value) => {
-    if (import.meta.server) return
-    try {
-      window.localStorage.setItem(KEY, JSON.stringify(value))
-    } catch {
-      // Private mode, or a full quota. The filter still works for this visit.
-    }
-  }, { deep: true })
+export function useSourceFilters() {
+  const filters = useFilterState()
 
   const active = computed(() =>
     filters.value.ownership.length > 0

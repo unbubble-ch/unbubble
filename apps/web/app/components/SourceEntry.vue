@@ -54,11 +54,7 @@ const region = computed(() => t(`coverage.region_${props.source.outlet.language}
 const position = computed(() => {
   const rating = leanRating(props.source.outlet)
   if (!rating) return null
-  if (rating.value != null) {
-    const o = props.source.outlet
-    const zone = rating.value <= (o.lean_left_max ?? -15) ? 'left' : rating.value >= (o.lean_right_min ?? 15) ? 'right' : 'centre'
-    return t(`coverage.${zone}`)
-  }
+  if (rating.value != null) return t(`coverage.${outletZone(props.source.outlet)}`)
   return rating.side ? `${t(`coverage.${rating.side}`)} · ${t('spectrum.classified')}` : null
 })
 

@@ -2,9 +2,9 @@
 import { embeddingMapQuery, listOutletsQuery, methodologyQuery, pairRelationshipsQuery } from '~/client/@pinia/colada.gen'
 
 /**
- * The long German explanation of how unbubble works. German only for now
- * (owner's decision, 2026-08-31) -- `methodik.vue` renders this when
- * `locale === 'de'` and falls back to the short trilingual sections elsewhere.
+ * The long explanation of how unbubble works, in all three locales as of
+ * 2026-09-10 (French and Italian were translated from the German original;
+ * `methodik.vue` renders this component unconditionally now).
  *
  * Rewritten 2026-09-07 for the reader who clicks "Methodik" out of curiosity
  * rather than for a reviewer. It used to be shaped like a paper (abstract,
@@ -25,8 +25,15 @@ import { embeddingMapQuery, listOutletsQuery, methodologyQuery, pairRelationship
  * One interpolation trap: `rt(t(key), params)` silently drops the placeholders
  * (it interpolates a compiled message, not a resolved string), which is why
  * captions use `t(key, params)` and only the `tm()` arrays go through `rt()`.
+ *
+ * Rewritten again 2026-09-10, plainer still. The standalone "Wo Verzerrung
+ * entsteht" section is gone -- its ground is now covered inline by the
+ * sections it used to summarise -- and "Der Vergleichstext" / "Die Prüfung"
+ * merged into one section (`paper.text`), since the new copy treats writing
+ * and checking as one argument rather than two. `paper.text.p` now runs
+ * through `reviewAware()`, the same helper `paper.grenzen.p` already used.
  */
-const { t, tm, rt } = useI18n()
+const { t, tm, rt, locale } = useI18n()
 const localePath = useLocalePath()
 
 const { data } = useQuery(() => transportIndependentQuery(methodologyQuery()))
@@ -36,12 +43,14 @@ const { data: pairRelationships } = useQuery(() =>
   transportIndependentQuery(pairRelationshipsQuery())
 )
 
-// Shared with the short trilingual page, so the two can never disagree.
 const { figures, triage } = useMethodologyFigures(data, outlets)
 
-const dateFormatter = new Intl.DateTimeFormat('de-CH', { dateStyle: 'medium', timeStyle: 'short' })
-const sampleFormatter = new Intl.DateTimeFormat('de-CH', { dateStyle: 'medium' })
-const generatedAt = computed(() => (data.value ? dateFormatter.format(new Date(data.value.generated_at)) : null))
+// Swiss locale variants, one per site language, so a French or Italian
+// reader gets their own date order rather than a German one.
+const intlLocale = computed(() => `${locale.value}-CH`)
+const dateFormatter = computed(() => new Intl.DateTimeFormat(intlLocale.value, { dateStyle: 'medium', timeStyle: 'short' }))
+const sampleFormatter = computed(() => new Intl.DateTimeFormat(intlLocale.value, { dateStyle: 'medium' }))
+const generatedAt = computed(() => (data.value ? dateFormatter.value.format(new Date(data.value.generated_at)) : null))
 
 /**
  * Every value any paragraph or caption might interpolate, in one object.
@@ -64,12 +73,11 @@ const params = computed<Record<string, string | number>>(() => {
     cosineThreshold: p?.clustering.similarity_threshold?.toFixed(2) ?? dash,
     rerankThreshold: p?.clustering.rerank_threshold?.toFixed(2) ?? dash,
     maxAgeHours: fp ? Math.round(fp.max_age_hours) : dash,
-    scarceDays: fp ? Math.round(fp.scarce_max_age_hours / 24) : dash,
     halfLife: fp ? Math.round(fp.recency_half_life_hours) : dash,
     reachFull: fp?.reach_full_at ?? dash,
     leadMaxAgeHours: fp ? Math.round(fp.lead_max_age_hours) : dash,
     blindSpotFloor: fp?.blind_spot_floor ?? dash,
-    facetCount: fp?.facet_count ?? dash
+    sectionCount: fp?.section_count ?? dash
   }
 })
 
@@ -89,17 +97,6 @@ const tocItems = computed<TocItem[]>(() =>
   (tm('paper.toc.items') as unknown[]).map((raw) => {
     const item = raw as { id: unknown, label: unknown }
     return { id: rt(item.id as string), label: rt(item.label as string) }
-  })
-)
-
-interface BiasMechanism { h: string, p: string[] }
-const biasMechanisms = computed<BiasMechanism[]>(() =>
-  (tm('paper.bias.mechanisms') as unknown[]).map((raw) => {
-    const item = raw as { h: unknown, p: unknown[] }
-    return {
-      h: rt(item.h as string),
-      p: (item.p ?? []).map(paragraph => rt(paragraph as string, params.value))
-    }
   })
 )
 
@@ -125,12 +122,12 @@ const references = computed<Reference[]>(() =>
 
 const embeddingSampledAt = computed(() =>
   embeddingMap.value?.generated_at
-    ? t('paper.stats.sampleDate', { date: sampleFormatter.format(new Date(embeddingMap.value.generated_at)) })
+    ? t('paper.stats.sampleDate', { date: sampleFormatter.value.format(new Date(embeddingMap.value.generated_at)) })
     : embeddingMap.value ? t('paper.stats.noSample') : t('paper.stats.loading')
 )
 const pairsSampledAt = computed(() =>
   pairRelationships.value?.generated_at
-    ? t('paper.stats.sampleDate', { date: sampleFormatter.format(new Date(pairRelationships.value.generated_at)) })
+    ? t('paper.stats.sampleDate', { date: sampleFormatter.value.format(new Date(pairRelationships.value.generated_at)) })
     : pairRelationships.value ? t('paper.stats.noSample') : t('paper.stats.loading')
 )
 
@@ -142,13 +139,17 @@ const pairsSampledAt = computed(() =>
  */
 const techRows = computed(() => {
   const synthesis = data.value?.parameters.synthesis
-  const oneModel = Boolean(synthesis && synthesis.model_extraction === synthesis.model_synthesis)
-  return (['embedding', 'reranker', 'thresholds', 'llm', 'gate', 'cut', 'quote', 'frontpage', 'relevance', 'sections',
-    'retention', 'teaser', 'crawler'] as const)
+  const allSameModel = Boolean(
+    synthesis
+    && synthesis.model_extraction === synthesis.model_synthesis
+    && synthesis.model_synthesis === synthesis.model_review
+  )
+  return (['embedding', 'reranker', 'similarityThreshold', 'rerankThreshold', 'llm', 'gate', 'cut', 'quote',
+    'retention', 'teaser', 'crawler', 'frontpage', 'relevanceHalfLife', 'relevanceReach', 'sections'] as const)
     .map(key => ({
       key,
       label: t(`paper.technik.rows.${key}`),
-      value: t(`paper.technik.rows.${key}${key === 'llm' && oneModel ? 'ValueSame' : 'Value'}`, params.value)
+      value: t(`paper.technik.rows.${key}${key === 'llm' && allSameModel ? 'ValueSame' : 'Value'}`, params.value)
     }))
 })
 </script>
@@ -223,52 +224,6 @@ const techRows = computed(() => {
         </PaperFigure>
       </section>
 
-      <!-- Wo Verzerrung entsteht. The owner's framing, 2026-09-07: the
-           political bubble matters at least as much as the language border,
-           and bias enters at four points rather than one. Each mechanism is
-           paired with the feature that works against it, so the section is
-           checkable rather than a mission statement. -->
-      <section
-        id="bias"
-        class="section-bar space-y-4 pt-3 scroll-mt-24"
-      >
-        <h2 class="section-tag">
-          {{ t('paper.bias.title') }}
-        </h2>
-        <p
-          v-for="(paragraph, i) in (tm('paper.bias.intro') as string[])"
-          :key="i"
-          class="leading-relaxed text-default"
-        >
-          {{ rt(paragraph, params) }}
-        </p>
-
-        <div
-          v-for="mechanism in biasMechanisms"
-          :key="mechanism.h"
-          class="space-y-3"
-        >
-          <h3 class="headline text-xl">
-            {{ mechanism.h }}
-          </h3>
-          <p
-            v-for="(paragraph, i) in mechanism.p"
-            :key="i"
-            class="leading-relaxed text-default"
-          >
-            {{ paragraph }}
-          </p>
-        </div>
-
-        <p
-          v-for="(paragraph, i) in (tm('paper.bias.close') as string[])"
-          :key="`close-${i}`"
-          class="leading-relaxed text-default"
-        >
-          {{ rt(paragraph, params) }}
-        </p>
-      </section>
-
       <!-- Die Quellen -->
       <section
         id="quellen"
@@ -292,7 +247,7 @@ const techRows = computed(() => {
         </p>
       </section>
 
-      <!-- Links, rechts, Qualität -->
+      <!-- Politische Einordnung und Qualität -->
       <section
         id="einstufungen"
         class="section-bar space-y-4 pt-3 scroll-mt-24"
@@ -332,7 +287,7 @@ const techRows = computed(() => {
           </p>
 
           <PaperFigure
-            v-if="i === 2"
+            v-if="i === 0"
             :caption="t('paper.ereignis.spaceCaption', params)"
             :source="embeddingSampledAt"
           >
@@ -340,7 +295,7 @@ const techRows = computed(() => {
           </PaperFigure>
 
           <PaperFigure
-            v-if="i === 5"
+            v-if="i === 1"
             :caption="t('paper.ereignis.pairsCaption', params)"
             :source="pairsSampledAt"
           >
@@ -353,7 +308,7 @@ const techRows = computed(() => {
         </template>
       </section>
 
-      <!-- Ab wann eine Story erscheint -->
+      <!-- Schwellen für Storys -->
       <section
         id="story"
         class="section-bar space-y-4 pt-3 scroll-mt-24"
@@ -376,7 +331,9 @@ const techRows = computed(() => {
         </p>
       </section>
 
-      <!-- Der Vergleichstext -->
+      <!-- Vergleichstext und Prüfung: writing and checking used to be two
+           sections; merged 2026-09-10 because the new copy treats them as one
+           argument (how it's written is why the checks look the way they do). -->
       <section
         id="text"
         class="section-bar space-y-4 pt-3 scroll-mt-24"
@@ -389,24 +346,7 @@ const techRows = computed(() => {
           :key="i"
           class="leading-relaxed text-default"
         >
-          {{ rt(paragraph, params) }}
-        </p>
-      </section>
-
-      <!-- Die Prüfung -->
-      <section
-        id="pruefung"
-        class="section-bar space-y-4 pt-3 scroll-mt-24"
-      >
-        <h2 class="section-tag">
-          {{ t('paper.pruefung.title') }}
-        </h2>
-        <p
-          v-for="(paragraph, i) in (tm('paper.pruefung.p') as string[])"
-          :key="i"
-          class="leading-relaxed text-default"
-        >
-          {{ reviewAware(paragraph, 'paper.pruefung') }}
+          {{ reviewAware(paragraph, 'paper.text') }}
         </p>
       </section>
 
@@ -447,35 +387,7 @@ const techRows = computed(() => {
         </p>
       </section>
 
-      <!-- Wer dahintersteht: who runs this, who pays for it, and that no
-           publisher has agreed to any of it yet. The test reader put all three
-           in its list of unanswered questions, and the third is the kind of
-           thing this page loses its point by omitting. -->
-      <section
-        id="wer"
-        class="section-bar space-y-4 pt-3 scroll-mt-24"
-      >
-        <h2 class="section-tag">
-          {{ t('paper.wer.title') }}
-        </h2>
-        <p
-          v-for="(paragraph, i) in (tm('paper.wer.p') as string[])"
-          :key="i"
-          class="leading-relaxed text-default"
-        >
-          {{ rt(paragraph, params) }}
-        </p>
-        <p>
-          <ULink
-            to="https://souverana.ch/ueber/"
-            target="_blank"
-            rel="noopener"
-            class="underline"
-          >{{ t('paper.wer.personLink') }}</ULink>
-        </p>
-      </section>
-
-      <!-- Was unbubble nicht kann -->
+      <!-- Grenzen -->
       <section
         id="grenzen"
         class="section-bar space-y-4 pt-3 scroll-mt-24"
@@ -506,6 +418,34 @@ const techRows = computed(() => {
           class="leading-relaxed text-default"
         >
           {{ rt(paragraph, params) }}
+        </p>
+      </section>
+
+      <!-- Wer dahintersteht: who runs this, who pays for it, and that no
+           publisher has agreed to any of it yet. The test reader put all three
+           in its list of unanswered questions, and the third is the kind of
+           thing this page loses its point by omitting. -->
+      <section
+        id="wer"
+        class="section-bar space-y-4 pt-3 scroll-mt-24"
+      >
+        <h2 class="section-tag">
+          {{ t('paper.wer.title') }}
+        </h2>
+        <p
+          v-for="(paragraph, i) in (tm('paper.wer.p') as string[])"
+          :key="i"
+          class="leading-relaxed text-default"
+        >
+          {{ rt(paragraph, params) }}
+        </p>
+        <p>
+          <ULink
+            to="https://souverana.ch/ueber/"
+            target="_blank"
+            rel="noopener"
+            class="underline"
+          >{{ t('paper.wer.personLink') }}</ULink>
         </p>
       </section>
 

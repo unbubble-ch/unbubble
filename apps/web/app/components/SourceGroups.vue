@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onKeyStroke } from '@vueuse/core'
 import type { OutletRead, StoryCommentaryRead, StorySource, SynthesisRead } from '~/client'
 
 /**
@@ -41,6 +42,38 @@ type Entry = {
 type Lens = 'position' | 'region' | 'time'
 const LENSES: Lens[] = ['position', 'region', 'time']
 const lens = ref<Lens>('position')
+
+const tablist = ref<HTMLElement | null>(null)
+
+/**
+ * Arrow keys across the lens switch.
+ *
+ * The row declares `role="tablist"` and `role="tab"`, which promises the
+ * WAI-ARIA tab pattern: arrow keys move between the tabs, Home and End jump to
+ * the ends, and only the selected tab is a tab stop. Only clicks were handled,
+ * so a keyboard reader met three separate tab stops and no arrow keys -- the
+ * roles were announcing behaviour the component did not actually have.
+ *
+ * Scoped to the tablist element rather than the window, so these keys keep
+ * their ordinary meaning everywhere else on the page.
+ */
+function selectLens(index: number) {
+  const next = (index + LENSES.length) % LENSES.length
+  lens.value = LENSES[next]!
+  // Focus follows selection in this pattern, and the button has to exist in its
+  // new state before it can take focus.
+  nextTick(() => {
+    tablist.value?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus()
+  })
+}
+
+onKeyStroke(['ArrowLeft', 'ArrowRight', 'Home', 'End'], (event) => {
+  event.preventDefault()
+  const current = LENSES.indexOf(lens.value)
+  if (event.key === 'Home') selectLens(0)
+  else if (event.key === 'End') selectLens(LENSES.length - 1)
+  else selectLens(current + (event.key === 'ArrowRight' ? 1 : -1))
+}, { target: tablist })
 
 const sources = computed(() => props.sources ?? [])
 
@@ -105,20 +138,6 @@ function ordered(entries: Entry[]): Entry[] {
   })
 }
 
-type PositionKey = 'left' | 'centre' | 'right' | 'unmeasured'
-
-/** Which of the three kinds of knowledge we have about an outlet, and where it puts it. */
-function positionOf(outlet: OutletRead): PositionKey {
-  const rating = leanRating(outlet)
-  if (rating?.value != null) {
-    if (rating.value <= (outlet.lean_left_max ?? -15)) return 'left'
-    if (rating.value >= (outlet.lean_right_min ?? 15)) return 'right'
-    return 'centre'
-  }
-  if (rating?.side === 'left' || rating?.side === 'right' || rating?.side === 'centre') return rating.side
-  return 'unmeasured'
-}
-
 interface Group {
   key: string
   label: string
@@ -165,8 +184,8 @@ const groups = computed<Group[]>(() => {
     )
   }
   const flags = props.flags ?? []
-  return (['left', 'centre', 'right', 'unmeasured'] as PositionKey[]).flatMap((key) => {
-    const candidates = all.value.filter(e => positionOf(e.source.outlet) === key)
+  return (['left', 'centre', 'right', 'unmeasured'] as OutletZone[]).flatMap((key) => {
+    const candidates = all.value.filter(e => outletZone(e.source.outlet) === key)
     const gap = key === 'left'
       ? flags.includes('left_absent') || flags.includes('for_the_left')
       : key === 'right'
@@ -253,12 +272,14 @@ const firstId = computed(() => {
            sit right-aligned on the head line. -->
       <div class="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
         <div
+          ref="tablist"
           class="flex w-full border border-ink-950 text-[12.5px] font-medium sm:inline-flex sm:w-auto"
           role="tablist"
           :aria-label="$t('story.sortBy')"
         >
           <button
             v-for="(option, index) in LENSES"
+            :id="`source-lens-${option}`"
             :key="option"
             type="button"
             role="tab"
@@ -268,6 +289,8 @@ const firstId = computed(() => {
               lens === option ? 'bg-ink-950 text-[var(--color-paper)]' : 'text-default hover:bg-[var(--color-paper-2)]'
             ]"
             :aria-selected="lens === option"
+            :aria-controls="`source-groups-${option}`"
+            :tabindex="lens === option ? 0 : -1"
             @click="lens = option"
           >
             {{ $t(`story.lens_${option}`) }}
@@ -278,64 +301,71 @@ const firstId = computed(() => {
     </header>
 
     <div
-      v-for="group in groups"
-      :key="group.key"
-      class="grid gap-x-8 border-t border-default py-4 md:grid-cols-[180px_minmax(0,1fr)]"
+      :id="`source-groups-${lens}`"
+      role="tabpanel"
+      :aria-labelledby="`source-lens-${lens}`"
+      tabindex="0"
     >
-      <!-- The margin: what this group is, who is in it, and its share of the axis. -->
-      <div class="pt-5 text-[13px] text-muted">
-        <p class="font-semibold text-default">
-          {{ group.label }}<span
-            v-if="group.entries.length"
-            class="font-normal text-muted"
-          > · {{ $t('story.newsroomCount', { n: group.newsrooms.length }, group.newsrooms.length) }}</span>
-        </p>
-        <p
-          v-if="group.newsrooms.length"
-          class="mt-1"
-        >
-          {{ group.newsrooms.join(', ') }}
-        </p>
-        <p
-          v-else-if="group.gap"
-          class="mt-1"
-        >
-          <mark>{{ $t('story.noneOnSide', { side: $t(`spectrum.${group.key}`) }) }}</mark>
-        </p>
-        <LeanDots
-          v-if="lens === 'position' && group.key !== 'unmeasured'"
-          class="mt-3 max-w-[160px]"
-          :outlets="group.outlets"
-          :flags="group.gap ? [group.key === 'left' ? 'for_the_left' : 'for_the_right'] : []"
-          size="sm"
-        />
-      </div>
-
-      <div class="divide-y divide-default">
-        <template v-if="group.entries.length">
-          <div
-            v-for="row in rows(group)"
-            :key="row.entry.key"
-            :class="passes(row.entry.source.outlet) ? '' : 'opacity-45 transition-opacity hover:opacity-100'"
+      <div
+        v-for="group in groups"
+        :key="group.key"
+        class="grid gap-x-8 border-t border-default py-4 md:grid-cols-[180px_minmax(0,1fr)]"
+      >
+        <!-- The margin: what this group is, who is in it, and its share of the axis. -->
+        <div class="pt-5 text-[13px] text-muted">
+          <p class="font-semibold text-default">
+            {{ group.label }}<span
+              v-if="group.entries.length"
+              class="font-normal text-muted"
+            > · {{ $t('story.newsroomCount', { n: group.newsrooms.length }, group.newsrooms.length) }}</span>
+          </p>
+          <p
+            v-if="group.newsrooms.length"
+            class="mt-1"
           >
-            <SourceEntry
-              :source="row.entry.source"
-              :article="row.entry.article"
-              :perspective="row.perspective"
-              :outlets="outlets"
-              :show="lens === 'position' ? 'region' : lens === 'region' ? 'position' : 'both'"
-              :first="!row.entry.commentary && row.entry.article.id === firstId"
-              :commentary="row.entry.commentary"
-              :follow-up="row.followUp"
-            />
-          </div>
-        </template>
-        <p
-          v-else
-          class="py-5 text-[13.5px] italic text-muted"
-        >
-          {{ lens === 'region' ? $t('story.noCoverageHere') : $t('story.gapRowHint') }}
-        </p>
+            {{ group.newsrooms.join(', ') }}
+          </p>
+          <p
+            v-else-if="group.gap"
+            class="mt-1"
+          >
+            <mark>{{ $t('story.noneOnSide', { side: $t(`spectrum.${group.key}`) }) }}</mark>
+          </p>
+          <LeanDots
+            v-if="lens === 'position' && group.key !== 'unmeasured'"
+            class="mt-3 max-w-[160px]"
+            :outlets="group.outlets"
+            :flags="group.gap ? [group.key === 'left' ? 'for_the_left' : 'for_the_right'] : []"
+            size="sm"
+          />
+        </div>
+
+        <div class="divide-y divide-default">
+          <template v-if="group.entries.length">
+            <div
+              v-for="row in rows(group)"
+              :key="row.entry.key"
+              :class="passes(row.entry.source.outlet) ? '' : 'opacity-45 transition-opacity hover:opacity-100'"
+            >
+              <SourceEntry
+                :source="row.entry.source"
+                :article="row.entry.article"
+                :perspective="row.perspective"
+                :outlets="outlets"
+                :show="lens === 'position' ? 'region' : lens === 'region' ? 'position' : 'both'"
+                :first="!row.entry.commentary && row.entry.article.id === firstId"
+                :commentary="row.entry.commentary"
+                :follow-up="row.followUp"
+              />
+            </div>
+          </template>
+          <p
+            v-else
+            class="py-5 text-[13.5px] italic text-muted"
+          >
+            {{ lens === 'region' ? $t('story.noCoverageHere') : $t('story.gapRowHint') }}
+          </p>
+        </div>
       </div>
     </div>
 

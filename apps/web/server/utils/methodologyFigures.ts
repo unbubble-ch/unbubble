@@ -73,12 +73,11 @@ export function methodologyFigures(
     cosineThreshold: p?.clustering.similarity_threshold?.toFixed(2) ?? dash,
     rerankThreshold: p?.clustering.rerank_threshold?.toFixed(2) ?? dash,
     maxAgeHours: fp ? Math.round(fp.max_age_hours) : dash,
-    scarceDays: fp ? Math.round(fp.scarce_max_age_hours / 24) : dash,
     halfLife: fp ? Math.round(fp.recency_half_life_hours) : dash,
     reachFull: fp?.reach_full_at ?? dash,
     leadMaxAgeHours: fp ? Math.round(fp.lead_max_age_hours) : dash,
     blindSpotFloor: fp?.blind_spot_floor ?? dash,
-    facetCount: fp?.facet_count ?? dash
+    sectionCount: fp?.section_count ?? dash
   }
 }
 
