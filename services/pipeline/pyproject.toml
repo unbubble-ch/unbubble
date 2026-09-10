@@ -3,6 +3,7 @@ name = "unbubble-pipeline"
 version = "0.1.0"
 description = "Dagster ingestion, clustering and synthesis pipeline for unbubble.ch"
 requires-python = ">=3.12,<3.13"
+license = { text = "FSL-1.1-ALv2" }
 dependencies = [
     "unbubble-core",
     "dagster>=1.9",
