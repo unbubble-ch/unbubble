@@ -573,10 +573,6 @@ export type FrontpageParameters = {
      */
     daily_jitter: number;
     /**
-     * Facet Count
-     */
-    facet_count: number;
-    /**
      * Fresh Max Age Hours
      */
     fresh_max_age_hours: number;
@@ -621,13 +617,13 @@ export type FrontpageParameters = {
      */
     recency_half_life_hours: number;
     /**
-     * Scarce Max Age Hours
-     */
-    scarce_max_age_hours: number;
-    /**
      * Section Cap
      */
     section_cap: number;
+    /**
+     * Section Count
+     */
+    section_count: number;
     /**
      * Weight Quality
      */

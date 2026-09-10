@@ -54,7 +54,6 @@ SECTIONS: tuple[str, ...] = (
     "unique_perspective",
     "most_contested",
     "all_three_languages",
-    "public_only",
     "region_de",
     "region_fr",
     "region_it",
@@ -74,38 +73,57 @@ SKELETON: tuple[str, ...] = (
     "latest",
 )
 
-#: The facet blocks, exactly one of which appears per day, cycling in this
-#: order. Rotation instead of stacking is the owner's decision (2026-09-02):
-#: all three at once make the page too long, and a facet that appears one day in
-#: three is fresh where a facet that is always there is furniture.  The unique
-#: perspective row moved into the permanent skeleton after live testing showed
-#: readers expected this core product promise on every visit.
-#: The language group rotates as one unit because the frontend renders it as
-#: one block on one tinted ground.
+#: The facet blocks. All of them render every day (owner's decision,
+#: 2026-09-10, reverting the 2026-09-02 rotation): a section that only
+#: appears one day in three hid the language-region stories from a reader who
+#: expected them on every visit, and a French- or Italian-only story with a
+#: near-perfect `region_fr`/`region_it` fit fell through to `latest` on any
+#: day that facet was not the day's pick -- the front page's own structure
+#: was working against the cross-language differentiator (CLAUDE.md 1.1, 1.4).
+#: A consistent, non-rotating structure was judged more important than the
+#: shorter page rotation bought. `FACETS` stays a list of groups (rather than
+#: folding straight into `SKELETON`) because the language group still renders
+#: as one block on one tinted ground in the frontend, and `len(FACETS)`
+#: still means "how many facet blocks" for the methodology page.
 FACETS: tuple[tuple[str, ...], ...] = (
     ("most_contested",),
     ("all_three_languages", "region_de", "region_fr", "region_it"),
-    ("public_only",),
+)
+
+#: How the sections group into the blocks a reader actually counts. The two
+#: blind spots render side by side as one comparison rather than stacked
+#: (CLAUDE.md 8.2b: "level with each other they are the comparison this product
+#: exists to make"), and the language sections share one tinted ground. So the
+#: page shows six blocks over ten sections, and the methodology page must say
+#: six -- `len(SKELETON) + len(FACETS)` said seven, counting the blind-spot pair
+#: twice. `apps/web/app/pages/index.vue` renders exactly this order.
+PAGE_BLOCKS: tuple[tuple[str, ...], ...] = (
+    ("top",),
+    ("unique_perspective",),
+    ("for_the_left", "for_the_right"),
+    ("most_contested",),
+    ("all_three_languages", "region_de", "region_fr", "region_it"),
+    ("latest",),
 )
 
 #: The homepage is deliberately finite, but should take more than one quick
-#: scroll.  The active section capacities can total 34 on the language day;
-#: bounding the selection here keeps the documented target at 25--30.
-FRONTPAGE_STORY_CAP = 30
+#: scroll. With every facet always active the section capacities total 41;
+#: bounding the selection here keeps the page from growing past that on a rich
+#: day while still letting every section fill (owner's decision, 2026-09-10).
+FRONTPAGE_STORY_CAP = 42
 
-#: Stories each section shows by default, sized for a ~25-30 story page:
-#: 1 hero + 6 broad + 3 + 3 blind spots + 4 unique voices + one rotating facet
-#: + up to 12 latest, bounded by ``FRONTPAGE_STORY_CAP``. Twelve lets the
-#: catch-all absorb the four places of a rotating facet with no qualifying
-#: stories instead of shortening the page. The request's `per_section` can
-#: lower these, never raise them.
+#: Stories each section shows by default: 1 hero + 6 broad + 3 + 3 blind spots
+#: + 4 unique voices + 4 most contested + 9 language (3 all-three, 2 per
+#: region) + up to 12 latest,
+#: bounded by ``FRONTPAGE_STORY_CAP``. Twelve lets the catch-all absorb a
+#: facet section with no qualifying stories that day instead of shortening
+#: the page. The request's `per_section` can lower these, never raise them.
 SECTION_CAPS: dict[str, int] = {
     "top": 6,
     "for_the_left": 3,
     "for_the_right": 3,
     "most_contested": 4,
     "unique_perspective": 4,
-    "public_only": 4,
     "all_three_languages": 3,
     "region_de": 2,
     "region_fr": 2,
@@ -114,15 +132,16 @@ SECTION_CAPS: dict[str, int] = {
 }
 
 
-def active_sections(day: date) -> tuple[str, ...]:
-    """The sections today's page renders: the skeleton plus one facet.
+def active_sections() -> tuple[str, ...]:
+    """The sections every page renders: the skeleton plus every facet.
 
-    Keyed on the calendar date, not on request time, so every reader sees the
-    same page all day and the rotation needs no stored state. Returned in
-    `SECTIONS` order because reading order is decided there, not here.
+    Used to rotate one facet per calendar day; reverted (owner, 2026-09-10) so
+    the page's structure never changes -- see the note on `FACETS`. Returned
+    in `SECTIONS` order because reading order is decided there, not here.
     """
-    facet = FACETS[day.toordinal() % len(FACETS)]
-    chosen = set(SKELETON) | set(facet)
+    chosen: set[str] = set(SKELETON)
+    for facet in FACETS:
+        chosen.update(facet)
     return tuple(name for name in SECTIONS if name in chosen)
 
 
@@ -622,17 +641,23 @@ def fresh_pool(
     the page reads as abandoned -- which is exactly what it looked like when
     this was written.
 
-    Two windows, not one. Stories that feed the scarce sections -- a measured
-    blind spot, or a single voice nobody else carried -- get
-    `frontpage_scarce_max_age_hours`, because those pools refill on weekly
-    cadences and the general window would empty them most days.
+    The window does not apply to stories that feed the scarce sections -- a
+    measured blind spot, or a single voice nobody else carried. Those pools
+    refill on weekly cadences at best, and measurement showed the age limit was
+    not what was emptying them: at any age the corpus holds ~50 single-voice
+    and ~45 right-blind-spot candidates, while a seven-day window left one of
+    each. A section that cannot fill states something false by omission -- "the
+    right is not covering this" is worth reading whenever it is true, not only
+    when it became true this week -- so scarcity beats recency here.
+
+    The general window still governs everything else, because the decay term
+    cannot retire anything on its own.
 
     If fewer than `frontpage_min_pool` stories survive, the newest stories fill
     the pool back up to that floor regardless of age: a pipeline outage or a
     quiet weekend degrades to slightly older news, never to an empty page.
     """
     general = settings.frontpage_max_age_hours
-    scarce = settings.frontpage_scarce_max_age_hours
 
     def is_scarce(summary: StorySummary) -> bool:
         return bool(
@@ -646,7 +671,7 @@ def fresh_pool(
             return float("inf")
         return (now - summary.first_published_at).total_seconds() / 3600.0
 
-    kept = [s for s in summaries if age_hours(s) <= (scarce if is_scarce(s) else general)]
+    kept = [s for s in summaries if is_scarce(s) or age_hours(s) <= general]
     floor = settings.frontpage_min_pool
     if len(kept) < floor:
         have = {s.id for s in kept}
@@ -924,13 +949,6 @@ def fits(
                 4,
             )
             if len(summary.language_coverage) == len(languages)
-            else 0.0
-        ),
-        # Only the licence-funded broadcasters covered it, which is a fact about
-        # who thinks a story is worth staffing.
-        "public_only": (
-            round(min(1.0, coverage.public_newsrooms / 3.0), 4)
-            if coverage.public_newsrooms and not coverage.private_newsrooms
             else 0.0
         ),
         # Mainstream and well-reported: prestige and breadth, no recency, because
