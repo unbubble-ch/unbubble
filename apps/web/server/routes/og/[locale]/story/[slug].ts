@@ -14,6 +14,16 @@ import { clampDescription } from '~/utils/seo'
 const ZONES: LeanSide[] = ['left', 'centre', 'right']
 
 /** One dot per newsroom: filled when fög measured it, hollow when unbubble classified it. */
+/**
+ * Long headlines step down rather than being cut: a card that ends in an
+ * ellipsis has lost the one thing it exists to carry.
+ */
+function titleSizeFor(title: string): number {
+  if (title.length > 110) return 40
+  if (title.length > 70) return 46
+  return 54
+}
+
 function dot(point: SpectrumPoint): OgNode {
   return el('div', {
     width: 18,
@@ -77,9 +87,7 @@ export default defineEventHandler(async (event) => {
     const tracked = story.coverage?.newsrooms_tracked ?? {}
 
     const title = story.title ?? ''
-    // Long headlines step down rather than being cut: a card that ends in an
-    // ellipsis has lost the one thing it exists to carry.
-    const titleSize = title.length > 110 ? 40 : title.length > 70 ? 46 : 54
+    const titleSize = titleSizeFor(title)
     // The shared facts beneath, cut at a sentence: a card with only a
     // headline read as sparse (owner, 2026-09-07), and the abstract is what
     // the reader sees first on the page anyway.

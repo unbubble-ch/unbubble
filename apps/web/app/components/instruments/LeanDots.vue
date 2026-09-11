@@ -88,14 +88,29 @@ function title(point: SpectrumPoint): string {
 function fieldTitle(zone: Zone): string {
   const n = counts.value[zone]
   const names = fields.value[zone].map(p => p.name).join(', ')
-  const head = `${t(`coverage.${zone}`)}: ${t('story.newsroomCount', { n }, n)}`
+  const side = t(`coverage.${zone}`)
+  const head = `${side}: ${t('story.newsroomCount', { n }, n)}`
   return names ? `${head} — ${names}` : head
 }
 
-const aria = computed(() =>
-  ZONES.map(z => `${t(`coverage.${z}`)} ${counts.value[z]}`).join(', ')
-  + (model.value.unmeasured.length ? ` · ${t('spectrum.unmeasured')} ${model.value.unmeasured.length}` : '')
-)
+/**
+ * The whole tally in one sentence. `role="img"` makes it a leaf of the
+ * accessibility tree, so nothing inside it is read out -- the gap this product
+ * exists to show has to be part of the label itself, or a screen reader gets
+ * the three counts and never learns that a side is empty.
+ */
+const aria = computed(() => {
+  const parts = ZONES.map((zone) => {
+    const side = t(`coverage.${zone}`)
+    return `${side} ${counts.value[zone]}`
+  })
+  const tail: string[] = []
+  if (model.value.unmeasured.length) tail.push(`${t('spectrum.unmeasured')} ${model.value.unmeasured.length}`)
+  for (const zone of ZONES) {
+    if (gap.value[zone]) tail.push(t(zone === 'left' ? 'spectrum.gapLeft' : 'spectrum.gapRight'))
+  }
+  return [parts.join(', '), ...tail].join(' · ')
+})
 </script>
 
 <template>

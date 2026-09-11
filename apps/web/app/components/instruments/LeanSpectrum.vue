@@ -113,10 +113,24 @@ const ghostMeasured = computed(() =>
 function title(point: SpectrumPoint): string {
   if (point.value != null) return `${point.name} · ${formatLean(point.value)}`
   if (point.side) {
-    return `${point.name} · ${t(`coverage.${point.side}`)} · ${t('spectrum.editorial')}`
+    const side = t(`coverage.${point.side}`)
+    return `${point.name} · ${side} · ${t('spectrum.editorial')}`
   }
   return `${point.name} · ${t('spectrum.unmeasured')}`
 }
+
+/**
+ * The axis in one sentence. `role="img"` makes it a leaf of the accessibility
+ * tree, so the captions drawn inside it are never read out: the empty side,
+ * which is the claim the dotted line makes visually, belongs in the label.
+ */
+const aria = computed(() => {
+  const head = t('spectrum.aria', { measured: model.value.measuredCount, unmeasured: model.value.unmeasured.length })
+  const gaps: string[] = []
+  if (gapLeft.value) gaps.push(t('spectrum.gapLeft'))
+  if (gapRight.value) gaps.push(t('spectrum.gapRight'))
+  return [head, ...gaps].join(' · ')
+})
 
 const unmeasuredNames = computed(() => model.value.unmeasured.map(p => p.name).join(', '))
 
@@ -132,7 +146,7 @@ const axisTitle = computed(() =>
   <div
     class="flex items-center gap-3"
     role="img"
-    :aria-label="$t('spectrum.aria', { measured: model.measuredCount, unmeasured: model.unmeasured.length })"
+    :aria-label="aria"
   >
     <div
       class="relative min-w-0 flex-1"

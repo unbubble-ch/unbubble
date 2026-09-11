@@ -51,7 +51,8 @@ const selectedPosition = computed(() => {
     return `${formatLean(rating.value)} · ${rating.citation.study} (${rating.citation.year})`
   }
   if (rating?.side || outlet.lean) {
-    return `${t(`coverage.${rating?.side ?? outlet.lean}`)} · ${t('spectrum.editorial')}`
+    const side = t(`coverage.${rating?.side ?? outlet.lean}`)
+    return `${side} · ${t('spectrum.editorial')}`
   }
   return t('spectrum.unmeasured')
 })

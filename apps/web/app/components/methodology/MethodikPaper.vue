@@ -134,16 +134,19 @@ const references = computed<Reference[]>(() =>
   })
 )
 
-const embeddingSampledAt = computed(() =>
-  embeddingMap.value?.generated_at
-    ? t('paper.stats.sampleDate', { date: sampleFormatter.value.format(new Date(embeddingMap.value.generated_at)) })
-    : embeddingMap.value ? t('paper.stats.noSample') : t('paper.stats.loading')
-)
-const pairsSampledAt = computed(() =>
-  pairRelationships.value?.generated_at
-    ? t('paper.stats.sampleDate', { date: sampleFormatter.value.format(new Date(pairRelationships.value.generated_at)) })
-    : pairRelationships.value ? t('paper.stats.noSample') : t('paper.stats.loading')
-)
+/**
+ * When the figure below was drawn. A sample that arrived without a date is a
+ * different thing from one that has not arrived yet, and the caption says so
+ * rather than leaving the reader with a chart of unknown vintage.
+ */
+function sampledAt(sample: { generated_at?: string | null } | null | undefined): string {
+  if (!sample) return t('paper.stats.loading')
+  if (!sample.generated_at) return t('paper.stats.noSample')
+  return t('paper.stats.sampleDate', { date: sampleFormatter.value.format(new Date(sample.generated_at)) })
+}
+
+const embeddingSampledAt = computed(() => sampledAt(embeddingMap.value))
+const pairsSampledAt = computed(() => sampledAt(pairRelationships.value))
 
 /**
  * The technical block: label and value per row, in reading order. The two

@@ -54,7 +54,7 @@ export function msg(locale: Locale, path: string, params: Record<string, string 
   let text = typeof cursor === 'string' ? cursor : path
   if (n !== undefined && text.includes('|')) {
     const forms = text.split('|').map(s => s.trim())
-    text = (n === 1 ? forms[0] : forms[forms.length - 1]) ?? text
+    text = (n === 1 ? forms[0] : forms.at(-1)) ?? text
   }
   return text.replace(/\{(\w+)\}/g, (_, key: string) => String(params[key] ?? `{${key}}`))
 }

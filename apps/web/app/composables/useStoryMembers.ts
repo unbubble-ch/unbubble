@@ -79,7 +79,7 @@ export function useStoryMembers(story: Ref<StoryDetail | null | undefined>) {
     reports.value.filter(publishedAt).sort((a, b) => publishedAt(a) - publishedAt(b))
   )
   const firstReport = computed<StoryMember | undefined>(() => chronological.value[0])
-  const lastReport = computed<StoryMember | undefined>(() => chronological.value[chronological.value.length - 1])
+  const lastReport = computed<StoryMember | undefined>(() => chronological.value.at(-1))
   /** Who published first, across every source regardless of how the page groups them. */
   const firstReporterId = computed<string | null>(() => firstReport.value?.article.id ?? null)
 

@@ -98,9 +98,10 @@ function tone(code: string) {
   return (props.onDark ? STEPS_ON_DARK : STEPS)[step(code)]
 }
 
-const baseTone = computed(() =>
-  props.onDark ? (props.compact ? STEPS_COMPACT_ON_DARK[0] : STEPS_ON_DARK[0]) : STEPS[0]
-)
+const baseTone = computed(() => {
+  if (!props.onDark) return STEPS[0]
+  return props.compact ? STEPS_COMPACT_ON_DARK[0] : STEPS_ON_DARK[0]
+})
 
 /** The region under the pointer, named in a label above the map. */
 const hovered = ref<string | null>(null)

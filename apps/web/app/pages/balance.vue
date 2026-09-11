@@ -24,10 +24,10 @@ const HATCH
   = 'repeating-linear-gradient(45deg,var(--color-ink-700),var(--color-ink-700) 3px,transparent 3px,transparent 7px)'
 
 const tocItems = computed(() =>
-  (['agenda', 'omissions', 'language', 'absence'] as const).map((id, index) => ({
-    id,
-    label: `${index + 1}. ${t(`balance.${id}Title`)}`
-  }))
+  (['agenda', 'omissions', 'language', 'absence'] as const).map((id, index) => {
+    const title = t(`balance.${id}Title`)
+    return { id, label: `${index + 1}. ${title}` }
+  })
 )
 
 function outletRows(scope: typeof page.value) {

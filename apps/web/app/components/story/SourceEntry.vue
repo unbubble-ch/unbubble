@@ -55,7 +55,9 @@ const position = computed(() => {
   const rating = leanRating(props.source.outlet)
   if (!rating) return null
   if (rating.value != null) return t(`coverage.${outletZone(props.source.outlet)}`)
-  return rating.side ? `${t(`coverage.${rating.side}`)} · ${t('spectrum.classified')}` : null
+  if (!rating.side) return null
+  const side = t(`coverage.${rating.side}`)
+  return `${side} · ${t('spectrum.classified')}`
 })
 
 /**

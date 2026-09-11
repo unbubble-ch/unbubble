@@ -18,9 +18,11 @@ const emit = defineEmits<{ change: [code: Locale] }>()
 </script>
 
 <template>
-  <div
+  <!-- A navigation landmark rather than a labelled group of buttons: each word
+       leads to the same page in another language, and a reader using a screen
+       reader can jump straight to it. -->
+  <nav
     class="flex items-center gap-1 text-sm"
-    role="group"
     :aria-label="$t('nav.language')"
   >
     <template
@@ -43,5 +45,5 @@ const emit = defineEmits<{ change: [code: Locale] }>()
         {{ item.label }}
       </button>
     </template>
-  </div>
+  </nav>
 </template>

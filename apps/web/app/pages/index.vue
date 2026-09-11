@@ -111,25 +111,41 @@ const REGIONS = ['region_de', 'region_fr', 'region_it'] as const
 type Section = NonNullable<NonNullable<typeof data.value>['sections']>[number]
 interface Row { key: string, kind: 'single' | 'pair' | 'languages', sections: Section[], trilingual?: Section }
 
+type SectionsByKey = Map<string, Section>
+
+/** The two blind spots as one row. One column alone is not a comparison; it renders full width. */
+function blindSpotRow(byKey: SectionsByKey): Row | null {
+  const both = PAIRED.map(k => byKey.get(k)).filter((s): s is Section => Boolean(s))
+  if (!both.length) return null
+  return { key: 'blind-spots', kind: both.length === 2 ? 'pair' : 'single', sections: both }
+}
+
+/**
+ * The language axis as one block: the stories that crossed all three borders,
+ * then the three regions side by side, on one tinted ground.
+ */
+function languageRow(byKey: SectionsByKey): Row | null {
+  const regions = REGIONS.map(k => byKey.get(k)).filter((s): s is Section => Boolean(s))
+  const trilingual = byKey.get('all_three_languages')
+  if (!regions.length && !trilingual) return null
+  return { key: 'languages', kind: 'languages', sections: regions, trilingual }
+}
+
+/** The row a named block renders as, or nothing when the API sent no stories for it. */
+function rowFor(key: (typeof ORDER)[number], byKey: SectionsByKey): Row | null {
+  if (key === 'blind-spots') return blindSpotRow(byKey)
+  if (key === 'languages') return languageRow(byKey)
+  const section = byKey.get(key)
+  return section ? { key, kind: 'single', sections: [section] } : null
+}
+
 const sectionRows = computed<Row[]>(() => {
   const sections = data.value?.sections ?? []
   const byKey = new Map(sections.map(s => [s.key, s]))
   const rows: Row[] = []
   for (const key of ORDER) {
-    if (key === 'blind-spots') {
-      const both = PAIRED.map(k => byKey.get(k)).filter((s): s is Section => Boolean(s))
-      // One blind-spot column alone is not a comparison; it renders full width.
-      if (both.length) rows.push({ key, kind: both.length === 2 ? 'pair' : 'single', sections: both })
-    } else if (key === 'languages') {
-      // The language axis as one block: the stories that crossed all three
-      // borders, then the three regions side by side, on one tinted ground.
-      const regions = REGIONS.map(k => byKey.get(k)).filter((s): s is Section => Boolean(s))
-      const trilingual = byKey.get('all_three_languages')
-      if (regions.length || trilingual) rows.push({ key, kind: 'languages', sections: regions, trilingual })
-    } else {
-      const section = byKey.get(key)
-      if (section) rows.push({ key, kind: 'single', sections: [section] })
-    }
+    const row = rowFor(key, byKey)
+    if (row) rows.push(row)
   }
   // Anything the API adds later still appears, after the known blocks.
   const known = new Set<string>([...ORDER, ...PAIRED, ...REGIONS, 'all_three_languages'])
