@@ -2,9 +2,24 @@
 
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import AliasChoices, Field, PostgresDsn, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+#: The local development database, spelled once so the default below and the
+#: guard that refuses it in production cannot drift apart. The *password* is
+#: what the guard compares, because changing the host and keeping the
+#: password is the mistake that actually happens. It is committed on
+#: purpose: `make bootstrap` has to work from a fresh clone with no secrets,
+#: and a credential that is published is only dangerous where it is accepted.
+DEV_DATABASE_PASSWORD = "unbubble"  # noqa: S105  # the dev credential, by design
+DEV_DATABASE_URL = f"postgresql+psycopg://unbubble:{DEV_DATABASE_PASSWORD}@localhost:5432/unbubble"
+
+
+def _password_of(dsn: PostgresDsn) -> str | None:
+    """The password out of a DSN. `PostgresDsn` exposes hosts but not credentials."""
+    return urlsplit(dsn.unicode_string()).password
 
 
 class Settings(BaseSettings):
@@ -31,9 +46,10 @@ class Settings(BaseSettings):
     debug: bool = False
 
     # --- Storage -----------------------------------------------------------
-    database_url: PostgresDsn = Field(
-        default=PostgresDsn("postgresql+psycopg://unbubble:unbubble@localhost:5432/unbubble"),
-    )
+    #: The development database, and only that. A deployment that never sets
+    #: this is refused below rather than quietly running on a password printed
+    #: in a public repository.
+    database_url: PostgresDsn = Field(default=PostgresDsn(DEV_DATABASE_URL))
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: SecretStr | None = None
     qdrant_collection: str = "articles"
@@ -726,6 +742,15 @@ class Settings(BaseSettings):
                     raise ValueError(
                         f"{name} points at localhost in environment={self.environment!r}"
                     )
+            # A published default credential is harmless in development and a
+            # real exposure anywhere else, and the failure mode without this is
+            # silence: the deployment works, so nobody discovers the password
+            # is the one in the repository until someone else does.
+            if _password_of(self.database_url) == DEV_DATABASE_PASSWORD:
+                raise ValueError(
+                    f"database_url still uses the development password in "
+                    f"environment={self.environment!r}; set UNBUBBLE_DATABASE_URL"
+                )
             if self.sentry_dsn is None and not self.allow_missing_sentry:
                 raise ValueError(
                     "no sentry_dsn outside local; set UNBUBBLE_SENTRY_DSN or "

@@ -112,7 +112,7 @@ def misstated_leans(
         # then found nothing to remove. Abbreviations ("z.B.") are followed
         # by a lowercase letter and do not end a sentence here, which is the
         # same rule `SENTENCE_END` applies when the stripper splits.
-        sentence_end = re.search(r"[.!?](?=\s+[A-ZÀ-Ý«\"]|\s*$)", prose[hit.end() :])
+        sentence_end = re.search(r"[.!?](?=(?:\s+[A-ZÀ-Ý«\"])|(?:\s*$))", prose[hit.end() :])
         if sentence_end is not None:
             stop = min(stop, hit.end() + sentence_end.end())
         window = normalise(prose[hit.end() : min(stop, hit.end() + _LEAN_CLAIM_WINDOW)])

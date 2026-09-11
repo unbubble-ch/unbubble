@@ -24,8 +24,11 @@ from unbubble_pipeline.crawl.fetcher import PoliteFetcher
 
 log = structlog.get_logger(__name__)
 
-SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
-NEWS_NS = "http://www.google.com/schemas/sitemap-news/0.9"
+# XML namespace *identifiers*, not addresses. They are compared against what a
+# document declares and are never fetched, so the scheme is part of the name and
+# changing it to https would stop matching every sitemap in the world.
+SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"  # NOSONAR: namespace, not a URL
+NEWS_NS = "http://www.google.com/schemas/sitemap-news/0.9"  # NOSONAR: namespace, not a URL
 
 # Entity resolution and network access stay off: these are third-party
 # documents and an XML parser is a remote-code-execution surface.
@@ -83,7 +86,7 @@ def _datetime(raw: str | None) -> datetime | None:
         return None
     value = raw.strip()
     # Sitemaps in the wild use 'Z', milliseconds, and bare dates.
-    value = re.sub(r"(\.\d+)(?=Z|[+-]\d{2}:?\d{2}$)", "", value)
+    value = re.sub(r"(\.\d+)(?=(?:Z)|(?:[+-]\d{2}:?\d{2}$))", "", value)
     value = value.replace("Z", "+00:00")
     # ...and a trailing zone *name* with a space separator, which is not ISO
     # 8601 and which `fromisoformat` rejects outright. Le Temps writes

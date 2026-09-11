@@ -3,6 +3,8 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from unbubble_core.config import Settings
 from unbubble_core.frontpage import (
     balance_class,
@@ -402,9 +404,15 @@ def test_daily_jitter_is_deterministic_within_a_day_and_moves_between_days() -> 
     story = uuid.UUID("00000000-0000-0000-0000-000000000001")
     today = date(2026, 9, 2)
     tomorrow = date(2026, 9, 3)
-    assert daily_jitter(story, today) == daily_jitter(story, today)
+    # Pinned rather than compared with itself. Calling a pure function twice and
+    # asserting the results match proves nothing about the property that
+    # actually matters, which is that the value is the same in every *process*:
+    # `hash()` is salted per interpreter, so a switch to it would reshuffle the
+    # front page on every API restart instead of once a day, and a
+    # self-comparison would still pass.
+    assert daily_jitter(story, today) == pytest.approx(0.061413965552504855)
+    assert daily_jitter(story, tomorrow) == pytest.approx(0.7139845334886905)
     assert 0.0 <= daily_jitter(story, today) < 1.0
-    assert daily_jitter(story, today) != daily_jitter(story, tomorrow)
 
 
 def test_select_is_reproducible_within_a_day() -> None:
