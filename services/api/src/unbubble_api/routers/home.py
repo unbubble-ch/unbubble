@@ -18,6 +18,7 @@ Italian-language title. So the region and ownership sections are always sound,
 and the political ones say how many newsrooms they rest on.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
@@ -50,6 +51,7 @@ from unbubble_core.frontpage import (
     select,
     unplaced,
 )
+from unbubble_core.models import Story
 from unbubble_core.schemas import StorySummary
 
 log = structlog.get_logger(__name__)
@@ -84,14 +86,26 @@ def assemble(
     language: Language,
     settings: Settings,
     cap: int,
+    *,
+    stories: list[Story] | None = None,
+    tracked: Mapping[str, int] | None = None,
 ) -> Assembled | None:
-    """Select, rank and place every published story. None when there are none."""
-    stories = list(db.scalars(published_stories().options(*release_loads())))
+    """Select, rank and place every published story. None when there are none.
+
+    `stories` and `tracked` let a caller that has already loaded the corpus hand
+    it over. The balance dashboard is the case that matters: it reads every
+    published story for its own per-article analysis and then asks for the page,
+    so without this it loaded the whole corpus, with its release snapshot and
+    outlet graph, twice per request.
+    """
+    if stories is None:
+        stories = list(db.scalars(published_stories().options(*release_loads())))
     if not stories:
         return None
 
     headlines = published_headlines(db, [story.id for story in stories], language)
-    tracked = tracked_newsrooms(db)
+    if tracked is None:
+        tracked = tracked_newsrooms(db)
     summaries = [
         story_summary(story, headlines.get(story.id), language, settings, tracked)
         for story in stories

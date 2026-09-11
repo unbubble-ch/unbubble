@@ -192,7 +192,17 @@ def get_balance_report(
     # The page is whatever `assemble` built, read back rather than recomputed:
     # the dashboard's only claim is "this is what we show", which stops being
     # true the moment it ranks anything itself.
-    built = assemble(db, language, settings, min(per_section, settings.frontpage_section_cap))
+    # The same rows this function already loaded, handed over rather than read
+    # again: the dashboard's claim is "this is the page readers get", so it has
+    # to be the same corpus as well as the same ranking.
+    built = assemble(
+        db,
+        language,
+        settings,
+        min(per_section, settings.frontpage_section_cap),
+        stories=published,
+        tracked=tracked,
+    )
     shown: set[str] = set()
     classes: dict[str, int] = {}
     if built is not None:

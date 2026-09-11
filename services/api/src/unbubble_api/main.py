@@ -12,6 +12,7 @@ from fastapi.routing import APIRoute
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from unbubble_api.caching import add_cache_headers
 from unbubble_api.routers import (
     balance,
     feedback,
@@ -123,6 +124,12 @@ def create_app() -> FastAPI:
         generate_unique_id_function=_operation_id,
         docs_url="/docs" if settings.environment != "production" else None,
     )
+
+    # Read by the caching middleware, which has no dependency-injection scope
+    # of its own.
+    app.state.settings = settings
+
+    app.middleware("http")(add_cache_headers)
 
     app.add_middleware(
         CORSMiddleware,

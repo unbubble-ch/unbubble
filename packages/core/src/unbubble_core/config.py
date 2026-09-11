@@ -738,6 +738,11 @@ class Settings(BaseSettings):
         return self
 
     # --- API ---------------------------------------------------------------
+    #: How long a read may be reused. Matched to the pipeline cadence rather
+    #: than guessed: between two runs every request produces the same page, and
+    #: the frontend's own stale-while-revalidate window is already 300s, so a
+    #: shorter value here would only make the two disagree.
+    api_cache_seconds: int = 300
     api_cors_origins: list[str] = ["http://localhost:3000"]
 
 
