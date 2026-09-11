@@ -18,8 +18,8 @@ from pydantic import BaseModel, ConfigDict
 
 from unbubble_core.enums import Language
 from unbubble_core.llm.client import CallResult, LlmClient
-from unbubble_core.llm.langid import detect
 from unbubble_core.llm.prompts import load_prompt, render
+from unbubble_core.text import detect
 
 PROMPT = "translate_headline_v2"
 SYSTEM = (

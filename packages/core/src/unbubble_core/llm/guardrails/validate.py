@@ -18,8 +18,8 @@ from unbubble_core.llm.guardrails import regions, text
 from unbubble_core.llm.guardrails.leans import misstated_leans
 from unbubble_core.llm.guardrails.outlets import names_outlet
 from unbubble_core.llm.guardrails.report import ValidationReport
-from unbubble_core.llm.langid import detect
 from unbubble_core.llm.schemas import StorySynthesis, repeated_sentences
+from unbubble_core.text import detect
 
 #: Slugs that are a formatting artefact rather than a claim about a newsroom.
 #: Models sometimes render an absent optional as the *string* "null" rather than
