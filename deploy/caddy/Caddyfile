@@ -123,16 +123,35 @@
 {$ANALYTICS_DOMAIN} {
 	encode zstd gzip
 
-	# The collector has to stay open for browsers to send events, but the rest
-	# of Umami is a login form with a well-known default account, so it gets a
-	# credential-guessing floor.
+	# Two zones, because "credential-guessing floor" and "abuse floor" are
+	# different budgets and one number cannot be both. A single 20/minute zone
+	# over everything was the second, sold as the first, and it was neither: a
+	# dashboard is a Next.js app, so opening /websites once costs the document,
+	# its hashed /_next chunks and a burst of /api/websites/<id>/stats calls --
+	# far past 20 before the page finishes painting. The panel 429'd on the
+	# first click while a login loop still got 20 tries a minute.
+	#
+	# So the tight budget goes where guessing actually lands, and is tighter
+	# than the blanket one it replaces. The public site block already draws
+	# this distinction by excluding /_nuxt/*; this one is the same argument.
 	rate_limit {
-		zone per_ip_analytics {
+		zone per_ip_auth {
 			match {
-				not path /script.js /api/send
+				path /api/auth/*
 			}
 			key {remote_host}
-			events 20
+			events 10
+			window 1m
+		}
+		# The collector has to stay open for browsers to send events without
+		# credentials, and static chunks are files on disk -- neither is worth
+		# counting. What is left is one person reading their own dashboard.
+		zone per_ip_analytics {
+			match {
+				not path /script.js /api/send /_next/*
+			}
+			key {remote_host}
+			events 300
 			window 1m
 		}
 	}
