@@ -20,6 +20,11 @@ RUN pnpm --filter @unbubble/web run generate:client \
  && pnpm --filter @unbubble/web run build
 
 FROM node:22-bookworm-slim@sha256:83f487e0a63425e5b4d146fb5e5be574bcbe1b7b843d3ebafdd95eaf7767a7e5 AS runtime
+# Which commit this image was built from, so a reader -- and whoever is
+# debugging a deploy -- can see it in the footer instead of inferring it from
+# an asset hash. Nitro maps NUXT_PUBLIC_* onto runtimeConfig.public at start.
+ARG GIT_SHA=""
+ENV NUXT_PUBLIC_BUILD_SHA=$GIT_SHA
 ENV NODE_ENV=production NITRO_PORT=3000 NITRO_HOST=0.0.0.0
 WORKDIR /app
 
