@@ -143,7 +143,7 @@ def test_digest_headlines_do_not_name_a_story() -> None:
     """Slugs are permanent public URLs. SRF publishes roundups that arrive
     first and mention several events; letting one anchor the slug produced
     "kulturnews-in-kurzform-zz-top-drummer-frank-beard"."""
-    from unbubble_pipeline.assets.clustering import _DIGEST_HEADLINE
+    from unbubble_pipeline.clustering.naming import DIGEST_HEADLINE
 
     for digest in (
         "Kulturnews in Kurzform – ZZ-Top-Drummer Frank Beard gestorben",
@@ -152,14 +152,14 @@ def test_digest_headlines_do_not_name_a_story() -> None:
         "LIVE-TICKER - Iran-Krieg",
         "Roglic bestätigt Vuelta-Start +++ Williams verlieren",
     ):
-        assert _DIGEST_HEADLINE.search(digest), digest
+        assert DIGEST_HEADLINE.search(digest), digest
 
     for real in (
         "ZZ-Top-Drummer Frank Beard mit 77 Jahren gestorben",
         "Serena und Venus Williams verlieren ihre Comeback-Partie",
         "Twint lanciert Direktlastschrift",
     ):
-        assert not _DIGEST_HEADLINE.search(real), real
+        assert not DIGEST_HEADLINE.search(real), real
 
 
 def test_an_oversized_neighbour_does_not_shred_a_coherent_story() -> None:

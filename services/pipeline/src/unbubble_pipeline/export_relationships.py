@@ -42,6 +42,7 @@ from unbubble_core.models import (
     StoryArticle,
 )
 from unbubble_core.vectors import VectorStore
+from unbubble_pipeline.clustering.embedding import fetch_vectors
 
 #: A week is `cluster_window_days` (the "is this the same event" horizon) plus
 #: enough slack that the scatter is not just one day's news. Capped so the
@@ -60,20 +61,6 @@ RNG_SEED = 20260831
 #: to ask for more structure than the default already assumes.
 UMAP_N_NEIGHBORS = 15
 UMAP_MIN_DIST = 0.1
-
-
-def _fetch_vectors(store: VectorStore, ids: list[uuid.UUID]) -> dict[uuid.UUID, list[float]]:
-    """Same chunking `clustering.py` uses; duplicated rather than imported
-    because that function lives on a Dagster asset module, not a shared one."""
-    vectors: dict[uuid.UUID, list[float]] = {}
-    for start in range(0, len(ids), 256):
-        chunk = ids[start : start + 256]
-        for point in store.client.retrieve(
-            collection_name=store.collection, ids=[str(i) for i in chunk], with_vectors=True
-        ):
-            if point.vector is not None:
-                vectors[uuid.UUID(str(point.id))] = list(point.vector)  # type: ignore[arg-type]
-    return vectors
 
 
 def project_2d(vectors: dict[uuid.UUID, list[float]]) -> dict[uuid.UUID, tuple[float, float]]:
@@ -135,7 +122,7 @@ def export_embedding_map(window_start: datetime, store: VectorStore | None = Non
             random.Random(RNG_SEED).shuffle(articles)  # noqa: S311  # a display sample, not a secret
             articles = articles[:MAX_POINTS]
 
-        vectors = _fetch_vectors(store, [a.id for a in articles])
+        vectors = fetch_vectors(store, [a.id for a in articles])
         coords = project_2d(vectors)
         # Keep the last usable snapshot through a temporary Qdrant outage or a
         # thin window. Replacing it with zero rows is how both live methodology
@@ -212,7 +199,7 @@ def export_pair_relationships(window_start: datetime, store: VectorStore | None 
         sample = sample[:MAX_PAIRS]
 
         article_ids = {a for a, _b, _s in sample} | {b for _a, b, _s in sample}
-        vectors = _fetch_vectors(store, list(article_ids))
+        vectors = fetch_vectors(store, list(article_ids))
 
         languages: dict[uuid.UUID, Language] = {}
         for article_id, language in session.execute(
