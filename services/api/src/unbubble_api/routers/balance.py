@@ -19,8 +19,8 @@ from fastapi import APIRouter, Query
 
 from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
+from unbubble_api.queries import published_stories, release_loads, released_sources
 from unbubble_api.routers.home import assemble
-from unbubble_api.routers.stories import _published_stories, _release_loads, _released_sources
 from unbubble_api.schemas import (
     AnalysisBreakdown,
     BalanceReport,
@@ -84,7 +84,7 @@ def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) ->
         # from the pages it is describing -- that is how the three-way
         # disagreement over "how many newsrooms covered this" happened, and the
         # fix then was the same as now: one rule, read by everyone.
-        reporting_links, commentary_links = _released_sources(story)
+        reporting_links, commentary_links = released_sources(story)
         reporting = [link.article for link in reporting_links]
         commentary = [link.article for link in commentary_links]
         members = reporting + commentary
@@ -183,7 +183,7 @@ def get_balance_report(
     settings: AppSettings,
     per_section: Annotated[int, Query(ge=1, le=12)] = 12,
 ) -> BalanceReport:
-    published = list(db.scalars(_published_stories().options(*_release_loads())))
+    published = list(db.scalars(published_stories().options(*release_loads())))
     tracked = tracked_newsrooms(db)
     now = datetime.now(UTC)
     if not published:

@@ -5,9 +5,9 @@ from fastapi import APIRouter
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from unbubble_api.coverage import outlet_fields, outlet_read
 from unbubble_api.deps import AppSettings, DbSession
 from unbubble_api.errors import NOT_FOUND, not_found
+from unbubble_api.mappers import outlet_fields, outlet_read
 from unbubble_api.routers.publishers import publisher_detail
 from unbubble_core.models import Newsroom, Outlet
 from unbubble_core.schemas import OutletDetail, OutletRead

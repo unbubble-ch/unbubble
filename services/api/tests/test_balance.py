@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 from test_coverage import SETTINGS, make_article, make_outlet
 
+from unbubble_api.mappers import story_summary
 from unbubble_api.routers.balance import _scope
 from unbubble_core.enums import Language
 
@@ -25,7 +26,7 @@ class _Story:
 
     def __init__(self, articles: list[object], commentary: list[object] | None = None) -> None:
         self.id = uuid.uuid4()
-        # Read by `_summary` for the sitemap's `lastmod`. Here rather than set
+        # Read by `story_summary` for the sitemap's `lastmod`. Here rather than set
         # per-test, because a story always has the attribute even when empty.
         self.last_activity_at = None
         sources = [
@@ -158,7 +159,6 @@ def test_a_commented_story_is_not_a_unique_perspective() -> None:
     reported the *event* -- but "is this a lone voice" is a different question
     and has to count everything the reader can see.
     """
-    from unbubble_api.routers.stories import _summary
 
     republik = make_outlet("republik", lean=None)
     nzz = make_outlet("nzz", lean=20.0)
@@ -171,7 +171,7 @@ def test_a_commented_story_is_not_a_unique_perspective() -> None:
     story.topic_tags = []  # type: ignore[attr-defined]
     story.first_published_at = None  # type: ignore[attr-defined]
 
-    summary = _summary(story, None, Language.DE, SETTINGS, {"de": 10})  # type: ignore[arg-type]
+    summary = story_summary(story, None, Language.DE, SETTINGS, {"de": 10})  # type: ignore[arg-type]
 
     assert summary.newsroom_count == 1, "the gate figure is deliberately untouched"
     assert not summary.unique_perspective, "an NZZ commentary means it is not a lone voice"
@@ -183,7 +183,6 @@ def test_an_unconfirmed_commentary_is_not_reader_facing_coverage() -> None:
     The live linker labelled hundreds of ordinary event reports as commentary;
     those rows must affect neither the homepage summary nor its balance audit.
     """
-    from unbubble_api.routers.stories import _summary
 
     republik = make_outlet("republik", lean=None)
     event_report = make_article(make_outlet("rts", lean=0.0), is_opinion=False)
@@ -196,7 +195,7 @@ def test_an_unconfirmed_commentary_is_not_reader_facing_coverage() -> None:
     story.topic_tags = []  # type: ignore[attr-defined]
     story.first_published_at = None  # type: ignore[attr-defined]
 
-    summary = _summary(story, None, Language.DE, SETTINGS, {"de": 10})  # type: ignore[arg-type]
+    summary = story_summary(story, None, Language.DE, SETTINGS, {"de": 10})  # type: ignore[arg-type]
     scope = _scope([story], SETTINGS, {"de": 10})  # type: ignore[list-item]
 
     assert summary.unique_perspective
@@ -207,7 +206,6 @@ def test_an_unconfirmed_commentary_is_not_reader_facing_coverage() -> None:
 
 def test_working_membership_does_not_change_the_released_summary() -> None:
     """Ingestion may build the next revision while readers keep the old one."""
-    from unbubble_api.routers.stories import _summary
 
     released = make_article(make_outlet("released", lean=-20.0))
     working = make_article(make_outlet("working", lean=20.0))
@@ -217,7 +215,7 @@ def test_working_membership_does_not_change_the_released_summary() -> None:
     story.first_published_at = None  # type: ignore[attr-defined]
     story.story_articles = [SimpleNamespace(article=working)]  # type: ignore[attr-defined]
 
-    summary = _summary(story, None, Language.DE, SETTINGS, {"de": 10})  # type: ignore[arg-type]
+    summary = story_summary(story, None, Language.DE, SETTINGS, {"de": 10})  # type: ignore[arg-type]
 
     assert [outlet.slug for outlet in summary.outlets] == ["released"]
     assert summary.coverage.left.outlets == ["released"]

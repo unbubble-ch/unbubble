@@ -22,7 +22,7 @@ from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
 from unbubble_api.deps import AppSettings, DbSession
-from unbubble_api.routers.stories import _published_stories
+from unbubble_api.queries import published_stories
 from unbubble_api.schemas import (
     ClusteringParameters,
     CommentaryParameters,
@@ -294,7 +294,7 @@ def get_methodology_report(
     story_rows: dict[StoryStatus, int] = {}
     for status, count in db.execute(select(Story.status, func.count()).group_by(Story.status)):
         story_rows[status] = count
-    served = db.scalar(select(func.count()).select_from(_published_stories().subquery())) or 0
+    served = db.scalar(select(func.count()).select_from(published_stories().subquery())) or 0
 
     synthesis_rows: dict[SynthesisStatus, int] = {}
     for status, count in db.execute(

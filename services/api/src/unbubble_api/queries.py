@@ -1,0 +1,147 @@
+"""What the read API loads, expressed once.
+
+These were private helpers of the stories router, which four other modules then
+imported through the underscore. That made the router the de facto shared query
+layer while looking like one endpoint's implementation detail, and it meant a
+change to how a published story is selected was a change inside a file named
+after two routes.
+
+Everything here is about *which rows*, never about what they look like once
+served -- that is `mappers`. The split matters most for the release rule below:
+readers observe one immutable snapshot, and every query that forgets to join it
+would quietly serve working state instead.
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from sqlalchemy import Select, select
+from sqlalchemy.orm import Session, selectinload
+
+from unbubble_core.enums import Language, StoryStatus, SynthesisStatus
+from unbubble_core.models import (
+    Article,
+    Newsroom,
+    Outlet,
+    Story,
+    StoryRelease,
+    StoryReleaseSource,
+    Synthesis,
+)
+
+__all__ = [
+    "latest_published_synthesis",
+    "published_headlines",
+    "published_stories",
+    "release",
+    "release_loads",
+    "released_sources",
+]
+
+
+def published_stories() -> Select[tuple[Story]]:
+    """Stories whose last complete, immutable release readers may observe.
+
+    The join is the guarantee, not the status filter: publication moves one
+    pointer, and a query that selected on status alone would serve a story
+    whose release was still being built (CLAUDE.md 6).
+    """
+    return (
+        select(Story)
+        .join(
+            StoryRelease,
+            (StoryRelease.id == Story.published_release_id) & (StoryRelease.story_id == Story.id),
+        )
+        .where(Story.status == StoryStatus.PUBLISHED)
+    )
+
+
+def release_loads() -> tuple[Any, ...]:
+    """Eager-load the public source snapshot and the outlet facts it renders."""
+    source = selectinload(Story.published_release).selectinload(StoryRelease.sources)
+    return (
+        source.selectinload(StoryReleaseSource.article)
+        .selectinload(Article.outlet)
+        .selectinload(Outlet.newsroom)
+        .selectinload(Newsroom.owner),
+        source.selectinload(StoryReleaseSource.article)
+        .selectinload(Article.outlet)
+        .selectinload(Outlet.ratings),
+    )
+
+
+def release(story: Story) -> StoryRelease:
+    """The snapshot a published story is being read from.
+
+    Raises rather than returning None: `published_stories()` cannot select a
+    story without one, so an absent release is a broken row, and rendering it
+    as an empty page would hide that.
+    """
+    published = story.published_release
+    if published is None:
+        raise RuntimeError(f"published story {story.slug} has no release")
+    return published
+
+
+def released_sources(
+    story: Story,
+) -> tuple[list[StoryReleaseSource], list[StoryReleaseSource]]:
+    """Reporting and commentary rows from one immutable public release.
+
+    Returned as two lists because they are two different claims. Reporting is
+    coverage and feeds the gate's counts; commentary is context and must move
+    neither of them (CLAUDE.md 6).
+    """
+    reporting: list[StoryReleaseSource] = []
+    commentary: list[StoryReleaseSource] = []
+    for source in release(story).sources:
+        (commentary if source.is_commentary else reporting).append(source)
+    return reporting, commentary
+
+
+def latest_published_synthesis(
+    db: Session, story_id: uuid.UUID, language: Language
+) -> Synthesis | None:
+    """The synthesis pinned to the story's public release."""
+    return db.scalar(
+        select(Synthesis)
+        .join(Story, Story.id == Synthesis.story_id)
+        .where(
+            Synthesis.story_id == story_id,
+            Synthesis.language == language,
+            Synthesis.status == SynthesisStatus.PUBLISHED,
+            Synthesis.release_id == Story.published_release_id,
+        )
+        .order_by(Synthesis.version.desc())
+        .limit(1)
+    )
+
+
+def published_headlines(
+    db: Session, story_ids: list[uuid.UUID], language: Language
+) -> dict[uuid.UUID, tuple[str, str | None]]:
+    """Neutral headline and raw abstract per story, in the reader's language.
+
+    One query for a whole page rather than one per story. The abstract comes
+    back untrimmed: how long a feed abstract runs is a display decision, and
+    `mappers` makes it in one place.
+    """
+    if not story_ids:
+        return {}
+    rows = db.execute(
+        select(Synthesis.story_id, Synthesis.headline, Synthesis.sections, Synthesis.version)
+        .join(Story, Story.id == Synthesis.story_id)
+        .where(
+            Synthesis.story_id.in_(story_ids),
+            Synthesis.language == language,
+            Synthesis.status == SynthesisStatus.PUBLISHED,
+            Synthesis.release_id == Story.published_release_id,
+        )
+        .order_by(Synthesis.story_id, Synthesis.version.desc())
+    ).all()
+    best: dict[uuid.UUID, tuple[str, str | None]] = {}
+    for story_id, headline, sections, _version in rows:
+        best.setdefault(story_id, (headline, (sections or {}).get("shared_facts")))
+    return best

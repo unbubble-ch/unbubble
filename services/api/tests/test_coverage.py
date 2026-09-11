@@ -9,7 +9,8 @@ no source for.
 
 import uuid
 
-from unbubble_api.coverage import bucket_of, describe, outlet_read
+from unbubble_api.coverage import bucket_of, describe
+from unbubble_api.mappers import outlet_read
 from unbubble_core.config import Settings
 from unbubble_core.enums import Cadence, Language, PaywallModel, RatingDimension
 from unbubble_core.models import Article, Newsroom, Outlet, OutletRating, Owner

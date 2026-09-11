@@ -28,12 +28,8 @@ from sqlalchemy.orm import Session
 
 from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
-from unbubble_api.routers.stories import (
-    _headlines,
-    _published_stories,
-    _release_loads,
-    _summary,
-)
+from unbubble_api.mappers import story_summary
+from unbubble_api.queries import published_headlines, published_stories, release_loads
 from unbubble_api.schemas import HomePage, Section
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language
@@ -90,14 +86,15 @@ def assemble(
     cap: int,
 ) -> Assembled | None:
     """Select, rank and place every published story. None when there are none."""
-    stories = list(db.scalars(_published_stories().options(*_release_loads())))
+    stories = list(db.scalars(published_stories().options(*release_loads())))
     if not stories:
         return None
 
-    headlines = _headlines(db, [story.id for story in stories], language)
+    headlines = published_headlines(db, [story.id for story in stories], language)
     tracked = tracked_newsrooms(db)
     summaries = [
-        _summary(story, headlines.get(story.id), language, settings, tracked) for story in stories
+        story_summary(story, headlines.get(story.id), language, settings, tracked)
+        for story in stories
     ]
 
     now = datetime.now(UTC)

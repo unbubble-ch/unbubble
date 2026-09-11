@@ -70,6 +70,13 @@ def _display_schemas() -> list[type[DisplaySchema]]:
     queue = list(DisplaySchema.__subclasses__())
     while queue:
         schema = queue.pop()
+        # `Page[StorySummary]` and friends are classes Pydantic builds the first
+        # time a generic is parametrised, so which ones exist depends on what
+        # has been imported. Their fields come from the origin, which is walked
+        # anyway, and counting them made this suite's size depend on collection
+        # order.
+        if schema.__pydantic_generic_metadata__["origin"] is not None:
+            continue
         if schema.__name__ in seen:
             continue
         seen[schema.__name__] = schema
