@@ -376,13 +376,33 @@ the blobs are still in every commit since they were added. The corpus one is
 the reason this matters — full article text in a public repository contradicts
 the two-store rule the product is built on.
 
-Rehearsed on 2026-09-11 in a throwaway mirror clone: **31 MB of history becomes
-2.4 MB**, all 210 commits keep their messages, authors and dates, and the only
-difference in any tree on any branch is the two removed paths.
+**Done on 2026-09-11.** History went from 32 MB to 2.5 MB, all 212 commits on
+`main` kept their messages, authors and dates, and the only difference in any
+tree on any branch was the two removed paths, checked against a bundle of the
+old state. `main`, `phase-0-walking-skeleton` and `pre-publication-hygiene` were
+force-pushed; the two open Dependabot branches were pushed rewritten and GitHub
+then dropped them when their pull requests became unmergeable, which is the
+expected outcome and costs nothing — Dependabot reopens them.
 
-`git filter-repo` refuses to run on a dirty working tree, and the rewrite gives
-every commit a new SHA, so this is one deliberate operation rather than
-something to fit around other work:
+Two things that needed checking and turned out fine. The VPS holds its own
+repository at `/opt/unbubble`, but a release ships a **complete** bundle
+(`fetch-depth: 0`, `git bundle create unbubble.bundle HEAD`) and fetches one
+SHA out of it, so a rewritten history costs it nothing: it simply gains a second
+disconnected history. And the merged pull requests keep their diff pages while
+their commits become unreachable.
+
+The one residue: GitHub does not garbage-collect promptly, so the old blob may
+stay fetchable by its SHA for a while. Accepted deliberately — the repository
+was private throughout and the alternative was recreating the remote.
+
+The procedure, for the next time a file has to leave history. `git filter-repo`
+refuses to run on a dirty working tree, and the rewrite gives every commit a new
+SHA, so this is one deliberate operation rather than something to fit around
+other work. **Sync every local branch to its remote first**: a local branch that
+is behind, force-pushed after the rewrite, silently destroys the commits it was
+missing. Here `main` was 29 commits behind and `phase-0-walking-skeleton` was 14
+commits *ahead* of its remote, so the remote's tip was pushed rather than the
+local one.
 
 ```sh
 # 1. Clean tree, every branch you care about committed and pushed.
