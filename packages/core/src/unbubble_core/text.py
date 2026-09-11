@@ -1,5 +1,10 @@
 """Which of DE / FR / IT is this text written in?
 
+Filed under `text` rather than `llm` because nothing here involves a model.
+It is a frequency count over function words, it is used by the headline rules
+as much as by the synthesis guardrails, and sitting inside the LLM package
+implied a dependency it does not have.
+
 Deliberately tiny: function-word frequency over the three languages unbubble
 serves. No dependency, no model, and it only has to separate three languages
 that differ sharply in their commonest words.

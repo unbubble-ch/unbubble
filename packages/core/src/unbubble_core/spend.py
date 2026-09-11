@@ -1,5 +1,8 @@
 """How much the models have cost today, against the cap.
 
+A query over `llm_call`, not a way of calling a model, which is why it sits
+beside the other reference reads rather than inside the LLM gateway.
+
 `llm_call` already records every call's price. This reads it back so the two
 LLM assets can refuse to start a batch once the day's cap is reached -- the
 missing piece behind 25 August 2026, when two full-corpus re-syntheses spent

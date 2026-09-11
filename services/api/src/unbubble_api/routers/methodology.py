@@ -52,7 +52,6 @@ from unbubble_api.schemas import (
 from unbubble_core.config import Settings
 from unbubble_core.enums import StoryStatus, SynthesisStatus
 from unbubble_core.frontpage import PAGE_BLOCKS, SECTION_FLOORS
-from unbubble_core.llm.budget import spend_today
 from unbubble_core.llm.validation import BUCKETS, shape_of
 from unbubble_core.models import (
     Article,
@@ -65,6 +64,7 @@ from unbubble_core.models import (
     Synthesis,
     SynthesisReview,
 )
+from unbubble_core.spend import spend_today
 
 router = APIRouter(prefix="/methodology", tags=["methodology"])
 

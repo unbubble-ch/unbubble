@@ -3,7 +3,7 @@
 import pytest
 
 from unbubble_core.enums import Language
-from unbubble_core.llm.langid import detect
+from unbubble_core.text import detect
 
 SAMPLES = {
     Language.DE: (

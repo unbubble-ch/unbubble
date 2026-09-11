@@ -343,7 +343,7 @@ class Settings(BaseSettings):
     # --- Disk and backups -------------------------------------------------------
     #: USD the models may spend in one UTC day before the LLM assets stop
     #: starting batches. Steady state is ~3/day; 25 Aug 2026 was 35.71. Zero
-    #: disables the guard. See unbubble_core.llm.budget.
+    #: disables the guard. See unbubble_core.spend.
     disk_path: str = "/"
     """Filesystem `make health` measures free space on. Inside `ops-monitor`
     the container's own root says nothing about the VPS, so compose mounts the

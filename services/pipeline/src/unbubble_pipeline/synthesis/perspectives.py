@@ -15,9 +15,9 @@ from sqlalchemy.orm import Session
 from unbubble_core.config import Settings
 from unbubble_core.enums import AnalysisScope, Language
 from unbubble_core.llm.client import LlmClient, is_scaleway
-from unbubble_core.llm.langid import detect
 from unbubble_core.llm.schemas import ArticlePerspective, PerspectiveParagraph
 from unbubble_core.models import Story
+from unbubble_core.text import detect
 from unbubble_pipeline.synthesis.ledger import record
 from unbubble_pipeline.synthesis.policy import SYSTEM, ReleasePolicy
 from unbubble_pipeline.synthesis.prompting import LANGUAGE_NAMES

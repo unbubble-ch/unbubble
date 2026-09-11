@@ -27,7 +27,6 @@ from sqlalchemy.orm import Session
 from unbubble_core.config import get_settings
 from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus
-from unbubble_core.llm.budget import over_cap, spend_today
 from unbubble_core.models import (
     Article,
     Feed,
@@ -37,6 +36,7 @@ from unbubble_core.models import (
     StoryRelease,
     Synthesis,
 )
+from unbubble_core.spend import over_cap, spend_today
 
 #: A window long enough to span several hourly runs, short enough that a
 #: problem that started this morning is still the dominant signal.

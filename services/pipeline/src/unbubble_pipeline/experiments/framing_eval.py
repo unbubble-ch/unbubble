@@ -20,7 +20,6 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
 from unbubble_core.db import session_scope
-from unbubble_core.llm.budget import spend_today, unpriced_today
 from unbubble_core.llm.client import (
     CallResult,
     LlmClient,
@@ -32,6 +31,7 @@ from unbubble_core.llm.pricing import cost_usd
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.llm.schemas import ArticlePerspective
 from unbubble_core.models import Story
+from unbubble_core.spend import spend_today, unpriced_today
 from unbubble_pipeline.synthesis.framing_inputs import (
     Evidence,
     profile_for,
