@@ -81,6 +81,35 @@ make migration m="add vote entity"
 After changing an API schema, run `make client` and commit both `openapi.json`
 and `apps/web/app/client/`. CI checks that they match the code.
 
+## Static analysis (SonarQube, local and offline)
+
+```bash
+make sonar-pull   # once, and the only step that needs a network
+make sonar-up     # start the server, generate credentials, mint a token
+make sonar        # run the tests for coverage, then analyse
+```
+
+Then <http://localhost:9001/dashboard?id=unbubble>.
+
+SonarQube Community Build is open source (LGPL v3) and the instance here runs
+entirely on this machine: the analysers for Python, TypeScript, Vue, CSS,
+Docker, YAML and shell ship inside the server image, the scanner fetches them
+from that server rather than from Sonar, and both phone-home paths (telemetry
+and the marketplace update centre) are off in
+`deploy/sonarqube/docker-compose.yml`. Once the three images are pulled,
+nothing in this loop touches the internet.
+
+One host setting is needed, because the kernel does not namespace it and so
+Compose cannot set it for us:
+
+```bash
+echo 'vm.max_map_count=524288' | sudo tee /etc/sysctl.d/99-sonarqube.conf
+sudo sysctl --system
+```
+
+`make sonar-up` refuses to start without it, rather than leaving the embedded
+Elasticsearch to restart forever with the reason buried in its own log.
+
 ## Running the whole stack locally
 
 ```bash

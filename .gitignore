@@ -55,6 +55,11 @@ docker-compose.tailnet.yml
 # disk, out of git: a 220 KB binary nothing reads is pure clone weight.
 design_template.webp
 
+# Local SonarQube state: the generated admin password, the analysis token, the
+# scanner's downloaded analysers and its scratch directory. None of it is
+# reproducible-from-the-repo and the first two are credentials.
+.sonar/
+
 # Editors / OS
 .DS_Store
 .idea/

@@ -2,6 +2,7 @@
 
 SHELL := /bin/bash
 COMPOSE := docker compose
+SONAR_COMPOSE := docker compose -f deploy/sonarqube/docker-compose.yml
 ALEMBIC := cd packages/core && uv run alembic
 
 # Machine-specific settings, untracked, optional. Anything a checkout cannot
@@ -235,6 +236,48 @@ web-build: ## Production build of the frontend
 
 .PHONY: check
 check: lint types test migration-check web-build openapi-check client-check ## Everything CI runs
+
+# --- sonarqube (local, offline) ---------------------------------------------
+
+.PHONY: sonar-pull
+sonar-pull: ## Fetch the SonarQube images (the only step here that needs a network)
+	docker pull sonarqube:community
+	docker pull postgres:17-alpine
+	docker pull sonarsource/sonar-scanner-cli:latest
+
+.PHONY: sonar-up
+sonar-up: ## Start the local SonarQube and mint an analysis token
+	@./deploy/sonarqube/preflight.sh
+	$(SONAR_COMPOSE) up -d
+	@./deploy/sonarqube/bootstrap.sh
+
+.PHONY: sonar-down
+sonar-down: ## Stop the local SonarQube, keeping its analysis history
+	$(SONAR_COMPOSE) down
+
+.PHONY: sonar-logs
+sonar-logs: ## Follow the SonarQube logs
+	$(SONAR_COMPOSE) logs -f sonarqube
+
+.PHONY: sonar-reset
+sonar-reset: ## Throw the SonarQube instance away, history and credentials included
+	$(SONAR_COMPOSE) down -v
+	rm -rf .sonar
+
+.PHONY: sonar-coverage
+sonar-coverage: ## Run the Python tests and write the coverage report Sonar reads
+	@mkdir -p .sonar
+	uv run pytest \
+		--cov=unbubble_core --cov=unbubble_api --cov=unbubble_pipeline \
+		--cov-report=xml:.sonar/coverage.xml
+
+.PHONY: sonar-scan
+sonar-scan: ## Analyse the working tree (ARGS="-Dsonar.verbose=true")
+	./deploy/sonarqube/scan.sh $(ARGS)
+
+.PHONY: sonar
+sonar: sonar-coverage sonar-scan ## Measure coverage, then analyse
+	@echo "http://localhost:$${SONAR_PORT:-9001}/dashboard?id=unbubble"
 
 # --- ops --------------------------------------------------------------------
 
