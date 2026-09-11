@@ -417,7 +417,11 @@ services:
     logging: *logging
     environment:
       UNBUBBLE_DISK_PATH: /hostfs
-      UNBUBBLE_BACKUP_SUCCESS_PATH: /hostfs/opt/unbubble/backups/latest-success
+      # Reached through its own mount rather than through /hostfs. The marker
+      # sits under a directory the host keeps at 0750 to hide `.env` from other
+      # local users, and this container runs as uid 10001, so traversing there
+      # is denied -- a bind mount of the leaf directory never walks the parent.
+      UNBUBBLE_BACKUP_SUCCESS_PATH: /backups/latest-success
       UNBUBBLE_BACKUP_MAX_AGE_HOURS: ${UNBUBBLE_BACKUP_MAX_AGE_HOURS:-26}
       <<: *python-env
     command: >-
@@ -431,6 +435,7 @@ services:
           memory: 512m
     volumes:
       - /:/hostfs:ro
+      - ${UNBUBBLE_BACKUP_DIR:-/opt/unbubble/backups}:/backups:ro
 
   caddy:
     # Stock Caddy plus the rate-limit plugin (deploy/caddy/Dockerfile), built
