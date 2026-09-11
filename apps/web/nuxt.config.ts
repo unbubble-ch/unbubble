@@ -64,7 +64,10 @@ export default defineNuxtConfig({
       operatorRegister: 'CH-020-4092420-2',
       operatorEmail: 'kontakt@souverana.ch',
       umamiScriptUrl: '',
-      umamiWebsiteId: ''
+      umamiWebsiteId: '',
+      // Set from the image's GIT_SHA build arg (apps/web/Dockerfile). Empty
+      // in development, where there is no build to identify.
+      buildSha: ''
     }
   },
 

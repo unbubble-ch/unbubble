@@ -12,6 +12,10 @@ const localePath = useLocalePath()
 const head = useLocaleHead({ seo: false })
 const route = useRoute()
 const runtimeConfig = useRuntimeConfig()
+// The commit this build came from, baked into the image. Shown in the footer
+// because "is my change live?" was otherwise only answerable by comparing
+// asset hashes on the server.
+const buildSha = computed(() => String(runtimeConfig.public.buildSha || ''))
 const renderedAt = useState<number>('rendered-at', () => Date.now())
 
 const requestUrl = useRequestURL()
@@ -243,6 +247,10 @@ useReadMarks()
           </div>
           <p class="mt-8 border-t border-default pt-4 text-xs text-muted">
             © {{ year }} unbubble · {{ $t('site.tagline') }}
+            <span
+              v-if="buildSha"
+              class="text-dimmed"
+            > · <code class="font-mono">{{ buildSha.slice(0, 7) }}</code></span>
           </p>
         </footer>
       </div>
