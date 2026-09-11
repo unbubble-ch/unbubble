@@ -700,27 +700,47 @@ def test_coverage_breakdown_ignores_a_report_provisionally_linked_as_commentary(
     assert "Romandie: keine Redaktion" in lines
 
 
-def test_raised_retries_are_counted_per_language_not_per_story() -> None:
-    """Version numbers run per (story, language), and the three can diverge.
+class TestRaisedRetryCounting:
+    """Attempts are counted per language, because versions are numbered that way.
 
-    A language whose synthesis failed validation stays on an older version
-    while the others move on, so the union of the three sequences is larger
-    than any one of them. Counting that union as "attempts" retires a story
-    from the retry earlier than the bound says, and in the worst case on its
-    very first raise -- which is the opposite of what a retry bound is for.
+    The bound exists so a story the triage keeps raising eventually reaches a
+    human instead of burning model calls. Counting the union of three
+    per-language version sequences reaches that bound early, and in the worst
+    case before the first retry, which leaves the story waiting for a human who
+    has no signal that it is waiting.
     """
-    from unbubble_pipeline.synthesis.selection import MAX_RAISED_RETRIES
 
-    # de has been attempted three times, fr and it once each. Story-wide there
-    # are three distinct version numbers; the most-attempted language has three.
-    per_language = {"de": {3, 4, 5}, "fr": {1}, "it": {1}}
-    story_wide = len({v for versions in per_language.values() for v in versions})
-    most_attempted = max(len(versions) for versions in per_language.values())
-    assert story_wide == most_attempted == 3
+    @staticmethod
+    def _compiled() -> str:
+        from unbubble_pipeline.synthesis.selection import raised_attempts_per_language
 
-    # And the shape that actually breaks: one attempt each, three version
-    # numbers, which the story-wide count reads as three attempts.
-    diverged = {"de": {1}, "fr": {2}, "it": {3}}
-    assert len({v for versions in diverged.values() for v in versions}) == 3
-    assert max(len(versions) for versions in diverged.values()) == 1
-    assert max(len(v) for v in diverged.values()) < MAX_RAISED_RETRIES
+        return str(
+            raised_attempts_per_language("abc123").compile(compile_kwargs={"literal_binds": True})
+        ).lower()
+
+    def test_the_grouping_includes_language(self) -> None:
+        grouping = self._compiled().split("group by", 1)[1]
+        assert "synthesis.language" in grouping, (
+            "attempts must be counted per (story, language); grouping by story "
+            "alone reads three diverged version sequences as one count"
+        )
+        assert "synthesis.story_id" in grouping
+
+    def test_it_counts_distinct_versions(self) -> None:
+        """Not rows: a language can hold several rows at one version."""
+        assert "count(distinct(synthesis.version))" in self._compiled()
+
+    def test_it_only_counts_drafts_the_triage_raised(self) -> None:
+        """A published or rejected synthesis is not an outstanding attempt, and
+        a human's verdict is not the triage's."""
+        sql = self._compiled()
+        assert "'draft'" in sql
+        assert "'raise'" in sql
+        assert "llm:%" in sql
+
+    def test_it_is_scoped_to_this_prompt_and_this_revision(self) -> None:
+        """A prompt change or new coverage starts the count again: those are
+        different work, not another attempt at the same work."""
+        sql = self._compiled()
+        assert "abc123" in sql
+        assert "source_revision" in sql

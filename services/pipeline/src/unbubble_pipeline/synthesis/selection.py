@@ -11,7 +11,7 @@ between them.
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import get_settings
@@ -30,6 +30,37 @@ MAX_REJECTED_ATTEMPTS = 3
 #: in two hours for text the next host got right -- so a raised story earns a
 #: fresh attempt after the cooldown, twice. Persistent raises stay raised.
 MAX_RAISED_RETRIES = 2
+
+
+def raised_attempts_per_language(prompt_version: str) -> Select[tuple[uuid.UUID, int]]:
+    """How many times each language of a raised story has been attempted.
+
+    Grouped by language and not only by story, which is the whole point.
+    Versions are numbered per (story, language) and the three do not always
+    advance together -- a language whose synthesis failed validation stays
+    behind -- so counting distinct versions story-wide reports the union of
+    three sequences as one attempt count. Measured over the live corpus: twelve
+    stories where that overstated the attempts, one reading five where the
+    most-attempted language had three. The bound is two, so a story raised for
+    the first time could be retired from the retry immediately, which is the
+    opposite of what a retry bound is for.
+    """
+    return (
+        select(
+            Synthesis.story_id.label("story_id"),
+            func.count(func.distinct(Synthesis.version)).label("attempts"),
+        )
+        .join(Story, Story.id == Synthesis.story_id)
+        .join(SynthesisReview, SynthesisReview.synthesis_id == Synthesis.id)
+        .where(
+            Synthesis.prompt_version == prompt_version,
+            Synthesis.source_revision == Story.source_revision,
+            Synthesis.status == SynthesisStatus.DRAFT,
+            SynthesisReview.reviewer.like("llm:%"),
+            SynthesisReview.verdict == "raise",
+        )
+        .group_by(Synthesis.story_id, Synthesis.language)
+    )
 
 
 def stories_needing_synthesis(session: Session, prompt_version: str, limit: int) -> list[Story]:
@@ -91,23 +122,7 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
     # and the bound is two. A story raised for the first time could therefore
     # be retired from the retry immediately, which is the opposite of what the
     # bound is for.
-    raised_per_language = (
-        select(
-            Synthesis.story_id.label("story_id"),
-            func.count(func.distinct(Synthesis.version)).label("attempts"),
-        )
-        .join(Story, Story.id == Synthesis.story_id)
-        .join(SynthesisReview, SynthesisReview.synthesis_id == Synthesis.id)
-        .where(
-            Synthesis.prompt_version == prompt_version,
-            Synthesis.source_revision == Story.source_revision,
-            Synthesis.status == SynthesisStatus.DRAFT,
-            SynthesisReview.reviewer.like("llm:%"),
-            SynthesisReview.verdict == "raise",
-        )
-        .group_by(Synthesis.story_id, Synthesis.language)
-        .subquery()
-    )
+    raised_per_language = raised_attempts_per_language(prompt_version).subquery()
     raised_rows = session.execute(
         select(raised_per_language.c.story_id, func.max(raised_per_language.c.attempts)).group_by(
             raised_per_language.c.story_id
