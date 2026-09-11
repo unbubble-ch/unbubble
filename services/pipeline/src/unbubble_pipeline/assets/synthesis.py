@@ -50,6 +50,12 @@ class SynthesizeConfig(Config):
     max_usd: float | None = None
 
 
+#: One spelling of the reason across all three LLM assets. An operator reading
+#: a run's metadata after a quiet hour should see the same phrase whichever
+#: asset stopped, not three that have to be recognised separately.
+_CAP_REACHED = "daily spend cap reached"
+
+
 def _budget_left(
     context: AssetExecutionContext, db: PostgresResource, max_usd: float | None
 ) -> bool:
@@ -94,7 +100,7 @@ def extract_article(
     """
     settings = get_settings()
     if not _budget_left(context, db, None):
-        return Output(0, metadata={"skipped": "daily spend cap reached"})
+        return Output(0, metadata={"skipped": _CAP_REACHED})
     client = llm.client()
     done = failed = vanished = 0
 
@@ -249,7 +255,7 @@ def synthesize(
     """
     settings = get_settings()
     if not _budget_left(context, db, config.max_usd):
-        return Output(0, metadata={"skipped": "daily spend cap reached"})
+        return Output(0, metadata={"skipped": _CAP_REACHED})
     client = llm.client()
     prompt_version = stage2.current_prompt_version()
     totals = {"published": 0, "rejected": 0, "failed": 0, "skipped": 0}
@@ -341,7 +347,7 @@ def triage_syntheses(
     settings = get_settings()
     advisory_enabled = _budget_left(context, db, None)
     if not advisory_enabled and settings.release_policy != "private_alpha":
-        return Output(0, metadata={"skipped": "daily spend cap reached"})
+        return Output(0, metadata={"skipped": _CAP_REACHED})
     client = llm.client()
     approved = raised = failed = skipped = 0
     with db.session() as session:

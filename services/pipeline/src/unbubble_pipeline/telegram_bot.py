@@ -98,7 +98,12 @@ def build_card(session: Session, slug: str, language: str | None = None) -> Card
     drafts = newest_drafts(story)
     if not drafts:
         return None
-    shown = language if language in drafts else ("de" if "de" in drafts else sorted(drafts)[0])
+    if language in drafts:
+        shown = language
+    elif "de" in drafts:
+        shown = "de"
+    else:
+        shown = sorted(drafts)[0]
     draft = drafts[shown]
     fingerprint = draft_fingerprint(drafts)
 

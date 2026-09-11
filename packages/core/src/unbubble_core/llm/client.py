@@ -268,28 +268,28 @@ class LlmClient:
         started = time.monotonic()
         last_error: Exception | None = None
 
+        # `json_schema`, not `json_object`: the latter is rejected outright by
+        # the Public AI gateway, and this is better anyway because the server
+        # enforces the shape rather than trusting the prompt. Validation below
+        # still runs -- a schema-conformant answer can still name an outlet that
+        # does not exist.
+        wire_format: dict[str, Any]
+        if is_deepseek(self.settings.llm_api_base):
+            # DeepSeek Chat Completions supports JSON Object mode, while JSON
+            # Schema belongs to its Responses API. Pydantic still validates the
+            # full schema below either way.
+            wire_format = {"type": "json_object"}
+        elif response_format == "json_schema":
+            wire_format = _json_schema_format(schema)
+        else:
+            wire_format = {"type": "json_object"}
+
         for attempt in range(max_retries + 1):
             response = self._completion(
                 model=model,
                 messages=messages,
                 temperature=temperature,
-                # `json_schema`, not `json_object`: the latter is rejected
-                # outright by the Public AI gateway, and this is better anyway
-                # because the server enforces the shape rather than trusting
-                # the prompt. Validation below still runs -- a schema-conformant
-                # answer can still name an outlet that does not exist.
-                response_format=(
-                    # DeepSeek Chat Completions supports JSON Object mode, while
-                    # JSON Schema belongs to its Responses API.  Pydantic still
-                    # validates the full schema immediately below.
-                    {"type": "json_object"}
-                    if is_deepseek(self.settings.llm_api_base)
-                    else (
-                        _json_schema_format(schema)
-                        if response_format == "json_schema"
-                        else {"type": "json_object"}
-                    )
-                ),
+                response_format=wire_format,
                 max_tokens=max_tokens or self.settings.llm_max_output_tokens,
             )
             raw = response.choices[0].message.content or ""

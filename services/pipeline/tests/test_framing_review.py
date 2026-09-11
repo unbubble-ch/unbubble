@@ -48,8 +48,9 @@ def test_missing_evidence_or_incomplete_check_cannot_be_repaired():
 
 def test_corrections_need_valid_references():
     for refs in [[], [3]]:
+        checked = review("factual_error", refs=refs)
         with pytest.raises(ValueError):
-            repairable(review("factual_error", refs=refs), 2)
+            repairable(checked, 2)
 
 
 def test_only_a_standalone_excerpt_marker_signals_a_page_cut():

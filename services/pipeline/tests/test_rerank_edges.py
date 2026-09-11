@@ -79,14 +79,10 @@ def test_final_scores_are_checkpointed_before_a_later_provider_failure(  # type:
                 raise RuntimeError("provider outage")
             return super().score(query, candidates)
 
+    reranker = FailsSecondBatch(value=0.01)
     with pytest.raises(RuntimeError, match="provider outage"):
         score_pairs(  # type: ignore[arg-type]
-            session,
-            pairs,
-            texts,
-            FailsSecondBatch(value=0.01),
-            batch=500,
-            confirm_above=0.15,
+            session, pairs, texts, reranker, batch=500, confirm_above=0.15
         )
 
     assert session.commits == 1

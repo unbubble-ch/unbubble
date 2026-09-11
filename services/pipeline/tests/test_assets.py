@@ -117,16 +117,15 @@ class TestLinkCommentary:
         credibility to a wrong one. Failing leaves the existing links standing
         (docs/decisions/0010)."""
         session = fake_session()
+        context = build_asset_context(
+            resources={
+                "db": session,
+                "vector_store": fake_vector_store(),
+                "reranker": fake_reranker(healthy=False),
+            }
+        )
         with pytest.raises(RerankerUnavailableError):
-            link_commentary(
-                build_asset_context(
-                    resources={
-                        "db": session,
-                        "vector_store": fake_vector_store(),
-                        "reranker": fake_reranker(healthy=False),
-                    }
-                )
-            )
+            link_commentary(context)
         assert session.statements == [], "it must fail before touching the database"
 
 
@@ -164,7 +163,6 @@ class TestMethodologyFigures:
         monkeypatch.setattr(methodology, "export_embedding_map", lambda *_args: 7)
         monkeypatch.setattr(methodology, "export_pair_relationships", lambda *_args: 0)
 
+        context = build_asset_context(resources={"vector_store": fake_vector_store()})
         with pytest.raises(Failure, match="relationship pairs=0"):
-            methodology_figures(
-                build_asset_context(resources={"vector_store": fake_vector_store()})
-            )
+            methodology_figures(context)

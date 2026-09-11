@@ -119,7 +119,12 @@ class Experiment:
         system = "Analyse media framing from supplied evidence. Return the requested JSON only."
         # The first pilot exhausted 4096 before returning a thinking answer.
         # Keep the overall reservation unchanged while allowing a longer call.
-        ceiling = 8192 if thinking else (3072 if schema is not ArticlePerspective else 1536)
+        if thinking:
+            ceiling = 8192
+        elif schema is ArticlePerspective:
+            ceiling = 1536
+        else:
+            ceiling = 3072
         # UTF-8 bytes are a deliberately conservative input-token bound.
         # Reserve at uncached rates, including all allowed reasoning/output.
         response_format = (

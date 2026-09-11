@@ -129,7 +129,8 @@ def repair_outlet_slug(
         return None
     # Two edits for a short id, three once it is long enough that three typos
     # still leave it unmistakable (`tagggnes-anzeiger`, 17 characters).
-    budget = max_edits if max_edits is not None else (2 if len(normalised) < 10 else 3)
+    default_budget = 2 if len(normalised) < 10 else 3
+    budget = max_edits if max_edits is not None else default_budget
     ranked = sorted((_edits(normalised, slug), slug) for slug in known_list)
     if not ranked or ranked[0][0] > budget:
         return None

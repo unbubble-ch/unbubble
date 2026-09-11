@@ -91,8 +91,9 @@ def test_infomaniak_health_uses_authenticated_canary(monkeypatch) -> None:  # ty
 
 def test_infomaniak_requires_a_key() -> None:
     settings = Settings(_env_file=None, reranker_api_format="cohere_v2")  # type: ignore[call-arg]
+    reranker = Reranker(settings)
     with pytest.raises(RerankerUnavailableError, match="No reranker API key"):
-        Reranker(settings).score("query", ["candidate"])
+        reranker.score("query", ["candidate"])
 
 
 def test_hosted_calls_are_paced(monkeypatch: pytest.MonkeyPatch) -> None:

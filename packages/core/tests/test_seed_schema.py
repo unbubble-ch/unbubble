@@ -94,8 +94,9 @@ def test_an_unknown_key_is_refused_rather_than_dropped() -> None:
     Pydantic's default is to ignore a key it does not declare, so a misspelled
     `paywall_model` seeded a free outlet and nothing said otherwise.
     """
+    misspelled = _outlet(paywal_model="hard")
     with pytest.raises(ValidationError) as caught:
-        OutletSeed.model_validate(_outlet(paywal_model="hard"))
+        OutletSeed.model_validate(misspelled)
     messages = str(caught.value)
     assert "paywal_model" in messages
     assert "Extra inputs are not permitted" in messages
@@ -103,8 +104,9 @@ def test_an_unknown_key_is_refused_rather_than_dropped() -> None:
 
 def test_the_error_names_the_row_and_the_field() -> None:
     """An error that does not say which of sixteen outlets is wrong is a hunt."""
+    romansh = _outlet(language="rm")
     with pytest.raises(ValidationError) as caught:
-        OutletSeed.model_validate(_outlet(language="rm"))
+        OutletSeed.model_validate(romansh)
     assert "language" in str(caught.value)
 
 
@@ -113,8 +115,9 @@ def test_enums_are_coerced_and_bad_values_refused() -> None:
     assert outlet.language is Language.FR
     assert outlet.cadence is Cadence.WEEKLY
     assert outlet.paywall_model is PaywallModel.FREE
+    unknown_model = _outlet(paywall_model="sometimes")
     with pytest.raises(ValidationError):
-        OutletSeed.model_validate(_outlet(paywall_model="sometimes"))
+        OutletSeed.model_validate(unknown_model)
 
 
 # --- the two rules a schema alone cannot state -------------------------------
@@ -133,10 +136,12 @@ def test_a_rating_is_a_measurement_or_a_classification_never_both() -> None:
     )
     assert classified.value is None
 
+    both = _rating(side="left")
     with pytest.raises(ValidationError, match="never both and never neither"):
-        RatingSeed.model_validate(_rating(side="left"))
+        RatingSeed.model_validate(both)
+    neither = _rating(value=None)
     with pytest.raises(ValidationError, match="never both and never neither"):
-        RatingSeed.model_validate(_rating(value=None))
+        RatingSeed.model_validate(neither)
 
 
 def test_a_rating_cannot_exist_without_its_citation() -> None:

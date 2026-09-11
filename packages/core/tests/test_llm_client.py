@@ -80,10 +80,9 @@ def test_a_persistent_rate_limit_still_surfaces(monkeypatch: pytest.MonkeyPatch)
         raise RateLimitError(message="nope", llm_provider="openai", model="m")
 
     monkeypatch.setattr(litellm, "completion", always)
+    client = LlmClient(_settings(llm_rate_limit_retries=2))
     with pytest.raises(RateLimitError):
-        LlmClient(_settings(llm_rate_limit_retries=2)).structured(
-            model="openai/m", system="s", user="u", schema=Answer
-        )
+        client.structured(model="openai/m", system="s", user="u", schema=Answer)
 
 
 def test_other_provider_errors_are_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -96,8 +95,9 @@ def test_other_provider_errors_are_not_retried(monkeypatch: pytest.MonkeyPatch) 
         raise TimeoutError("upstream gone")
 
     monkeypatch.setattr(litellm, "completion", boom)
+    client = LlmClient(_settings())
     with pytest.raises(TimeoutError):
-        LlmClient(_settings()).structured(model="openai/m", system="s", user="u", schema=Answer)
+        client.structured(model="openai/m", system="s", user="u", schema=Answer)
     assert calls["n"] == 1
 
 
@@ -184,8 +184,9 @@ def test_a_missing_key_fails_once_and_says_so(monkeypatch: pytest.MonkeyPatch) -
         monkeypatch.delenv(name, raising=False)
     settings = Settings(_env_file=None, llm_min_interval_seconds=0.0)
     assert settings.llm_api_key is None, "the fixture must start with no key"
+    client = LlmClient(settings)
     with pytest.raises(LlmError, match="No LLM API key configured"):
-        LlmClient(settings).structured(model="openai/m", system="s", user="u", schema=Answer)
+        client.structured(model="openai/m", system="s", user="u", schema=Answer)
     assert called["n"] == 0, "no request should leave the process"
 
 
@@ -218,8 +219,9 @@ def test_production_embeddings_require_their_own_key(monkeypatch: pytest.MonkeyP
         "embedding",
         lambda **_kwargs: pytest.fail("must fail before making a provider request"),
     )
+    client = LlmClient(settings)
     with pytest.raises(LlmError, match="No embedding API key configured"):
-        LlmClient(settings).embed(["text"])
+        client.embed(["text"])
 
 
 class TestUnfence:
@@ -332,7 +334,8 @@ def test_openrouter_asks_for_usage_and_low_reasoning(
     assert body["reasoning"] == {"effort": "low"}
     assert body["provider"] == {"require_parameters": True}
     # Qwen's sampling advice does not travel with a DeepSeek call.
-    assert "presence_penalty" not in body and "top_k" not in body
+    assert "presence_penalty" not in body
+    assert "top_k" not in body
 
 
 def test_qwen_keeps_its_sampling_profile_and_template_flag(
@@ -344,7 +347,8 @@ def test_qwen_keeps_its_sampling_profile_and_template_flag(
     kwargs = client_mod.LlmClient(_settings())._completion_kwargs()
     body = kwargs["extra_body"]
     assert body["chat_template_kwargs"] == {"enable_thinking": False}
-    assert body["presence_penalty"] == 1.0 and kwargs["top_p"] == 0.8
+    assert body["presence_penalty"] == 1.0
+    assert kwargs["top_p"] == 0.8
     assert "usage" not in body
 
 
@@ -402,7 +406,8 @@ def test_glm_profile_forces_zai_sampling_and_effort(monkeypatch: pytest.MonkeyPa
     # profile, not the machine it happens to run on.
     monkeypatch.setenv("UNBUBBLE_LLM_OPENROUTER_PROVIDER_ORDER", "[]")
     kwargs = client_mod.LlmClient(_settings())._completion_kwargs()
-    assert kwargs["temperature"] == 1.0 and kwargs["top_p"] == 1.0
+    assert kwargs["temperature"] == 1.0
+    assert kwargs["top_p"] == 1.0
     assert kwargs["extra_body"]["provider"] == {"require_parameters": True, "ignore": ["together"]}
     assert kwargs["extra_body"]["reasoning"] == {"effort": "low"}
 

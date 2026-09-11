@@ -37,13 +37,9 @@ def test_feedback_pins_version_without_changing_publication():
 )
 def test_feedback_disabled_or_cross_site(policy, header, code):
     db = Mock()
+    feedback = StoryFeedback(language=Language.DE, version=1, note="Issue")
+    settings = Settings(release_policy=policy)
     with pytest.raises(HTTPException) as error:
-        submit_story_feedback(
-            "test",
-            StoryFeedback(language=Language.DE, version=1, note="Issue"),
-            db,
-            Settings(release_policy=policy),
-            header,
-        )
+        submit_story_feedback("test", feedback, db, settings, header)
     assert error.value.status_code == code
     db.commit.assert_not_called()

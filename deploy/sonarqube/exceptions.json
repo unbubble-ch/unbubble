@@ -38,5 +38,25 @@
     "ruleKey": "python:S6418",
     "resourceKey": "packages/core/src/unbubble_core/config.py",
     "why": "The development database password, named as a constant so the default and the guard that refuses it outside a local environment cannot drift apart. Spelling it once is what makes the guard possible."
+  },
+  {
+    "ruleKey": "python:S1192",
+    "resourceKey": "packages/core/src/unbubble_core/models/*.py",
+    "why": "Repeated literals in the model declarations are the schema's own vocabulary quoted where SQLAlchemy expects it: \"article.id\", \"story.id\", \"all, delete-orphan\", \"now()\". `ForeignKey(\"article.id\")` reads against the migration and the database; `ForeignKey(_ARTICLE_ID)` does not, and a `_CASCADE` alias is strictly less recognisable than the canonical spelling."
+  },
+  {
+    "ruleKey": "python:S1192",
+    "resourceKey": "packages/core/src/unbubble_core/llm/guardrails/regions.py",
+    "why": "A hand-maintained synonym table. \"svizzera italiana\" appears in the German, French and Italian phrase lists because the phrase is borrowed across all three; \"romandie\" and \"tessin\" repeat twice each and are not flagged, so naming only the one that crosses three would make an arbitrary member of the table look special. The table's value is that it reads as literal phrases, the way a translator checks it."
+  },
+  {
+    "ruleKey": "python:S1192",
+    "resourceKey": "services/pipeline/src/unbubble_pipeline/experiments/framing_eval.py",
+    "why": "`\":result\"` belongs to a family built identically -- `:evidence`, `:verify_evidence`, `:perspective`, `:result`. Only one of them happens to cross three occurrences, and hoisting it alone would break a visible family for a coincidence of count."
+  },
+  {
+    "ruleKey": "python:S5778",
+    "resourceKey": "services/pipeline/tests/test_telegram_bot.py",
+    "why": "Narrowing this block would make a duplication explicit rather than fix anything, and the finding points at a real gap that is the owner's call. `Settings` now refuses an empty allowlist itself, so the `settings(...)` call raises before `Bot(...)` is ever reached; the `SystemExit` half of the expected tuple is dead and `Bot.__init__`'s own allowlist guard has no test. Exercising that second line of defence needs a Settings object that bypasses its own validator, which is a decision about whether a defence behind a defence should be tested at all."
   }
 ]

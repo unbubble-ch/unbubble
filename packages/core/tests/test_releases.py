@@ -121,13 +121,10 @@ def test_release_refuses_an_incomplete_language_set_without_moving_pointer() -> 
     )
     old_pointer = story.published_release_id
     session = FakeSession(story)
+    german_only = {Language.DE.value: _draft(story_id, Language.DE, revision=1)}
 
     with pytest.raises(ReleaseNotReadyError, match="missing"):
-        release_story(  # type: ignore[arg-type]
-            session,
-            story,
-            {Language.DE.value: _draft(story_id, Language.DE, revision=1)},
-        )
+        release_story(session, story, german_only)  # type: ignore[arg-type]
 
     assert story.published_release_id == old_pointer
     assert not session.added
@@ -177,9 +174,11 @@ def test_release_refuses_missing_required_content(missing: str) -> None:
     )
     syntheses = {language.value: _draft(story_id, language) for language in ALL_LANGUAGES}
     syntheses["de"].sections[missing] = "" if missing == "shared_facts" else []
+    session = FakeSession(story)
+    complaint = missing.replace("_", " ")
 
-    with pytest.raises(ReleaseNotReadyError, match=missing.replace("_", " ")):
-        release_story(FakeSession(story), story, syntheses)  # type: ignore[arg-type]
+    with pytest.raises(ReleaseNotReadyError, match=complaint):
+        release_story(session, story, syntheses)  # type: ignore[arg-type]
 
 
 def test_release_refuses_synthesis_that_names_an_unreleased_outlet() -> None:

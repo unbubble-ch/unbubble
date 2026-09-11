@@ -258,6 +258,26 @@ def extract_block(slug: str, entry: dict[str, Any]) -> str:
         if entry.get("is_commentary")
         else ""
     )
+    # The scope qualifier rides with the framing observations rather than
+    # standing on its own: with no observations there is no claim whose
+    # evidence base needs bounding, and a lone scope line would tell the model
+    # about an analysis it was never given.
+    framing = extraction.get("framing")
+    framing_line = (
+        "\nFraming observations (inferences, not quotations): " + stable(framing) if framing else ""
+    )
+    framing_scope = str(extraction.get("framing_scope") or AnalysisScope.FULL_TEXT.value)
+    scope_line = ""
+    if framing:
+        scope_line = "\nFraming evidence scope: " + framing_scope
+        if framing_scope in (
+            AnalysisScope.PUBLIC_PREVIEW.value,
+            AnalysisScope.TRUNCATED_TEXT.value,
+        ):
+            scope_line += (
+                ". LIMITED INPUT: describe only what the supplied public preview or "
+                "bounded text shows; never infer what the complete article omits."
+            )
     return (
         f"### {slug} — {entry['outlet_name']} "
         f"(Redaktion: {entry['newsroom']}, Sprachregion: {region}){rating}{kind}\n"
@@ -271,24 +291,8 @@ def extract_block(slug: str, entry: dict[str, Any]) -> str:
         f"Kernaussagen:\n"
         + "\n".join(f"- {claim}" for claim in extraction.get("key_claims") or [])
         + omissions_line
-        + (
-            "\nFraming observations (inferences, not quotations): " + stable(extraction["framing"])
-            if extraction.get("framing")
-            else ""
-        )
-        + (
-            "\nFraming evidence scope: "
-            + str(extraction.get("framing_scope") or AnalysisScope.FULL_TEXT.value)
-            + (
-                ". LIMITED INPUT: describe only what the supplied public preview or "
-                "bounded text shows; never infer what the complete article omits."
-                if extraction.get("framing_scope")
-                in (AnalysisScope.PUBLIC_PREVIEW.value, AnalysisScope.TRUNCATED_TEXT.value)
-                else ""
-            )
-            if extraction.get("framing")
-            else ""
-        )
+        + framing_line
+        + scope_line
         + (
             "\nSourced outlet context (not evidence of article stance): " + stable(entry["profile"])
             if entry.get("profile")

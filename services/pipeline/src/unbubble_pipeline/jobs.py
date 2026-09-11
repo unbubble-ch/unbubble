@@ -34,6 +34,11 @@ from unbubble_pipeline.assets import (
 )
 from unbubble_pipeline.run_queue import IN_FLIGHT
 
+#: Every schedule keeps one wall clock. A cron read in UTC drifts an hour
+#: against the newsroom day twice a year, which would move the nightly purge
+#: and the retention window out from under each other.
+SCHEDULE_TIMEZONE = "Europe/Zurich"
+
 #: Run tag the coordinator limits to one at a time (deploy/dagster/dagster.yaml,
 #: `tag_concurrency_limits`). Its own key rather than `dagster/concurrency_key`,
 #: which newer Dagster versions also read for op-level pools.
@@ -135,7 +140,7 @@ ingest_schedule = ScheduleDefinition(
     name="ingest_schedule",
     job=ingest_job,
     cron_schedule="7,37 * * * *",
-    execution_timezone="Europe/Zurich",
+    execution_timezone=SCHEDULE_TIMEZONE,
     default_status=DefaultScheduleStatus.RUNNING,
     should_execute=skip_while_running("ingest", "hourly_pipeline"),
 )
@@ -146,7 +151,7 @@ synthesis_schedule = ScheduleDefinition(
     name="synthesis_schedule",
     job=synthesis_job,
     cron_schedule="12 * * * *",
-    execution_timezone="Europe/Zurich",
+    execution_timezone=SCHEDULE_TIMEZONE,
     default_status=DefaultScheduleStatus.RUNNING,
     should_execute=skip_while_running("synthesise", "synthesis_backfill", "hourly_pipeline"),
 )
@@ -173,7 +178,7 @@ retention_schedule = ScheduleDefinition(
     name="nightly_retention_schedule",
     job=retention_job,
     cron_schedule="30 3 * * *",
-    execution_timezone="Europe/Zurich",
+    execution_timezone=SCHEDULE_TIMEZONE,
     default_status=DefaultScheduleStatus.RUNNING,
 )
 
@@ -189,7 +194,7 @@ methodology_figures_schedule = ScheduleDefinition(
     name="methodology_figures_schedule",
     job=methodology_figures_job,
     cron_schedule="10 4 * * *",
-    execution_timezone="Europe/Zurich",
+    execution_timezone=SCHEDULE_TIMEZONE,
     default_status=DefaultScheduleStatus.RUNNING,
 )
 

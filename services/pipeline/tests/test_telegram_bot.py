@@ -30,8 +30,9 @@ class TestAuthorisation:
     def test_no_token_disables_the_bot_cleanly(self, settings) -> None:  # type: ignore[no-untyped-def]
         """Unconfigured is not broken. Exiting non-zero here would make the
         container restart forever for anyone who simply does not want the bot."""
+        unconfigured = settings(telegram_bot_token=None, telegram_allowed_chat_ids="42")
         with pytest.raises(SystemExit) as exit_info:
-            Bot(settings(telegram_bot_token=None, telegram_allowed_chat_ids="42"))
+            Bot(unconfigured)
         assert exit_info.value.code == 0
 
     def test_a_missing_allowlist_is_an_error_not_a_clean_exit(self, settings) -> None:  # type: ignore[no-untyped-def]

@@ -117,7 +117,12 @@ def report(statuses: list[StoryStatus], label: str) -> None:
     empty = []
     for name in SECTIONS:
         n = len(placed.get(name, []))
-        flag = "  <-- EMPTY" if n == 0 else ("  (capped)" if n >= cap else "")
+        if n == 0:
+            flag = "  <-- EMPTY"
+        elif n >= cap:
+            flag = "  (capped)"
+        else:
+            flag = ""
         print(f"    {name:22s} {n:3d} {'#' * min(n, cap)}{flag}")
         if n == 0:
             empty.append(name)
