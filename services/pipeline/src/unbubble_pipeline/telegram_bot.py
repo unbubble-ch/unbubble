@@ -441,13 +441,8 @@ class Bot:
 
             for update in updates:
                 self.offset = int(update["update_id"]) + 1
-                chat = (
-                    update.get("message", {}).get("chat")
-                    or update.get("callback_query", {}).get("message", {}).get("chat")
-                    or {}
-                )
-                chat_id = chat.get("id")
-                if chat_id is None or int(chat_id) not in self.allowed:
+                chat_id = _chat_id_of(update)
+                if chat_id is None or chat_id not in self.allowed:
                     # Not an error and not answered: an unknown chat gets
                     # silence, so the bot cannot be probed for what it is.
                     log.warning("telegram.rejected_chat", chat_id=chat_id)
@@ -457,15 +452,34 @@ class Bot:
                 # next one lands an interval after they stop rather than an
                 # interval after the last nudge.
                 last_contact = time.monotonic()
-                try:
-                    if "callback_query" in update:
-                        self.handle_callback(update["callback_query"], skip)
-                    elif "message" in update:
-                        self.handle_message(update["message"], skip)
-                # One bad update must not end the review channel for the day.
-                except Exception as exc:
-                    log.exception("telegram.handler_failed", error=str(exc))
-                    self.telegram.send(int(chat_id), f"Fehler: {type(exc).__name__}")
+                self._dispatch(update, chat_id, skip)
+
+    def _dispatch(self, update: dict[str, Any], chat_id: int, skip: set[str]) -> None:
+        """Route one update from a known chat to the handler that answers it."""
+        try:
+            if "callback_query" in update:
+                self.handle_callback(update["callback_query"], skip)
+            elif "message" in update:
+                self.handle_message(update["message"], skip)
+        # One bad update must not end the review channel for the day.
+        except Exception as exc:
+            log.exception("telegram.handler_failed", error=str(exc))
+            self.telegram.send(chat_id, f"Fehler: {type(exc).__name__}")
+
+
+def _chat_id_of(update: dict[str, Any]) -> int | None:
+    """The chat an update came from, whichever kind of update it is.
+
+    A button press arrives as a `callback_query` wrapping the message it was
+    attached to, so the chat sits one level deeper than on a plain message.
+    """
+    chat = (
+        update.get("message", {}).get("chat")
+        or update.get("callback_query", {}).get("message", {}).get("chat")
+        or {}
+    )
+    chat_id = chat.get("id")
+    return None if chat_id is None else int(chat_id)
 
 
 def main() -> int:

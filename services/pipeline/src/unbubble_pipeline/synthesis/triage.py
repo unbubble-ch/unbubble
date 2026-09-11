@@ -105,28 +105,40 @@ def already_triaged(drafts: dict[str, Synthesis]) -> bool:
     )
 
 
+def _entry_lines(entry: dict[str, Any]) -> list[str]:
+    """One article's heading and Stage 1 fields, as the reviewer reads them.
+
+    An absent field is left out rather than printed empty: the reviewer is
+    checking the synthesis against the evidence, and a blank line asserts that
+    the extraction found nothing when it may simply never have been asked.
+    """
+    kind = "Kommentar" if entry.get("is_commentary") else "Bericht"
+    lines = [
+        (
+            f"### {entry.get('outlet_name')} ({entry.get('language')}, "
+            f"{entry.get('lean_bucket')}, {kind})"
+        ),
+        f"Titel: {entry.get('title')}",
+    ]
+    extraction = entry.get("extraction") or {}
+    for key in ("frame", "tone", "key_claims", "notable_quote", "omissions", "diction"):
+        value = extraction.get(key)
+        if value in (None, "", [], {}):
+            continue
+        if isinstance(value, list):
+            lines.append(f"{key}:")
+            lines.extend(f"  - {item}" for item in value)
+        else:
+            lines.append(f"{key}: {value}")
+    lines.append("")
+    return lines
+
+
 def _extracts_block(snapshot: dict[str, Any]) -> str:
     lines: list[str] = []
     for entries in snapshot.get("outlets", {}).values():
         for entry in entries:
-            kind = "Kommentar" if entry.get("is_commentary") else "Bericht"
-            head = (
-                f"### {entry.get('outlet_name')} ({entry.get('language')}, "
-                f"{entry.get('lean_bucket')}, {kind})"
-            )
-            lines.append(head)
-            lines.append(f"Titel: {entry.get('title')}")
-            extraction = entry.get("extraction") or {}
-            for key in ("frame", "tone", "key_claims", "notable_quote", "omissions", "diction"):
-                value = extraction.get(key)
-                if value in (None, "", [], {}):
-                    continue
-                if isinstance(value, list):
-                    lines.append(f"{key}:")
-                    lines.extend(f"  - {item}" for item in value)
-                else:
-                    lines.append(f"{key}: {value}")
-            lines.append("")
+            lines.extend(_entry_lines(entry))
     return "\n".join(lines).strip()
 
 
@@ -155,6 +167,60 @@ def build_input(story: Story, drafts: dict[str, Synthesis]) -> tuple[str, str]:
     return user, prompt_version
 
 
+def _is_triageable(story: Story, drafts: dict[str, Synthesis]) -> bool:
+    """Whether these drafts are the current, reviewable set for this story.
+
+    A held or retracted story is never revived by a review, and a draft set that
+    is partly published or describes an older source revision is not what the
+    reviewer would be looking at.
+    """
+    if story.status in (StoryStatus.HELD, StoryStatus.RETRACTED):
+        return False
+    if not drafts or any(d.status != SynthesisStatus.DRAFT for d in drafts.values()):
+        return False
+    return all(d.source_revision == story.source_revision for d in drafts.values())
+
+
+def _publish_alpha(session: Session, story: Story, drafts: dict[str, Synthesis]) -> None:
+    """Publish and record why, independently of the fallible advisory verdict.
+
+    Only technically validated DRAFT rows reach here, and a hold has already
+    been excluded, so nothing here can revive one.
+    """
+    for draft in drafts.values():
+        draft.status = SynthesisStatus.PUBLISHED
+        session.add(
+            SynthesisReview(
+                synthesis_id=draft.id,
+                reviewer="policy:private_alpha",
+                verdict="approve",
+                notes=json.dumps({"policy": "private_alpha", "review": "advisory"}),
+            )
+        )
+    story.status = StoryStatus.PUBLISHED
+
+
+def _review_unavailable(
+    session: Session,
+    story: Story,
+    drafts: dict[str, Synthesis],
+    model_name: str,
+    *,
+    alpha: bool,
+) -> TriageOutcome | None:
+    """What happens when the reviewer could not be asked.
+
+    Never publishes on its own and never raises: outside private alpha the
+    answer is silence, because "I could not check this" is not a reason a
+    human could act on, and the queue would otherwise fill with stories
+    carrying none.
+    """
+    if not alpha:
+        return None
+    _record_alpha_review_failure(session, drafts, model_name)
+    return TriageOutcome(story.slug, "approve", True, "Published; advisory review failed")
+
+
 def triage_story(
     session: Session,
     story: Story,
@@ -174,26 +240,10 @@ def triage_story(
     stories carrying no reason.
     """
     alpha = settings.release_policy == "private_alpha"
-    if story.status in (StoryStatus.HELD, StoryStatus.RETRACTED):
-        return None
-    if not drafts or any(d.status != SynthesisStatus.DRAFT for d in drafts.values()):
-        return None
-    if any(d.source_revision != story.source_revision for d in drafts.values()):
+    if not _is_triageable(story, drafts):
         return None
     if alpha:
-        # Only technically validated DRAFT rows reach here. Record publication
-        # independently of the fallible advisory verdict; never revive a hold.
-        for draft in drafts.values():
-            draft.status = SynthesisStatus.PUBLISHED
-            session.add(
-                SynthesisReview(
-                    synthesis_id=draft.id,
-                    reviewer="policy:private_alpha",
-                    verdict="approve",
-                    notes=json.dumps({"policy": "private_alpha", "review": "advisory"}),
-                )
-            )
-        story.status = StoryStatus.PUBLISHED
+        _publish_alpha(session, story, drafts)
     model_name = settings.model_review or settings.model_synthesis
     if alpha and not advisory_enabled:
         _record_alpha_review_failure(session, drafts, model_name)
@@ -213,17 +263,11 @@ def triage_story(
         )
     except LlmError as exc:
         record(session, purpose="review", model=model, subject_id=story.id, error=str(exc))
-        if alpha:
-            _record_alpha_review_failure(session, drafts, model_name)
-            return TriageOutcome(story.slug, "approve", True, "Published; advisory review failed")
-        return None
+        return _review_unavailable(session, story, drafts, model_name, alpha=alpha)
     except Exception as exc:  # noqa: BLE001  # recorded in llm_call and counted by the asset, which raises when nothing worked
         record(session, purpose="review", model=model, subject_id=story.id, error=str(exc))
         log.warning("triage.provider_error", story=story.slug, error=str(exc)[:200])
-        if alpha:
-            _record_alpha_review_failure(session, drafts, model_name)
-            return TriageOutcome(story.slug, "approve", True, "Published; advisory review failed")
-        return None
+        return _review_unavailable(session, story, drafts, model_name, alpha=alpha)
     record(session, purpose="review", model=model, subject_id=story.id, result=result)
 
     blocking = verdict.blocking()

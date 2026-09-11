@@ -119,6 +119,69 @@ def candidates(
     return unvectorised, found
 
 
+def _select(
+    pool: list[tuple[Article, float]],
+    texts: dict[uuid.UUID, str],
+    member_texts: list[str],
+    reranker: Reranker,
+    settings: Settings,
+) -> list[tuple[Article, float, float]]:
+    """Take the candidates the reranker agrees are the subject but not the event.
+
+    Answers with (article, topic similarity, event score) in the order the pool
+    offered them, up to `commentary_per_story`.
+    """
+    chosen: list[tuple[Article, float, float]] = []
+    for article, topic in pool[: settings.commentary_rerank_max]:
+        text = texts.get(article.id)
+        if text is None:
+            continue
+        results = reranker.score(text, member_texts)
+        if not results:
+            continue
+        event = max(item.score for item in results)
+        # The ceiling has to be judged on the statistic *clustering* judges on,
+        # which is the lower of the two directions.
+        #
+        # "Anything at or above `rerank_threshold` is a clustering miss rather
+        # than a commentary" is the right rule and it was applied to the wrong
+        # number. Clustering takes the min of both directions; this took the
+        # candidate-as-query score, and docs/ARCHITECTURE.md 4.4 already records that this
+        # direction is systematically inflated for exactly the writing commentary
+        # exists to catch -- "a WOZ essay used as the query scores 0.807 against
+        # a news report, while the report used as the query scores the essay
+        # 0.13".
+        #
+        # So the two mechanisms read opposite ends of the same asymmetry and both
+        # said no. Measured on the WOZ piece about the Neutralitätsinitiative,
+        # against two published stories on that exact vote: clustering saw
+        # 0.086 and 0.091 and declined it as not the same event, while commentary
+        # saw 0.600 and 0.807 and declined it as clustering's job. It is the
+        # strongest unlinked WOZ article in the corpus and nothing could take it.
+        #
+        # If clustering looked at this pair and passed, it is not a clustering
+        # miss, whatever the other direction says.
+        # Only paid for when it can change the answer. The reverse direction
+        # needs the member as the query, so it is a call per member; computing it
+        # for every candidate would multiply the cost of this asset by the size
+        # of the story. Candidates below the ceiling are already kept, so the
+        # question only arises for the ones this rule used to discard.
+        if event >= settings.rerank_threshold:
+            best = max(results, key=lambda item: item.score)
+            back = reranker.score(member_texts[best.index], [text])
+            reverse = back[0].score if back else 0.0
+            if min(event, reverse) >= settings.rerank_threshold:
+                continue
+        # The floor still uses the higher direction: a label claiming topical
+        # relevance and counted towards nothing needs no protection that strict.
+        if event < settings.commentary_event_min:
+            continue
+        chosen.append((article, topic, event))
+        if len(chosen) >= settings.commentary_per_story:
+            break
+    return chosen
+
+
 def link_commentary(
     session: Session,
     story: Story,
@@ -196,54 +259,7 @@ def link_commentary(
     }
     pool.sort(key=lambda item: (item[0].outlet.newsroom_id in covering, -item[1]))
 
-    chosen: list[tuple[Article, float, float]] = []
-    for article, topic in pool[: settings.commentary_rerank_max]:
-        text = texts.get(article.id)
-        if text is None:
-            continue
-        results = reranker.score(text, member_texts)
-        if not results:
-            continue
-        event = max(item.score for item in results)
-        # The ceiling has to be judged on the statistic *clustering* judges on,
-        # which is the lower of the two directions.
-        #
-        # "Anything at or above `rerank_threshold` is a clustering miss rather
-        # than a commentary" is the right rule and it was applied to the wrong
-        # number. Clustering takes the min of both directions; this took the
-        # candidate-as-query score, and docs/ARCHITECTURE.md 4.4 already records that this
-        # direction is systematically inflated for exactly the writing commentary
-        # exists to catch -- "a WOZ essay used as the query scores 0.807 against
-        # a news report, while the report used as the query scores the essay
-        # 0.13".
-        #
-        # So the two mechanisms read opposite ends of the same asymmetry and both
-        # said no. Measured on the WOZ piece about the Neutralitätsinitiative,
-        # against two published stories on that exact vote: clustering saw
-        # 0.086 and 0.091 and declined it as not the same event, while commentary
-        # saw 0.600 and 0.807 and declined it as clustering's job. It is the
-        # strongest unlinked WOZ article in the corpus and nothing could take it.
-        #
-        # If clustering looked at this pair and passed, it is not a clustering
-        # miss, whatever the other direction says.
-        # Only paid for when it can change the answer. The reverse direction
-        # needs the member as the query, so it is a call per member; computing it
-        # for every candidate would multiply the cost of this asset by the size
-        # of the story. Candidates below the ceiling are already kept, so the
-        # question only arises for the ones this rule used to discard.
-        if event >= settings.rerank_threshold:
-            best = max(results, key=lambda item: item.score)
-            back = reranker.score(member_texts[best.index], [text])
-            reverse = back[0].score if back else 0.0
-            if min(event, reverse) >= settings.rerank_threshold:
-                continue
-        # The floor still uses the higher direction: a label claiming topical
-        # relevance and counted towards nothing needs no protection that strict.
-        if event < settings.commentary_event_min:
-            continue
-        chosen.append((article, topic, event))
-        if len(chosen) >= settings.commentary_per_story:
-            break
+    chosen = _select(pool, texts, member_texts, reranker, settings)
 
     # A commentary list is a current classification, not an append-only log.
     # Replacing it enforces the configured cap and removes candidates that Stage

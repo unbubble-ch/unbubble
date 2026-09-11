@@ -216,6 +216,40 @@ def distribute(
     return out
 
 
+def _cheapest_promotion(
+    placed: Mapping[str, list[Placement]],
+    fits: FitMatrix,
+    floors: Mapping[str, int],
+    *,
+    into: str,
+    rank: Order,
+) -> tuple[str, Placement] | None:
+    """The placed story that loses the least fit by moving into `into`.
+
+    Two sources are off limits whatever they hold: `into` itself, and any
+    section already at or below its own floor -- filling one protected row by
+    emptying another is not progress. Nothing is admitted on a zero fit, so a
+    row that cannot be filled truthfully stays short.
+    """
+    best: tuple[tuple[float, float, str], str, Placement] | None = None
+    for source, rows in placed.items():
+        if source == into:
+            continue
+        if len(rows) <= floors.get(source, 0):
+            continue
+        for row in rows:
+            if not admits(fits, row.story_id, into):
+                continue
+            gain = fit_of(fits, row.story_id, into)
+            key = (row.score - gain, rank(row.story_id), str(row.story_id))
+            if best is None or key < best[0]:
+                best = (key, source, row)
+    if best is None:
+        return None
+    _key, source, row = best
+    return source, row
+
+
 def enforce_floors(
     placed: dict[str, list[Placement]],
     fits: FitMatrix,
@@ -243,22 +277,10 @@ def enforce_floors(
         placed.setdefault(section, [])
     for section, floor in floors.items():
         while len(placed[section]) < floor:
-            best: tuple[tuple[float, float, str], str, Placement] | None = None
-            for source, rows in placed.items():
-                if source == section:
-                    continue
-                if len(rows) <= floors.get(source, 0):
-                    continue
-                for row in rows:
-                    if not admits(fits, row.story_id, section):
-                        continue
-                    gain = fit_of(fits, row.story_id, section)
-                    key = (row.score - gain, rank(row.story_id), str(row.story_id))
-                    if best is None or key < best[0]:
-                        best = (key, source, row)
-            if best is None:
+            move = _cheapest_promotion(placed, fits, floors, into=section, rank=rank)
+            if move is None:
                 break
-            _key, source, row = best
+            source, row = move
             placed[source].remove(row)
             placed[section].append(
                 Placement(
@@ -269,6 +291,42 @@ def enforce_floors(
             )
         placed[section].sort(key=lambda p: (-p.score, rank(p.story_id), str(p.story_id)))
     return placed
+
+
+def _cheapest_vacancy(
+    overflow: Sequence[tuple[str, Placement]],
+    placed: dict[str, list[Placement]],
+    fits: FitMatrix,
+    capacities: Mapping[str, int],
+    *,
+    rank: Order,
+) -> tuple[int, str] | None:
+    """Which hidden row moves into which vacancy at the smallest loss of fit.
+
+    Answers with the row's index in `overflow` and the section it may go to, or
+    None when no hidden row has a truthful home with room left. The final tie
+    term is the section's position in `capacities`, so the choice does not
+    depend on the iteration order of `placed`.
+    """
+    best: tuple[tuple[float, float, str, int], int, str] | None = None
+    for index, (source, row) in enumerate(overflow):
+        for target, cap in capacities.items():
+            if target == source or len(placed.setdefault(target, [])) >= cap:
+                continue
+            if not admits(fits, row.story_id, target):
+                continue
+            key = (
+                row.score - fit_of(fits, row.story_id, target),
+                rank(row.story_id),
+                str(row.story_id),
+                list(capacities).index(target),
+            )
+            if best is None or key < best[0]:
+                best = (key, index, target)
+    if best is None:
+        return None
+    _key, index, target = best
+    return index, target
 
 
 def fill_capacities(
@@ -300,24 +358,10 @@ def fill_capacities(
         placed[section] = rows[:cap]
 
     while overflow:
-        best: tuple[tuple[float, float, str, int], int, str] | None = None
-        for index, (source, row) in enumerate(overflow):
-            for target, cap in capacities.items():
-                if target == source or len(placed.setdefault(target, [])) >= cap:
-                    continue
-                if not admits(fits, row.story_id, target):
-                    continue
-                key = (
-                    row.score - fit_of(fits, row.story_id, target),
-                    rank(row.story_id),
-                    str(row.story_id),
-                    list(capacities).index(target),
-                )
-                if best is None or key < best[0]:
-                    best = (key, index, target)
-        if best is None:
+        move = _cheapest_vacancy(overflow, placed, fits, capacities, rank=rank)
+        if move is None:
             break
-        _key, index, target = best
+        index, target = move
         _source, row = overflow.pop(index)
         placed[target].append(
             Placement(

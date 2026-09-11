@@ -92,6 +92,31 @@ def _accessible_flags(node: object) -> list[bool]:
     return found
 
 
+def _declared_access(html_text: str) -> bool | None:
+    """The publisher's own ``isAccessibleForFree``, from the first blob to state it.
+
+    None when no JSON-LD block says anything either way, which is the common
+    case and the reason the heuristics below exist at all.
+    """
+    for blob in _iter_jsonld(html_text):
+        flags = _accessible_flags(blob)
+        if flags:
+            return all(flags)
+    return None
+
+
+def _structural_marker(html_text: str) -> str | None:
+    """The first paywall marker in the markup, as the xpath that matched."""
+    try:
+        tree = lxml_html.fromstring(html_text)
+    except (etree.ParserError, etree.XMLSyntaxError, ValueError):
+        return None  # malformed markup is not itself a paywall signal
+    for xpath in _MARKER_XPATHS:
+        if tree.xpath(xpath):
+            return xpath
+    return None
+
+
 def detect(
     html_text: str,
     extracted_text: str | None,
@@ -101,27 +126,17 @@ def detect(
 ) -> PaywallVerdict:
     """Decide whether an article page is behind a wall."""
     # 1. The publisher's own declaration wins.
-    for blob in _iter_jsonld(html_text):
-        flags = _accessible_flags(blob)
-        if flags and not all(flags):
-            return PaywallVerdict(True, "jsonld:isAccessibleForFree=false")
-        if flags:
-            declared_free = True
-            break
-    else:
-        declared_free = False
+    declared = _declared_access(html_text)
+    if declared is False:
+        return PaywallVerdict(True, "jsonld:isAccessibleForFree=false")
+    declared_free = declared is True
 
     # 2. Structural markers.
-    try:
-        tree = lxml_html.fromstring(html_text)
-    except (etree.ParserError, etree.XMLSyntaxError, ValueError):
-        tree = None  # malformed markup is not itself a paywall signal
-    if tree is not None:
-        for xpath in _MARKER_XPATHS:
-            if tree.xpath(xpath):
-                return PaywallVerdict(
-                    True, f"marker:{xpath.split(chr(39))[1] if chr(39) in xpath else xpath}"
-                )
+    marker = _structural_marker(html_text)
+    if marker is not None:
+        return PaywallVerdict(
+            True, f"marker:{marker.split(chr(39))[1] if chr(39) in marker else marker}"
+        )
 
     body_length = len(extracted_text or "")
 

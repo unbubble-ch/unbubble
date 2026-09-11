@@ -144,6 +144,51 @@ def create_story(
     return story
 
 
+def _same_event_overlap(mine: set[uuid.UUID], theirs: set[uuid.UUID]) -> int:
+    """Shared articles, or zero unless they are a large enough share to matter.
+
+    The share is measured against the *smaller* story, so a four-article story
+    contained inside a twenty-article one counts as the same event rather than
+    as a fifth of one.
+    """
+    if not mine or not theirs:
+        return 0
+    overlap = len(mine & theirs)
+    if not overlap or overlap / min(len(mine), len(theirs)) < STORY_MATCH_RATIO:
+        return 0
+    return overlap
+
+
+def _absorb(
+    session: Session,
+    keeper: Story,
+    other: Story,
+    membership: dict[uuid.UUID, set[uuid.UUID]],
+    overlap: int,
+) -> None:
+    """Move a candidate story's articles into the older story and delete it.
+
+    The keeper's ``source_revision`` only moves when it actually gained an
+    article: a merge that adds nothing new leaves the published release valid.
+    """
+    mine, theirs = membership.get(keeper.id, set()), membership.get(other.id, set())
+    for article_id in theirs - mine:
+        session.add(StoryArticle(story_id=keeper.id, article_id=article_id))
+    if theirs - mine:
+        keeper.source_revision = (keeper.source_revision or 1) + 1
+    membership[keeper.id] = mine | theirs
+    session.add(
+        StoryMerge(
+            from_story_id=other.id,
+            into_story_id=keeper.id,
+            reason=f"{overlap} shared articles; absorbed while still a candidate",
+        )
+    )
+    session.flush()
+    session.query(StoryArticle).filter(StoryArticle.story_id == other.id).delete()
+    session.delete(other)
+
+
 def reconcile_duplicates(session: Session, membership: dict[uuid.UUID, set[uuid.UUID]]) -> int:
     """Collapse stories that turned out to be the same event.
 
@@ -172,11 +217,10 @@ def reconcile_duplicates(session: Session, membership: dict[uuid.UUID, set[uuid.
         for other in ordered[index + 1 :]:
             if other.id in absorbed or other.id == keeper.id:
                 continue
-            mine, theirs = membership.get(keeper.id, set()), membership.get(other.id, set())
-            if not mine or not theirs:
-                continue
-            overlap = len(mine & theirs)
-            if not overlap or overlap / min(len(mine), len(theirs)) < STORY_MATCH_RATIO:
+            overlap = _same_event_overlap(
+                membership.get(keeper.id, set()), membership.get(other.id, set())
+            )
+            if not overlap:
                 continue
 
             if other.status == StoryStatus.PUBLISHED or keeper.status == StoryStatus.PUBLISHED:
@@ -187,25 +231,9 @@ def reconcile_duplicates(session: Session, membership: dict[uuid.UUID, set[uuid.
                         reason=f"{overlap} shared articles; one side is published",
                     )
                 )
-                proposals += 1
-                continue
-
-            for article_id in theirs - mine:
-                session.add(StoryArticle(story_id=keeper.id, article_id=article_id))
-            if theirs - mine:
-                keeper.source_revision = (keeper.source_revision or 1) + 1
-            membership[keeper.id] = mine | theirs
-            session.add(
-                StoryMerge(
-                    from_story_id=other.id,
-                    into_story_id=keeper.id,
-                    reason=f"{overlap} shared articles; absorbed while still a candidate",
-                )
-            )
-            session.flush()
-            session.query(StoryArticle).filter(StoryArticle.story_id == other.id).delete()
-            session.delete(other)
-            absorbed.add(other.id)
+            else:
+                _absorb(session, keeper, other, membership, overlap)
+                absorbed.add(other.id)
             proposals += 1
 
     return proposals

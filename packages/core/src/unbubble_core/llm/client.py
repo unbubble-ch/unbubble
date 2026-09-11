@@ -94,6 +94,80 @@ class CallResult(BaseModel):
     attempts: int = 1
 
 
+def _fallbacks(settings: Settings) -> list[dict[str, Any]] | None:
+    """The second provider litellm may try, or None when none is configured."""
+    if settings.llm_fallback_api_base is None:
+        return None
+    return [
+        {
+            "api_base": settings.llm_fallback_api_base,
+            "api_key": (
+                settings.llm_fallback_api_key.get_secret_value()
+                if settings.llm_fallback_api_key
+                else None
+            ),
+        }
+    ]
+
+
+def _wire_format(
+    settings: Settings, schema: type[BaseModel], response_format: str
+) -> dict[str, Any]:
+    """How to ask this provider for JSON.
+
+    `json_schema`, not `json_object`: the latter is rejected outright by the
+    Public AI gateway, and this is better anyway because the server enforces
+    the shape rather than trusting the prompt. Validation at the call site
+    still runs -- a schema-conformant answer can still name an outlet that does
+    not exist.
+
+    DeepSeek is the exception: its Chat Completions API supports JSON Object
+    mode, while JSON Schema belongs to its Responses API. Pydantic validates
+    the full schema either way.
+    """
+    if is_deepseek(settings.llm_api_base):
+        return {"type": "json_object"}
+    if response_format == "json_schema":
+        return _json_schema_format(schema)
+    return {"type": "json_object"}
+
+
+def _openrouter_provider(settings: Settings) -> dict[str, Any]:
+    """Which hosts OpenRouter may route the call to.
+
+    Only hosts that implement every parameter we send -- above all the
+    JSON-schema response format. Measured 2026-08-28: default routing put the
+    synthesis schema on hosts answering in 18-19 s or never; with this flag a
+    host answered validly in 4.3 s at the same price class.
+    """
+    provider: dict[str, Any] = {"require_parameters": True}
+    if settings.llm_openrouter_provider_order:
+        provider["order"] = list(settings.llm_openrouter_provider_order)
+    if settings.llm_openrouter_provider_ignore:
+        provider["ignore"] = list(settings.llm_openrouter_provider_ignore)
+    if settings.llm_openrouter_provider_sort is not None:
+        provider["sort"] = settings.llm_openrouter_provider_sort
+    return provider
+
+
+def _openrouter_body(settings: Settings) -> dict[str, Any]:
+    """OpenRouter's own knobs: per-response pricing, thinking, and host routing.
+
+    OpenRouter prices per response, not per rate table: `usage.include` puts
+    `usage.cost` (USD) on every reply, which `_response_cost` prefers over
+    anything we could compute. Thinking is switched off through OpenRouter's
+    normalised `reasoning` object; the vLLM chat-template flag the other
+    providers use means nothing to it.
+    """
+    body: dict[str, Any] = {"usage": {"include": True}}
+    if settings.llm_reasoning == "off":
+        body["reasoning"] = {"enabled": False}
+    else:
+        body["reasoning"] = {"effort": settings.llm_reasoning}
+    body["provider"] = _openrouter_provider(settings)
+    return body
+
+
 class LlmClient:
     """Thin, typed wrapper. All unbubble code goes through this."""
 
@@ -130,29 +204,7 @@ class LlmClient:
             )
             kwargs["top_p"] = settings.llm_top_p
         if is_openrouter(settings.llm_api_base):
-            # OpenRouter prices per response, not per rate table: `usage.include`
-            # puts `usage.cost` (USD) on every reply, which `_response_cost`
-            # prefers over anything we could compute. Thinking is switched off
-            # through OpenRouter's normalised `reasoning` object; the vLLM
-            # chat-template flag below means nothing to it.
-            extra_body["usage"] = {"include": True}
-            if settings.llm_reasoning == "off":
-                extra_body["reasoning"] = {"enabled": False}
-            else:
-                extra_body["reasoning"] = {"effort": settings.llm_reasoning}
-            # Only hosts that implement every parameter we send -- above all the
-            # JSON-schema response format. Measured 2026-08-28: default routing
-            # put the synthesis schema on hosts answering in 18-19 s or never;
-            # with this flag a host answered validly in 4.3 s at the same price
-            # class.
-            provider: dict[str, Any] = {"require_parameters": True}
-            if settings.llm_openrouter_provider_order:
-                provider["order"] = list(settings.llm_openrouter_provider_order)
-            if settings.llm_openrouter_provider_ignore:
-                provider["ignore"] = list(settings.llm_openrouter_provider_ignore)
-            if settings.llm_openrouter_provider_sort is not None:
-                provider["sort"] = settings.llm_openrouter_provider_sort
-            extra_body["provider"] = provider
+            extra_body.update(_openrouter_body(settings))
         elif is_scaleway(settings.llm_api_base):
             # Scaleway exposes DeepSeek's reasoning control as the standard
             # top-level `reasoning_effort` field. Sending Qwen's
@@ -180,17 +232,9 @@ class LlmClient:
         kwargs["extra_body"] = extra_body
         if settings.llm_api_key is not None:
             kwargs["api_key"] = settings.llm_api_key.get_secret_value()
-        if settings.llm_fallback_api_base is not None:
-            kwargs["fallbacks"] = [
-                {
-                    "api_base": settings.llm_fallback_api_base,
-                    "api_key": (
-                        settings.llm_fallback_api_key.get_secret_value()
-                        if settings.llm_fallback_api_key
-                        else None
-                    ),
-                }
-            ]
+        fallbacks = _fallbacks(settings)
+        if fallbacks is not None:
+            kwargs["fallbacks"] = fallbacks
         return kwargs
 
     def _completion(self, **kwargs: Any) -> Any:
@@ -268,21 +312,7 @@ class LlmClient:
         started = time.monotonic()
         last_error: Exception | None = None
 
-        # `json_schema`, not `json_object`: the latter is rejected outright by
-        # the Public AI gateway, and this is better anyway because the server
-        # enforces the shape rather than trusting the prompt. Validation below
-        # still runs -- a schema-conformant answer can still name an outlet that
-        # does not exist.
-        wire_format: dict[str, Any]
-        if is_deepseek(self.settings.llm_api_base):
-            # DeepSeek Chat Completions supports JSON Object mode, while JSON
-            # Schema belongs to its Responses API. Pydantic still validates the
-            # full schema below either way.
-            wire_format = {"type": "json_object"}
-        elif response_format == "json_schema":
-            wire_format = _json_schema_format(schema)
-        else:
-            wire_format = {"type": "json_object"}
+        wire_format = _wire_format(self.settings, schema, response_format)
 
         for attempt in range(max_retries + 1):
             response = self._completion(
@@ -317,41 +347,51 @@ class LlmClient:
                 )
                 continue
 
-            usage = getattr(response, "usage", None)
-            prompt_tokens = getattr(usage, "prompt_tokens", None)
-            completion_tokens = getattr(usage, "completion_tokens", None)
-            if prompt_tokens is None or completion_tokens is None:
-                # A missing usage block is a provider contract violation, not
-                # optionality: without token counts the call cannot be priced,
-                # an unpriced call reads as free, and the spend cap is disarmed.
-                raise LlmError(f"{model} returned no token usage; cannot price the call")
-            details = getattr(usage, "prompt_tokens_details", None)
-            cached = getattr(details, "cached_tokens", None)
-            if cached is None and isinstance(details, dict):
-                cached = details.get("cached_tokens")
-            return parsed, CallResult(
-                model=model,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                cached_prompt_tokens=int(cached) if isinstance(cached, int) else None,
-                provider=(
-                    getattr(response, "provider", None)
-                    or ("deepseek" if is_deepseek(self.settings.llm_api_base) else None)
-                    or ("scaleway" if is_scaleway(self.settings.llm_api_base) else None)
-                ),
-                cost_usd=_response_cost(
-                    response,
-                    model=model,
-                    prompt_tokens=prompt_tokens,
-                    completion_tokens=completion_tokens,
-                    cached_prompt_tokens=(int(cached) if isinstance(cached, int) else None),
-                    api_base=self.settings.llm_api_base,
-                ),
-                latency_ms=int((time.monotonic() - started) * 1000),
-                attempts=attempt + 1,
+            return parsed, self._call_result(
+                response, model=model, started=started, attempt=attempt
             )
 
         raise LlmError(f"{model} produced invalid output twice: {last_error}")
+
+    def _call_result(
+        self, response: Any, *, model: str, started: float, attempt: int
+    ) -> CallResult:
+        """What one successful call cost, in tokens, money and time.
+
+        A missing usage block is a provider contract violation, not optionality:
+        without token counts the call cannot be priced, an unpriced call reads
+        as free, and the spend cap is disarmed.
+        """
+        usage = getattr(response, "usage", None)
+        prompt_tokens = getattr(usage, "prompt_tokens", None)
+        completion_tokens = getattr(usage, "completion_tokens", None)
+        if prompt_tokens is None or completion_tokens is None:
+            raise LlmError(f"{model} returned no token usage; cannot price the call")
+        details = getattr(usage, "prompt_tokens_details", None)
+        cached = getattr(details, "cached_tokens", None)
+        if cached is None and isinstance(details, dict):
+            cached = details.get("cached_tokens")
+        return CallResult(
+            model=model,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            cached_prompt_tokens=int(cached) if isinstance(cached, int) else None,
+            provider=(
+                getattr(response, "provider", None)
+                or ("deepseek" if is_deepseek(self.settings.llm_api_base) else None)
+                or ("scaleway" if is_scaleway(self.settings.llm_api_base) else None)
+            ),
+            cost_usd=_response_cost(
+                response,
+                model=model,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                cached_prompt_tokens=(int(cached) if isinstance(cached, int) else None),
+                api_base=self.settings.llm_api_base,
+            ),
+            latency_ms=int((time.monotonic() - started) * 1000),
+            attempts=attempt + 1,
+        )
 
     def embed(self, texts: list[str], *, model: str | None = None) -> list[list[float]]:
         """Embed a batch of texts.

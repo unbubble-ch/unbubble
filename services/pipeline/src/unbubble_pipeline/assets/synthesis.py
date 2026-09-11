@@ -19,10 +19,11 @@ from dagster import (
     asset,
 )
 from sqlalchemy import func, select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import Session, selectinload
 
-from unbubble_core.config import get_settings
+from unbubble_core.config import Settings, get_settings
 from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
+from unbubble_core.llm.client import LlmClient
 from unbubble_core.models import Article, Story, Synthesis
 from unbubble_core.releases import ReleaseNotReadyError, release_story
 from unbubble_core.spend import over_cap, spend_today, unpriced_today
@@ -326,6 +327,66 @@ def synthesize(
     )
 
 
+def _awaiting_review(session: Session) -> list[str]:
+    """The slugs to review next, most useful first.
+
+    Candidates included. The gate creates every promoted story as CANDIDATE and
+    approval is what publishes it -- so a triage that only looked at PUBLISHED
+    stories could never publish anything new. Found 2026-08-28 16:53: 30 stories
+    promoted that day, 25 synthesised, none triaged, newest published story from
+    11:18. HELD stays out: a human held it, and only a human lets it go.
+
+    Candidates first -- they have nothing on the page until triaged -- and
+    stories whose current drafts already carry a verdict are dropped *here*,
+    before the batch is cut. Skipping them inside the batch let ~150
+    already-raised stories fill all 100 slots every run while the day's new
+    stories sat at the tail (2026-08-28, 17:13).
+    """
+    entries = [
+        e
+        for e in review_queue(session)
+        if e.status in (StoryStatus.PUBLISHED, StoryStatus.CANDIDATE) and e.verdict is None
+    ]
+    entries.sort(key=lambda e: (e.status != StoryStatus.CANDIDATE, -e.newsrooms, e.slug))
+    return [e.slug for e in entries]
+
+
+def _triage_slug(
+    session: Session,
+    slug: str,
+    client: LlmClient,
+    settings: Settings,
+    *,
+    advisory_enabled: bool,
+) -> tuple[str, str]:
+    """Review one story inside its own locked transaction, and release it if approved.
+
+    The outcome word is what the caller tallies; an empty summary means there
+    was nothing for a human to read.
+    """
+    story = session.scalar(
+        select(Story)
+        .options(selectinload(Story.syntheses).selectinload(Synthesis.reviews))
+        .where(Story.slug == slug)
+        .with_for_update()
+    )
+    if story is None:
+        return "vanished", ""
+    drafts = newest_drafts(story)
+    if set(drafts) != {language.value for language in ALL_LANGUAGES}:
+        return "skipped", ""
+    if triage.already_triaged(drafts):
+        return "skipped", ""
+    outcome = triage.triage_story(
+        session, story, drafts, client, settings, advisory_enabled=advisory_enabled
+    )
+    if outcome is None:
+        return "failed", ""
+    if outcome.published:
+        release_story(session, story, drafts)
+    return outcome.verdict, outcome.summary
+
+
 @asset(
     group_name=GROUP,
     compute_kind="apertus",
@@ -351,50 +412,15 @@ def triage_syntheses(
     client = llm.client()
     approved = raised = failed = skipped = 0
     with db.session() as session:
-        # Candidates included. The gate creates every promoted story as
-        # CANDIDATE and approval is what publishes it -- so a triage that only
-        # looked at PUBLISHED stories could never publish anything new. Found
-        # 2026-08-28 16:53: 30 stories promoted that day, 25 synthesised, none
-        # triaged, newest published story from 11:18. HELD stays out: a human
-        # held it, and only a human lets it go.
-        # Candidates first -- they have nothing on the page until triaged --
-        # and stories whose current drafts already carry a verdict are dropped
-        # *here*, before the batch is cut. Skipping them inside the batch let
-        # ~150 already-raised stories fill all 100 slots every run while the
-        # day's new stories sat at the tail (2026-08-28, 17:13).
-        entries = [
-            e
-            for e in review_queue(session)
-            if e.status in (StoryStatus.PUBLISHED, StoryStatus.CANDIDATE) and e.verdict is None
-        ]
-        entries.sort(key=lambda e: (e.status != StoryStatus.CANDIDATE, -e.newsrooms, e.slug))
-        queue = [e.slug for e in entries]
+        queue = _awaiting_review(session)
     context.log.info("%d stories awaiting review", len(queue))
 
     def one(slug: str) -> tuple[str, str]:
         try:
             with db.session() as session:
-                story = session.scalar(
-                    select(Story)
-                    .options(selectinload(Story.syntheses).selectinload(Synthesis.reviews))
-                    .where(Story.slug == slug)
-                    .with_for_update()
+                return _triage_slug(
+                    session, slug, client, settings, advisory_enabled=advisory_enabled
                 )
-                if story is None:
-                    return "vanished", ""
-                drafts = newest_drafts(story)
-                if set(drafts) != {language.value for language in ALL_LANGUAGES}:
-                    return "skipped", ""
-                if triage.already_triaged(drafts):
-                    return "skipped", ""
-                outcome = triage.triage_story(
-                    session, story, drafts, client, settings, advisory_enabled=advisory_enabled
-                )
-                if outcome is None:
-                    return "failed", ""
-                if outcome.published:
-                    release_story(session, story, drafts)
-                return outcome.verdict, outcome.summary
         except ReleaseNotReadyError as exc:
             # One stale or incomplete story must not roll back the other
             # independent story transactions in this batch. The session
