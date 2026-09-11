@@ -43,3 +43,4 @@ sonar-scan: ## Analyse the working tree (ARGS="-Dsonar.verbose=true")
 .PHONY: sonar
 sonar: sonar-coverage sonar-scan ## Measure coverage, then analyse
 	@echo "http://localhost:$${SONAR_PORT:-9001}/dashboard?id=unbubble"
+	@echo "complexity findings: deploy/sonarqube/README-complexity.md"
