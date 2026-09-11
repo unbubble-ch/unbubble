@@ -77,7 +77,15 @@ class ArticleExtraction(BaseModel):
     #: Named ``diction`` rather than the more obvious ``register`` because that
     #: shadows an attribute on Pydantic's BaseModel, which Pydantic warns about
     #: and which would be a silent trap later.
-    diction: str = Field(default="", max_length=200)
+    #:
+    #: 400 rather than 200. The cap was always binding and nobody noticed:
+    #: across 1946 extractions before the provider switch the mean length was
+    #: 184-198 characters against a 200 limit, so the model was writing to the
+    #: edge every time and the previous one simply stopped there. The official
+    #: DeepSeek Flash API does not, and a schema violation costs the whole
+    #: extraction -- 1661 failures in 31 hours, 58% of Stage 1. A limit that a
+    #: well-behaved answer sits 1% below is a tripwire, not a bound.
+    diction: str = Field(default="", max_length=400)
     #: What a reader would expect this piece to address and it does not.
     #: The evidence for the "what is not said" half of a story's insight, so
     #: it has to be checkable against the text rather than speculative.

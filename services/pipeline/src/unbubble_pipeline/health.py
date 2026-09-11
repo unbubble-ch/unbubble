@@ -209,6 +209,16 @@ def _backup(now: datetime) -> list[str]:
     except FileNotFoundError:
         print(f"\nbackup: no success marker at {marker}")
         return ["no verified off-site backup has succeeded"]
+    except OSError as exc:
+        # Anything else the filesystem can say -- permission denied on a parent
+        # directory, a stale mount -- means the marker's age is unknown, which
+        # is not the same claim as "no backup ran" and must not be reported as
+        # one. Returned as a problem rather than raised because this is one of
+        # nine checks: a monitor that dies on the backup question stops
+        # answering the other eight, and the outage it exists to catch
+        # disappears behind its own stack trace.
+        print(f"\nbackup: cannot read {marker}: {exc.strerror}")
+        return [f"backup freshness unknown: cannot read {marker} ({exc.strerror})"]
     age = now - modified
     age_hours = age.total_seconds() / 3600
     print(f"\nbackup: last verified upload {age_hours:.1f}h ago")
