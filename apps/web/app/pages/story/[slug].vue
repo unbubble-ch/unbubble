@@ -85,11 +85,7 @@ const opinionCount = computed(() => members.value.filter(m => m.opinion).length)
 const paywalledCount = computed(() => members.value.filter(m => m.paywalled).length)
 
 const timeFormat = computed(() =>
-  new Intl.DateTimeFormat(locale.value === 'de' ? 'de-CH' : locale.value === 'fr' ? 'fr-CH' : 'it-CH', {
-    weekday: 'short',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
+  swissDateFormat(locale.value, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 )
 const clock = (at: number) => timeFormat.value.format(new Date(at))
 /** «So., 20:56 – Mo., 11:05»: when the coverage began and when it last moved. */

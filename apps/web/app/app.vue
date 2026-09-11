@@ -111,7 +111,7 @@ const isHome = computed(() => {
 })
 
 const today = computed(() =>
-  new Intl.DateTimeFormat(locale.value === 'de' ? 'de-CH' : locale.value === 'fr' ? 'fr-CH' : 'it-CH', {
+  swissDateFormat(locale.value, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
