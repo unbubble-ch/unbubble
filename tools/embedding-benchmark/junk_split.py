@@ -38,13 +38,13 @@ for label, mask in [
     print(f"{label:28} {n:>4} {scores[mask].mean():>10.3f} {cos[mask].mean():>9.3f}")
 
 print("\nweakest real cross-language pairs (a threshold would drop these first):")
-idx = np.where(real & ~same)[0]
+idx = np.nonzero(real & ~same)[0]
 for i in sorted(idx, key=lambda i: scores[i])[:4]:
     print(f"  {scores[i]:+.3f}  {pairs[i]['a'][:64]}")
     print(f"          {pairs[i]['b'][:64]}")
 
 print("\nstrongest junk pairs (a threshold would keep these last):")
-idx = np.where(~real)[0]
+idx = np.nonzero(~real)[0]
 for i in sorted(idx, key=lambda i: -scores[i])[:3]:
     print(f"  {scores[i]:+.3f}  {pairs[i]['a'][:64]}")
     print(f"          {pairs[i]['b'][:64]}")

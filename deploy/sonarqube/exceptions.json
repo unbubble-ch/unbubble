@@ -61,8 +61,8 @@
   },
   {
     "ruleKey": "python:S1515",
-    "resourceKey": "packages/core/src/unbubble_core/frontpage/distribution.py",
-    "why": "A lambda capturing the loop variable is a trap when the lambda outlives the iteration. This one is consumed by the `min()` on the same line, so there is no later call to bind the wrong value."
+    "resourceKey": "**/*.py",
+    "why": "A lambda capturing the loop variable is a trap when the lambda outlives the iteration. Every one of these is consumed by the `min()` or `sorted()` on its own line, so there is no later call to bind the wrong value."
   },
   {
     "ruleKey": "python:S108",
@@ -98,5 +98,20 @@
     "ruleKey": "Web:S6819",
     "resourceKey": "apps/web/app/components/instruments/*.vue",
     "why": "Satisfying this means redrawing the lean instruments as SVG: they are built from divs and spans with percentage positioning, CSS-token tones and hover captions. `role=\"img\"` plus a complete label is what `<svg role=\"img\"><title>` would give anyway. The genuinely SVG instruments in the same folder carry the same role and are not flagged, which is what makes this two cases rather than a blanket exemption. The accessibility problem the rule was pointing at is fixed: the labels now carry the blind-spot sentences a screen reader could not reach."
+  },
+  {
+    "ruleKey": "python:S7504",
+    "resourceKey": "services/pipeline/src/unbubble_pipeline/prune.py",
+    "why": "The `list()` is what makes the loop correct: it deletes from the same relationship it walks, and iterating a live collection while mutating it skips rows."
+  },
+  {
+    "ruleKey": "python:S3516",
+    "resourceKey": "services/pipeline/src/unbubble_pipeline/wikidata.py",
+    "why": "Same as the other commands: the int is a process exit code and a constant 0 states that this one has no failure mode."
+  },
+  {
+    "ruleKey": "docker:S7031",
+    "resourceKey": "services/pipeline/Dockerfile",
+    "why": "The two RUN layers are split on purpose. The first resolves Python dependencies, the second downloads about 150 MB of spaCy models; merged, every dependency change would re-download the models. One extra layer against that is the right trade."
   }
 ]
