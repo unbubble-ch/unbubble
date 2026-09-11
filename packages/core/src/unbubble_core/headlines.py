@@ -23,6 +23,12 @@ import structlog
 from unbubble_core.enums import ALL_LANGUAGES, Language
 from unbubble_core.text import detect
 
+__all__ = [
+    "is_usable",
+    "missing",
+    "usable",
+]
+
 log = structlog.get_logger(__name__)
 
 

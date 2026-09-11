@@ -25,6 +25,12 @@ from sqlalchemy.orm import Session
 
 from unbubble_core.models import LlmCall
 
+__all__ = [
+    "over_cap",
+    "spend_today",
+    "unpriced_today",
+]
+
 
 def spend_today(session: Session) -> float:
     """USD spent since midnight UTC, unpriced calls counted as zero."""

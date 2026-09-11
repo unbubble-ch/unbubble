@@ -15,6 +15,20 @@ from unbubble_core.enums import RatingDimension
 from unbubble_core.models import Outlet, OutletRating
 from unbubble_core.schemas.media import LeanSide
 
+__all__ = [
+    "bucket_of",
+    "is_blind_spot",
+    "is_editorial",
+    "lean_of",
+    "lean_rating_of",
+    "one_sided",
+    "one_sided_floor",
+    "rated_on_side",
+    "reachable_floor",
+    "single_region",
+    "title_head",
+]
+
 
 def lean_of(outlet: Outlet) -> float | None:
     """The outlet's measured left-right position, or None if never measured."""

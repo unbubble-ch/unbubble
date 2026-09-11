@@ -20,6 +20,11 @@ import re
 from collections.abc import Iterable
 from urllib.parse import urlsplit
 
+__all__ = [
+    "is_sport_url",
+    "sport_share",
+]
+
 #: Section segments that mean sport, matched against path segments only -- a
 #: query string or a hostname never decides.
 SPORT_SEGMENTS: frozenset[str] = frozenset(

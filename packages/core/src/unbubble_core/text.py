@@ -22,6 +22,11 @@ from collections import Counter
 
 from unbubble_core.enums import Language
 
+__all__ = [
+    "detect",
+    "score",
+]
+
 #: Function words that are common in one of the three languages and rare in the
 #: other two. Content words are useless here -- Swiss news shares proper nouns
 #: across all three languages by definition.

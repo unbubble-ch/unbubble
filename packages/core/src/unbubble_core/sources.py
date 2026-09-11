@@ -23,6 +23,14 @@ from sqlalchemy.orm import Session
 
 from unbubble_core.models import Article, Outlet
 
+__all__ = [
+    "SourceGroup",
+    "distinct_newsrooms",
+    "group_sources",
+    "is_confirmed_commentary",
+    "tracked_newsrooms",
+]
+
 
 @dataclass
 class SourceGroup:

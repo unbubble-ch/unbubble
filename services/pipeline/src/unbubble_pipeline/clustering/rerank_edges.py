@@ -121,6 +121,12 @@ def score_pairs(
         loses at most one small buffer rather than every paid request. Forward
         scores above ``confirm_above`` are deliberately excluded until their
         reverse direction has been scored.
+
+        This is the one place in the clustering code that commits, and it is a
+        deliberate exception rather than an oversight: the transaction boundary
+        *is* the decision here. Handing it to the caller as a callback would
+        make "do not lose an hour of paid requests" something a future caller
+        could forget, which is the opposite of what it is for.
         """
         checkpoint.update(scores)
         if not checkpoint or (len(checkpoint) < CHECKPOINT_PAIRS and not force):
