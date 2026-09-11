@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 from fastapi import HTTPException
 
-from unbubble_api.routers.stories import AlphaFeedback, flag_story
+from unbubble_api.routers.feedback import StoryFeedback, submit_story_feedback
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language
 
@@ -13,9 +13,9 @@ from unbubble_core.enums import Language
 def test_feedback_pins_version_without_changing_publication():
     db = Mock()
     db.scalar.return_value = SimpleNamespace(id=uuid.uuid4())
-    result = flag_story(
+    result = submit_story_feedback(
         "test",
-        AlphaFeedback(language=Language.DE, version=2, note="Wrong tone"),
+        StoryFeedback(language=Language.DE, version=2, note="Wrong tone"),
         db,
         Settings(release_policy="private_alpha"),
         "1",
@@ -38,9 +38,9 @@ def test_feedback_pins_version_without_changing_publication():
 def test_feedback_disabled_or_cross_site(policy, header, code):
     db = Mock()
     with pytest.raises(HTTPException) as error:
-        flag_story(
+        submit_story_feedback(
             "test",
-            AlphaFeedback(language=Language.DE, version=1, note="Issue"),
+            StoryFeedback(language=Language.DE, version=1, note="Issue"),
             db,
             Settings(release_policy=policy),
             header,

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { BalanceData, BalanceErrors, BalanceResponses, EmbeddingMapData, EmbeddingMapResponses, FlagStoryData, FlagStoryErrors, FlagStoryResponses, GetOutletData, GetOutletErrors, GetOutletResponses, GetPublisherData, GetPublisherErrors, GetPublisherResponses, GetStoryData, GetStoryErrors, GetStoryResponses, HealthData, HealthResponses, HomeData, HomeErrors, HomeResponses, ListOutletsData, ListOutletsResponses, ListPublishersData, ListPublishersResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses, MethodologyData, MethodologyErrors, MethodologyResponses, PairRelationshipsData, PairRelationshipsResponses, ReadyData, ReadyResponses } from './types.gen';
+import type { GetBalanceReportData, GetBalanceReportErrors, GetBalanceReportResponses, GetEmbeddingMapData, GetEmbeddingMapResponses, GetFrontPageData, GetFrontPageErrors, GetFrontPageResponses, GetHealthData, GetHealthResponses, GetMethodologyReportData, GetMethodologyReportErrors, GetMethodologyReportResponses, GetOutletData, GetOutletErrors, GetOutletResponses, GetPairRelationshipsData, GetPairRelationshipsResponses, GetPublisherData, GetPublisherErrors, GetPublisherResponses, GetReadinessData, GetReadinessResponses, GetStoryData, GetStoryErrors, GetStoryResponses, ListOutletsData, ListOutletsResponses, ListPublishersData, ListPublishersResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses, SubmitStoryFeedbackData, SubmitStoryFeedbackErrors, SubmitStoryFeedbackResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -19,24 +19,60 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
- * How balanced the front page actually is
- */
-export const balance = <ThrowOnError extends boolean = false>(options?: Options<BalanceData, ThrowOnError>): RequestResult<BalanceResponses, BalanceErrors, ThrowOnError> => (options?.client ?? client).get<BalanceResponses, BalanceErrors, ThrowOnError>({ url: '/balance', ...options });
-
-/**
  * Health check
  */
-export const health = <ThrowOnError extends boolean = false>(options?: Options<HealthData, ThrowOnError>): RequestResult<HealthResponses, unknown, ThrowOnError> => (options?.client ?? client).get<HealthResponses, unknown, ThrowOnError>({ url: '/health', ...options });
+export const getHealth = <ThrowOnError extends boolean = false>(options?: Options<GetHealthData, ThrowOnError>): RequestResult<GetHealthResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetHealthResponses, unknown, ThrowOnError>({ url: '/health', ...options });
+
+/**
+ * Get Readiness
+ *
+ * Readiness: can this process serve *current* data right now.
+ *
+ * 503 on any failure, with the reason. `/health` stays a cheap liveness probe;
+ * this is what the compose healthcheck and any uptime monitor should hit.
+ */
+export const getReadiness = <ThrowOnError extends boolean = false>(options?: Options<GetReadinessData, ThrowOnError>): RequestResult<GetReadinessResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetReadinessResponses, unknown, ThrowOnError>({ url: '/ready', ...options });
+
+/**
+ * Report a problem with a published synthesis
+ *
+ * Record a private tester's note against one published synthesis.
+ *
+ * Three things stand between this and the open internet, and none of them is
+ * CORS alone. Caddy authenticates the whole origin during the private alpha.
+ * The custom header defeats a cross-site form submission riding on a
+ * browser's ambient Basic credentials, which a plain `<form>` post cannot
+ * set. And the route is only mounted at all while the release policy says
+ * private alpha.
+ *
+ * CORS stays GET-only on purpose rather than being widened to admit this
+ * route: the page that posts here is served from the same origin, so it needs
+ * no cross-origin permission, and granting one would only help a caller that
+ * is not the page.
+ */
+export const submitStoryFeedback = <ThrowOnError extends boolean = false>(options: Options<SubmitStoryFeedbackData, ThrowOnError>): RequestResult<SubmitStoryFeedbackResponses, SubmitStoryFeedbackErrors, ThrowOnError> => (options.client ?? client).post<SubmitStoryFeedbackResponses, SubmitStoryFeedbackErrors, ThrowOnError>({
+    url: '/v1/feedback/stories/{slug}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Front page
  */
-export const home = <ThrowOnError extends boolean = false>(options?: Options<HomeData, ThrowOnError>): RequestResult<HomeResponses, HomeErrors, ThrowOnError> => (options?.client ?? client).get<HomeResponses, HomeErrors, ThrowOnError>({ url: '/home', ...options });
+export const getFrontPage = <ThrowOnError extends boolean = false>(options?: Options<GetFrontPageData, ThrowOnError>): RequestResult<GetFrontPageResponses, GetFrontPageErrors, ThrowOnError> => (options?.client ?? client).get<GetFrontPageResponses, GetFrontPageErrors, ThrowOnError>({ url: '/v1/frontpage', ...options });
+
+/**
+ * How balanced the front page actually is
+ */
+export const getBalanceReport = <ThrowOnError extends boolean = false>(options?: Options<GetBalanceReportData, ThrowOnError>): RequestResult<GetBalanceReportResponses, GetBalanceReportErrors, ThrowOnError> => (options?.client ?? client).get<GetBalanceReportResponses, GetBalanceReportErrors, ThrowOnError>({ url: '/v1/frontpage/balance', ...options });
 
 /**
  * Live numbers behind the methodology page
  */
-export const methodology = <ThrowOnError extends boolean = false>(options?: Options<MethodologyData, ThrowOnError>): RequestResult<MethodologyResponses, MethodologyErrors, ThrowOnError> => (options?.client ?? client).get<MethodologyResponses, MethodologyErrors, ThrowOnError>({ url: '/methodology', ...options });
+export const getMethodologyReport = <ThrowOnError extends boolean = false>(options?: Options<GetMethodologyReportData, ThrowOnError>): RequestResult<GetMethodologyReportResponses, GetMethodologyReportErrors, ThrowOnError> => (options?.client ?? client).get<GetMethodologyReportResponses, GetMethodologyReportErrors, ThrowOnError>({ url: '/v1/methodology', ...options });
 
 /**
  * A dated sample of the embedding space
@@ -47,7 +83,7 @@ export const methodology = <ThrowOnError extends boolean = false>(options?: Opti
  * `unbubble_pipeline.export_relationships` (never generated here -- the
  * projection needs the vectors, and this service has no path to Qdrant).
  */
-export const embeddingMap = <ThrowOnError extends boolean = false>(options?: Options<EmbeddingMapData, ThrowOnError>): RequestResult<EmbeddingMapResponses, unknown, ThrowOnError> => (options?.client ?? client).get<EmbeddingMapResponses, unknown, ThrowOnError>({ url: '/methodology/embedding-map', ...options });
+export const getEmbeddingMap = <ThrowOnError extends boolean = false>(options?: Options<GetEmbeddingMapData, ThrowOnError>): RequestResult<GetEmbeddingMapResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetEmbeddingMapResponses, unknown, ThrowOnError>({ url: '/v1/methodology/embedding-map', ...options });
 
 /**
  * A dated sample of cosine vs. reranker scores
@@ -58,37 +94,27 @@ export const embeddingMap = <ThrowOnError extends boolean = false>(options?: Opt
  * here only. `same_story` is the ground truth neither score is -- the gate's
  * own, already-published decision.
  */
-export const pairRelationships = <ThrowOnError extends boolean = false>(options?: Options<PairRelationshipsData, ThrowOnError>): RequestResult<PairRelationshipsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<PairRelationshipsResponses, unknown, ThrowOnError>({ url: '/methodology/pair-relationships', ...options });
+export const getPairRelationships = <ThrowOnError extends boolean = false>(options?: Options<GetPairRelationshipsData, ThrowOnError>): RequestResult<GetPairRelationshipsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetPairRelationshipsResponses, unknown, ThrowOnError>({ url: '/v1/methodology/pair-relationships', ...options });
 
 /**
  * All covered outlets
  */
-export const listOutlets = <ThrowOnError extends boolean = false>(options?: Options<ListOutletsData, ThrowOnError>): RequestResult<ListOutletsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListOutletsResponses, unknown, ThrowOnError>({ url: '/outlets', ...options });
+export const listOutlets = <ThrowOnError extends boolean = false>(options?: Options<ListOutletsData, ThrowOnError>): RequestResult<ListOutletsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListOutletsResponses, unknown, ThrowOnError>({ url: '/v1/outlets', ...options });
 
 /**
  * Outlet profile
  */
-export const getOutlet = <ThrowOnError extends boolean = false>(options: Options<GetOutletData, ThrowOnError>): RequestResult<GetOutletResponses, GetOutletErrors, ThrowOnError> => (options.client ?? client).get<GetOutletResponses, GetOutletErrors, ThrowOnError>({ url: '/outlets/{slug}', ...options });
+export const getOutlet = <ThrowOnError extends boolean = false>(options: Options<GetOutletData, ThrowOnError>): RequestResult<GetOutletResponses, GetOutletErrors, ThrowOnError> => (options.client ?? client).get<GetOutletResponses, GetOutletErrors, ThrowOnError>({ url: '/v1/outlets/{slug}', ...options });
 
 /**
  * All publishers we track
  */
-export const listPublishers = <ThrowOnError extends boolean = false>(options?: Options<ListPublishersData, ThrowOnError>): RequestResult<ListPublishersResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListPublishersResponses, unknown, ThrowOnError>({ url: '/publishers', ...options });
+export const listPublishers = <ThrowOnError extends boolean = false>(options?: Options<ListPublishersData, ThrowOnError>): RequestResult<ListPublishersResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListPublishersResponses, unknown, ThrowOnError>({ url: '/v1/publishers', ...options });
 
 /**
  * Publisher profile
  */
-export const getPublisher = <ThrowOnError extends boolean = false>(options: Options<GetPublisherData, ThrowOnError>): RequestResult<GetPublisherResponses, GetPublisherErrors, ThrowOnError> => (options.client ?? client).get<GetPublisherResponses, GetPublisherErrors, ThrowOnError>({ url: '/publishers/{slug}', ...options });
-
-/**
- * Ready
- *
- * Readiness: can this process serve *current* data right now.
- *
- * 503 on any failure, with the reason. `/health` stays a cheap liveness probe;
- * this is what the compose healthcheck and any uptime monitor should hit.
- */
-export const ready = <ThrowOnError extends boolean = false>(options?: Options<ReadyData, ThrowOnError>): RequestResult<ReadyResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ReadyResponses, unknown, ThrowOnError>({ url: '/ready', ...options });
+export const getPublisher = <ThrowOnError extends boolean = false>(options: Options<GetPublisherData, ThrowOnError>): RequestResult<GetPublisherResponses, GetPublisherErrors, ThrowOnError> => (options.client ?? client).get<GetPublisherResponses, GetPublisherErrors, ThrowOnError>({ url: '/v1/publishers/{slug}', ...options });
 
 /**
  * Story feed
@@ -99,27 +125,9 @@ export const ready = <ThrowOnError extends boolean = false>(options?: Options<Re
  * interface language. Leaving it unset returns the whole country, which is
  * the product thesis rather than an oversight (CLAUDE.md 8.1).
  */
-export const listStories = <ThrowOnError extends boolean = false>(options?: Options<ListStoriesData, ThrowOnError>): RequestResult<ListStoriesResponses, ListStoriesErrors, ThrowOnError> => (options?.client ?? client).get<ListStoriesResponses, ListStoriesErrors, ThrowOnError>({ url: '/stories', ...options });
+export const listStories = <ThrowOnError extends boolean = false>(options?: Options<ListStoriesData, ThrowOnError>): RequestResult<ListStoriesResponses, ListStoriesErrors, ThrowOnError> => (options?.client ?? client).get<ListStoriesResponses, ListStoriesErrors, ThrowOnError>({ url: '/v1/stories', ...options });
 
 /**
  * Story detail
  */
-export const getStory = <ThrowOnError extends boolean = false>(options: Options<GetStoryData, ThrowOnError>): RequestResult<GetStoryResponses, GetStoryErrors, ThrowOnError> => (options.client ?? client).get<GetStoryResponses, GetStoryErrors, ThrowOnError>({ url: '/stories/{slug}', ...options });
-
-/**
- * Flag Story
- *
- * Private tester feedback, pinned to the version actually read.
- *
- * Caddy authenticates the entire origin. The custom header rejects cross-site
- * form submissions using a browser's ambient Basic credentials. CORS does not
- * permit cross-origin POSTs. This route cannot publish or unpublish anything.
- */
-export const flagStory = <ThrowOnError extends boolean = false>(options: Options<FlagStoryData, ThrowOnError>): RequestResult<FlagStoryResponses, FlagStoryErrors, ThrowOnError> => (options.client ?? client).post<FlagStoryResponses, FlagStoryErrors, ThrowOnError>({
-    url: '/stories/{slug}/feedback',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
+export const getStory = <ThrowOnError extends boolean = false>(options: Options<GetStoryData, ThrowOnError>): RequestResult<GetStoryResponses, GetStoryErrors, ThrowOnError> => (options.client ?? client).get<GetStoryResponses, GetStoryErrors, ThrowOnError>({ url: '/v1/stories/{slug}', ...options });

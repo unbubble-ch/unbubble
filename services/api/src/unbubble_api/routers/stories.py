@@ -1,17 +1,16 @@
 """Story feed and story detail -- the centrepiece routes."""
 
-import json
 import uuid
 from collections.abc import Mapping
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Header, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Query
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_api.coverage import describe, outlet_read, tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
+from unbubble_api.errors import NOT_FOUND, not_found
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language, StoryStatus, SynthesisStatus
 from unbubble_core.headlines import is_usable as is_usable_headline
@@ -23,7 +22,6 @@ from unbubble_core.models import (
     StoryRelease,
     StoryReleaseSource,
     Synthesis,
-    SynthesisReview,
 )
 from unbubble_core.ratings import bucket_of
 from unbubble_core.schemas import (
@@ -40,65 +38,6 @@ from unbubble_core.schemas import (
 from unbubble_core.sources import SourceGroup, group_sources
 
 router = APIRouter(prefix="/stories", tags=["stories"])
-
-
-class AlphaFeedback(BaseModel):
-    language: Language
-    version: int = Field(ge=1)
-    note: str = Field(min_length=3, max_length=2000)
-
-
-@router.post("/{slug}/feedback", status_code=201)
-def flag_story(
-    slug: str,
-    body: AlphaFeedback,
-    db: DbSession,
-    settings: AppSettings,
-    x_alpha_feedback: Annotated[str | None, Header()] = None,
-) -> dict[str, str]:
-    """Private tester feedback, pinned to the version actually read.
-
-    Caddy authenticates the entire origin. The custom header rejects cross-site
-    form submissions using a browser's ambient Basic credentials. CORS does not
-    permit cross-origin POSTs. This route cannot publish or unpublish anything.
-    """
-    if settings.release_policy != "private_alpha":
-        raise HTTPException(404, "Not found")
-    if x_alpha_feedback != "1":
-        raise HTTPException(403, "Feedback header required")
-    if not body.note.strip():
-        raise HTTPException(422, "Please describe the issue")
-    synthesis = db.scalar(
-        select(Synthesis)
-        .join(Story)
-        .where(
-            Story.slug == slug,
-            Story.status == StoryStatus.PUBLISHED,
-            Synthesis.language == body.language,
-            Synthesis.version == body.version,
-            Synthesis.status == SynthesisStatus.PUBLISHED,
-            Synthesis.release_id == Story.published_release_id,
-        )
-    )
-    if synthesis is None:
-        raise HTTPException(404, "Published version not found")
-    db.add(
-        SynthesisReview(
-            synthesis_id=synthesis.id,
-            reviewer="alpha:feedback",
-            verdict="raise",
-            notes=json.dumps(
-                {
-                    "note": body.note.strip(),
-                    "language": body.language.value,
-                    "version": body.version,
-                },
-                ensure_ascii=False,
-            ),
-        )
-    )
-    db.commit()
-    return {"status": "recorded"}
 
 
 @router.get("", summary="Story feed")
@@ -145,13 +84,13 @@ def list_stories(
     )
 
 
-@router.get("/{slug}", summary="Story detail")
+@router.get("/{slug}", summary="Story detail", responses=NOT_FOUND)
 def get_story(
     slug: str, db: DbSession, language: CurrentLanguage, settings: AppSettings
 ) -> StoryDetail:
     story = db.scalar(_published_stories().where(Story.slug == slug).options(*_release_loads()))
     if story is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Story not found")
+        raise not_found("story")
 
     synthesis = _latest_published_synthesis(db, story.id, language)
     published = (

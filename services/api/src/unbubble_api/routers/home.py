@@ -57,7 +57,7 @@ from unbubble_core.schemas import DisplaySchema, StorySummary
 
 log = structlog.get_logger(__name__)
 
-router = APIRouter(prefix="/home", tags=["home"])
+router = APIRouter(prefix="/frontpage", tags=["frontpage"])
 
 
 class Section(DisplaySchema):
@@ -301,7 +301,7 @@ def assemble(
 
 
 @router.get("", summary="Front page")
-def home(
+def get_front_page(
     db: DbSession,
     language: CurrentLanguage,
     settings: AppSettings,

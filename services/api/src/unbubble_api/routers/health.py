@@ -15,7 +15,7 @@ class Health(BaseModel):
 
 
 @router.get("/health", summary="Health check")
-def health(db: DbSession) -> Health:
+def get_health(db: DbSession) -> Health:
     try:
         db.execute(text("SELECT 1"))
         database = "ok"
@@ -30,7 +30,7 @@ def health(db: DbSession) -> Health:
 
 
 @router.get("/ready", response_model=dict[str, str])
-def ready(db: DbSession) -> dict[str, str]:
+def get_readiness(db: DbSession) -> dict[str, str]:
     """Readiness: can this process serve *current* data right now.
 
     503 on any failure, with the reason. `/health` stays a cheap liveness probe;

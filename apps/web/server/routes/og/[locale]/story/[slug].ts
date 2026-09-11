@@ -1,3 +1,4 @@
+import { getStory } from '~/client/sdk.gen'
 import { spectrumModel, type SpectrumPoint } from '~/utils/spectrum'
 import type { StoryDetail } from '~/client'
 import { clampDescription } from '~/utils/seo'
@@ -51,13 +52,12 @@ export default defineEventHandler(async (event) => {
   // dynamic segment that carries a suffix, so the extension is stripped here.
   const slug = (getRouterParam(event, 'slug') ?? '').replace(/\.png$/, '')
   if (!locale || !slug || !/^[a-z0-9-]+$/.test(slug)) throw createError({ statusCode: 404 })
-
-  const config = useRuntimeConfig()
   ogHeaders(event)
   return cachedOgPng(`story:${locale}:${slug}`, async () => {
     let story: StoryDetail
     try {
-      story = await $fetch<StoryDetail>(`/stories/${slug}`, { baseURL: config.apiInternalBase, query: { lang: locale } })
+      const { data } = await getStory({ client: apiClient(), path: { slug }, query: { lang: locale }, throwOnError: true })
+      story = data
     } catch {
       throw createError({ statusCode: 404 })
     }

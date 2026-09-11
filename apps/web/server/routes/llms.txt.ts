@@ -1,16 +1,17 @@
 import type { StorySummary } from '~/client'
+import { listStories } from '~/client/sdk.gen'
 
 /** `/llms.txt`: what the site is and where its Markdown lives, for agents. */
 export default defineEventHandler(async (event) => {
   const site = siteOrigin(event)
-  const config = useRuntimeConfig()
   let stories: StorySummary[] = []
   try {
-    const page = await $fetch<{ items: StorySummary[] }>('/stories', {
-      baseURL: config.apiInternalBase,
-      query: { language: 'de', limit: 50 }
+    const { data } = await listStories({
+      client: apiClient(),
+      query: { lang: 'de', limit: 50 },
+      throwOnError: true
     })
-    stories = page.items ?? []
+    stories = data.items ?? []
   } catch {
     // The description alone is still a valid llms.txt.
   }

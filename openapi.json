@@ -1,31 +1,6 @@
 {
   "components": {
     "schemas": {
-      "AlphaFeedback": {
-        "properties": {
-          "language": {
-            "$ref": "#/components/schemas/Language"
-          },
-          "note": {
-            "maxLength": 2000,
-            "minLength": 3,
-            "title": "Note",
-            "type": "string"
-          },
-          "version": {
-            "minimum": 1.0,
-            "title": "Version",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "language",
-          "version",
-          "note"
-        ],
-        "title": "AlphaFeedback",
-        "type": "object"
-      },
       "AnalysisBreakdown": {
         "additionalProperties": false,
         "description": "How much source material supports the within-article bias checks.\n\nThese are coverage counts, not scores for how biased an article is. Textual\nomissions and framing observations are contextual findings and cannot be\nadded together as though unlike claims were one quantity.",
@@ -849,6 +824,21 @@
           "outlet_slug"
         ],
         "title": "EmbeddingPoint",
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "description": "FastAPI's own error shape, declared so the client can see it.\n\nDeliberately not a `DisplaySchema`: that base exists to mark what may be\nserved *from the stores*, and inheriting it here would put an error message\nunder a guarantee that has nothing to say about it.",
+        "properties": {
+          "detail": {
+            "description": "What was not found, in one sentence.",
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorDetail",
         "type": "object"
       },
       "FrontpageParameters": {
@@ -2643,6 +2633,33 @@
         "title": "StoryDetail",
         "type": "object"
       },
+      "StoryFeedback": {
+        "description": "A tester's note, pinned to the version they actually read.\n\nThe version matters: syntheses are append-only and a story can be\nre-synthesised between someone reading it and writing about it, so a note\nthat did not name a version would be filed against text nobody complained\nabout.",
+        "properties": {
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "note": {
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Note",
+            "type": "string"
+          },
+          "version": {
+            "description": "The synthesis version the reader saw.",
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "language",
+          "version",
+          "note"
+        ],
+        "title": "StoryFeedback",
+        "type": "object"
+      },
       "StoryGateParameters": {
         "additionalProperties": false,
         "description": "When a cluster becomes a public story.",
@@ -3196,86 +3213,9 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/balance": {
-      "get": {
-        "operationId": "balance",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "per_section",
-            "required": false,
-            "schema": {
-              "default": 12,
-              "maximum": 12,
-              "minimum": 1,
-              "title": "Per Section",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "lang",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Lang"
-            }
-          },
-          {
-            "in": "header",
-            "name": "accept-language",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Accept-Language"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BalanceReport"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "How balanced the front page actually is",
-        "tags": [
-          "balance"
-        ]
-      }
-    },
     "/health": {
       "get": {
-        "operationId": "health",
+        "operationId": "get_health",
         "responses": {
           "200": {
             "content": {
@@ -3294,9 +3234,118 @@
         ]
       }
     },
-    "/home": {
+    "/ready": {
       "get": {
-        "operationId": "home",
+        "description": "Readiness: can this process serve *current* data right now.\n\n503 on any failure, with the reason. `/health` stays a cheap liveness probe;\nthis is what the compose healthcheck and any uptime monitor should hit.",
+        "operationId": "get_readiness",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Get Readiness",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Readiness",
+        "tags": [
+          "meta"
+        ]
+      }
+    },
+    "/v1/feedback/stories/{slug}": {
+      "post": {
+        "description": "Record a private tester's note against one published synthesis.\n\nThree things stand between this and the open internet, and none of them is\nCORS alone. Caddy authenticates the whole origin during the private alpha.\nThe custom header defeats a cross-site form submission riding on a\nbrowser's ambient Basic credentials, which a plain `<form>` post cannot\nset. And the route is only mounted at all while the release policy says\nprivate alpha.\n\nCORS stays GET-only on purpose rather than being widened to admit this\nroute: the page that posts here is served from the same origin, so it needs\nno cross-origin permission, and granting one would only help a caller that\nis not the page.",
+        "operationId": "submit_story_feedback",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-alpha-feedback",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Alpha-Feedback"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryFeedback"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Submit Story Feedback",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "No such resource, or it is not published."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report a problem with a published synthesis",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/v1/frontpage": {
+      "get": {
+        "operationId": "get_front_page",
         "parameters": [
           {
             "in": "query",
@@ -3367,13 +3416,90 @@
         },
         "summary": "Front page",
         "tags": [
-          "home"
+          "frontpage"
         ]
       }
     },
-    "/methodology": {
+    "/v1/frontpage/balance": {
       "get": {
-        "operationId": "methodology",
+        "operationId": "get_balance_report",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "per_section",
+            "required": false,
+            "schema": {
+              "default": 12,
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Per Section",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "How balanced the front page actually is",
+        "tags": [
+          "frontpage"
+        ]
+      }
+    },
+    "/v1/methodology": {
+      "get": {
+        "operationId": "get_methodology_report",
         "parameters": [
           {
             "in": "query",
@@ -3416,10 +3542,10 @@
         ]
       }
     },
-    "/methodology/embedding-map": {
+    "/v1/methodology/embedding-map": {
       "get": {
         "description": "The figure behind \u00a73.3: where a real week of articles actually sits.\n\nRead straight from `embedding_map_point`, written by the pipeline-side\n`unbubble_pipeline.export_relationships` (never generated here -- the\nprojection needs the vectors, and this service has no path to Qdrant).",
-        "operationId": "embedding_map",
+        "operationId": "get_embedding_map",
         "responses": {
           "200": {
             "content": {
@@ -3438,10 +3564,10 @@
         ]
       }
     },
-    "/methodology/pair-relationships": {
+    "/v1/methodology/pair-relationships": {
       "get": {
         "description": "The figure behind \u00a73.4: what cosine says against what the reranker says.\n\nSame source as `embedding_map`: written by `export_relationships`, read\nhere only. `same_story` is the ground truth neither score is -- the gate's\nown, already-published decision.",
-        "operationId": "pair_relationships",
+        "operationId": "get_pair_relationships",
         "responses": {
           "200": {
             "content": {
@@ -3460,7 +3586,7 @@
         ]
       }
     },
-    "/outlets": {
+    "/v1/outlets": {
       "get": {
         "operationId": "list_outlets",
         "responses": {
@@ -3485,7 +3611,7 @@
         ]
       }
     },
-    "/outlets/{slug}": {
+    "/v1/outlets/{slug}": {
       "get": {
         "operationId": "get_outlet",
         "parameters": [
@@ -3510,6 +3636,16 @@
             },
             "description": "Successful Response"
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "No such resource, or it is not published."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -3527,7 +3663,7 @@
         ]
       }
     },
-    "/publishers": {
+    "/v1/publishers": {
       "get": {
         "operationId": "list_publishers",
         "responses": {
@@ -3552,7 +3688,7 @@
         ]
       }
     },
-    "/publishers/{slug}": {
+    "/v1/publishers/{slug}": {
       "get": {
         "operationId": "get_publisher",
         "parameters": [
@@ -3577,6 +3713,16 @@
             },
             "description": "Successful Response"
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "No such resource, or it is not published."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -3594,33 +3740,7 @@
         ]
       }
     },
-    "/ready": {
-      "get": {
-        "description": "Readiness: can this process serve *current* data right now.\n\n503 on any failure, with the reason. `/health` stays a cheap liveness probe;\nthis is what the compose healthcheck and any uptime monitor should hit.",
-        "operationId": "ready",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Ready",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Ready",
-        "tags": [
-          "meta"
-        ]
-      }
-    },
-    "/stories": {
+    "/v1/stories": {
       "get": {
         "description": "Published stories, newest first.\n\n``only_language`` is opt-in and filters by *coverage*, not by the reader's\ninterface language. Leaving it unset returns the whole country, which is\nthe product thesis rather than an oversight (CLAUDE.md 8.1).",
         "operationId": "list_stories",
@@ -3742,7 +3862,7 @@
         ]
       }
     },
-    "/stories/{slug}": {
+    "/v1/stories/{slug}": {
       "get": {
         "operationId": "get_story",
         "parameters": [
@@ -3799,6 +3919,16 @@
             },
             "description": "Successful Response"
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "No such resource, or it is not published."
+          },
           "422": {
             "content": {
               "application/json": {
@@ -3811,79 +3941,6 @@
           }
         },
         "summary": "Story detail",
-        "tags": [
-          "stories"
-        ]
-      }
-    },
-    "/stories/{slug}/feedback": {
-      "post": {
-        "description": "Private tester feedback, pinned to the version actually read.\n\nCaddy authenticates the entire origin. The custom header rejects cross-site\nform submissions using a browser's ambient Basic credentials. CORS does not\npermit cross-origin POSTs. This route cannot publish or unpublish anything.",
-        "operationId": "flag_story",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "title": "Slug",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "x-alpha-feedback",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Alpha-Feedback"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AlphaFeedback"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Flag Story",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Flag Story",
         "tags": [
           "stories"
         ]

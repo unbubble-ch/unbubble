@@ -12,12 +12,13 @@ only sees a lean badge.
 from typing import Any
 
 import structlog
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter
 from sqlalchemy import Select, select
 from sqlalchemy.orm import selectinload
 
 from unbubble_api.coverage import outlet_read
 from unbubble_api.deps import AppSettings, DbSession
+from unbubble_api.errors import NOT_FOUND, not_found
 from unbubble_core.models import Newsroom, Outlet, Owner
 from unbubble_core.schemas import PublisherDetail, PublisherNewsroom
 
@@ -113,11 +114,11 @@ def list_publishers(db: DbSession, settings: AppSettings) -> list[PublisherDetai
     return [_detail(owner, settings, names) for owner in owners]
 
 
-@router.get("/{slug}", summary="Publisher profile")
+@router.get("/{slug}", summary="Publisher profile", responses=NOT_FOUND)
 def get_publisher(slug: str, db: DbSession, settings: AppSettings) -> PublisherDetail:
     owner = db.scalar(_loaded().where(Owner.slug == slug))
     if owner is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"no publisher {slug!r}")
+        raise not_found("publisher")
     return _detail(owner, settings, _names(db))
 
 

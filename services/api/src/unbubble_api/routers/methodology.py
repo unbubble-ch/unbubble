@@ -263,7 +263,7 @@ def build_cost_stats(
 
 
 @router.get("", summary="Live numbers behind the methodology page")
-def methodology(
+def get_methodology_report(
     db: DbSession,
     settings: AppSettings,
     window_days: Annotated[int, Query(ge=1, le=90)] = 30,
@@ -372,7 +372,7 @@ def methodology(
 
 
 @router.get("/embedding-map", summary="A dated sample of the embedding space")
-def embedding_map(db: DbSession) -> EmbeddingMap:
+def get_embedding_map(db: DbSession) -> EmbeddingMap:
     """The figure behind §3.3: where a real week of articles actually sits.
 
     Read straight from `embedding_map_point`, written by the pipeline-side
@@ -399,7 +399,7 @@ def embedding_map(db: DbSession) -> EmbeddingMap:
 
 
 @router.get("/pair-relationships", summary="A dated sample of cosine vs. reranker scores")
-def pair_relationships(db: DbSession) -> RelationshipSample:
+def get_pair_relationships(db: DbSession) -> RelationshipSample:
     """The figure behind §3.4: what cosine says against what the reranker says.
 
     Same source as `embedding_map`: written by `export_relationships`, read

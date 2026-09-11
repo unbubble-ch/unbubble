@@ -48,7 +48,10 @@ _FRAMING_COUNTS = {
     FramingDepth.BASIC: "basic_framing_articles",
 }
 
-router = APIRouter(prefix="/balance", tags=["balance"])
+# Nested under the front page because that is exactly its scope: the
+# module docstring above commits to "the scope is always the current front
+# page", and a top-level /balance would invite the broader reading.
+router = APIRouter(prefix="/frontpage/balance", tags=["frontpage"])
 
 
 def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) -> BalanceScope:
@@ -174,7 +177,7 @@ def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) ->
 
 
 @router.get("", summary="How balanced the front page actually is")
-def balance(
+def get_balance_report(
     db: DbSession,
     language: CurrentLanguage,
     settings: AppSettings,

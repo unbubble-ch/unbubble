@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { embeddingMapQuery, listOutletsQuery, methodologyQuery, pairRelationshipsQuery } from '~/client/@pinia/colada.gen'
+import { getEmbeddingMapQuery, listOutletsQuery, getMethodologyReportQuery, getPairRelationshipsQuery } from '~/client/@pinia/colada.gen'
 
 /**
  * The long explanation of how unbubble works, in all three locales as of
@@ -36,11 +36,11 @@ import { embeddingMapQuery, listOutletsQuery, methodologyQuery, pairRelationship
 const { t, tm, rt, locale } = useI18n()
 const localePath = useLocalePath()
 
-const { data } = useQuery(() => transportIndependentQuery(methodologyQuery()))
+const { data } = useQuery(() => transportIndependentQuery(getMethodologyReportQuery()))
 const { data: outlets } = useQuery(() => transportIndependentQuery(listOutletsQuery()))
-const { data: embeddingMap } = useQuery(() => transportIndependentQuery(embeddingMapQuery()))
+const { data: embeddingMap } = useQuery(() => transportIndependentQuery(getEmbeddingMapQuery()))
 const { data: pairRelationships } = useQuery(() =>
-  transportIndependentQuery(pairRelationshipsQuery())
+  transportIndependentQuery(getPairRelationshipsQuery())
 )
 
 const { figures, triage } = useMethodologyFigures(data, outlets)

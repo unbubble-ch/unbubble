@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { methodologyQuery } from '~/client/@pinia/colada.gen'
+import { getMethodologyReportQuery } from '~/client/@pinia/colada.gen'
 
 /**
  * Impressum, privacy statement (Swiss DSG) and the UnbubbleBot transparency
@@ -24,7 +24,7 @@ useSeoMeta({
   description: () => t('imprint.intro')
 })
 
-const { data: methodology } = useQuery(() => transportIndependentQuery(methodologyQuery()))
+const { data: methodology } = useQuery(() => transportIndependentQuery(getMethodologyReportQuery()))
 
 const operator = computed(() => ({
   name: config.public.operatorName,

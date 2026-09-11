@@ -1,12 +1,13 @@
 """Outlet profiles: the transparency layer and the answer to "who are you to
 call NZZ right-leaning" (answer: we do not, the study does)."""
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from unbubble_api.coverage import outlet_fields, outlet_read
 from unbubble_api.deps import AppSettings, DbSession
+from unbubble_api.errors import NOT_FOUND, not_found
 from unbubble_api.routers.publishers import publisher_detail
 from unbubble_core.models import Newsroom, Outlet
 from unbubble_core.schemas import OutletDetail, OutletRead
@@ -28,7 +29,7 @@ def list_outlets(db: DbSession, settings: AppSettings) -> list[OutletRead]:
     return [outlet_read(outlet, settings) for outlet in db.scalars(stmt)]
 
 
-@router.get("/{slug}", summary="Outlet profile")
+@router.get("/{slug}", summary="Outlet profile", responses=NOT_FOUND)
 def get_outlet(slug: str, db: DbSession, settings: AppSettings) -> OutletDetail:
     outlet = db.scalar(
         select(Outlet)
@@ -39,7 +40,7 @@ def get_outlet(slug: str, db: DbSession, settings: AppSettings) -> OutletDetail:
         )
     )
     if outlet is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Outlet not found")
+        raise not_found("outlet")
     # The full publisher, not just the owner's name. "Who has power over this
     # title" is the question the page exists to answer, and answering it takes
     # the ownership structure, not a label -- and it is what the reader's

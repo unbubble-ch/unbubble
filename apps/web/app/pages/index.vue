@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { homeQuery } from '~/client/@pinia/colada.gen'
+import { getFrontPageQuery } from '~/client/@pinia/colada.gen'
 
 /**
  * The front page. Structured like a newspaper, but ranked by *coverage* rather
@@ -21,7 +21,7 @@ const { isStorySeen } = useReadMarks()
 // size the page to ~25-30 stories. The parameter remains an override ceiling
 // for tools like /balance, not something the reader-facing page tunes.
 const { data, isPending, error, refresh } = useQuery(
-  () => transportIndependentQuery(homeQuery({ query: { lang: locale.value } }))
+  () => transportIndependentQuery(getFrontPageQuery({ query: { lang: locale.value } }))
 )
 
 useSeoMeta({

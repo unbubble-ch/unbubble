@@ -19,17 +19,10 @@
  * newsroom yesterday has changed and should be recrawled, and that is exactly
  * the field the pipeline maintains for it.
  */
+import type { OutletRead, StorySummary } from '~/client'
+import { listOutlets, listStories } from '~/client/sdk.gen'
+
 const LOCALES = ['de', 'fr', 'it'] as const
-
-interface StoryRow {
-  slug: string
-  last_activity_at?: string | null
-  first_published_at?: string | null
-}
-
-interface OutletRow {
-  slug: string
-}
 
 /** Static pages, in the order a reader would meet them.
  *
@@ -67,7 +60,6 @@ function urlEntry(site: string, path: string, lastmod?: string | null, priority 
 
 export default defineEventHandler(async (event) => {
   const site = siteOrigin(event)
-  const config = useRuntimeConfig()
 
   // Straight to the API over the Compose network, the same path SSR uses. A
   // sitemap is generated on the server and never needs the browser client.
@@ -75,14 +67,15 @@ export default defineEventHandler(async (event) => {
   // hundred stories published, one page of 50 was silently telling crawlers
   // the rest did not exist. Capped at 40 pages (2000 stories); past that the
   // sitemap should be split into an index, not grown.
-  const stories: StoryRow[] = []
+  const stories: StorySummary[] = []
   try {
     for (let offset = 0; offset < 2000; offset += 50) {
-      const page = await $fetch<{ items: StoryRow[] }>('/stories', {
-        baseURL: config.apiInternalBase,
-        query: { language: 'de', limit: 50, offset }
+      const { data } = await listStories({
+        client: apiClient(),
+        query: { lang: 'de', limit: 50, offset },
+        throwOnError: true
       })
-      const items = page.items ?? []
+      const items = data.items ?? []
       stories.push(...items)
       if (items.length < 50) break
     }
@@ -94,9 +87,10 @@ export default defineEventHandler(async (event) => {
   // Outlet profiles are real content, not navigation: ownership, the ratings
   // with their citations, and the answer to "who are you to call NZZ
   // right-leaning" (CLAUDE.md 8.3). Eleven of them in three languages.
-  let outlets: OutletRow[]
+  let outlets: OutletRead[]
   try {
-    outlets = await $fetch<OutletRow[]>('/outlets', { baseURL: config.apiInternalBase })
+    const { data } = await listOutlets({ client: apiClient(), throwOnError: true })
+    outlets = data
   } catch {
     outlets = []
   }
