@@ -1,7 +1,7 @@
 """Every explicit environment name Settings reads must be forwarded by compose.
 
 `OPENAI_MODEL_NAME` was not, so containers resolved a different model from the
-host for a full day (CLAUDE.md 5, Deployment). Pydantic's UNBUBBLE_-prefixed
+host for a full day (docs/ARCHITECTURE.md 5, Deployment). Pydantic's UNBUBBLE_-prefixed
 fields are all optional tuning knobs and are not required here; the explicit
 aliases are the ones that select a provider, a model or a database, and a
 container that lacks one of those silently does something else.

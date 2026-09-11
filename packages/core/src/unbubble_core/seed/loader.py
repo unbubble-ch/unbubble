@@ -353,7 +353,7 @@ def _sync_ratings(session: Session, outlet: Outlet, rows: list[RatingSeed]) -> i
         # `value` or `side`, never both. A study measures a position and the side
         # is derived from it; unbubble's own classification states a side and no
         # number, because a number would be invented precision and would read as
-        # a measurement in every query that touches this table (CLAUDE.md 1.3).
+        # a measurement in every query that touches this table (docs/product.md 1.3).
         if row.value is not None:
             rating.value = row.value
             rating.side = None

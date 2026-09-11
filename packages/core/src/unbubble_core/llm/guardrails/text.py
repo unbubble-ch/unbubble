@@ -69,6 +69,6 @@ def unfilled_placeholders(prose: str) -> list[str]:
     them. Nothing in `prompts/` contains the word -- the model invents a slot it
     cannot fill rather than omitting the sentence, which is a failure mode no
     amount of prompt wording reliably prevents and exactly what mechanical
-    validation is for (CLAUDE.md 7.3).
+    validation is for (docs/ARCHITECTURE.md 7.3).
     """
     return list(PLACEHOLDER.findall(prose))

@@ -1,4 +1,4 @@
-"""Liveness and readiness. Monitored externally (CLAUDE.md 5)."""
+"""Liveness and readiness. Monitored externally (docs/ARCHITECTURE.md 5)."""
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import text

@@ -4,7 +4,7 @@ import { getMethodologyReportQuery } from '~/client/@pinia/colada.gen'
 /**
  * Impressum, privacy statement (Swiss DSG) and the UnbubbleBot transparency
  * page, in one place: the three things a publisher, a reader or a lawyer
- * would look for under this link (CLAUDE.md 8.3, Phase 6).
+ * would look for under this link (docs/product.md 8.3, Phase 6).
  *
  * The operator's legal name, address and register numbers are runtime
  * configuration rather than copy (`NUXT_PUBLIC_OPERATOR_*`, address lines

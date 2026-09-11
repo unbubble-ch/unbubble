@@ -1,6 +1,6 @@
 """Topic classification from the publisher's own section, not from our reading.
 
-Sport is the one topic the product excludes (CLAUDE.md open item 11, decided
+Sport is the one topic the product excludes (docs/project-status.md 10 (open item 11), decided
 2026-08-28): football transfers carried by Blick and watson clear the
 three-newsroom gate legitimately and are not what a perspective product is for.
 Measured before the rule was written: 14.7 % of all articles sit in a sport

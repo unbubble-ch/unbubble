@@ -6,7 +6,7 @@ prefers that. The table still prices gateways that report nothing.
 
 litellm prices calls for the providers it knows. It does not know Apertus on
 the Public AI gateway, so `completion_cost` raised and the cost column stayed
-null for all 2333 calls -- which made CLAUDE.md 7.4 ("every LLM call logs cost
+null for all 2333 calls -- which made docs/ARCHITECTURE.md 7.4 ("every LLM call logs cost
 and latency") true of the code and false of the data, and left the running-cost
 estimate resting on nothing.
 

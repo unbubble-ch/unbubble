@@ -30,7 +30,7 @@ def lean_rating_of(outlet: Outlet) -> OutletRating | None:
     `lean_of` gives the number and `bucket_of` gives the side; neither can say
     *who says so*, and that is the difference between a fög measurement and
     unbubble's own classification. Anything that puts a lean in front of a
-    reader needs the third answer (CLAUDE.md 1.3).
+    reader needs the third answer (docs/product.md 1.3).
     """
     for rating in outlet.ratings:
         if rating.dimension == RatingDimension.LEFT_RIGHT:
@@ -73,7 +73,7 @@ def one_sided(outlets: list[Outlet], settings: Settings) -> LeanSide | None:
     """The single measured side that covered this, or None if more than one did.
 
     The premise of the story gate is that three newsrooms make a comparison
-    worth publishing (CLAUDE.md 3.3). That is right for the ordinary case and
+    worth publishing (docs/sources.md 3.3). That is right for the ordinary case and
     backwards for the interesting one: a story carried by two left-rated titles
     and nobody else is not weak coverage, it is a **measured blind spot on one
     side of the spectrum** -- exactly what this product exists to surface. The
@@ -144,7 +144,7 @@ def reachable_floor(desired: int, tracked: int) -> int:
       measured, 19 French-only and 14 Italian-only clusters sat at exactly two
       newsrooms and were held back, while every one of the 103 single-region
       stories that did promote was German. The cross-language dimension
-      CLAUDE.md 1.1 calls the differentiator no competitor offers was
+      docs/product.md 1.1 calls the differentiator no competitor offers was
       unreachable in two of its three directions.
 
       **The French half has since self-corrected, which is the intended
@@ -164,7 +164,7 @@ def one_sided_floor(tracked_on_side: int, settings: Settings) -> int:
     """How many newsrooms a one-sided story needs, given how many we track there.
 
     Normally two: one measured title is a data point, not a pattern, and
-    asserting a blind spot from it is the unsourced claim CLAUDE.md 1.3 forbids.
+    asserting a blind spot from it is the unsourced claim docs/product.md 1.3 forbids.
     Bounded by what is reachable -- see `reachable_floor` for why that matters.
     """
     return reachable_floor(settings.story_gate_one_sided_min_newsrooms, tracked_on_side)
@@ -175,7 +175,7 @@ def single_region(languages: Iterable[str]) -> str | None:
 
     The linguistic mirror of `one_sided`, and it exists for the same reason: a
     story that surfaced in only one language region is a bubble in exactly the
-    sense this product is named after (CLAUDE.md 1.4), and the ordinary gate
+    sense this product is named after (docs/product.md 1.4), and the ordinary gate
     suppressed those hardest in the two regions where we track fewest newsrooms.
 
     Unlike `one_sided` there is nothing to abstain on. Every article has a
@@ -205,7 +205,7 @@ def title_head(title: str) -> str:
 
 #: Rated newsrooms a blind-spot claim needs behind it. Inferring "the left is
 #: ignoring this" from a single measured outlet would be an unsourced assertion,
-#: which is the one thing this product must not make (CLAUDE.md 1.3).
+#: which is the one thing this product must not make (docs/product.md 1.3).
 MIN_RATED_FOR_LEAN_CLAIM = 2
 
 

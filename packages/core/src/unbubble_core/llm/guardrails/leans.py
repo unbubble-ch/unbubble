@@ -1,7 +1,7 @@
 """What the prose claims about an outlet's measured political position.
 
 unbubble never states an outlet's position in its own voice -- the study says
-it, with citation (CLAUDE.md 1.3) -- so a synthesis that misreports the
+it, with citation (docs/product.md 1.3) -- so a synthesis that misreports the
 measurement asserts exactly what the product refuses to assert, in front of a
 badge on the same page that a reader can check it against.
 """
@@ -81,7 +81,7 @@ def misstated_leans(
     the model derived a side from the sign of the raw score sitting beside it.
 
     unbubble never states an outlet's political position in its own voice -- the
-    study says it, with citation (CLAUDE.md 1.3) -- so a synthesis that misreports
+    study says it, with citation (docs/product.md 1.3) -- so a synthesis that misreports
     the measurement is asserting exactly what the product refuses to assert, and
     a reader can check it against the badge on the same page.
 
@@ -163,7 +163,7 @@ def strip_lean_claims(
     after three, leaving a published story with no synthesis at all.
 
     Removing the sentence rather than the synthesis keeps the rule intact:
-    unbubble never states a side the study did not measure (CLAUDE.md 1.3), and
+    unbubble never states a side the study did not measure (docs/product.md 1.3), and
     after this the text does not. What is lost is one comparative sentence; what
     was lost before was the whole page. The same trade the insight quality bar
     already makes, applied to the one remaining hard failure the model cannot

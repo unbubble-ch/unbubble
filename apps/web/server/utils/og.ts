@@ -11,7 +11,7 @@ import it from '../../i18n/locales/it.json'
  *
  * The og:image used to be the lead article's own preview picture, hotlinked.
  * That put one newsroom's photograph on a card about *eight* newsrooms, under
- * our name -- the opposite of what the page says (CLAUDE.md 1.3), and a card
+ * our name -- the opposite of what the page says (docs/product.md 1.3), and a card
  * a publisher could reasonably object to. What a story page adds to the
  * articles it links to is the shape of the coverage: how many newsrooms, on
  * which sides, in which language regions. So that is what the card shows, in

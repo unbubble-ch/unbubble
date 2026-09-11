@@ -6,9 +6,9 @@ import type { OutletRead, RatingRead } from '~/client'
  *
  * One point per *newsroom*, never per masthead or article: Blick and Blick
  * Romandie are one desk and one voice, exactly as the story gate counts them
- * (CLAUDE.md 3.3). Points are then sorted into three kinds, because the three
+ * (docs/sources.md 3.3). Points are then sorted into three kinds, because the three
  * kinds of knowledge we have about a title are different claims and must not
- * be drawn the same way (CLAUDE.md 1.3):
+ * be drawn the same way (docs/product.md 1.3):
  *
  * - **measured** — fög published a number. Drawn as a solid square in a bin.
  * - **classified** — unbubble assigned a side with no number
@@ -40,7 +40,7 @@ export type LeanSide = 'left' | 'centre' | 'right'
  *
  * Every list *beside* the instrument needs it, because an outlet no study
  * measured is a gap in our data rather than a centrist -- and sorting or
- * labelling it as centre would be the unsourced judgement CLAUDE.md 1.3
+ * labelling it as centre would be the unsourced judgement docs/product.md 1.3
  * forbids. One word for it, `unmeasured`, matching `spectrum.unmeasured` in the
  * locale files.
  */
@@ -217,7 +217,7 @@ export function zoneOf(point: SpectrumPoint, model: SpectrumModel): LeanSide {
  * or not rated at all.
  *
  * The thresholds come off the outlet and only off the outlet: the server owns
- * where the cut sits (CLAUDE.md 8.2b) and both fields are required on
+ * where the cut sits (docs/product.md 8.2b) and both fields are required on
  * `OutletRead`, so a local default could only ever mask a response that is
  * already wrong.
  *

@@ -80,7 +80,7 @@ def test_articles_count_per_article_and_newsrooms_collapse_syndication() -> None
     """The same distinction every story page prints as "7 Artikel, 3 Redaktionen".
 
     Counting newsrooms per article would report syndicated copies as plural
-    coverage, which is the illusion this product exists to expose (CLAUDE.md 1.2).
+    coverage, which is the illusion this product exists to expose (docs/product.md 1.2).
     """
     group = uuid.uuid4()
     story = _Story(
@@ -123,7 +123,7 @@ def test_the_asymmetry_counts_presence_not_volume() -> None:
 def test_an_unrated_outlet_is_never_folded_into_the_centre() -> None:
     """fög measured no Italian-language title, so this is a permanent gap and
     not a rounding case. Reporting it as centre would invent a measurement
-    (CLAUDE.md 1.3)."""
+    (docs/product.md 1.3)."""
     story = _Story([make_article(make_outlet("rsi", lean=None))])
     scope = _scope([story], SETTINGS, {})
 

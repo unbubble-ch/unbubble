@@ -40,7 +40,7 @@ from unbubble_core.ratings import MIN_RATED_FOR_LEAN_CLAIM, is_blind_spot
 
 #: Top of each quality study's own scale, so an outlet measured out of 10 is
 #: comparable with one measured out of 100. The studies are never blended into a
-#: single published number (CLAUDE.md 3.2); this is display normalisation, used
+#: single published number (docs/sources.md 3.2); this is display normalisation, used
 #: only for ranking.
 QUALITY_SCALE_MAX: dict[str, float] = {"mqr_0_100": 100.0, "foeg_qualitaetsscore_0_10": 10.0}
 
@@ -79,7 +79,7 @@ SKELETON: tuple[str, ...] = (
 #: expected them on every visit, and a French- or Italian-only story with a
 #: near-perfect `region_fr`/`region_it` fit fell through to `latest` on any
 #: day that facet was not the day's pick -- the front page's own structure
-#: was working against the cross-language differentiator (CLAUDE.md 1.1, 1.4).
+#: was working against the cross-language differentiator (docs/product.md 1.1, 1.4).
 #: A consistent, non-rotating structure was judged more important than the
 #: shorter page rotation bought. `FACETS` stays a list of groups (rather than
 #: folding straight into `SKELETON`) because the language group still renders
@@ -92,7 +92,7 @@ FACETS: tuple[tuple[str, ...], ...] = (
 
 #: How the sections group into the blocks a reader actually counts. The two
 #: blind spots render side by side as one comparison rather than stacked
-#: (CLAUDE.md 8.2b: "level with each other they are the comparison this product
+#: (docs/product.md 8.2b: "level with each other they are the comparison this product
 #: exists to make"), and the language sections share one tinted ground. So the
 #: page shows six blocks over ten sections, and the methodology page must say
 #: six -- `len(SKELETON) + len(FACETS)` said seven, counting the blind-spot pair
@@ -312,7 +312,7 @@ def enforce_floors(
     section. Nothing is admitted on a zero fit (the heading stays true), and
     no floored section is drained below its own floor to fill another.
 
-    This is the safe form of "scarce sections choose first" (CLAUDE.md 1.4):
+    This is the safe form of "scarce sections choose first" (docs/product.md 1.4):
     protection stays protection because entry is still gated by the hard
     exclusion, not by need.
     """
@@ -508,7 +508,7 @@ def prestige(summary: RankableStory, settings: Settings) -> float:
     piece is what makes a story worth a reader's click, and averaging lets a
     swarm of commodity coverage drag down a story the NZZ and Le Temps also
     carried. It reads "was this taken seriously by anyone good", which is the
-    question CLAUDE.md 1.3 says to reward.
+    question docs/product.md 1.3 says to reward.
 
     Normalised by each study's own scale, so an outlet measured out of 10 is
     comparable with one measured out of 100 -- and an outlet no study rated

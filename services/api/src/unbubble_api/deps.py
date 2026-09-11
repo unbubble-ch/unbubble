@@ -30,7 +30,7 @@ def get_language(
 
     Note this only decides which *synthesis* is served. It deliberately does
     not filter the feed: the default feed shows the whole country, which is the
-    product thesis (CLAUDE.md 8.1).
+    product thesis (docs/product.md 8.1).
     """
     candidate = lang or (accept_language or "").split(",")[0].strip()[:2].lower()
     try:

@@ -46,7 +46,7 @@ def published_stories() -> Select[tuple[Story]]:
 
     The join is the guarantee, not the status filter: publication moves one
     pointer, and a query that selected on status alone would serve a story
-    whose release was still being built (CLAUDE.md 6).
+    whose release was still being built (docs/ARCHITECTURE.md 6).
     """
     return (
         select(Story)
@@ -92,7 +92,7 @@ def released_sources(
 
     Returned as two lists because they are two different claims. Reporting is
     coverage and feeds the gate's counts; commentary is context and must move
-    neither of them (CLAUDE.md 6).
+    neither of them (docs/ARCHITECTURE.md 6).
     """
     reporting: list[StoryReleaseSource] = []
     commentary: list[StoryReleaseSource] = []

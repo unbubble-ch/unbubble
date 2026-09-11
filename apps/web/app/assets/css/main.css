@@ -280,7 +280,7 @@ mark,
  * which snaps the blurry dots into crisp ones whose size follows the tone
  * beneath -- fat dots that merge in the shadows, pinpricks in the highlights.
  * Everything is CSS on the hotlinked <img>: no copy of the picture is made
- * (CLAUDE.md 8.2). Tunable through the custom properties.
+ * (docs/product.md 8.2). Tunable through the custom properties.
  */
 .halftone {
   --dot: 4px;          /* screen pitch */

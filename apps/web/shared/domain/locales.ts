@@ -4,7 +4,7 @@ import type { Language } from '~/client'
  * The three languages this site exists in, and everything that follows from
  * the list.
  *
- * Trilingual by construction (CLAUDE.md 8.1): every story, every page and
+ * Trilingual by construction (docs/product.md 8.1): every story, every page and
  * every synthesis exists in all three, so the list is not a configuration
  * option but a property of the product. It was written out in eleven files and
  * the union type behind it declared five times, which is one place per file

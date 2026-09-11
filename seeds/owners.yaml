@@ -602,7 +602,7 @@
       wikidata_qid: Q17124202
       role: Head Media, CEO Ringier Medien Schweiz
   # Who it owns things *with*. Concentration is not only what a house owns
-  # outright but who it is entangled with (CLAUDE.md 1.2).
+  # outright but who it is entangled with (docs/product.md 1.2).
   ties:
     - publisher: ch-media
       via: ZT Medien, Radio 32, AZ Vertriebs
@@ -786,7 +786,7 @@
   # The Impressum names the Herausgeberin and nothing further: "Diese Website und
   # alle Inhalte gehören der P.S. Zeitung." No legal form is published there and
   # none is asserted here -- an invented "AG" would be exactly the kind of tidy
-  # guess the ownership research exists to avoid (CLAUDE.md 8.3).
+  # guess the ownership research exists to avoid (docs/product.md 8.3).
   source_url: https://www.pszeitung.ch/impressum/
   name: P.S. Zeitung
   legal_form: null

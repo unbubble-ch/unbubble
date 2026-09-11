@@ -1,6 +1,6 @@
 """The legal architecture, enforced by a test rather than by good intentions.
 
-CLAUDE.md 2.2 makes "we process but do not republish" a structural property.
+docs/legal.md 2.2 makes "we process but do not republish" a structural property.
 A structural property that only lives in a document decays the first time
 someone adds a convenient field. These tests fail loudly instead.
 """

@@ -123,7 +123,7 @@ export const getPublisher = <ThrowOnError extends boolean = false>(options: Opti
  *
  * ``only_language`` is opt-in and filters by *coverage*, not by the reader's
  * interface language. Leaving it unset returns the whole country, which is
- * the product thesis rather than an oversight (CLAUDE.md 8.1).
+ * the product thesis rather than an oversight (docs/product.md 8.1).
  */
 export const listStories = <ThrowOnError extends boolean = false>(options?: Options<ListStoriesData, ThrowOnError>): RequestResult<ListStoriesResponses, ListStoriesErrors, ThrowOnError> => (options?.client ?? client).get<ListStoriesResponses, ListStoriesErrors, ThrowOnError>({ url: '/v1/stories', ...options });
 

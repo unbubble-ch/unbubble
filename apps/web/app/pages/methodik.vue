@@ -2,7 +2,7 @@
 import { getEmbeddingMapQuery, getMethodologyReportQuery, getPairRelationshipsQuery, listOutletsQuery } from '~/client/@pinia/colada.gen'
 import regions from '~/assets/geo/language-regions.json'
 /**
- * The credibility surface (CLAUDE.md 8.3). It exists to answer, in the
+ * The credibility surface (docs/product.md 8.3). It exists to answer, in the
  * reader's own language, "who are you to call NZZ right-leaning" — the answer
  * being that we do not, the study does, and here is which study.
  *

@@ -1,4 +1,4 @@
-"""Re-export facade over `unbubble_core.llm.guardrails` (CLAUDE.md 7.3).
+"""Re-export facade over `unbubble_core.llm.guardrails` (docs/ARCHITECTURE.md 7.3).
 
 The guardrails themselves live one package down, one module per question they
 ask. This file exists only so that every existing importer -- Stage 2, the

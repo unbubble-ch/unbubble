@@ -5,7 +5,7 @@ it says an article frames something a certain way, what did it read? A teaser,
 a truncated body, or the whole piece? Nearly a quarter of story members are
 teaser-only, and for a measured pole like the NZZ it is every single one, so
 the honest page states that rather than presenting every reading as equal
-(CLAUDE.md 9, Phase 3).
+(docs/project-status.md 9, Phase 3).
 
 The rule lives here rather than in the API for a structural reason. The counts
 are derived from ``Article.extraction``, the Stage 1 output, which holds

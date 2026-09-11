@@ -3,7 +3,7 @@
 The insight is the one section whose job is to say *who* framed the story which
 way, and the only one whose failures clear a field instead of vetoing the
 document: an insight that names nobody is weak, not false, and deleting it left
-the page with no analysis at all (CLAUDE.md 9, Phase 3).
+the page with no analysis at all (docs/project-status.md 9, Phase 3).
 """
 
 from __future__ import annotations

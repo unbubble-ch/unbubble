@@ -2,7 +2,7 @@
 import type { PairRelationship } from '~/client'
 
 /**
- * §3.4's figure: the measurement CLAUDE.md 4.4 describes in prose --
+ * §3.4's figure: the measurement docs/ARCHITECTURE.md 4.4 describes in prose --
  * "cosine similarity cannot make the second decision at all: measured over
  * real clusters it scores genuine pairs 0.845 and junk pairs 0.843" -- drawn.
  *

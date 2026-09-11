@@ -1,10 +1,10 @@
 """Publisher profiles: who owns the newsrooms, and what else they own.
 
-The outlet profile answers "who are you to call NZZ right-leaning" (CLAUDE.md
-8.3). This page answers a different question the product cares about just as
+The outlet profile answers "who are you to call NZZ right-leaning"
+(docs/product.md 8.3). This page answers a different question the product cares about just as
 much: Swiss media is heavily concentrated, the same article is syndicated across
 many mastheads, and surfacing that is itself a media-literacy feature
-(CLAUDE.md 1.2). A reader who can see that four of the eleven titles we track
+(docs/product.md 1.2). A reader who can see that four of the eleven titles we track
 answer to private companies, and which ones, is better equipped than one who
 only sees a lean badge.
 """

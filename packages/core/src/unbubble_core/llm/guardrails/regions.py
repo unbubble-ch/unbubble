@@ -6,7 +6,7 @@ three paragraphs up: a synthesis said "keine Berichterstattung aus der
 Romandie" while RTS Info sat in the Perspektiven section above it, covering the
 story in French. Everything here is deliberately conservative, because a false
 positive throws away a correct synthesis while a miss costs a reviewer a moment
-(CLAUDE.md 7.4).
+(docs/ARCHITECTURE.md 7.4).
 """
 
 from __future__ import annotations
@@ -108,7 +108,7 @@ def claims_zero_coverage(prose: str, language: Language, region: str) -> bool:
     Deliberately conservative. It fires only on a negation that governs a
     coverage noun and sits beside the region's name -- not on any negation in
     the neighbourhood. The prompt carries the same rule, and every synthesis is
-    human-approved before publication (CLAUDE.md 7.4), so a missed case costs a
+    human-approved before publication (docs/ARCHITECTURE.md 7.4), so a missed case costs a
     reviewer's attention while a false positive costs a correct synthesis.
     """
     negations = _NEGATION_MARKERS[language]

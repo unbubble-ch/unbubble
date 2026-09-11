@@ -5,7 +5,7 @@ import { useClipboard, useShare } from '@vueuse/core'
  * Pass this story's page on.
  *
  * Not in tension with the outbound link being the page's primary action
- * (CLAUDE.md 1.3): what gets shared is unbubble's comparison, and whoever opens
+ * (docs/product.md 1.3): what gets shared is unbubble's comparison, and whoever opens
  * it lands on the same outbound links. For a product whose distribution is word
  * of mouth across three language regions, the share is upstream of the click,
  * not a competitor to it.

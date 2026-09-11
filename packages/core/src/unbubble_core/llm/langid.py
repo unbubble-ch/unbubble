@@ -8,7 +8,7 @@ It exists because a synthesis can declare ``language: "it"`` and be written in
 German. Apertus did exactly that -- an Italian synthesis of a Grisons fire came
 back with the headline "Grossbrand in einem Restaurant in Thusis". The
 structured field said `it`, so every field-level check passed. This is the
-"French article got German summary" failure CLAUDE.md 5 wants caught by
+"French article got German summary" failure docs/ARCHITECTURE.md 5 wants caught by
 construction.
 """
 

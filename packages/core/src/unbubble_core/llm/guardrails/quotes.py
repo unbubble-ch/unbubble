@@ -1,7 +1,7 @@
 """Quotes: short, verbatim, and attributed to the newsroom that wrote them.
 
 Attributing words to a newsroom that never wrote them is the worst failure this
-product can commit (CLAUDE.md 7.3). Every finding here routes to the same
+product can commit (docs/ARCHITECTURE.md 7.3). Every finding here routes to the same
 bucket -- the quote is deleted, the document survives -- so the checks return
 plain messages and leave the routing to the caller.
 """
@@ -60,7 +60,7 @@ def quote_problems(
             else:
                 problems.append(f"quote from {slug!r} not found in its own extract")
 
-    # CLAUDE.md 7.2 allows at most one attributed quote per newsroom, so a
+    # docs/ARCHITECTURE.md 7.2 allows at most one attributed quote per newsroom, so a
     # second one is a newsroom quoted twice rather than a comparison.
     seen: set[str] = set()
     for slug, _ in quotes:

@@ -77,7 +77,7 @@ def test_recency_halves_over_the_half_life() -> None:
 def test_prestige_takes_the_best_outlet_not_the_average() -> None:
     """One deeply reported piece is what makes a story worth a click, and
     averaging lets a swarm of commodity coverage drag down a story a quality
-    title also carried (CLAUDE.md 1.3)."""
+    title also carried (docs/product.md 1.3)."""
     story = _story(quality=[(79.0, "mqr_0_100"), (50.0, "mqr_0_100")])
     assert abs(prestige(story, SETTINGS) - 0.79) < 1e-9
 

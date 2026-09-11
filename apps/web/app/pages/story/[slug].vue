@@ -205,7 +205,7 @@ const gapSides = computed(() => blindSpotSides(flags.value))
 
       <!-- The text, then the facts beside it. A story page never depends on
            the hardest model call succeeding: with no approved synthesis the
-           page still renders from its member articles (CLAUDE.md 7.3). -->
+           page still renders from its member articles (docs/ARCHITECTURE.md 7.3). -->
       <div class="grid gap-10 py-8 lg:grid-cols-[minmax(0,640px)_minmax(0,1fr)] lg:gap-14">
         <div class="min-w-0 space-y-8">
           <UAlert

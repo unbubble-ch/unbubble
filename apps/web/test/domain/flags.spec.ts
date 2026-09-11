@@ -4,7 +4,7 @@ import { blindSpotSides, isBlindSpot } from '../../shared/domain/flags'
 /**
  * `left_absent` is arithmetic; `for_the_left` is the claim. Reading the first
  * as the second is what drew a gap marker on stories only the centre carried,
- * under a heading the byline list beneath it disproved (CLAUDE.md 8.2b).
+ * under a heading the byline list beneath it disproved (docs/product.md 8.2b).
  */
 describe('isBlindSpot', () => {
   it('accepts the strict flag', () => {

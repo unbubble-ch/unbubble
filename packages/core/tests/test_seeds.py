@@ -140,7 +140,7 @@ def test_story_gate_is_satisfiable(newsrooms, outlets) -> None:  # type: ignore[
 
 
 def test_unverified_feeds_are_flagged_not_assumed(outlets) -> None:  # type: ignore[no-untyped-def]
-    """Feed URLs are unverified until Phase 1 confirms them (CLAUDE.md 10.1).
+    """Feed URLs are unverified until Phase 1 confirms them (docs/project-status.md 10.1).
     Each must say so explicitly rather than defaulting to 'probably fine'."""
     for row in outlets:
         for feed in row.get("feeds", []):
@@ -170,7 +170,7 @@ def test_favicon_urls_are_https(outlets) -> None:  # type: ignore[no-untyped-def
     assert not insecure, f"non-https favicon_url: {insecure}"
 
 
-#: MQR is primary: it is the study CLAUDE.md 3.1 names for quality and it rates
+#: MQR is primary: it is the study docs/sources.md 3.1 names for quality and it rates
 #: the broadcasters, which the Jahrbuch table does not. The Jahrbuch is used
 #: only where MQR has no row at all.
 MQR_SOURCE_ROWS = {
@@ -183,7 +183,7 @@ MQR_SOURCE_ROWS = {
 # MQR_SOURCE_ROWS above. MQR rates each as a print+online brand; the Jahrbuch
 # separately rates the exact website unbubble ingests, which is the more
 # precise claim -- the same "don't transfer between measured titles" rule
-# CLAUDE.md 3.1 already states for left_right. republik and blick-romandie are
+# docs/sources.md 3.1 already states for left_right. republik and blick-romandie are
 # new rows, not moves: both were previously unrated (see
 # test_only_rsi_lacks_a_quality_score below, updated the same day).
 JAHRBUCH_SOURCE_ROWS = {

@@ -62,7 +62,7 @@ describe('outletZone', () => {
   })
 
   it('calls an outlet no study measured "unmeasured", never centre', () => {
-    // RSI: fög measured no Italian-language title (CLAUDE.md 3.1). Sorting or
+    // RSI: fög measured no Italian-language title (docs/sources.md 3.1). Sorting or
     // labelling it as a centrist would assert something no study says.
     expect(outletZone(outlet({ id: 'rsi' }))).toBe('unmeasured')
   })

@@ -71,7 +71,7 @@ class Assembled:
     reads the same object the page was rendered from. Recomputing the selection
     beside it would be a second implementation of the ranking, and a second
     implementation is how the newsroom count came to disagree with itself in
-    three places (CLAUDE.md 9, Phase 4).
+    three places (docs/project-status.md 9, Phase 4).
     """
 
     summaries: list[StorySummary]

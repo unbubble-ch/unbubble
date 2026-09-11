@@ -68,7 +68,7 @@ def test_a_wire_story_counts_as_one_newsroom() -> None:
     """Watson and Blick both ran the same agency text.
 
     Counting that as two newsrooms is exactly the illusion of plural coverage
-    this product exists to expose (CLAUDE.md 1.2).
+    this product exists to expose (docs/product.md 1.2).
     """
     wire = uuid.uuid4()
     watson = make_outlet("watson")

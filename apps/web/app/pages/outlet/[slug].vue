@@ -10,7 +10,7 @@ import { getOutletQuery, listOutletsQuery } from '~/client/@pinia/colada.gen'
  * every measured title faint and this one in ink, so the answer is a position
  * among others, not a number on its own -- and the study that measured it is
  * named beneath. This is the page that answers "who are you to call the NZZ
- * right-leaning": we do not, the study does (CLAUDE.md 1.3, 8.3).
+ * right-leaning": we do not, the study does (docs/product.md 1.3, 8.3).
  */
 const route = useRoute()
 const { t, locale } = useI18n()

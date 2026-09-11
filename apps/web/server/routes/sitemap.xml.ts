@@ -85,7 +85,7 @@ export default defineEventHandler(async (event) => {
 
   // Outlet profiles are real content, not navigation: ownership, the ratings
   // with their citations, and the answer to "who are you to call NZZ
-  // right-leaning" (CLAUDE.md 8.3). Eleven of them in three languages.
+  // right-leaning" (docs/product.md 8.3). Eleven of them in three languages.
   let outlets: OutletRead[]
   try {
     const { data } = await listOutlets({ client: apiClient(), throwOnError: true })

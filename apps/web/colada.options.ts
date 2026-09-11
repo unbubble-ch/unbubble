@@ -7,7 +7,7 @@ import type { PiniaColadaOptions } from '@pinia/colada'
  * at the pipeline's cadence -- every half hour at most -- so data that was
  * rendered a few minutes ago is not stale, and a refetch the moment the page
  * hydrates buys nothing but a second round trip and a loading state
- * (CLAUDE.md 5: staleTime tuned to pipeline cadence, 5-15 min). Matches the
+ * (docs/ARCHITECTURE.md 5: staleTime tuned to pipeline cadence, 5-15 min). Matches the
  * SWR window on the routes in nuxt.config.ts.
  */
 export default {

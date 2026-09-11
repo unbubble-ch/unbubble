@@ -49,7 +49,7 @@ def list_stories(
 
     ``only_language`` is opt-in and filters by *coverage*, not by the reader's
     interface language. Leaving it unset returns the whole country, which is
-    the product thesis rather than an oversight (CLAUDE.md 8.1).
+    the product thesis rather than an oversight (docs/product.md 8.1).
     """
     stmt = published_stories()
     if only_language is not None:
@@ -110,7 +110,7 @@ def get_story(
             or translated_title(group.article, language) is not None
         ],
         # Never merged into `sources`: the counts are computed from that list and
-        # a commentary must not move either of them (CLAUDE.md 6). Strongest
+        # a commentary must not move either of them (docs/ARCHITECTURE.md 6). Strongest
         # subject match first, which is also the order the page renders.
         commentary=[
             story_commentary(link, language, settings)

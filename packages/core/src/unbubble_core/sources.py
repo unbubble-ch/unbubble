@@ -1,6 +1,6 @@
 """Collapsing a story's articles to the newsrooms that actually covered it.
 
-This is the story gate's counting rule (CLAUDE.md 3.3) and it lives here, in
+This is the story gate's counting rule (docs/sources.md 3.3) and it lives here, in
 the shared package, because three different places need the same answer: the
 pipeline decides whether a cluster clears the gate, it denormalises
 ``newsroom_count`` onto the story, and the API renders one row per source on

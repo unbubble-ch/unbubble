@@ -13,7 +13,7 @@ import type { OutletRead } from '~/client'
  * than counted. Two kinds of knowledge stay distinguishable at no cost -- a
  * **filled** dot is a title fög measured (its value against the site's ±15
  * cut), a **hollow** dot is a title unbubble only classified to a side, so a
- * classification never looks like a measurement (CLAUDE.md 1.3). A title with
+ * classification never looks like a measurement (docs/product.md 1.3). A title with
  * no rating at all appears in none of the three fields; its count is in the
  * hover. Every dot carries the newsroom's name and its source in the hover.
  *

@@ -1,7 +1,8 @@
 """The methodology page's data: parameters, corpus, guardrails, triage, cost.
 
-CLAUDE.md's whole legitimacy argument against Ground News-style rating panels
-is provenance: unbubble cites a study instead of judging in its own voice. The
+This product's whole legitimacy argument against Ground News-style rating
+panels is provenance (docs/product.md 1.3): unbubble cites a study instead
+of judging in its own voice. The
 same standard applies to the method itself -- a page that *claims* to be
 transparent but hand-types its thresholds into prose is not transparent, it is
 describing a snapshot that silently drifts from the running code. Every number

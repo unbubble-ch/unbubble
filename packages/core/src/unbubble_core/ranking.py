@@ -73,7 +73,7 @@ class CoverageLike(Protocol):
     `unrated` is deliberately absent: no front-page rule reads it. Unrated
     coverage neither establishes nor breaks a blind spot, because fög measured
     no Italian-language title and counting one as an opposing side would assert
-    something the study never said (CLAUDE.md 3.3).
+    something the study never said (docs/sources.md 3.3).
     """
 
     @property

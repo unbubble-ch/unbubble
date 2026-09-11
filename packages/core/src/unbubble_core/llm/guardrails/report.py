@@ -88,7 +88,7 @@ class ValidationReport:
         document.
 
         Attributing words to a newsroom that never wrote them is the worst
-        failure this product can commit (CLAUDE.md 7.3), so an unverifiable
+        failure this product can commit (docs/ARCHITECTURE.md 7.3), so an unverifiable
         quote must never be published -- but *deleting* it makes the document
         true again, and the framing paragraph around it is untouched. Vetoing
         instead threw away a whole trilingual synthesis over one misattributed
@@ -96,7 +96,7 @@ class ValidationReport:
         failures: the single largest cause, in four shapes that read as
         unrelated.
 
-        A quote is a garnish here, not the argument. CLAUDE.md 7.2 allows "max
+        A quote is a garnish here, not the argument. docs/ARCHITECTURE.md 7.2 allows "max
         one attributed quote" per newsroom -- allows, not requires.
         """
         self.quote_errors.append(message)
@@ -121,7 +121,7 @@ class ValidationReport:
         hard-veto bucket also put them here, and the retry rate went from 30% to
         100% of quote-affected syntheses overnight -- roughly doubling Stage 2
         spend to buy another attempt at a decoration. A quote is a garnish
-        (CLAUDE.md 7.2 allows one, it does not require one) and the fallback is
+        (docs/ARCHITECTURE.md 7.2 allows one, it does not require one) and the fallback is
         simply to publish without it, so paying a full second call for it is the
         wrong trade. Every other bucket touches a section a reader actually
         reads, which is worth one retry.

@@ -46,7 +46,7 @@ def rating_payload(dimension: str, value: float, scale: str, **overrides: Any) -
 
     There is no builder shortcut for an uncited score, because there is no such
     thing in this product: an unsourced badge is the one claim unbubble must
-    never make (CLAUDE.md 1.3).
+    never make (docs/product.md 1.3).
     """
     payload = {
         "dimension": dimension,

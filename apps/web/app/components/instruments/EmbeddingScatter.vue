@@ -15,7 +15,7 @@ import type { EmbeddingPoint } from '~/client'
  * article ended up in a published or candidate story -- the one honest
  * "clustered or not" fact this projection can show, since the real clustering
  * decision happens in the full-dimensional space with a reranker on top
- * (CLAUDE.md 4.4), not here.
+ * (docs/ARCHITECTURE.md 4.4), not here.
  */
 const props = defineProps<{
   points?: readonly EmbeddingPoint[] | null

@@ -18,7 +18,7 @@ import type { OutletRead, OwnershipType } from '~/client'
  *    that a source exists, who owns it, and why their own filter pushed it
  *    down -- and one click gets them back.
  * 2. **Never a default.** An empty filter set means "everything", because the
- *    default feed shows the whole country (CLAUDE.md 8.1). unbubble does not
+ *    default feed shows the whole country (docs/product.md 8.1). unbubble does not
  *    pre-decide which owners are worth reading.
  *
  * Persistence is `localStorage` and nothing else: no account, no cookie, no

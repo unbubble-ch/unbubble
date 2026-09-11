@@ -2,7 +2,7 @@
 
 Each check lives in its own module and answers one question; this file decides
 what each answer costs. Keeping those two apart is what makes the bucketing
-readable: the rule in CLAUDE.md 7.3 is that a document containing a *lie*
+readable: the rule in docs/ARCHITECTURE.md 7.3 is that a document containing a *lie*
 cannot be part-published, while a weakness or an untranslated paragraph clears
 its own section and lets the rest of the page through.
 """
@@ -44,7 +44,7 @@ def _check_languages(
     # evidence: an Italian synthesis came back headlined "Grossbrand in einem
     # Restaurant in Thusis" with `language: "it"` set correctly, so every
     # field-level check passed. This is the "French article got German summary"
-    # failure CLAUDE.md 5 wants caught by construction.
+    # failure docs/ARCHITECTURE.md 5 wants caught by construction.
     body = " \n ".join(
         [synthesis.headline, synthesis.insight, synthesis.shared_facts, synthesis.blind_spots]
         + [paragraph.text for paragraph in synthesis.perspectives]
@@ -66,7 +66,7 @@ def _check_languages(
     #
     # A section in the wrong language is routed to that section's own bucket
     # rather than vetoing the document, wherever a bucket exists. The rule in
-    # CLAUDE.md 7.3 is that a document containing a *lie* cannot be
+    # docs/ARCHITECTURE.md 7.3 is that a document containing a *lie* cannot be
     # part-published -- and an untranslated paragraph is not a lie. Its claims
     # may be perfectly true; they are merely unreadable to this reader. So the
     # section is cleared, exactly as a weak insight already is, and the correct
@@ -187,8 +187,8 @@ def validate_synthesis(
     #
     # A title is also the one string a reader cannot check against anything: the
     # per-outlet cards below it carry their own bylines, but the headline speaks
-    # in unbubble's voice about who framed what, which is the judgement CLAUDE.md
-    # 1.3 reserves for the study. The other two languages of that same story were
+    # in unbubble's voice about who framed what, which is the judgement
+    # docs/product.md 1.3 reserves for the study. The other two languages of that same story were
     # clean, so a retry is very likely to fix it -- which a one-strike rejection
     # would never have found out.
     normalised_headline = text.normalise(synthesis.headline)
@@ -204,8 +204,8 @@ def validate_synthesis(
     # And what is *claimed* about an outlet has to match what was measured. The
     # name checks answer "is this outlet in the story"; nothing answered "is
     # this true of it". A hard failure rather than a cleared field: unbubble
-    # never states an outlet's political position in its own voice (CLAUDE.md
-    # 1.3), so this is the product asserting the one thing it refuses to assert.
+    # never states an outlet's political position in its own voice
+    # (docs/product.md 1.3), so this is the product asserting the one thing it refuses to assert.
     named_outlets = {slug: name for slug, name in covering_outlets.items() if name.strip()}
     for problem in misstated_leans(prose, requested_language, named_outlets, outlet_leans or {}):
         report.fail(problem)

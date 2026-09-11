@@ -1,6 +1,6 @@
 """Articles (display store) and article content (analysis store).
 
-This module is the structural expression of CLAUDE.md section 2.2. ``Article``
+This module is the structural expression of docs/legal.md 2.2. ``Article``
 holds only display-safe fields. ``ArticleContent`` holds full text and is the
 **analysis store**: it has no Pydantic schema and no API code path, ever. A
 nightly retention job purges its rows.
@@ -111,7 +111,7 @@ class ArticleContent(Base):
     """ANALYSIS STORE -- full text. No API schema. No API code path. Ever.
 
     If you are about to import this class from ``unbubble_api``, stop: that is
-    the one thing the architecture forbids (CLAUDE.md 2.2). A test in
+    the one thing the architecture forbids (docs/legal.md 2.2). A test in
     ``packages/core/tests`` asserts the API package never references it.
     """
 

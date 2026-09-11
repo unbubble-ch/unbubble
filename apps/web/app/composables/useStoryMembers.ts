@@ -10,7 +10,7 @@ export interface StoryMember {
   article: Article
   /** Stable list key: commentary and coverage share one article-id space. */
   key: string
-  /** A piece about the subject that is not a report of the event (CLAUDE.md 6). */
+  /** A piece about the subject that is not a report of the event (docs/ARCHITECTURE.md 6). */
   commentary: boolean
 }
 

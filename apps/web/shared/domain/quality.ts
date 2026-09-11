@@ -6,7 +6,7 @@ import type { RatingRead } from '~/client'
  * Two studies back the quality score and they do not share a range. MQR
  * publishes 0-100 and covers nine of the outlets including both broadcasters;
  * the fög Jahrbuch publishes 0-10 and is used only for Corriere del Ticino,
- * which MQR has no row for. CLAUDE.md 3.2 forbids blending them into one
+ * which MQR has no row for. docs/sources.md 3.2 forbids blending them into one
  * number -- different methodologies, and no citation could carry the result --
  * so nothing here invents a combined score. This is display normalisation
  * only: it puts two rankings on one axis so a list can be ordered and a
@@ -33,7 +33,7 @@ const SCALE_MAX: Record<string, number> = {
  * Null is not zero and callers must keep the distinction: a missing score is an
  * absence in our data, not a low mark. Ranking SRF last on a number nobody
  * published about it would be the unsourced judgement this product refuses to
- * make (CLAUDE.md 1.3).
+ * make (docs/product.md 1.3).
  *
  * This lived twice, and the copies disagreed. `QualityStars` normalised by
  * scale; the story page's quality sort compared raw values, so Corriere del

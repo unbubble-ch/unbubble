@@ -1,7 +1,7 @@
 """Story, article-teaser and synthesis schemas.
 
 Note what is *absent*: there is no field anywhere in this module that can hold
-article full text. That is the point (CLAUDE.md 2.2).
+article full text. That is the point (docs/legal.md 2.2).
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ class ArticleTeaser(DisplaySchema):
     #: The story page collapses them into a single entry that names the others,
     #: which is the syndication-transparency feature made visible per row: the
     #: alternative is listing the same article three times and calling it
-    #: plural coverage (CLAUDE.md 1.2, 3.3).
+    #: plural coverage (docs/product.md 1.2, 3.3).
     syndication_group: str | None = None
     is_syndication_primary: bool = True
     #: The same text from the same newsroom under a different headline and URL:
@@ -240,7 +240,7 @@ class StorySource(DisplaySchema):
     #: reporting, but not an additional voice.
     more_from_newsroom: list[ArticleTeaser] = []
     #: The same text under other mastheads. Not coverage at all, and naming
-    #: them is the syndication-transparency feature (CLAUDE.md 1.2, 3.3).
+    #: them is the syndication-transparency feature (docs/product.md 1.2, 3.3).
     syndicated_copies: list[ArticleTeaser] = []
     #: The same text from this newsroom under a different headline and URL --
     #: the publisher re-ran its own piece. Not a second article, so it gets no
@@ -254,10 +254,10 @@ class StoryCommentaryRead(DisplaySchema):
     A **separate field from `sources`**, and the separation is the whole point:
     the gate counts newsrooms through `sources` and the page prints both counts as
     its transparency feature, so nothing here may touch either number
-    (CLAUDE.md 6). It renders in the same list as the other articles, marked,
+    (docs/ARCHITECTURE.md 6). It renders in the same list as the other articles, marked,
     because the reader should be able to see that this particular choice is less
     about getting informed and more about getting a perspective on the wider
-    subject (CLAUDE.md 1.4).
+    subject (docs/product.md 1.4).
 
     It carries a newsroom already counted under `sources` as readily as one that
     is not, because a newsroom that reported the event *and* argued about it has
@@ -276,7 +276,7 @@ class StoryCommentaryRead(DisplaySchema):
 
 class StoryDetail(StorySummary):
     #: Absent when the synthesis failed validation twice: the page still
-    #: renders from extracts and shows "Zusammenfassung folgt" (CLAUDE.md 7.3).
+    #: renders from extracts and shows "Zusammenfassung folgt" (docs/ARCHITECTURE.md 7.3).
     synthesis: SynthesisRead | None = None
     #: One entry per counted newsroom. Every member article appears exactly
     #: once across the three article fields, so nothing is hidden by grouping.

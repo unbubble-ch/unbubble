@@ -6,7 +6,7 @@
  * `left_absent` / `right_absent` are arithmetic: nobody on that side filed.
  * `for_the_left` / `for_the_right` are the product's claim, and they carry the
  * centre rule with them -- the other side has to be at least as present as the
- * centre before an absence is worth a heading (CLAUDE.md 8.2b). Without that
+ * centre before an absence is worth a heading (docs/product.md 8.2b). Without that
  * rule 41 published stories ran "von links nicht berichtet" over a byline list
  * naming Blick, Tages-Anzeiger and Le Temps, and a story only the centre
  * carried satisfied "the left is not covering this" and "the right is not

@@ -12,7 +12,7 @@ import type { StorySource, SynthesisRead } from '~/client'
  * the chronological lens it names both. fög value, quality score and owner are
  * not here at all -- they are the outlet's facts, on the outlet's profile.
  *
- * Two voices, two columns, one rule for telling them apart (CLAUDE.md 1.3):
+ * Two voices, two columns, one rule for telling them apart (docs/product.md 1.3):
  * the headline and the abstract are the newsroom's text, set in the serif and
  * hotlinked out; «Einordnung» is unbubble's paraphrase, set in the grotesk and
  * labelled. The abstract is the publisher's own teaser when the reader can

@@ -75,7 +75,7 @@ const { passes, active: filtersActive } = useSourceFilters()
 
 /**
  * Quality first, recency second -- unbubble exists partly to reward deeply
- * reported journalism (CLAUDE.md 1.3). Unrated outlets sort after the rated,
+ * reported journalism (docs/product.md 1.3). Unrated outlets sort after the rated,
  * never as zero. The chronological lens overrides this, naturally.
  */
 function ordered(entries: StoryMember[]): StoryMember[] {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * A publisher's own icon, hotlinked like the article preview images
- * (CLAUDE.md 8.2): the reader's browser fetches it from the publisher, we
+ * (docs/product.md 8.2): the reader's browser fetches it from the publisher, we
  * never copy or resize it.
  *
  * Falls back to a monogram rather than a generic newspaper glyph when an

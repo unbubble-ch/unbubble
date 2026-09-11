@@ -1,4 +1,4 @@
-"""Mechanical guardrails on generated syntheses (CLAUDE.md 7.3).
+"""Mechanical guardrails on generated syntheses (docs/ARCHITECTURE.md 7.3).
 
 These checks are deliberately *not* LLM-judged. They are cheap, deterministic
 assertions about the relationship between the model's output and the input

@@ -2,7 +2,7 @@
 
 The spec is committed. CI regenerates it and fails on a diff, which is what
 makes the frontend's generated client break when a backend schema changes
-(CLAUDE.md 5).
+(docs/ARCHITECTURE.md 5).
 """
 
 import json

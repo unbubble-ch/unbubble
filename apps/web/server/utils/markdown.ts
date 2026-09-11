@@ -12,7 +12,7 @@ import { memberArticles } from '#shared/domain/story'
  * ways: `/llms.txt` (the index), a `.md` suffix on the page URL, and content
  * negotiation (`Accept: text/markdown`) on the page URL itself.
  *
- * The same display rules apply as to the HTML (CLAUDE.md 2.2): headline,
+ * The same display rules apply as to the HTML (docs/legal.md 2.2): headline,
  * teaser, link, our synthesis. No article text, ever.
  */
 

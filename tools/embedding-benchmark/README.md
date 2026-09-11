@@ -1,6 +1,6 @@
 # Embedding benchmark
 
-Answers the question CLAUDE.md 4.3 says must be answered before any clustering
+Answers the question docs/ARCHITECTURE.md 4.3 says must be answered before any clustering
 code is written: **which embedding model puts a German and a French article
 about the same event close together?**
 

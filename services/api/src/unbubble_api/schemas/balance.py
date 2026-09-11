@@ -1,6 +1,6 @@
 """The self-audit: what the front page actually shows, counted.
 
-CLAUDE.md 8.2b already commits the page to printing its own balance counts,
+docs/product.md 8.2b already commits the page to printing its own balance counts,
 "because that claim is worth more as a number a reader can check than as a
 promise here". This is that argument taken to its conclusion: a product whose
 thesis is that coverage has measurable bias has no standing to be unmeasured
@@ -9,7 +9,7 @@ itself.
 Everything here is a **count of what we selected**, never a judgement. The
 political buckets come from the fög study through `ratings.bucket_of`, the way
 every other lean on the site does, and an unrated title is reported as unrated
-rather than folded into the middle (CLAUDE.md 1.3).
+rather than folded into the middle (docs/product.md 1.3).
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ class RegionBreakdown(DisplaySchema):
     article has a language. Shares are reported against `newsrooms_tracked`
     because unbubble follows seven German-language newsrooms against two French
     and two Italian -- an absolute count would read our own source list as
-    indifference in the Romandie (CLAUDE.md 8.2).
+    indifference in the Romandie (docs/product.md 8.2).
     """
 
     articles: dict[str, int] = {}
@@ -115,7 +115,7 @@ class BalanceScope(DisplaySchema):
     #: unrated and the reader could see the gap. Now every outlet carries a side,
     #: so a dashboard that only reported left/centre/right would silently present
     #: our judgement as measurement -- which is precisely the failure the whole
-    #: fög sourcing exists to avoid (CLAUDE.md 1.3). If a quarter of the articles
+    #: fög sourcing exists to avoid (docs/product.md 1.3). If a quarter of the articles
     #: on the page are labelled by us, the page says so.
     editorial_articles: int = 0
     measured_articles: int = 0

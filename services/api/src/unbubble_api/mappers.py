@@ -64,7 +64,7 @@ def outlet_fields(model: type[OutletRead], outlet: Outlet, settings: Settings) -
     validation would fail on the missing field before the update could fill it.
     That is the whole point of them being required -- a default here would be a
     second copy of the cut, sitting in the one place that must never guess it
-    (CLAUDE.md 8.2b).
+    (docs/product.md 8.2b).
     """
     fields: dict[str, object] = {
         name: getattr(outlet, name) for name in model.model_fields if name not in _DERIVED
@@ -153,8 +153,8 @@ def story_summary(
     #
     # `article_count` and `newsroom_count` below are deliberately untouched.
     # They answer "how many newsrooms reported this event", which is the
-    # syndication-transparency figure and the gate's own arithmetic (CLAUDE.md
-    # 6); a commentary genuinely did not report the event.
+    # syndication-transparency figure and the gate's own arithmetic
+    # (docs/ARCHITECTURE.md 6); a commentary genuinely did not report the event.
     reporting_links, commentary_links = released_sources(story)
     reporting = [link.article for link in reporting_links]
     covering = reporting + [link.article for link in commentary_links]

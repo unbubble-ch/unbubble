@@ -39,7 +39,7 @@ import type { OutletRead } from '~/client'
  * The empty side is drawn as a dotted axis only when `ratings.is_blind_spot`
  * said so on the server (the `for_the_left` / `for_the_right` coverage flags).
  * A story only the centre carried leaves both sides empty and neither dotted:
- * an absence is a claim only when the other side is present (CLAUDE.md 8.2b).
+ * an absence is a claim only when the other side is present (docs/product.md 8.2b).
  * The same fact always exists as text -- `sr-only` here, a kicker, a section
  * head or «Was fehlt» beside it -- so the line is never the sole carrier.
  */

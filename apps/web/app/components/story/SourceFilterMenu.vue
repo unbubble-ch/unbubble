@@ -125,7 +125,7 @@ function setQuality(value: number | null) {
           <!-- Opt-in, and off by default on purpose: SRF, RTS and RSI carry no
                quality score, and quietly failing them on a threshold would sink
                the public broadcasters on a number nobody published about them
-               (CLAUDE.md 1.3). -->
+               (docs/product.md 1.3). -->
           <USwitch
             v-model="filters.allowUnrated"
             size="xs"

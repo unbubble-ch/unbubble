@@ -9,12 +9,12 @@ import { getPublisherQuery } from '~/client/@pinia/colada.gen'
  * study did, and here is the citation. This page answers the other half of the
  * transparency claim: Swiss media is heavily concentrated, the same text is
  * syndicated across many mastheads, and making that visible is itself a
- * media-literacy feature (CLAUDE.md 1.2).
+ * media-literacy feature (docs/product.md 1.2).
  *
  * Every ownership claim is rendered with its source link for the same reason
  * every rating carries a citation: unbubble does not assert who owns a
  * newspaper in its own voice, it reports what the register and the publisher's
- * own disclosures say (CLAUDE.md 1.3).
+ * own disclosures say (docs/product.md 1.3).
  */
 const route = useRoute()
 const { t } = useI18n()
@@ -252,7 +252,7 @@ const outletCount = computed(() =>
 
       <!-- Who it owns things *with*. Concentration is not only what a house
            owns outright: co-holdings with the competition are the part a
-           masthead never shows you (CLAUDE.md 1.2). -->
+           masthead never shows you (docs/product.md 1.2). -->
       <section
         v-if="publisher.ties?.length"
         class="space-y-3"

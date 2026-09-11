@@ -1,7 +1,7 @@
 """The self-audit page: what the front page shows, counted.
 
 A product whose thesis is that coverage has measurable bias has no standing to
-be unmeasured itself, and CLAUDE.md 8.2b already commits the front page to
+be unmeasured itself, and docs/product.md 8.2b already commits the front page to
 printing its own balance counts "because that claim is worth more as a number a
 reader can check than as a promise here". This is the whole argument.
 
@@ -60,7 +60,7 @@ def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) ->
     Articles are counted per *article*, newsrooms per newsroom with syndication
     collapsed -- the same distinction the story page prints as "7 Artikel, 3
     Redaktionen", and the one that makes media concentration visible rather than
-    reading it as plural coverage (CLAUDE.md 1.2).
+    reading it as plural coverage (docs/product.md 1.2).
     """
     articles_by_outlet: dict[str, int] = defaultdict(int)
     stories_by_outlet: dict[str, set[str]] = defaultdict(set)

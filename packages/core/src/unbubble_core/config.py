@@ -202,7 +202,7 @@ class Settings(BaseSettings):
     crawl_delay_seconds: float = 2.0
     request_timeout_seconds: float = 20.0
 
-    # --- Legal / retention (CLAUDE.md 2.2, open item 4) --------------------
+    # --- Legal / retention (docs/legal.md 2.2, open item 4) --------------------
     #: How many times a `teaser_only` article from a free outlet is re-fetched
     #: before we accept the result. A wall does not open on retry, but a thin
     #: or interrupted fetch does, and that failure used to be permanent.
@@ -346,7 +346,7 @@ class Settings(BaseSettings):
     #: always on -- a stored URL is not a reproduction -- but display is a
     #: separate decision, because a press photograph has none of the brevity
     #: protection that covers a headline. Must be confirmed with counsel before
-    #: launch (CLAUDE.md 2, Phase 6).
+    #: launch (docs/legal.md 2, Phase 6).
     display_preview_images: bool = True
     quote_max_words: int = 25
 
@@ -451,7 +451,7 @@ class Settings(BaseSettings):
     #: two populations with room on both sides.
     syndication_similarity_threshold: float = 0.97
     #: Clusters whose members sit mostly in a sport section are not promoted
-    #: (CLAUDE.md open item 11, decided 2026-08-28). The share is of member
+    #: (docs/project-status.md 10 (open item 11), decided 2026-08-28). The share is of member
     #: URLs, judged by the publisher's own section path -- see `topics`.
     topic_filter_sport: bool = True
     sport_share_threshold: float = 0.5
@@ -501,7 +501,7 @@ class Settings(BaseSettings):
     #:
     #: Keyed on clustering behaviour rather than on the fög bucket, which is what
     #: lets Republik qualify without unbubble inventing a political rating for it
-    #: (CLAUDE.md 1.3), keeps the news outlets out because they cluster normally,
+    #: (docs/product.md 1.3), keeps the news outlets out because they cluster normally,
     #: and stops the left/right cut from switching clustering behaviour on or off
     #: as a side effect.
     singleton_cluster_rate_max: float = 0.10
@@ -707,7 +707,7 @@ class Settings(BaseSettings):
     sentry_dsn: SecretStr | None = None
     #: Outside `local`, a missing Sentry DSN fails settings validation unless
     #: this is set: no error tracking is a decision to make out loud, not a
-    #: default to fall into (CLAUDE.md open item 6).
+    #: default to fall into (docs/project-status.md 10 (open item 6)).
     allow_missing_sentry: bool = False
 
     @model_validator(mode="after")

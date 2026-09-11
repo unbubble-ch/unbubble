@@ -29,7 +29,7 @@ const props = defineProps<{
    * without inventing anything that is not in the photograph.
    *
    * The backdrop reuses the same URL, so it is one fetch from the publisher,
-   * not two: still a hotlink, still no copy of ours (CLAUDE.md 8.2).
+   * not two: still a hotlink, still no copy of ours (docs/product.md 8.2).
    */
   fit?: 'cover' | 'contain'
   /**

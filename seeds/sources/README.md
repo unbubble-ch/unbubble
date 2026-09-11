@@ -2,7 +2,7 @@
 
 The seeded numbers in `seeds/outlets.yaml` are copied from these files. They
 live here so a rating can always be traced back to what a study actually
-printed, rather than to whoever transcribed it (CLAUDE.md 3.1: a rating is
+printed, rather than to whoever transcribed it (docs/sources.md 3.1: a rating is
 never a bare number).
 
 ## Why only some rows are here

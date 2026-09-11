@@ -2,7 +2,7 @@
 
 Re-clustering may propose merges into existing stories, logged in
 ``story_merge``, but never deletes or silently changes a published story, its
-slug or its URL (CLAUDE.md 6).
+slug or its URL (docs/ARCHITECTURE.md 6).
 """
 
 from __future__ import annotations
@@ -223,7 +223,7 @@ class StoryCommentary(Base):
 
     A *separate table from* ``story_article``, and that separation is the whole
     point rather than a schema convenience. The story gate counts distinct
-    newsrooms through ``story_article`` (CLAUDE.md 3.3), and the page shows both
+    newsrooms through ``story_article`` (docs/sources.md 3.3), and the page shows both
     counts as its syndication-transparency feature. Nothing in here may touch
     either number: a commentary is context, not coverage, and folding the two
     together would inflate "8 Redaktionen" with newsrooms that never reported
