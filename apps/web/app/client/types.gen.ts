@@ -2006,6 +2006,15 @@ export type GetHealthData = {
     url: '/health';
 };
 
+export type GetHealthErrors = {
+    /**
+     * The database did not answer.
+     */
+    503: ErrorDetail;
+};
+
+export type GetHealthError = GetHealthErrors[keyof GetHealthErrors];
+
 export type GetHealthResponses = {
     /**
      * Successful Response
@@ -2021,6 +2030,15 @@ export type GetReadinessData = {
     query?: never;
     url: '/ready';
 };
+
+export type GetReadinessErrors = {
+    /**
+     * Cannot serve current data: see the reason in the detail.
+     */
+    503: ErrorDetail;
+};
+
+export type GetReadinessError = GetReadinessErrors[keyof GetReadinessErrors];
 
 export type GetReadinessResponses = {
     /**

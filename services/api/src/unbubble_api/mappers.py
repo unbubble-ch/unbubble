@@ -161,6 +161,10 @@ def story_summary(
     outlets: dict[str, Outlet] = {}
     for article in covering:
         outlets.setdefault(article.outlet.slug, article.outlet)
+    # One newsroom and one article. Bound before the call rather than inside the
+    # argument list: it is read again by `describe` below, and a walrus in an
+    # argument reads as a value being passed rather than one being kept.
+    alone = len({a.outlet.newsroom_id for a in covering}) == 1 and len(covering) == 1
     return StorySummary(
         id=story.id,
         slug=story.slug,
@@ -186,9 +190,7 @@ def story_summary(
         # above still count members, because they answer how many newsrooms
         # *reported the event*. This answers a different question: whether the
         # reader is looking at a lone voice.
-        unique_perspective=(
-            alone := len({a.outlet.newsroom_id for a in covering}) == 1 and len(covering) == 1
-        ),
+        unique_perspective=alone,
         language_coverage=list(release(story).language_coverage),
         topic_tags=list(release(story).topic_tags),
         first_published_at=story.first_published_at,

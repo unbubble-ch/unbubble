@@ -61,10 +61,10 @@ def lead_article(
                 ),
             )
             return usable[order[0]]
-    return sorted(
+    return min(
         articles,
         key=lambda a: (a.published_at or datetime.max.replace(tzinfo=UTC), -len(a.title)),
-    )[0]
+    )
 
 
 def name_story(

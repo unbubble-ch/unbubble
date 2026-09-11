@@ -88,7 +88,7 @@ def enrich(session: Session, article: Article, client: LlmClient, settings: Sett
             session, purpose="framing_extract", model=model, subject_id=article.id, result=result
         )
         validate_references(evidence, len(source.paragraphs))
-    except Exception as exc:  # noqa: BLE001 -- omit the card, preserve valid basic extraction
+    except Exception as exc:  # noqa: BLE001  # omit the card, preserve valid basic extraction
         record(
             session,
             purpose="framing_extract",

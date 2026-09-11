@@ -103,7 +103,7 @@ def build_card(session: Session, slug: str, language: str | None = None) -> Card
     elif "de" in drafts:
         shown = "de"
     else:
-        shown = sorted(drafts)[0]
+        shown = min(drafts)
     draft = drafts[shown]
     fingerprint = draft_fingerprint(drafts)
 

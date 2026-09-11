@@ -41,7 +41,7 @@ def contains_quotation_mark(insight: str) -> bool:
     return bool(re.search(r'["“”„«»]', insight))
 
 
-def restates_abstract(insight: str, shared_facts: str, *, threshold: float = 0.6) -> float:
+def restates_abstract(insight: str, shared_facts: str) -> float:
     """How much of the insight's first sentence is already in the abstract.
 
     Returns the share of the opening sentence's content words that occur in

@@ -148,6 +148,11 @@ def extract_article(
         metadata={
             "extracted": done,
             "failed": failed,
+            # Articles that disappeared between the query and the fetch, which
+            # retention does routinely. Counted and then dropped before, so the
+            # three outcomes did not add up to the batch and this asset said
+            # less than the headline backfill beside it.
+            "vanished": vanished,
             "extractions_total": total or 0,
             "model": settings.model_extraction,
         },

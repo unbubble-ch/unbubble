@@ -4,12 +4,17 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import text
 
 from unbubble_api.deps import DbSession
+from unbubble_api.errors import ErrorDetail
 from unbubble_api.schemas import Health
 
 router = APIRouter(tags=["meta"])
 
 
-@router.get("/health", summary="Health check")
+@router.get(
+    "/health",
+    summary="Health check",
+    responses={503: {"model": ErrorDetail, "description": "The database did not answer."}},
+)
 def get_health(db: DbSession) -> Health:
     try:
         db.execute(text("SELECT 1"))
@@ -24,7 +29,15 @@ def get_health(db: DbSession) -> Health:
     return Health(status="ok", database=database)
 
 
-@router.get("/ready", response_model=dict[str, str])
+@router.get(
+    "/ready",
+    responses={
+        503: {
+            "model": ErrorDetail,
+            "description": "Cannot serve current data: see the reason in the detail.",
+        }
+    },
+)
 def get_readiness(db: DbSession) -> dict[str, str]:
     """Readiness: can this process serve *current* data right now.
 

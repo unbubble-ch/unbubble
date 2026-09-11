@@ -270,7 +270,7 @@ def backfill(limit: int, max_usd: float | None) -> int:
         run_config,
     ]
     print(" ".join(cmd))
-    return subprocess.call(cmd)  # noqa: S603 -- fixed argv, no shell
+    return subprocess.call(cmd)  # noqa: S603  # fixed argv, no shell
 
 
 def main(argv: list[str] | None = None) -> int:

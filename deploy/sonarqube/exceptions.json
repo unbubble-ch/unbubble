@@ -53,5 +53,50 @@
     "ruleKey": "python:S1192",
     "resourceKey": "services/pipeline/src/unbubble_pipeline/experiments/framing_eval.py",
     "why": "`\":result\"` belongs to a family built identically -- `:evidence`, `:verify_evidence`, `:perspective`, `:result`. Only one of them happens to cross three occurrences, and hoisting it alone would break a visible family for a coincidence of count."
+  },
+  {
+    "ruleKey": "python:S5727",
+    "resourceKey": "services/pipeline/src/unbubble_pipeline/crawl/sitemap.py",
+    "why": "\"This identity check is always False\" is read off lxml's type stub, which is wrong about a recovering parser. Measured: with recover=True, `etree.fromstring` returns None for `b'not xml at all'` and for an XML declaration with no root, and raises only on empty input. The branch is reachable and the message it raises is the one an operator sees."
+  },
+  {
+    "ruleKey": "python:S1515",
+    "resourceKey": "packages/core/src/unbubble_core/frontpage/distribution.py",
+    "why": "A lambda capturing the loop variable is a trap when the lambda outlives the iteration. This one is consumed by the `min()` on the same line, so there is no later call to bind the wrong value."
+  },
+  {
+    "ruleKey": "python:S108",
+    "resourceKey": "packages/core/src/unbubble_core/frontpage/selection.py",
+    "why": "`while draw(...): pass` is the drain idiom: the condition does the work and returns whether it made progress. A body would have to be `continue`, which says less."
+  },
+  {
+    "ruleKey": "python:S3516",
+    "resourceKey": "services/pipeline/src/unbubble_pipeline/cli/*.py",
+    "why": "These are CLI commands and the int they return is the process exit code. Returning 0 always is the statement that the command cannot fail; giving one of them a different signature would break the dispatch table that maps every subcommand to `sys.exit(command(...))`."
+  },
+  {
+    "ruleKey": "python:S3516",
+    "resourceKey": "services/pipeline/src/unbubble_pipeline/ops.py",
+    "why": "Same as the CLI commands: the return value is an exit code and a constant 0 means this operation has no failure mode."
+  },
+  {
+    "ruleKey": "python:S2068",
+    "resourceKey": "packages/core/src/unbubble_core/config.py",
+    "why": "The development database password, named once so the default and the guard that refuses it outside a local environment cannot drift apart. Spelling it is what makes the guard possible."
+  },
+  {
+    "ruleKey": "python:S8786",
+    "resourceKey": "services/pipeline/src/unbubble_pipeline/crawl/*.py",
+    "why": "These scan HTML for a script tag or a meta tag and hand the contents to a real parser. The backtracking is polynomial rather than exponential and its input is now bounded: responses are capped at 8 MB in the fetcher, which is the mitigation that actually applies, since the alternative is parsing every page twice to find two tags."
+  },
+  {
+    "ruleKey": "python:S8786",
+    "resourceKey": "packages/core/src/unbubble_core/llm/client.py",
+    "why": "The fenced-block pattern reads a model's own answer, whose length is bounded by max_tokens on every structured call. The two character classes either side of the fence are disjoint, so the ambiguity Sonar measures cannot compound."
+  },
+  {
+    "ruleKey": "Web:S6819",
+    "resourceKey": "apps/web/app/components/instruments/*.vue",
+    "why": "Satisfying this means redrawing the lean instruments as SVG: they are built from divs and spans with percentage positioning, CSS-token tones and hover captions. `role=\"img\"` plus a complete label is what `<svg role=\"img\"><title>` would give anyway. The genuinely SVG instruments in the same folder carry the same role and are not flagged, which is what makes this two cases rather than a blanket exemption. The accessibility problem the rule was pointing at is fixed: the labels now carry the blind-spot sentences a screen reader could not reach."
   }
 ]

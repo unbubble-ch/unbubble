@@ -144,6 +144,8 @@ def prune(slug: str, apply: bool) -> int:
             return 0
 
         stray_ids = {a.id for a in strays}
+        # Materialised on purpose: the loop deletes from the same collection
+        # it walks, and iterating a relationship while mutating it skips rows.
         for member in list(story.story_articles):
             if member.article_id in stray_ids:
                 session.delete(member)

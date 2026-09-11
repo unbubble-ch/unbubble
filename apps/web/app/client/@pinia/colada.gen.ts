@@ -5,7 +5,7 @@ import { type _JSONValue, defineQueryOptions, type UseMutationOptions } from '@p
 import { serializeQueryKeyValue } from '../client';
 import { client } from '../client.gen';
 import { getBalanceReport, getEmbeddingMap, getFrontPage, getHealth, getMethodologyReport, getOutlet, getPairRelationships, getPublisher, getReadiness, getStory, listOutlets, listPublishers, listStories, type Options, submitStoryFeedback } from '../sdk.gen';
-import type { GetBalanceReportData, GetBalanceReportError, GetBalanceReportResponse, GetEmbeddingMapData, GetEmbeddingMapResponse, GetFrontPageData, GetFrontPageError, GetFrontPageResponse, GetHealthData, GetHealthResponse, GetMethodologyReportData, GetMethodologyReportError, GetMethodologyReportResponse, GetOutletData, GetOutletError, GetOutletResponse, GetPairRelationshipsData, GetPairRelationshipsResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetReadinessData, GetReadinessResponse, GetStoryData, GetStoryError, GetStoryResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse, SubmitStoryFeedbackData, SubmitStoryFeedbackError, SubmitStoryFeedbackResponse } from '../types.gen';
+import type { GetBalanceReportData, GetBalanceReportError, GetBalanceReportResponse, GetEmbeddingMapData, GetEmbeddingMapResponse, GetFrontPageData, GetFrontPageError, GetFrontPageResponse, GetHealthData, GetHealthError, GetHealthResponse, GetMethodologyReportData, GetMethodologyReportError, GetMethodologyReportResponse, GetOutletData, GetOutletError, GetOutletResponse, GetPairRelationshipsData, GetPairRelationshipsResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetReadinessData, GetReadinessError, GetReadinessResponse, GetStoryData, GetStoryError, GetStoryResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse, SubmitStoryFeedbackData, SubmitStoryFeedbackError, SubmitStoryFeedbackResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'path'> & {
@@ -47,7 +47,7 @@ export const getHealthQueryKey = (options?: Options<GetHealthData>) => createQue
 /**
  * Health check
  */
-export const getHealthQuery = defineQueryOptions<Options<GetHealthData>, GetHealthResponse, Error>((options?: Options<GetHealthData>) => ({
+export const getHealthQuery = defineQueryOptions<Options<GetHealthData>, GetHealthResponse, GetHealthError>((options?: Options<GetHealthData>) => ({
     key: getHealthQueryKey(options),
     query: async (context) => {
         const { data } = await getHealth({
@@ -69,7 +69,7 @@ export const getReadinessQueryKey = (options?: Options<GetReadinessData>) => cre
  * 503 on any failure, with the reason. `/health` stays a cheap liveness probe;
  * this is what the compose healthcheck and any uptime monitor should hit.
  */
-export const getReadinessQuery = defineQueryOptions<Options<GetReadinessData>, GetReadinessResponse, Error>((options?: Options<GetReadinessData>) => ({
+export const getReadinessQuery = defineQueryOptions<Options<GetReadinessData>, GetReadinessResponse, GetReadinessError>((options?: Options<GetReadinessData>) => ({
     key: getReadinessQueryKey(options),
     query: async (context) => {
         const { data } = await getReadiness({
