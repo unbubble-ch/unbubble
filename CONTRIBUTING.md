@@ -58,17 +58,39 @@ will tell you to.
 
 ## What you can do without API keys
 
-The pipeline reaches three vendors and nothing fakes them: generation (an
-OpenAI-compatible endpoint), embeddings (OVHcloud BGE-M3 via `/api/text2vec`)
-and reranking (an Infomaniak Cohere-compatible endpoint), all documented in
-`.env.example`. Without keys you cannot embed, cluster or synthesise, and the
-LLM assets fail loudly rather than degrading, which is the design.
+Most of it, and more than the deployment suggests. Production reaches three
+vendors, but only one of them is unavoidable locally.
 
-Everything else works without a network: schema and migrations, the seed loader,
-the API and its display-safe schema guards, the frontend against seeded data,
-the front-page selection and balance rules, the synthesis guardrails (which are
-mechanical, not model-judged), and `make check` in full. Most of the domain
-logic worth contributing to lives in `packages/core`.
+**Embeddings and reranking run on your machine.** `make stack` starts them as
+containers under the `local-inference` profile: BGE-M3 for embeddings and
+`bge-reranker-v2-m3` for reranking, the same models production uses hosted.
+They need no account and no key. The cost is disk and patience: each downloads
+a few gigabytes on first run and wants roughly 6 GB of memory, and on CPU they
+are slow but workable. With them up, `embed`, `syndication_detect` and
+`cluster_stories` all run against real ingested articles.
+
+**Generation is the one that needs a key.** It is an OpenAI-compatible
+endpoint, so any such provider works; production uses DeepSeek V4 Flash through
+Scaleway. Without it `extract_article`, `synthesize`, `translate_headlines` and
+the slug generator fail loudly rather than degrading, which is the design: a
+story with no synthesis stays unpublished rather than appearing half-finished.
+
+Expect a few US dollars a day at production volume, at roughly one cent per
+story across all three languages. `UNBUBBLE_LLM_DAILY_SPEND_CAP_USD` defaults
+to 25 and the LLM assets skip their batch once it is reached, so a loop or a
+prompt edit that re-queues the corpus cannot run up a bill unattended.
+
+**With no keys at all**, this still works: the schema and its migrations, the
+seed loader, the API and its display-safe guards, the frontend against seeded
+data, the front-page selection and balance rules, the synthesis guardrails
+(which are mechanical, not model-judged), the local SonarQube, and `make check`
+in full. Most of the domain logic worth contributing to lives in
+`packages/core` and needs none of the above.
+
+There is deliberately no committed sample corpus. Shipping one would mean
+either fabricating Swiss news coverage, which has no place in a repository
+about media credibility, or committing real publishers' headlines and teasers,
+which is a different act from serving them beside a link to the original.
 
 ## Commit messages
 
