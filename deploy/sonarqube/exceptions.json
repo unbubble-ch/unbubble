@@ -53,10 +53,5 @@
     "ruleKey": "python:S1192",
     "resourceKey": "services/pipeline/src/unbubble_pipeline/experiments/framing_eval.py",
     "why": "`\":result\"` belongs to a family built identically -- `:evidence`, `:verify_evidence`, `:perspective`, `:result`. Only one of them happens to cross three occurrences, and hoisting it alone would break a visible family for a coincidence of count."
-  },
-  {
-    "ruleKey": "python:S5778",
-    "resourceKey": "services/pipeline/tests/test_telegram_bot.py",
-    "why": "Narrowing this block would make a duplication explicit rather than fix anything, and the finding points at a real gap that is the owner's call. `Settings` now refuses an empty allowlist itself, so the `settings(...)` call raises before `Bot(...)` is ever reached; the `SystemExit` half of the expected tuple is dead and `Bot.__init__`'s own allowlist guard has no test. Exercising that second line of defence needs a Settings object that bypasses its own validator, which is a decision about whether a defence behind a defence should be tested at all."
   }
 ]

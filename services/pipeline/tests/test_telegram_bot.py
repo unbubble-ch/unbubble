@@ -1,8 +1,9 @@
 """The bot's buttons publish to a live site, so the guards get tests."""
 
 import pytest
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
+from unbubble_core.config import Settings
 from unbubble_core.enums import Language, SynthesisStatus
 from unbubble_core.models import Story, Synthesis
 from unbubble_pipeline.review import newest_drafts
@@ -20,12 +21,35 @@ class TestAuthorisation:
     """A bot token is effectively a public endpoint: anyone who learns the bot's
     username can message it. The allowlist is the entire authorisation model."""
 
-    def test_it_refuses_to_start_without_an_allowlist(self, settings) -> None:  # type: ignore[no-untyped-def]
-        # Settings now refuse the combination before the bot ever starts.
-        with pytest.raises(
-            (SystemExit, ValidationError), match=r"allowed_chat_ids|ALLOWED_CHAT_IDS"
-        ):
-            Bot(settings(telegram_bot_token="123:abc", telegram_allowed_chat_ids=""))
+    def test_settings_refuse_a_token_without_an_allowlist(self, settings) -> None:  # type: ignore[no-untyped-def]
+        """The first of two refusals, and the one that fires in practice."""
+        with pytest.raises(ValidationError, match=r"allowed_chat_ids|ALLOWED_CHAT_IDS"):
+            settings(telegram_bot_token="123:abc", telegram_allowed_chat_ids="")
+
+    def test_the_bot_refuses_too_even_if_settings_did_not(self, settings) -> None:  # type: ignore[no-untyped-def]
+        """The second refusal, reached by building a Settings that skips its own
+        validator.
+
+        Unusual, and deliberate. Two things guard this: `Settings` rejects a
+        token with an empty allowlist, and the bot checks again on the way up.
+        The second is unreachable through the normal path, so without a test
+        that steps past the first it is uncovered code that nobody would notice
+        rotting -- and it is the last thing between a bot token, which is
+        effectively a public endpoint, and buttons that publish to a live site.
+
+        `model_construct` is what makes the state reachable: it builds the
+        object without running validation, which is exactly the situation this
+        guard exists for -- a Settings that arrived some other way.
+        """
+        unvalidated = Settings.model_construct(
+            telegram_bot_token=SecretStr("123:abc"), telegram_allowed_chat_ids=""
+        )
+        assert unvalidated.telegram_chat_allowlist == frozenset()
+
+        with pytest.raises(SystemExit) as exit_info:
+            Bot(unvalidated)
+        assert exit_info.value.code != 0, "an open bot must not exit cleanly"
+        assert "ALLOWED_CHAT_IDS" in str(exit_info.value)
 
     def test_no_token_disables_the_bot_cleanly(self, settings) -> None:  # type: ignore[no-untyped-def]
         """Unconfigured is not broken. Exiting non-zero here would make the
