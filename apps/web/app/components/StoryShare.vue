@@ -16,11 +16,14 @@ import { useClipboard, useShare } from '@vueuse/core'
  * without the Web Share API can do. Both report their own support, so nothing
  * renders a button that would do nothing.
  *
- * Both report `isSupported: false` during SSR and until mount -- `navigator` does
- * not exist on the server -- so the markup the server sends and the browser's
- * first paint agree, and the control appears a tick later. That is the same
- * shape as the read marks, and it is why this is not part of the server-rendered
- * page a crawler indexes.
+ * Wrapped in `<ClientOnly>` because the support checks alone did not hold: the
+ * server rendered the comment placeholder of a false `v-if` while the client's
+ * hydration render already wanted the button, and Vue reported a node mismatch
+ * on every story page. Relying on `isSupported` being false until mount put the
+ * correctness of the whole page's hydration inside a composable's timing;
+ * `<ClientOnly>` states the same intent in a way the renderer enforces. It is
+ * also why this control is not part of the server-rendered page a crawler
+ * indexes.
  */
 const props = defineProps<{ title: string }>()
 
@@ -74,16 +77,18 @@ async function pass() {
 </script>
 
 <template>
-  <UButton
-    v-if="canShare || canCopy"
-    type="button"
-    variant="ghost"
-    color="neutral"
-    size="xs"
-    :icon="copied ? 'i-lucide-check' : 'i-lucide-share-2'"
-    :label="label"
-    :aria-label="label"
-    class="shrink-0 normal-case tracking-normal"
-    @click="pass()"
-  />
+  <ClientOnly>
+    <UButton
+      v-if="canShare || canCopy"
+      type="button"
+      variant="ghost"
+      color="neutral"
+      size="xs"
+      :icon="copied ? 'i-lucide-check' : 'i-lucide-share-2'"
+      :label="label"
+      :aria-label="label"
+      class="shrink-0 normal-case tracking-normal"
+      @click="pass()"
+    />
+  </ClientOnly>
 </template>
