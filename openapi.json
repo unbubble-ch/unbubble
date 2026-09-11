@@ -325,7 +325,7 @@
         "type": "object"
       },
       "Cadence": {
-        "description": "How often an outlet publishes.\n\nWOZ and Weltwoche are weeklies: CLAUDE.md 3.2 notes they \"enrich stories\nrather than trigger them\". Monitoring has to expect their silence, and\nPhase 2 clustering will need the same distinction.",
+        "description": "How often an outlet publishes.\n\nWOZ and Weltwoche are weeklies: docs/sources.md 3.2 notes they \"enrich stories\nrather than trigger them\". Monitoring has to expect their silence, and\nPhase 2 clustering will need the same distinction.",
         "enum": [
           "daily",
           "weekly"
@@ -1995,7 +1995,7 @@
       },
       "PublisherDetail": {
         "additionalProperties": false,
-        "description": "A publishing house, with everything it owns.\n\nSeparate from `OwnerRead`, which rides along on every outlet and must stay\nsmall. This is the profile page: who controls the house, in what legal form,\nand which newsrooms and mastheads answer to it -- the ownership-concentration\npicture CLAUDE.md 1.2 calls a media-literacy feature in its own right, since\nthe same article appearing under seven titles is one newsroom's work.",
+        "description": "A publishing house, with everything it owns.\n\nSeparate from `OwnerRead`, which rides along on every outlet and must stay\nsmall. This is the profile page: who controls the house, in what legal form,\nand which newsrooms and mastheads answer to it -- the ownership-concentration\npicture docs/product.md 1.2 calls a media-literacy feature in its own right, since\nthe same article appearing under seven titles is one newsroom's work.",
         "properties": {
           "controlled_by": {
             "anyOf": [
@@ -2176,7 +2176,7 @@
         "type": "object"
       },
       "RatingDimension": {
-        "description": "What a published study measured about an outlet.\n\nEvery value here must be backed by research with a citation: unbubble never\nsays an outlet is accurate or biased in its own voice, the study does\n(CLAUDE.md 1.3).",
+        "description": "What a published study measured about an outlet.\n\nEvery value here must be backed by research with a citation: unbubble never\nsays an outlet is accurate or biased in its own voice, the study does\n(docs/product.md 1.3).",
         "enum": [
           "left_right",
           "factuality",
@@ -2238,7 +2238,7 @@
       },
       "RegionBreakdown": {
         "additionalProperties": false,
-        "description": "The language axis, which is complete where the political one is not.\n\nf\u00f6g measured no Italian-language title, so lean has a permanent gap; every\narticle has a language. Shares are reported against `newsrooms_tracked`\nbecause unbubble follows seven German-language newsrooms against two French\nand two Italian -- an absolute count would read our own source list as\nindifference in the Romandie (CLAUDE.md 8.2).",
+        "description": "The language axis, which is complete where the political one is not.\n\nf\u00f6g measured no Italian-language title, so lean has a permanent gap; every\narticle has a language. Shares are reported against `newsrooms_tracked`\nbecause unbubble follows seven German-language newsrooms against two French\nand two Italian -- an absolute count would read our own source list as\nindifference in the Romandie (docs/product.md 8.2).",
         "properties": {
           "articles": {
             "additionalProperties": {
@@ -2417,7 +2417,7 @@
       },
       "StoryCommentaryRead": {
         "additionalProperties": false,
-        "description": "An article about this story's subject that is not a report of its event.\n\nA **separate field from `sources`**, and the separation is the whole point:\nthe gate counts newsrooms through `sources` and the page prints both counts as\nits transparency feature, so nothing here may touch either number\n(CLAUDE.md 6). It renders in the same list as the other articles, marked,\nbecause the reader should be able to see that this particular choice is less\nabout getting informed and more about getting a perspective on the wider\nsubject (CLAUDE.md 1.4).\n\nIt carries a newsroom already counted under `sources` as readily as one that\nis not, because a newsroom that reported the event *and* argued about it has\ndone two different things.",
+        "description": "An article about this story's subject that is not a report of its event.\n\nA **separate field from `sources`**, and the separation is the whole point:\nthe gate counts newsrooms through `sources` and the page prints both counts as\nits transparency feature, so nothing here may touch either number\n(docs/ARCHITECTURE.md 6). It renders in the same list as the other articles, marked,\nbecause the reader should be able to see that this particular choice is less\nabout getting informed and more about getting a perspective on the wider\nsubject (docs/product.md 1.4).\n\nIt carries a newsroom already counted under `sources` as readily as one that\nis not, because a newsroom that reported the event *and* argued about it has\ndone two different things.",
         "properties": {
           "article": {
             "$ref": "#/components/schemas/ArticleTeaser"
@@ -3742,7 +3742,7 @@
     },
     "/v1/stories": {
       "get": {
-        "description": "Published stories, newest first.\n\n``only_language`` is opt-in and filters by *coverage*, not by the reader's\ninterface language. Leaving it unset returns the whole country, which is\nthe product thesis rather than an oversight (CLAUDE.md 8.1).",
+        "description": "Published stories, newest first.\n\n``only_language`` is opt-in and filters by *coverage*, not by the reader's\ninterface language. Leaving it unset returns the whole country, which is\nthe product thesis rather than an oversight (docs/product.md 8.1).",
         "operationId": "list_stories",
         "parameters": [
           {

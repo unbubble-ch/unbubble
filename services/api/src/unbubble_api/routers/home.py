@@ -49,6 +49,7 @@ from unbubble_core.frontpage import (
     fresh_pool,
     relevance,
     select,
+    spec_of,
     unplaced,
 )
 from unbubble_core.models import Story
@@ -57,10 +58,6 @@ from unbubble_core.schemas import StorySummary
 log = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/frontpage", tags=["frontpage"])
-
-
-#: Which rows read vertically. Everything else is a horizontal carousel.
-_VERTICAL: frozenset[str] = frozenset({"for_the_left", "for_the_right", "latest"})
 
 
 @dataclass(slots=True)
@@ -238,14 +235,14 @@ def assemble(
             key=key,
             stories=[by_id[row.story_id] for row in rows[: section_cap(key)]],
             total=len(rows),
-            layout="list" if key in _VERTICAL else "carousel",
+            layout=spec_of(key).layout,
             rated_newsrooms=(
                 sum(
                     1
                     for summary in (by_id[row.story_id] for row in rows[: section_cap(key)])
                     if summary.coverage.lean_spread is not None
                 )
-                if key in _RATED_SECTIONS
+                if spec_of(key).rated_claim
                 else None
             ),
         )
@@ -284,8 +281,3 @@ def get_front_page(
     if built is None:
         return HomePage()
     return HomePage(lead=built.lead, sections=built.sections, balance=built.counts)
-
-
-#: Sections whose heading rests on a fög rating, so the UI can say how many
-#: rated newsrooms the claim covers rather than implying completeness.
-_RATED_SECTIONS: frozenset[str] = frozenset({"for_the_left", "for_the_right", "most_contested"})
