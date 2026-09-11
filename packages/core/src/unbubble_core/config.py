@@ -216,7 +216,6 @@ class Settings(BaseSettings):
     #: closes.
     max_response_bytes: int = 8 * 1024 * 1024
 
-
     # --- Crawling ----------------------------------------------------------
     user_agent: str = "UnbubbleBot/0.1 (+https://unbubble.ch/bot)"
     #: Sent on inference calls too. Not politeness in this case: Public AI sits
