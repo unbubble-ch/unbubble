@@ -10,12 +10,14 @@ from unbubble_core.enums import Cadence, Language, PaywallModel
 from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
 from unbubble_core.models import Article, Newsroom, Outlet, Owner, Story, StoryArticle
 from unbubble_pipeline.synthesis import stage2
-from unbubble_pipeline.synthesis.stage2 import (
-    _as_markdown,
+from unbubble_pipeline.synthesis.persist import as_markdown
+from unbubble_pipeline.synthesis.perspectives import PERSPECTIVE_MAX_OUTPUT_TOKENS
+from unbubble_pipeline.synthesis.prompting import (
+    build_input,
     coverage_breakdown,
-    outgrown,
     render_extracts,
 )
+from unbubble_pipeline.synthesis.selection import outgrown
 
 
 def snapshot(quote: str | None = "Das ist woertlich so gesagt worden.") -> dict:
@@ -83,7 +85,7 @@ def test_the_rating_reaches_the_model_as_a_label_and_never_as_a_number() -> None
 
 def test_perspective_output_budget_is_bounded_independently() -> None:
     """A short card must never inherit the 12k-token full-synthesis ceiling."""
-    assert stage2.PERSPECTIVE_MAX_OUTPUT_TOKENS <= 512
+    assert PERSPECTIVE_MAX_OUTPUT_TOKENS <= 512
 
 
 def test_claims_are_offered_but_never_as_quotable() -> None:
@@ -130,7 +132,7 @@ def make(language: Language, quote: str | None = None) -> StorySynthesis:
     ],
 )
 def test_headings_are_in_the_output_language(language: Language, heading: str) -> None:
-    rendered = _as_markdown(make(language))
+    rendered = as_markdown(make(language))
     # The neutral headline comes first, then the fixed sections.
     assert rendered.startswith(f"# {HEADLINES[language]}")
     assert heading in rendered
@@ -138,25 +140,25 @@ def test_headings_are_in_the_output_language(language: Language, heading: str) -
 
 def test_section_order_is_fixed() -> None:
     """The structure is a product constraint, not a stylistic preference."""
-    rendered = _as_markdown(make(Language.DE))
+    rendered = as_markdown(make(Language.DE))
     assert rendered.index("Worum es geht") < rendered.index("Perspektiven")
     assert rendered.index("Perspektiven") < rendered.index("Was fehlt")
 
 
 def test_no_conclusion_section_is_ever_rendered() -> None:
     """unbubble renders no verdict, so there is nowhere for one to go."""
-    rendered = _as_markdown(make(Language.DE)).lower()
+    rendered = as_markdown(make(Language.DE)).lower()
     for forbidden in ("fazit", "schluss", "conclusion", "urteil", "bewertung"):
         assert forbidden not in rendered
 
 
 def test_a_quote_is_rendered_as_a_blockquote() -> None:
-    rendered = _as_markdown(make(Language.DE, quote="So steht es da."))
+    rendered = as_markdown(make(Language.DE, quote="So steht es da."))
     assert "> So steht es da." in rendered
 
 
 def test_absent_quote_produces_no_empty_blockquote() -> None:
-    assert ">" not in _as_markdown(make(Language.DE))
+    assert ">" not in as_markdown(make(Language.DE))
 
 
 # -- Stage 1 ----------------------------------------------------------------
@@ -485,7 +487,6 @@ def test_an_empty_blind_spot_section_prints_no_heading() -> None:
     """A cleared section left a bare "## Was fehlt" at the end of the document,
     so a reviewer reading it on a phone saw an unfinished text."""
     from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
-    from unbubble_pipeline.synthesis.stage2 import _as_markdown
 
     output = StorySynthesis(
         language=Language.DE,
@@ -496,14 +497,13 @@ def test_an_empty_blind_spot_section_prints_no_heading() -> None:
         blind_spots="   ",
         claims=[],
     )
-    rendered = _as_markdown(output)
+    rendered = as_markdown(output)
     assert "Was fehlt" not in rendered
     assert rendered.rstrip().endswith("SRF nennt die Zahlen.")
 
 
 def test_a_real_blind_spot_section_still_prints() -> None:
     from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
-    from unbubble_pipeline.synthesis.stage2 import _as_markdown
 
     output = StorySynthesis(
         language=Language.DE,
@@ -514,7 +514,7 @@ def test_a_real_blind_spot_section_still_prints() -> None:
         blind_spots="Keine Berichterstattung aus der italienischsprachigen Schweiz.",
         claims=[],
     )
-    assert "Was fehlt" in _as_markdown(output)
+    assert "Was fehlt" in as_markdown(output)
 
 
 class TestSingleSourceInput:
@@ -544,7 +544,7 @@ class TestSingleSourceInput:
         woz = _outlet("woz", newsroom="woz", language=Language.DE)
         story = Story(id=uuid.uuid4(), slug="a-woz-essay", story_articles=[self._extracted(woz)])
 
-        built = stage2.build_input(story, get_settings())
+        built = build_input(story, get_settings())
 
         assert built is not None, "a deliberate single-source story must be synthesisable"
         snapshot, quotable = built
@@ -565,7 +565,7 @@ class TestSingleSourceInput:
             story_articles=[self._extracted(woz), _member(nzz)],
         )
 
-        assert stage2.build_input(story, get_settings()) is None
+        assert build_input(story, get_settings()) is None
 
     def test_a_syndicated_copy_does_not_make_a_story_look_incomplete(self) -> None:
         """Collapsing syndication is a deliberate reduction, not a failure.
@@ -593,7 +593,7 @@ class TestSingleSourceInput:
             story_articles=[self._extracted(rts), copy],
         )
 
-        built = stage2.build_input(story, get_settings())
+        built = build_input(story, get_settings())
         assert built is not None, "one voice after syndication collapse is still a voice"
         snapshot, _ = built
         assert list(snapshot["outlets"]) == ["rts-info"]
@@ -602,7 +602,7 @@ class TestSingleSourceInput:
         woz = _outlet("woz", newsroom="woz", language=Language.DE)
         story = Story(id=uuid.uuid4(), slug="nothing-to-write", story_articles=[_member(woz)])
 
-        assert stage2.build_input(story, get_settings()) is None
+        assert build_input(story, get_settings()) is None
 
 
 class TestPromptVersions:
@@ -622,7 +622,7 @@ class TestPromptVersions:
         """
         from unbubble_core.llm.prompts import load_prompt
         from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
-        from unbubble_pipeline.synthesis import stage1, stage2
+        from unbubble_pipeline.synthesis import stage1
 
         assert extract_prompt.observe_fn is not None
         extract = extract_prompt.observe_fn()
@@ -661,8 +661,6 @@ def test_coverage_breakdown_counts_commentary_as_a_region_present() -> None:
     the prompt and the check have to agree on this or the guardrail starts
     enforcing the contradiction.
     """
-    from unbubble_pipeline.synthesis.stage2 import coverage_breakdown
-
     srf = _outlet("srf-news", newsroom="srf", language=Language.DE)
     cdt = _outlet("corriere-del-ticino", newsroom="cdt", language=Language.IT)
     commentary = _member(cdt)

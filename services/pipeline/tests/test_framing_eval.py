@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from unbubble_pipeline import framing_eval
+from unbubble_pipeline.experiments import framing_eval
 
 
 def finding():
@@ -114,7 +114,7 @@ def test_card_gate_rejects_nonexistent_references():
 
 
 def test_unsourced_ownership_is_not_supplied_to_model(monkeypatch):
-    monkeypatch.setattr("unbubble_pipeline.framing_inputs.bucket_of", lambda *_: None)
+    monkeypatch.setattr("unbubble_pipeline.synthesis.framing_inputs.bucket_of", lambda *_: None)
     outlet = SimpleNamespace(
         name="Test",
         language=SimpleNamespace(value="de"),

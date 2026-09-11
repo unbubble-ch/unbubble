@@ -173,13 +173,11 @@ def prune(slug: str, apply: bool) -> int:
     return 0
 
 
-def main() -> int:
-    args = [a for a in sys.argv[1:] if a != "--apply"]
-    apply = "--apply" in sys.argv[1:]
-    if not args:
-        return survey()
-    return prune(args[0], apply)
-
-
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Kept because the Makefile, docker-compose and the deploy scripts invoke
+    # this path; the parsing lives in one place (`unbubble_pipeline.cli`).
+    import sys
+
+    from unbubble_pipeline.cli import main as cli
+
+    raise SystemExit(cli(["prune", *sys.argv[1:]]))

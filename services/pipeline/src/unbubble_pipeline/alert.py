@@ -26,11 +26,11 @@ from contextlib import redirect_stdout
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-import httpx
 import structlog
 
 from unbubble_core.config import get_settings
 from unbubble_pipeline import health
+from unbubble_pipeline.notify import telegram
 
 log = structlog.get_logger(__name__)
 
@@ -39,7 +39,6 @@ log = structlog.get_logger(__name__)
 #: one duplicate message.
 STATE = Path.home() / ".unbubble-alert-state.json"
 REPEAT_AFTER = timedelta(hours=6)
-API = "https://api.telegram.org"
 
 
 def run_health() -> list[str]:
@@ -71,23 +70,19 @@ def _load_state() -> dict[str, str]:
 
 def _send(text: str) -> None:
     settings = get_settings()
-    token = settings.telegram_bot_token
     chats = settings.telegram_chat_allowlist
-    if token is None or not chats:
+    if settings.telegram_bot_token is None or not chats:
         # An alerter with no way to alert must not run quietly.
         raise SystemExit(
             "alert: UNBUBBLE_TELEGRAM_BOT_TOKEN and UNBUBBLE_TELEGRAM_ALLOWED_CHAT_IDS are "
             "required; refusing to monitor with no one to tell"
         )
-    base = f"{API}/bot{token.get_secret_value()}"
-    with httpx.Client(timeout=30) as client:
-        for chat in chats:
-            response = client.post(
-                f"{base}/sendMessage", json={"chat_id": chat, "text": text[:3900]}
-            )
-            response.raise_for_status()
-            if not response.json().get("ok"):
-                raise RuntimeError(f"telegram refused the alert: {response.text[:200]}")
+    for chat in chats:
+        # Truncated here rather than in the transport: this is the only sender
+        # that can produce an over-long message on its own, because a standing
+        # fault grows its problem list without bound, and the review bot sizes
+        # its cards deliberately.
+        telegram.send(chat, text[:3900])
 
 
 def main() -> int:

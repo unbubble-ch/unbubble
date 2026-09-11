@@ -33,8 +33,8 @@ from unbubble_core.enums import StoryStatus, SynthesisStatus
 from unbubble_core.llm.client import LlmClient, LlmError, is_scaleway
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.models import Story, Synthesis, SynthesisReview
-from unbubble_pipeline.synthesis import stage2
 from unbubble_pipeline.synthesis.ledger import record
+from unbubble_pipeline.synthesis.prompting import coverage_breakdown
 
 log = structlog.get_logger(__name__)
 
@@ -144,7 +144,7 @@ def build_input(story: Story, drafts: dict[str, Synthesis]) -> tuple[str, str]:
     """The rendered user prompt and the prompt version hash."""
     template, prompt_version = load_prompt(PROMPT)
     any_draft = next(iter(drafts.values()))
-    coverage, _regions = stage2.coverage_breakdown(story)
+    coverage, _regions = coverage_breakdown(story)
     user = render(
         template,
         headline=any_draft.headline,

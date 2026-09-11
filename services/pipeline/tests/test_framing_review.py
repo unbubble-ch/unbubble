@@ -1,8 +1,8 @@
 import pytest
 
 from unbubble_core.llm.schemas import ArticlePerspective
-from unbubble_pipeline.framing_eval import Evidence, review_and_repair
-from unbubble_pipeline.framing_review import (
+from unbubble_pipeline.experiments.framing_eval import Evidence, review_and_repair
+from unbubble_pipeline.synthesis.framing_review import (
     CardReview,
     ReviewIssue,
     candidate,

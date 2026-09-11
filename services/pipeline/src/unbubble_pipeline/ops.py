@@ -307,4 +307,10 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Kept because the Makefile, docker-compose and the deploy scripts invoke
+    # this path; the parsing lives in one place (`unbubble_pipeline.cli`).
+    import sys
+
+    from unbubble_pipeline.cli import main as cli
+
+    raise SystemExit(cli(["ops", *sys.argv[1:]]))

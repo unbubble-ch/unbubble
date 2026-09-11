@@ -4,6 +4,12 @@ Run with --story SLUG --outlets nzz,srf-news. No source bodies or private
 reasoning are exported. Every provider response is priced before validation;
 there are no automatic retries. Production assets remain unchanged while the
 editorial approach is calibrated.
+
+Frozen against three private names in `unbubble_core.llm.client` -- pricing
+before the call, recording answers that failed validation, and reporting a
+finish reason are exactly what the public `structured()` hides. See this
+package's README for why that is not fixable by swapping the call, and what to
+do instead if the experiment has to be re-run.
 """
 
 import argparse
@@ -26,25 +32,25 @@ from unbubble_core.llm.pricing import cost_usd
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.llm.schemas import ArticlePerspective
 from unbubble_core.models import Story
-from unbubble_pipeline.framing_inputs import (
+from unbubble_pipeline.synthesis.framing_inputs import (
     Evidence,
     profile_for,
     source_data,
     stable,
     validate_references,
 )
-from unbubble_pipeline.framing_inputs import (
+from unbubble_pipeline.synthesis.framing_inputs import (
     Finding as Finding,
 )
-from unbubble_pipeline.framing_review import (
+from unbubble_pipeline.synthesis.framing_review import (
     REPAIRABLE,
     CardReview,
     candidate,
     repairable,
     source_risk,
 )
-from unbubble_pipeline.synthesis import stage2
 from unbubble_pipeline.synthesis.ledger import record
+from unbubble_pipeline.synthesis.prompting import build_input
 
 
 class FindingCheck(BaseModel):
@@ -260,7 +266,7 @@ def main() -> None:
         story = session.scalar(select(Story).where(Story.slug == args.story))
         if story is None:
             raise ValueError("Story not found")
-        built = None if args.cards_only else stage2.build_input(story, client.settings)
+        built = None if args.cards_only else build_input(story, client.settings)
         if built is None and not args.cards_only:
             raise ValueError("Missing story extracts")
         coverage = built[0] if built else {}

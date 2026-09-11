@@ -2,8 +2,8 @@ from unbubble_core.config import Settings
 from unbubble_core.enums import AnalysisScope, FulltextStatus
 from unbubble_core.models import Article, ArticleContent
 from unbubble_pipeline.synthesis.framing import MAX_FRAMING_BODY_CHARS, framing_source
+from unbubble_pipeline.synthesis.prompting import render_extracts, representative_with_framing
 from unbubble_pipeline.synthesis.stage1 import needs_framing
-from unbubble_pipeline.synthesis.stage2 import render_extracts, representative_with_framing
 
 
 def article(*, body=None, teaser=None, extraction=None):

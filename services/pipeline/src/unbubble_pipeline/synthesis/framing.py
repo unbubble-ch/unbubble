@@ -9,8 +9,13 @@ from unbubble_core.enums import AnalysisScope
 from unbubble_core.llm.client import LlmClient, is_scaleway
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.models import Article
-from unbubble_pipeline.framing_inputs import Evidence, source_data, stable, validate_references
-from unbubble_pipeline.framing_review import source_risk
+from unbubble_pipeline.synthesis.framing_inputs import (
+    Evidence,
+    source_data,
+    stable,
+    validate_references,
+)
+from unbubble_pipeline.synthesis.framing_review import source_risk
 from unbubble_pipeline.synthesis.ledger import record
 
 MAX_FRAMING_BODY_CHARS = 20_000

@@ -29,7 +29,7 @@ from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus, SynthesisStatus
 from unbubble_core.llm.validation import BUCKETS, shape_of
 from unbubble_core.models import LlmCall, Story, Synthesis, SynthesisReview
-from unbubble_pipeline.synthesis import stage2
+from unbubble_pipeline.synthesis.policy import current_prompt_version
 
 
 def _rule(title: str) -> None:
@@ -56,7 +56,7 @@ def _acceptance(session: Session, since: datetime) -> None:
         print("  (no syntheses in the window)")
         return
 
-    current = stage2.current_prompt_version()
+    current = current_prompt_version()
     print(f"  {'prompt':18} {'n':>4} {'pub':>4} {'draft':>6} {'rej':>4} {'accept':>7}")
     for prompt, total, published, draft, rejected, _last in rows:
         accepted = total - rejected
@@ -176,7 +176,7 @@ def _reviews(session: Session, since: datetime) -> None:
 
 def _coverage(session: Session) -> None:
     _rule("what the site actually serves")
-    current = stage2.current_prompt_version()
+    current = current_prompt_version()
     published = (
         session.scalar(
             select(func.count())
@@ -218,11 +218,7 @@ def _coverage(session: Session) -> None:
     print(f"  syntheses awaiting review             : {awaiting}")
 
 
-def main() -> int:
-    days = 7
-    for index, arg in enumerate(sys.argv[1:]):
-        if arg == "--days" and index + 2 <= len(sys.argv[1:]):
-            days = int(sys.argv[index + 2])
+def report(days: int = 7) -> int:
     since = datetime.now(UTC) - timedelta(days=days)
 
     print(f"unbubble quality report -- last {days} days")
@@ -237,4 +233,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Kept because the Makefile, docker-compose and the deploy scripts invoke
+    # this path; the parsing lives in one place (`unbubble_pipeline.cli`).
+    import sys
+
+    from unbubble_pipeline.cli import main as cli
+
+    raise SystemExit(cli(["quality", *sys.argv[1:]]))

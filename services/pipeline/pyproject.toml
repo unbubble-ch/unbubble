@@ -19,6 +19,13 @@ dependencies = [
     "umap-learn>=0.5",
 ]
 
+# One entry point for every operator command. The Makefile still calls
+# `python -m unbubble_pipeline.X`, which keeps working; this is what makes the
+# same commands discoverable with `--help` from anywhere the package is
+# installed.
+[project.scripts]
+unbubble-pipeline = "unbubble_pipeline.cli:main"
+
 [dependency-groups]
 dev = ["dagster-webserver>=1.9"]
 

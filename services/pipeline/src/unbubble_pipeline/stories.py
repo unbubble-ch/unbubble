@@ -5,8 +5,6 @@ this reaches a reader. Reading the actual headlines side by side is the only
 way to judge whether a cluster is a story; no metric substitutes for it.
 """
 
-import sys
-
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
@@ -14,10 +12,7 @@ from unbubble_core.db import session_scope
 from unbubble_core.models import Article, Cluster, ClusterMember, Story, StoryArticle
 
 
-def main() -> int:
-    only_cross = "--cross" in sys.argv
-    show_rejects = "--rejected" in sys.argv
-
+def show(*, only_cross: bool = False, show_rejects: bool = False) -> int:
     with session_scope() as session:
         stories = list(
             session.scalars(
@@ -87,4 +82,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Kept because the Makefile, docker-compose and the deploy scripts invoke
+    # this path; the parsing lives in one place (`unbubble_pipeline.cli`).
+    import sys
+
+    from unbubble_pipeline.cli import main as cli
+
+    raise SystemExit(cli(["stories", *sys.argv[1:]]))

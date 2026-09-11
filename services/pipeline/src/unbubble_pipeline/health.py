@@ -450,4 +450,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Kept because the Makefile, docker-compose and the deploy scripts invoke
+    # this path; the parsing lives in one place (`unbubble_pipeline.cli`).
+    from unbubble_pipeline.cli import main as cli
+
+    raise SystemExit(cli(["health"]))

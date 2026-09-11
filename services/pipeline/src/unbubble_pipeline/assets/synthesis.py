@@ -30,7 +30,8 @@ from unbubble_pipeline.assets._common import fail_if_nothing_worked
 from unbubble_pipeline.assets.clustering import link_commentary, story_gate
 from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 from unbubble_pipeline.resources import LlmResource, PostgresResource
-from unbubble_pipeline.synthesis import stage1, stage2, triage
+from unbubble_pipeline.review import newest_drafts, review_queue
+from unbubble_pipeline.synthesis import selection, stage1, stage2, triage
 
 GROUP = "synthesis"
 RETRY = RetryPolicy(max_retries=1, delay=60)
@@ -255,7 +256,7 @@ def synthesize(
     limit = config.limit if config.limit is not None else settings.synthesis_batch_size
 
     with db.session() as session:
-        stories = stage2.stories_needing_synthesis(session, prompt_version, limit)
+        stories = selection.stories_needing_synthesis(session, prompt_version, limit)
         story_ids = [story.id for story in stories]
         context.log.info("synthesising %d stories at prompt %s", len(story_ids), prompt_version)
 
@@ -337,8 +338,6 @@ def triage_syntheses(
     un-triaged and is retried next run, and if *every* call failed the asset
     fails, because that is an outage and not a batch of hard cases.
     """
-    from unbubble_pipeline.review import newest_drafts, review_queue
-
     settings = get_settings()
     advisory_enabled = _budget_left(context, db, None)
     if not advisory_enabled and settings.release_policy != "private_alpha":
