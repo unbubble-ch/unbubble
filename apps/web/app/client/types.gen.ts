@@ -935,10 +935,6 @@ export type NewsroomRead = {
  * OutletDetail
  */
 export type OutletDetail = {
-    /**
-     * Article Count 30D
-     */
-    article_count_30d?: number;
     cadence: Cadence;
     description_md?: I18nString | null;
     /**
@@ -965,11 +961,11 @@ export type OutletDetail = {
     /**
      * Lean Left Max
      */
-    lean_left_max?: number;
+    lean_left_max: number;
     /**
      * Lean Right Min
      */
-    lean_right_min?: number;
+    lean_right_min: number;
     /**
      * Logo
      */
@@ -1046,11 +1042,11 @@ export type OutletRead = {
     /**
      * Lean Left Max
      */
-    lean_left_max?: number;
+    lean_left_max: number;
     /**
      * Lean Right Min
      */
-    lean_right_min?: number;
+    lean_right_min: number;
     /**
      * Logo
      */

@@ -25,15 +25,32 @@ from unbubble_core.sources import group_sources
 PUBLIC_OWNER_SLUG = "srg-ssr"
 
 
+#: Fields on the outlet schemas that no ORM attribute can supply.
+_DERIVED = frozenset({"lean", "lean_left_max", "lean_right_min", "publisher"})
+
+
+def outlet_fields(model: type[OutletRead], outlet: Outlet, settings: Settings) -> dict[str, object]:
+    """The ORM's own columns, plus the three values only config can supply.
+
+    A dict rather than ``model_validate(outlet).model_copy(update=...)``,
+    because the thresholds are required: a copy happens *after* validation, so
+    validation would fail on the missing field before the update could fill it.
+    That is the whole point of them being required -- the previous default was
+    a second copy of the cut, sitting in the one place that must never guess it
+    (CLAUDE.md 8.2b).
+    """
+    fields: dict[str, object] = {
+        name: getattr(outlet, name) for name in model.model_fields if name not in _DERIVED
+    }
+    fields["lean"] = bucket_of(outlet, settings)
+    fields["lean_left_max"] = settings.lean_left_max
+    fields["lean_right_min"] = settings.lean_right_min
+    return fields
+
+
 def outlet_read(outlet: Outlet, settings: Settings) -> OutletRead:
     """An outlet as served, with its lean bucket filled in."""
-    return OutletRead.model_validate(outlet).model_copy(
-        update={
-            "lean": bucket_of(outlet, settings),
-            "lean_left_max": settings.lean_left_max,
-            "lean_right_min": settings.lean_right_min,
-        }
-    )
+    return OutletRead.model_validate(outlet_fields(OutletRead, outlet, settings))
 
 
 def tracked_newsrooms(db: Session) -> dict[str, int]:

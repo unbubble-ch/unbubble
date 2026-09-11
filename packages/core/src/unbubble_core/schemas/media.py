@@ -147,8 +147,11 @@ class OutletRead(DisplaySchema):
     #: band drawn as "links". Deriving the same boundary in two places is the
     #: drift `unbubble_core.ratings` exists to prevent, and the frontend was the
     #: second place.
-    lean_left_max: float = -15.0
-    lean_right_min: float = 15.0
+    #: Required, not defaulted: a default here is a second copy of the
+    #: threshold, and the one place it would be read from is exactly the
+    #: client this field exists to stop from guessing.
+    lean_left_max: float
+    lean_right_min: float
     #: The publisher's own icon, hotlinked (CLAUDE.md 8.2). Absent for an
     #: outlet with none on record -- the UI falls back to a monogram rather
     #: than a generic newspaper glyph, which would misrepresent the source.
@@ -170,7 +173,6 @@ class OutletRead(DisplaySchema):
 
 class OutletDetail(OutletRead):
     description_md: I18nString | None = None
-    article_count_30d: int = 0
     #: The house behind the newsroom, in full. `newsroom.owner` carries only a
     #: name and slug because it rides along on every article teaser; this is the
     #: ownership structure, and it is what makes the outlet page able to answer

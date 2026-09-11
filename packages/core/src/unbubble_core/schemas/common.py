@@ -12,9 +12,18 @@ class DisplaySchema(BaseModel):
 
     ``from_attributes`` lets these be built straight from ORM objects; the
     fields listed are the only ones that ever leave the process.
+
+    ``extra="forbid"`` because the failure it prevents had already happened
+    twice. Pydantic's default is to discard a keyword the model does not
+    declare, so `_source` passed the lean thresholds into `StorySource` for
+    months and they were dropped on the floor -- the frontend read them off
+    `OutletRead` instead and nobody noticed the other half was dead. A schema
+    that silently ignores what it is handed cannot be the place the two-store
+    boundary is enforced, because "the field is not declared" has to be an
+    error rather than a quiet no-op.
     """
 
-    model_config = ConfigDict(from_attributes=True, frozen=True)
+    model_config = ConfigDict(from_attributes=True, frozen=True, extra="forbid")
 
 
 class I18nString(DisplaySchema):

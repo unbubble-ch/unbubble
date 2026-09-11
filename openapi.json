@@ -27,6 +27,7 @@
         "type": "object"
       },
       "AnalysisBreakdown": {
+        "additionalProperties": false,
         "description": "How much source material supports the within-article bias checks.\n\nThese are coverage counts, not scores for how biased an article is. Textual\nomissions and framing observations are contextual findings and cannot be\nadded together as though unlike claims were one quantity.",
         "properties": {
           "basic_framing_articles": {
@@ -69,6 +70,7 @@
         "type": "string"
       },
       "ArticleTeaser": {
+        "additionalProperties": false,
         "description": "A member article as it appears on the story page.\n\n``title`` is always exactly what the publisher printed. ``title_translated``\nis the same headline in the reader's language, and it is what the page\nleads with: an untranslated French headline shown to a reader who does not\nread French keeps them inside precisely the bubble this product exists to\nopen. The original stays on the page underneath it -- seeing that a French\nnewsroom said this, in French, is the other half of the point -- but it is\nno longer the only thing offered.",
         "properties": {
           "gist": {
@@ -199,6 +201,7 @@
         "type": "object"
       },
       "BalanceReport": {
+        "additionalProperties": false,
         "description": "What the front page shows, counted.\n\nOne scope, not two. This used to carry a `corpus` scope beside `page` on the\nargument that \"the page is 60% right-covered\" means something different\nagainst a corpus that is 60% right-covered than against one that is 40% --\na faithful sample versus selection amplifying a skew.\n\nThat argument is sound and the field still lost its place. The dashboard's\njob is to let a reader audit what we put in front of them, and a second set\nof numbers describing stories no reader ever saw invites precisely the\nconfusion the audit exists to remove -- including from us: the first reading\nof \"balance got worse\" in this project came from quoting corpus composition\nat a question about page selection. Removed here rather than merely hidden\nin the template, so it cannot quietly come back as a chart.\n\nThe pool a story was drawn from is still reported, where it belongs: as\n`balance_classes`, which is what the selector actually had to choose from.",
         "properties": {
           "balance_classes": {
@@ -263,6 +266,7 @@
         "type": "object"
       },
       "BalanceScope": {
+        "additionalProperties": false,
         "description": "One population to count over.",
         "properties": {
           "analysis": {
@@ -355,6 +359,7 @@
         "type": "string"
       },
       "Citation": {
+        "additionalProperties": false,
         "description": "Provenance for a rating. Rendered in the tooltip next to every badge.",
         "properties": {
           "measured_title": {
@@ -403,6 +408,7 @@
         "type": "object"
       },
       "ClusteringParameters": {
+        "additionalProperties": false,
         "description": "The two-stage decision: retrieval, then discrimination.",
         "properties": {
           "blob_threshold": {
@@ -457,6 +463,7 @@
         "type": "object"
       },
       "CommentaryParameters": {
+        "additionalProperties": false,
         "description": "When an article is linked as commentary rather than counted as coverage.",
         "properties": {
           "event_min": {
@@ -496,6 +503,7 @@
         "type": "object"
       },
       "CorpusStats": {
+        "additionalProperties": false,
         "description": "The corpus right now, and what arrived in the last 24 hours.",
         "properties": {
           "articles_last_24h": {
@@ -539,6 +547,7 @@
         "type": "object"
       },
       "CostByPurpose": {
+        "additionalProperties": false,
         "description": "One call type's cost and cache behaviour.",
         "properties": {
           "cache_hit_share": {
@@ -579,6 +588,7 @@
         "type": "object"
       },
       "CostStats": {
+        "additionalProperties": false,
         "description": "What the models have cost, over the window and today.",
         "properties": {
           "by_purpose": {
@@ -616,6 +626,7 @@
         "type": "object"
       },
       "Coverage": {
+        "additionalProperties": false,
         "description": "The shape of a story's coverage: political, linguistic, structural.\n\nThis is unbubble's substitute for a photograph. A newspaper front page\nranks stories by editorial judgement; this ranks them by who covered them,\nwhich is information no front page carries.\n\n``unrated`` is displayed, never hidden. f\u00f6g measured no Italian-language\ntitle and did not measure Watson under that name, so a story can be\ngenuinely well covered and still have a large unrated share. Normalising\nthat away would turn an honest gap into an implied claim.",
         "properties": {
           "by_language": {
@@ -722,6 +733,7 @@
         "type": "object"
       },
       "EmbeddingMap": {
+        "additionalProperties": false,
         "description": "A dated sample of the embedding space, for the methodology page's figure.",
         "properties": {
           "generated_at": {
@@ -754,6 +766,7 @@
         "type": "object"
       },
       "EmbeddingParameters": {
+        "additionalProperties": false,
         "description": "The embedding space every story is found in.",
         "properties": {
           "backfill_days": {
@@ -793,6 +806,7 @@
         "type": "object"
       },
       "EmbeddingPoint": {
+        "additionalProperties": false,
         "description": "One article's position in the projected embedding space.\n\nNamed `EmbeddingPoint` rather than `EmbeddingMapPoint` -- the table it is\nread from is `unbubble_core.models.exports.EmbeddingMapPoint`, and a schema\nmodule and a model module defining the identical name is exactly what the\nmodel/schema naming convention elsewhere avoids (`Story` vs `StorySummary`).",
         "properties": {
           "language": {
@@ -838,6 +852,7 @@
         "type": "object"
       },
       "FrontpageParameters": {
+        "additionalProperties": false,
         "description": "How the front page is assembled and balanced.",
         "properties": {
           "blind_spot_floor": {
@@ -942,6 +957,7 @@
         "type": "object"
       },
       "GuardrailFailure": {
+        "additionalProperties": false,
         "description": "One recurring shape of mechanical guardrail failure.\n\n`shape` has its quoted literals (outlet slugs, language codes) replaced\nwith `X`, which is what turns two hundred one-off messages into a ranked\nlist of real causes (see `unbubble_core.llm.validation.shape_of`).",
         "properties": {
           "bucket": {
@@ -971,6 +987,7 @@
         "type": "object"
       },
       "GuardrailStats": {
+        "additionalProperties": false,
         "description": "Guardrail failures over the reporting window, ranked.",
         "properties": {
           "syntheses_checked": {
@@ -1034,6 +1051,7 @@
         "type": "object"
       },
       "HomePage": {
+        "additionalProperties": false,
         "description": "The front page as a uniform list, not a fixed set of named slots.\n\nIt used to be one field per section, each a different shape -- `Section` here,\na bare list there, a dict of lists for the regions. That forced the frontend\nto know every section by name and hard-code its own copy of the ordering, and\nit made \"add a section\" a change in three files. A list the page loops over\nalso means every row gets the same carousel, cap and \"show all\" behaviour for\nfree.",
         "properties": {
           "balance": {
@@ -1067,6 +1085,7 @@
         "type": "object"
       },
       "I18nString": {
+        "additionalProperties": false,
         "description": "A trilingual label from reference data.",
         "properties": {
           "de": {
@@ -1091,6 +1110,7 @@
         "type": "object"
       },
       "IngestionParameters": {
+        "additionalProperties": false,
         "description": "What \"fetching an article\" means, and its limits.",
         "properties": {
           "article_retention_days": {
@@ -1140,6 +1160,7 @@
         "type": "string"
       },
       "LeanBreakdown": {
+        "additionalProperties": false,
         "description": "Stories by which measured positions are present in their coverage.\n\nPresence, not counts of newsrooms: the question a reader has is \"would I\nhave seen this\", and one covering newsroom on a side answers it.",
         "properties": {
           "both_sides": {
@@ -1192,6 +1213,7 @@
         "type": "object"
       },
       "LeanBucket": {
+        "additionalProperties": false,
         "description": "How many newsrooms of one political position covered a story.",
         "properties": {
           "newsrooms": {
@@ -1212,6 +1234,7 @@
         "type": "object"
       },
       "MethodologyParameters": {
+        "additionalProperties": false,
         "description": "Every threshold this page's prose refers to, read from the running config.\n\nGrouped by pipeline stage rather than alphabetically, so a reader can find\na value next to the paragraph that explains it. If a number in the text\nand a number here ever disagree, this one is right -- it is not retyped by\nhand.",
         "properties": {
           "clustering": {
@@ -1253,6 +1276,7 @@
         "type": "object"
       },
       "MethodologyReport": {
+        "additionalProperties": false,
         "description": "Everything the methodology page needs, live.",
         "properties": {
           "corpus": {
@@ -1308,6 +1332,7 @@
         "type": "object"
       },
       "NewsroomRead": {
+        "additionalProperties": false,
         "properties": {
           "city": {
             "anyOf": [
@@ -1369,12 +1394,8 @@
         "type": "object"
       },
       "OutletDetail": {
+        "additionalProperties": false,
         "properties": {
-          "article_count_30d": {
-            "default": 0,
-            "title": "Article Count 30D",
-            "type": "integer"
-          },
           "cadence": {
             "$ref": "#/components/schemas/Cadence"
           },
@@ -1446,12 +1467,10 @@
             "title": "Lean"
           },
           "lean_left_max": {
-            "default": -15.0,
             "title": "Lean Left Max",
             "type": "number"
           },
           "lean_right_min": {
-            "default": 15.0,
             "title": "Lean Right Min",
             "type": "number"
           },
@@ -1558,12 +1577,15 @@
           "language",
           "paywall_model",
           "cadence",
-          "newsroom"
+          "newsroom",
+          "lean_left_max",
+          "lean_right_min"
         ],
         "title": "OutletDetail",
         "type": "object"
       },
       "OutletRead": {
+        "additionalProperties": false,
         "properties": {
           "cadence": {
             "$ref": "#/components/schemas/Cadence"
@@ -1626,12 +1648,10 @@
             "title": "Lean"
           },
           "lean_left_max": {
-            "default": -15.0,
             "title": "Lean Left Max",
             "type": "number"
           },
           "lean_right_min": {
-            "default": 15.0,
             "title": "Lean Right Min",
             "type": "number"
           },
@@ -1728,12 +1748,15 @@
           "language",
           "paywall_model",
           "cadence",
-          "newsroom"
+          "newsroom",
+          "lean_left_max",
+          "lean_right_min"
         ],
         "title": "OutletRead",
         "type": "object"
       },
       "OutletTally": {
+        "additionalProperties": false,
         "description": "How much of the page one masthead accounts for.",
         "properties": {
           "articles": {
@@ -1784,6 +1807,7 @@
         "type": "object"
       },
       "OwnerRead": {
+        "additionalProperties": false,
         "properties": {
           "controlled_by": {
             "anyOf": [
@@ -1874,6 +1898,7 @@
         "type": "string"
       },
       "Page_StorySummary_": {
+        "additionalProperties": false,
         "properties": {
           "items": {
             "items": {
@@ -1905,6 +1930,7 @@
         "type": "object"
       },
       "PairRelationship": {
+        "additionalProperties": false,
         "description": "One scored pair: what cosine says, what the reranker says, and the truth.",
         "properties": {
           "cosine": {
@@ -1943,6 +1969,7 @@
         "type": "string"
       },
       "Perspective": {
+        "additionalProperties": false,
         "description": "One newsroom's framing, as data.\n\nThe API deliberately does not serve the model's markdown. Rendering\nmodel-written markup in a browser is an XSS surface for no benefit, and the\nstory page wants these as components anyway so a claim can link to the\narticles behind it.",
         "properties": {
           "evidence_scope": {
@@ -1977,6 +2004,7 @@
         "type": "object"
       },
       "PublisherDetail": {
+        "additionalProperties": false,
         "description": "A publishing house, with everything it owns.\n\nSeparate from `OwnerRead`, which rides along on every outlet and must stay\nsmall. This is the profile page: who controls the house, in what legal form,\nand which newsrooms and mastheads answer to it -- the ownership-concentration\npicture CLAUDE.md 1.2 calls a media-literacy feature in its own right, since\nthe same article appearing under seven titles is one newsroom's work.",
         "properties": {
           "controlled_by": {
@@ -2125,6 +2153,7 @@
         "type": "object"
       },
       "PublisherNewsroom": {
+        "additionalProperties": false,
         "properties": {
           "id": {
             "format": "uuid",
@@ -2167,6 +2196,7 @@
         "type": "string"
       },
       "RatingRead": {
+        "additionalProperties": false,
         "description": "Never a bare number: value, scale and citation travel together.",
         "properties": {
           "citation": {
@@ -2217,6 +2247,7 @@
         "type": "object"
       },
       "RegionBreakdown": {
+        "additionalProperties": false,
         "description": "The language axis, which is complete where the political one is not.\n\nf\u00f6g measured no Italian-language title, so lean has a permanent gap; every\narticle has a language. Shares are reported against `newsrooms_tracked`\nbecause unbubble follows seven German-language newsrooms against two French\nand two Italian -- an absolute count would read our own source list as\nindifference in the Romandie (CLAUDE.md 8.2).",
         "properties": {
           "articles": {
@@ -2256,6 +2287,7 @@
         "type": "object"
       },
       "RelationshipSample": {
+        "additionalProperties": false,
         "description": "A dated sample of scored pairs, for the cosine-vs-reranker figure.\n\nNamed without \"Pair...Sample\" on purpose: `unbubble_core.models.exports`\nalready has a `PairRelationshipSample` table, and a schema module and a\nmodel module both defining that exact name is the kind of near-collision\nthe model/schema naming convention elsewhere in this package exists to\navoid (`Story` vs `StorySummary`, `Outlet` vs `OutletRead`).",
         "properties": {
           "generated_at": {
@@ -2288,6 +2320,7 @@
         "type": "object"
       },
       "Section": {
+        "additionalProperties": false,
         "description": "A titled list of stories, plus why these stories are in it.",
         "properties": {
           "key": {
@@ -2335,6 +2368,7 @@
         "type": "object"
       },
       "SingletonParameters": {
+        "additionalProperties": false,
         "description": "When one newsroom's article stands alone as a story.",
         "properties": {
           "max_cluster_rate": {
@@ -2369,6 +2403,7 @@
         "type": "object"
       },
       "SourceStats": {
+        "additionalProperties": false,
         "description": "The launch set, in numbers rather than a claim.",
         "properties": {
           "newsrooms": {
@@ -2391,6 +2426,7 @@
         "type": "object"
       },
       "StoryCommentaryRead": {
+        "additionalProperties": false,
         "description": "An article about this story's subject that is not a report of its event.\n\nA **separate field from `sources`**, and the separation is the whole point:\nthe gate counts newsrooms through `sources` and the page prints both counts as\nits transparency feature, so nothing here may touch either number\n(CLAUDE.md 6). It renders in the same list as the other articles, marked,\nbecause the reader should be able to see that this particular choice is less\nabout getting informed and more about getting a perspective on the wider\nsubject (CLAUDE.md 1.4).\n\nIt carries a newsroom already counted under `sources` as readily as one that\nis not, because a newsroom that reported the event *and* argued about it has\ndone two different things.",
         "properties": {
           "article": {
@@ -2439,6 +2475,7 @@
         "type": "object"
       },
       "StoryDetail": {
+        "additionalProperties": false,
         "properties": {
           "article_count": {
             "title": "Article Count",
@@ -2607,6 +2644,7 @@
         "type": "object"
       },
       "StoryGateParameters": {
+        "additionalProperties": false,
         "description": "When a cluster becomes a public story.",
         "properties": {
           "min_newsrooms": {
@@ -2636,6 +2674,7 @@
         "type": "object"
       },
       "StorySource": {
+        "additionalProperties": false,
         "description": "One counted newsroom's contribution to a story.\n\nThe story page renders one row per entry, so the seven rows under\n\"7 Redaktionen\" are the same seven the gate counted -- by construction,\nnot because two pieces of code agree. Grouping in the browser instead\nproduced a list where Watson appeared twice and the filter counted eleven\nsources beside a sidebar saying seven.",
         "properties": {
           "article": {
@@ -2697,6 +2736,7 @@
         "type": "object"
       },
       "StoryStats": {
+        "additionalProperties": false,
         "description": "Stories by what stage of the pipeline they are at.",
         "properties": {
           "candidate": {
@@ -2739,6 +2779,7 @@
         "type": "string"
       },
       "StorySummary": {
+        "additionalProperties": false,
         "description": "Feed item. The default feed shows the whole country, not one language.",
         "properties": {
           "article_count": {
@@ -2882,6 +2923,7 @@
         "type": "object"
       },
       "SynthesisClaim": {
+        "additionalProperties": false,
         "description": "One claim from the synthesis, with the outlets backing it.\n\nKeyed by slug rather than id: that is what the model produces, what the\nguardrails validate, and what the story page matches against. Declaring\n``outlet_ids`` here meant Pydantic silently dropped the attribution on the\nway out, so the source chips rendered with nothing behind them.",
         "properties": {
           "claim": {
@@ -2926,6 +2968,7 @@
         "type": "object"
       },
       "SynthesisParameters": {
+        "additionalProperties": false,
         "description": "The models and rules behind the written comparison.",
         "properties": {
           "auto_publish": {
@@ -2987,6 +3030,7 @@
         "type": "object"
       },
       "SynthesisRead": {
+        "additionalProperties": false,
         "properties": {
           "blind_spots": {
             "title": "Blind Spots",
@@ -3051,6 +3095,7 @@
         "type": "object"
       },
       "SynthesisStats": {
+        "additionalProperties": false,
         "description": "Syntheses -- one row per story, per language, per version -- by status.",
         "properties": {
           "draft": {
@@ -3073,6 +3118,7 @@
         "type": "object"
       },
       "TriageStats": {
+        "additionalProperties": false,
         "description": "What the LLM triage decided over the reporting window.",
         "properties": {
           "approved": {

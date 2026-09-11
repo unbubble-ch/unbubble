@@ -14,8 +14,8 @@ from unbubble_core.frontpage import (
     relevance,
     select,
 )
-from unbubble_core.schemas.media import RatingRead
 from unbubble_core.schemas.story import Coverage, LeanBucket, StorySummary
+from unbubble_core.testing import outlet_payload, rating_payload
 
 SETTINGS = Settings(_env_file=None)  # type: ignore[call-arg]
 NOW = datetime(2026, 8, 23, 12, 0, tzinfo=UTC)
@@ -41,36 +41,8 @@ def _story(
     measured: list[tuple[float, str] | None] = list(quality) if quality else [None]
     outlets = []
     for entry in measured:
-        ratings = (
-            []
-            if entry is None
-            else [
-                RatingRead(
-                    dimension="quality",
-                    value=entry[0],
-                    scale=entry[1],
-                    source_citation={"study": "x", "measured_title": "x", "year": 2024},
-                )
-            ]
-        )
-        outlets.append(
-            {
-                "id": uuid.uuid4(),
-                "name": "O",
-                "slug": "o",
-                "url": "https://example.ch",
-                "language": "de",
-                "paywall_model": "free",
-                "cadence": "daily",
-                "newsroom": {
-                    "id": uuid.uuid4(),
-                    "name": "N",
-                    "slug": "n",
-                    "owner": {"id": uuid.uuid4(), "name": "P", "slug": "p"},
-                },
-                "ratings": ratings,
-            }
-        )
+        ratings = [] if entry is None else [rating_payload("quality", entry[0], entry[1])]
+        outlets.append(outlet_payload(SETTINGS, ratings=ratings))
     return StorySummary(
         id=uuid.uuid4(),
         slug="s",

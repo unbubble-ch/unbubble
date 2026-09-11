@@ -5,11 +5,10 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from unbubble_api.coverage import outlet_read
+from unbubble_api.coverage import outlet_fields, outlet_read
 from unbubble_api.deps import AppSettings, DbSession
 from unbubble_api.routers.publishers import publisher_detail
 from unbubble_core.models import Newsroom, Outlet
-from unbubble_core.ratings import bucket_of
 from unbubble_core.schemas import OutletDetail, OutletRead
 
 router = APIRouter(prefix="/outlets", tags=["outlets"])
@@ -46,11 +45,6 @@ def get_outlet(slug: str, db: DbSession, settings: AppSettings) -> OutletDetail:
     # the ownership structure, not a label -- and it is what the reader's
     # ownership filters will eventually traverse.
     publisher = publisher_detail(db, outlet.newsroom.owner, settings)
-    return OutletDetail.model_validate(outlet).model_copy(
-        update={
-            "lean": bucket_of(outlet, settings),
-            "publisher": publisher,
-            "lean_left_max": settings.lean_left_max,
-            "lean_right_min": settings.lean_right_min,
-        }
+    return OutletDetail.model_validate(
+        {**outlet_fields(OutletDetail, outlet, settings), "publisher": publisher}
     )
