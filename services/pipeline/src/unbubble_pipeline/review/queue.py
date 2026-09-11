@@ -3,7 +3,7 @@
 The counting rule is the whole point of this module. A language awaits review
 only when its newest unreviewed draft is newer than what is already published
 in that language -- approving leaves superseded versions at `draft`, because
-syntheses are append-only (CLAUDE.md 6), so "has a draft" re-queued every story
+syntheses are append-only (docs/ARCHITECTURE.md 6), so "has a draft" re-queued every story
 that had ever been approved: 54 stories reported where 12 were real, and the
 draft offered was then older than the published one.
 
@@ -34,7 +34,7 @@ def newest_drafts(story: Story) -> dict[str, Synthesis]:
     A draft only counts when it is newer than what is already published in that
     language. Approving publishes the newest draft and leaves the versions it
     superseded sitting at `draft` -- append-only syntheses are never rewritten
-    (CLAUDE.md 6) -- so without this comparison an approved story came straight
+    (docs/ARCHITECTURE.md 6) -- so without this comparison an approved story came straight
     back into the queue carrying its own history, and the reviewer was asked to
     re-read work they had already signed off. Worse, the draft offered was then
     an *older* version than the published one, so approving it published stale

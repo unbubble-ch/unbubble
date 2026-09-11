@@ -1,6 +1,6 @@
 """Paywall detection.
 
-Never circumvent a paywall or registration wall (CLAUDE.md 2.1). The job here
+Never circumvent a paywall or registration wall (docs/legal.md 2.1). The job here
 is only to *recognise* one, so the article is recorded as ``teaser_only`` and
 no full text is ever stored for it.
 

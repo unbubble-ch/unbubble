@@ -1,7 +1,7 @@
 """``python -m unbubble_pipeline.telegram_bot`` -- approve syntheses from a phone.
 
-Launch policy is "a human approves everything" (CLAUDE.md 7.4), and human review
-time is the scarce resource in the whole plan (CLAUDE.md 9). A queue that can
+Launch policy is "a human approves everything" (docs/ARCHITECTURE.md 7.4), and human review
+time is the scarce resource in the whole plan (docs/project-status.md 9). A queue that can
 only be worked from a terminal is a queue worked once a day; one that can be
 worked from a phone in a tram is worked continuously. That is the entire
 rationale for this file.
@@ -63,7 +63,7 @@ CALLBACK_LIMIT = 64
 #: No score is asked for, and none is recorded. The judgement is already binary:
 #: a reviewer who does not think a synthesis is good enough does not approve it,
 #: so a 1-to-5 scale on top asks the same question twice and slows the queue --
-#: which matters, because review time is the scarce resource (CLAUDE.md 9). The
+#: which matters, because review time is the scarce resource (docs/project-status.md 9). The
 #: signal that governs auto-publish is the rolling *approval rate*, which is what
 #: a yes-or-no decision actually produces.
 

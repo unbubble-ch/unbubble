@@ -1,7 +1,7 @@
 """Writing one synthesis row, and rendering the document a human reads.
 
 Syntheses are append-only: every attempt is a new version, so a prompt change
-ships as a backfill and the old version keeps its reviews (CLAUDE.md 7.4).
+ships as a backfill and the old version keeps its reviews (docs/ARCHITECTURE.md 7.4).
 Nothing here decides whether text is published -- it lands as a draft, or as
 `rejected` when the guardrails vetoed it, and a person or the triage decides.
 """
@@ -63,7 +63,7 @@ def persist(
             output_md=as_markdown(output, covering_outlets(snapshot)),
             claims=[claim.model_dump(mode="json") for claim in output.claims],
             # Draft, not published: launch runs in "a human approves
-            # everything" mode (CLAUDE.md 7.4). Nothing reaches a reader
+            # everything" mode (docs/ARCHITECTURE.md 7.4). Nothing reaches a reader
             # because a machine liked it.
             status=SynthesisStatus.DRAFT if ok else SynthesisStatus.REJECTED,
             validation_report=report,
@@ -72,7 +72,7 @@ def persist(
 
 
 def as_markdown(output: StorySynthesis, names: Mapping[str, str] | None = None) -> str:
-    """Render the structured output into the fixed section order (CLAUDE.md 7.2).
+    """Render the structured output into the fixed section order (docs/ARCHITECTURE.md 7.2).
 
     ``names`` maps outlet slug to the masthead's display name. Without it the
     paragraphs are headed by raw slugs -- "**corriere-del-ticino**",

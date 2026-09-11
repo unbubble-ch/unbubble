@@ -102,7 +102,7 @@ class TestOneClickFlow:
     An earlier version asked for a 1-to-5 score after Freigeben. It was the same
     question twice -- a reviewer who does not think a synthesis is good enough
     does not approve it -- and it doubled the taps on a queue whose bottleneck is
-    human attention (CLAUDE.md 9).
+    human attention (docs/project-status.md 9).
     """
 
     STORY = "0b2f5a34-9c1e-4f7a-8d3b-2e6c1a9f4b58"
@@ -175,7 +175,7 @@ class TestOneClickFlow:
 
 def test_a_rejection_is_one_judgement_per_language() -> None:
     """A single decision about one story wrote six faithfulness-1 rows, because
-    every stale draft got a review. The rolling average CLAUDE.md 7.4 relies on
+    every stale draft got a review. The rolling average docs/ARCHITECTURE.md 7.4 relies on
     was then weighted by how many superseded drafts a story had.
 
     Asserted on the shape rather than the database: `reject_story` records only
@@ -197,7 +197,7 @@ def _synthesis(language: str, version: int, status: SynthesisStatus) -> Synthesi
 
 def test_an_approved_story_leaves_the_queue() -> None:
     """Approving publishes the newest draft and leaves the ones it superseded at
-    `draft`, because syntheses are append-only and never rewritten (CLAUDE.md 6).
+    `draft`, because syntheses are append-only and never rewritten (docs/ARCHITECTURE.md 6).
 
     The queue counted any story holding a draft, so every story that had ever
     been approved came straight back with its own history attached -- 54 stories

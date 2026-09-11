@@ -3,13 +3,13 @@
 Two things live here, and keeping them together is the point. `build_input`
 decides which evidence a story contributes -- extracts rather than article
 text, so retention can purge full text while syntheses stay reproducible
-(CLAUDE.md 6) -- and the render functions turn that snapshot into the exact
+(docs/ARCHITECTURE.md 6) -- and the render functions turn that snapshot into the exact
 prose the prompt carries. A change to one without the other is how a synthesis
 ends up asserting something its own evidence contradicts.
 
 `coverage_breakdown` is the clearest case: it returns both the lines the model
 reads and the set the mechanical guardrail checks the answer against, so the
-prompt and the check agree by construction (CLAUDE.md 7.3).
+prompt and the check agree by construction (docs/ARCHITECTURE.md 7.3).
 """
 
 from typing import Any
@@ -58,7 +58,7 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
     """The frozen input snapshot, plus per-outlet source text for validation.
 
     Extracts rather than article text, so retention can purge full text while
-    syntheses stay reproducible (CLAUDE.md 6).
+    syntheses stay reproducible (docs/ARCHITECTURE.md 6).
     """
     per_outlet: dict[str, list[dict[str, Any]]] = {}
     # Commentary is a perspective, not a second-class citizen.
@@ -69,7 +69,7 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
     # NZZ and Weltwoche alone, because those were the only two Stage 2 could
     # see. For a product whose subject is *how newsrooms frame things*, an
     # argument about the story is at least as revealing as another report of the
-    # event -- and CLAUDE.md 4.4 records that event clustering structurally
+    # event -- and docs/ARCHITECTURE.md 4.4 records that event clustering structurally
     # cannot hold such pieces, which is why `story_commentary` exists at all.
     # Excluding them from the synthesis meant the outlets that write mostly
     # commentary -- the measured poles, the ones the feature was built for --
@@ -250,7 +250,7 @@ def extract_block(slug: str, entry: dict[str, Any]) -> str:
     # Stated, not implied. A commentary is a full perspective and belongs in the
     # comparison -- but calling an argument a report would misdescribe both it
     # and the story, and the newsroom counts beside it deliberately exclude it
-    # (CLAUDE.md 6). Naming the kind lets the synthesis write "X kommentiert"
+    # (docs/ARCHITECTURE.md 6). Naming the kind lets the synthesis write "X kommentiert"
     # rather than "X berichtet", which is the honest sentence in either case.
     kind = (
         "\nArt: Kommentar zum Thema (kein Bericht ueber das Ereignis; "
@@ -324,7 +324,7 @@ def coverage_breakdown(story: Story) -> tuple[str, set[str]]:
     blind-spots section claiming "keine Berichterstattung aus der Romandie"
     while RTS Info's block sat a few hundred tokens above it. The returned set
     is also what the mechanical guardrail checks the output against
-    (CLAUDE.md 7.3), so the prompt and the check agree by construction.
+    (docs/ARCHITECTURE.md 7.3), so the prompt and the check agree by construction.
 
     **Commentary counts here too, and leaving it out reproduced the original
     bug one layer down.** With commentary excluded, a synthesis wrote "keine der

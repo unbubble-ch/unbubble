@@ -10,7 +10,7 @@ day of Swiss news this was not a marginal effect. No threshold worked at all:
       0.80         63         51              0 / 9
 
 At every setting either one blob swallowed most of the corpus or the events
-fell apart. So clustering runs in three stages (CLAUDE.md 4.4 permits either
+fell apart. So clustering runs in three stages (docs/ARCHITECTURE.md 4.4 permits either
 "agglomerative or simple threshold grouping"; the measurement chose):
 
 1. **Blobs.** Union-find over the sparse kNN graph at a deliberately generous

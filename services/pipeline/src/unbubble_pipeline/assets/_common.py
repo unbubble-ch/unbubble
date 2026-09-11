@@ -25,7 +25,7 @@ def fail_if_nothing_worked(
     genuinely processed its batch, and `done == 0` was just a number in the
     metadata that nobody was reading. A run that achieves nothing must be red,
     because the Dagster UI is the only thing watching until error tracking is
-    wired up (CLAUDE.md open item 6).
+    wired up (docs/project-status.md 10 (open item 6)).
 
     The ingestion half has the same shape and the same history: a poll in which
     every request failed -- DNS down, egress blocked, a crawler suddenly banned

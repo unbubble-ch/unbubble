@@ -3,7 +3,7 @@
 Extract once per article, then synthesise once per output language. Never
 generate one language and translate: Apertus reads DE/FR/IT natively, and
 feeding it the extracts in their original wording is what preserves the nuance
-the whole product is about (CLAUDE.md 7.1).
+the whole product is about (docs/ARCHITECTURE.md 7.1).
 """
 
 import uuid
@@ -43,7 +43,7 @@ class SynthesizeConfig(Config):
     Both default to the settings, so the hourly schedule needs no config. A
     backfill sets `limit` to scope the work and `max_usd` to put a ceiling under
     the daily cap -- "twenty stories, at most two dollars" is a statement someone
-    can make before a prompt change goes to the whole corpus (CLAUDE.md 7.4).
+    can make before a prompt change goes to the whole corpus (docs/ARCHITECTURE.md 7.4).
     """
 
     limit: int | None = None
@@ -242,10 +242,10 @@ def synthesize(
     ``rejected`` rather than dropped -- the review UI needs to see what was
     wrong -- and the story still publishes from extracts with "Zusammenfassung
     folgt". A story page never depends on the hardest model call succeeding
-    (CLAUDE.md 7.3).
+    (docs/ARCHITECTURE.md 7.3).
 
     Nothing is marked published here. Launch runs in "a human approves
-    everything" mode (CLAUDE.md 7.4).
+    everything" mode (docs/ARCHITECTURE.md 7.4).
     """
     settings = get_settings()
     if not _budget_left(context, db, config.max_usd):

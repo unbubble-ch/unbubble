@@ -3,7 +3,7 @@
 Three calls with identical input; only the output language differs. The input is
 the Stage 1 extracts in their *original* languages -- Apertus reads DE/FR/IT
 natively, and translating first would flatten exactly the nuance this product
-exists to show (CLAUDE.md 7.1).
+exists to show (docs/ARCHITECTURE.md 7.1).
 
 Syntheses are append-only. A prompt change ships as a backfill that writes
 version n+1; version n keeps its reviews so the two can be compared on numbers.
@@ -172,7 +172,7 @@ def _synthesise_language(
 
     # A synthesis that fails the mechanical checks is stored as rejected,
     # never silently dropped: the review UI needs to see what was wrong,
-    # and the story still publishes from extracts (CLAUDE.md 7.3).
+    # and the story still publishes from extracts (docs/ARCHITECTURE.md 7.3).
     persist.persist(
         session,
         story=story,

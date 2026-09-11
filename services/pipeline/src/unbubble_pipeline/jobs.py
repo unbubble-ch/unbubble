@@ -197,7 +197,7 @@ methodology_figures_schedule = ScheduleDefinition(
 # hand with a story limit and a franc ceiling (`make ops ARGS="backfill --limit
 # 20 --max-usd 2"`). Same queue key as the hourly run so the two never
 # synthesise the same stories at once. This is what a prompt change is tried on
-# before it reaches the corpus (CLAUDE.md 7.4): thirteen prompt versions in six
+# before it reaches the corpus (docs/ARCHITECTURE.md 7.4): thirteen prompt versions in six
 # days each re-queued every published story, at about USD 20 a time.
 synthesis_backfill_job = define_asset_job(
     name="synthesis_backfill",

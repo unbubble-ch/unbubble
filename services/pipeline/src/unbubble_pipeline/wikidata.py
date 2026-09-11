@@ -48,7 +48,7 @@ COMMONS = "https://commons.wikimedia.org/w/api.php"
 
 #: Reference lookups are not article crawling, but they go out under the same
 #: name as everything else: one honestly-identified agent, configured in one
-#: place, is what makes the claim in CLAUDE.md 2.1 checkable rather than a
+#: place, is what makes the claim in docs/legal.md 2.1 checkable rather than a
 #: promise repeated per module. Wikimedia's own policy wants a contact in it,
 #: which `user_agent` carries as a URL.
 

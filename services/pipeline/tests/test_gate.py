@@ -1,7 +1,7 @@
 """The story gate: which clusters become stories, and which must not.
 
 Every case here is one the live pipeline got wrong. The three edges of the
-one-sided floor (CLAUDE.md 3.3) turned 53 promoted stories into 2 on the run
+one-sided floor (docs/sources.md 3.3) turned 53 promoted stories into 2 on the run
 that found them, and all three failed silently -- a football transfer carried
 by Blick and watson looks exactly like a measured blind spot if you count
 articles instead of newsrooms.
@@ -101,7 +101,7 @@ def test_one_newsroom_under_many_mastheads_counts_once() -> None:
     """A syndicated wire story under three mastheads is one newsroom's work.
 
     Presenting it as three is the illusion of plural coverage this product
-    exists to expose (CLAUDE.md 1.2), so committing it ourselves in the gate
+    exists to expose (docs/product.md 1.2), so committing it ourselves in the gate
     would be the worst place of all.
     """
     newsroom = uuid.uuid4()
@@ -209,7 +209,7 @@ def test_the_side_floor_never_exceeds_what_is_tracked() -> None:
 def test_an_italian_only_story_faces_the_reachable_bar() -> None:
     """We track two Italian-language newsrooms, so a three-newsroom bar is not
     a standard there but an exclusion: every single-region story that promoted
-    before this existed was German (CLAUDE.md 3.3)."""
+    before this existed was German (docs/sources.md 3.3)."""
     verdict = _decide(
         [
             _article(_outlet(), language=Language.IT),

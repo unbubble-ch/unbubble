@@ -423,7 +423,7 @@ class TestOutgrown:
 
     def test_a_syndicated_copy_does_not_trigger_a_refresh(self) -> None:
         """The cost rule. Seven Tamedia mastheads carrying one text are one
-        newsroom (CLAUDE.md 3.3), so the comparison does not change and a
+        newsroom (docs/sources.md 3.3), so the comparison does not change and a
         re-synthesis would be spent for nothing."""
         group = uuid.uuid4()
         tamedia = self._desk("tamedia")

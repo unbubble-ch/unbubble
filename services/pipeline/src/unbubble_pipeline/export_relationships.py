@@ -4,14 +4,15 @@ the reranker.
 
 Neither figure can be built from Postgres alone -- both need the article
 vectors, which live only in Qdrant, and the API is never given a path to
-Qdrant (CLAUDE.md's two-store architecture is about full text, but the same
+Qdrant (the two-store architecture in docs/legal.md 2.2 is about full text,
+but the same
 instinct applies: the API reads Postgres, the pipeline reads Qdrant). So this
 script does the one thing only the pipeline can do -- read real vectors for a
 real, recent sample -- and writes back only what is already display-safe: a
 2D position, a language, a title, two scores, a boolean. No vector and no
 article body crosses into either output table.
 
-Both tables are full-replace snapshots (CLAUDE.md 4: clusters are disposable
+Both tables are full-replace snapshots (docs/ARCHITECTURE.md 4: clusters are disposable
 and rebuildable, and so is this). A daily Dagster asset refreshes them. The
 export keeps the previous snapshot when the current window is too thin or the
 vector store is temporarily unavailable, because these figures illustrate the
@@ -67,7 +68,7 @@ def project_2d(vectors: dict[uuid.UUID, list[float]]) -> dict[uuid.UUID, tuple[f
     """UMAP to two dimensions.
 
     Not the clustering decision (that happens in the full-dimensional space
-    with a cross-encoder reranker on top, CLAUDE.md 4.4); this is a picture of
+    with a cross-encoder reranker on top, docs/ARCHITECTURE.md 4.4); this is a picture of
     the space the reranker works in, nothing more -- UMAP is a better picture
     than a linear projection (PCA, used here until 2026-08-31) precisely
     because it bends space to keep genuinely nearby points nearby, which is
@@ -172,7 +173,7 @@ def export_pair_relationships(window_start: datetime, store: VectorStore | None 
     A random sample of reranker scores skews towards whatever the retrieval
     threshold admits most of, which is the boring middle. Stratifying across
     five score bands is what keeps the "genuine pairs 0.835, junk 0.032"
-    story (CLAUDE.md 4.4) visible in the exported sample rather than diluted
+    story (docs/ARCHITECTURE.md 4.4) visible in the exported sample rather than diluted
     out of it.
     """
     store = store or VectorStore(get_settings())

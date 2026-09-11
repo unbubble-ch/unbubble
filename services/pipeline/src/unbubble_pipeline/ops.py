@@ -4,7 +4,7 @@ Three verbs, all of which were done by hand through the instance API on
 2026-08-27 while un-jamming four days of stalled schedule. They exist as a
 module so the next person does not have to rediscover them, and so `deploy.sh`
 can cancel in-flight runs before it recreates the code server -- which is the
-step that orphans them (CLAUDE.md 5, Deployment).
+step that orphans them (docs/ARCHITECTURE.md 5, Deployment).
 
     ops queue                          what is queued or running
     ops cancel-in-flight [--reason R]  cancel every QUEUED/STARTING/STARTED run

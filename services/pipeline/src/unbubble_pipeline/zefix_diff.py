@@ -2,7 +2,7 @@
 the Swiss commercial register.
 
 Unlike :mod:`unbubble_pipeline.wikidata_diff`, Zefix is not a crowd-sourced
-alarm -- it *is* the primary source CLAUDE.md 8.3 already names first
+alarm -- it *is* the primary source docs/product.md 8.3 already names first
 ("Impressum for the newsroom, investor relations or the annual report for the
 ownership"). So this checks the one register-backed fact every owner seed
 asserts, `legal_form`, against the register itself, for every owner that
@@ -25,7 +25,7 @@ itself, neither of which is structured data, so `key_people` and
 `controlled_by` stay a human-reads-the-register task, same as before this
 script existed. Checking `legal_form` mechanically is still worth doing on
 its own: it is the fact every `ownership_type` bucket is derived from, and it
-is the one CLAUDE.md 8.3 flags as already having drifted once (Republik AG
+is the one docs/product.md 8.3 flags as already having drifted once (Republik AG
 was researched down to the wrong layer of its own structure).
 
 For local use, missing `ZEFIX_API_USER` / `ZEFIX_API_PASSWORD` prints where to

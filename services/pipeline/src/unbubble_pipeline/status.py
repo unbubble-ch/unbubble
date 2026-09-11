@@ -87,7 +87,7 @@ def main() -> int:
         # coincidence, so it is printed for every outlet rather than only warned
         # about: a daily whose feed is a few hours deep loses everything during
         # any outage longer than that, permanently, because a feed window moves
-        # away from a late arrival rather than towards it (CLAUDE.md 4.4).
+        # away from a late arrival rather than towards it (docs/ARCHITECTURE.md 4.4).
         print("\nsource depth (distinct days held / articles per day, last 14d):")
         window = now - timedelta(days=14)
         depth_rows = session.execute(

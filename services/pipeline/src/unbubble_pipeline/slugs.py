@@ -1,6 +1,6 @@
 """Story slugs.
 
-A published story's slug is its public URL and must never change (CLAUDE.md 6),
+A published story's slug is its public URL and must never change (docs/ARCHITECTURE.md 6),
 so slugs are language-neutral, generated once at promotion, and made unique by
 suffix rather than by rewriting.
 """
@@ -70,7 +70,7 @@ def invented_words(title: str, headlines: list[str]) -> list[str]:
 
     The one check that matters for a permanent URL. A model asked to name an
     event will supply a plausible place or figure, and a wrong proper noun in a
-    URL cannot be corrected later without breaking the link (CLAUDE.md 6).
+    URL cannot be corrected later without breaking the link (docs/ARCHITECTURE.md 6).
 
     Scoped to capitalised words and numbers, not every word. German capitalises
     all nouns, so this covers the places, people and organisations that matter

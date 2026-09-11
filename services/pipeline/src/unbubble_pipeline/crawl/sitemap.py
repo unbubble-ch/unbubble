@@ -171,7 +171,7 @@ def collect(
     ``<news:name>Neue Zürcher Zeitung</news:name>`` -- so the feed itself cannot
     tell the two apart, but the path can. NZZ am Sonntag is a *separately
     measured title* with its own fög value, and ingesting it under this outlet
-    would attach ``nzz.ch``'s score to it, which CLAUDE.md 3.1 forbids outright.
+    would attach ``nzz.ch``'s score to it, which docs/sources.md 3.1 forbids outright.
     Without this knob the sitemap path is unusable and the outlet stays stuck on
     a 15-item feed that refuses pagination.
     """

@@ -2,7 +2,7 @@
 
 Tamedia runs a shared central newsroom whose articles appear under many
 mastheads. Counting that once is what makes "7 Artikel, 3 Redaktionen" honest,
-and surfacing it is itself a media-literacy feature (CLAUDE.md 1.2).
+and surfacing it is itself a media-literacy feature (docs/product.md 1.2).
 """
 
 from __future__ import annotations

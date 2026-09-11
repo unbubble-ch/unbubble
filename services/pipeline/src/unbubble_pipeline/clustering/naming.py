@@ -1,6 +1,6 @@
 """What a story is called, and therefore what its URL is for ever.
 
-A slug is generated once, at promotion, and never rewritten (CLAUDE.md 6). Two
+A slug is generated once, at promotion, and never rewritten (docs/ARCHITECTURE.md 6). Two
 independent things decide it: which of the cluster's articles stands for the
 event, and what the model makes of that.
 """

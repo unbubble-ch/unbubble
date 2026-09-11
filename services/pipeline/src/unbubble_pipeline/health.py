@@ -5,7 +5,7 @@ failed on an absent credential for over a day, and nothing showed it: the assets
 reported success, the site kept serving the syntheses it already had, and
 "stories stopped updating" is indistinguishable from a quiet news day. The
 credential bug is fixed and an asset that achieves nothing now fails loudly, but
-until error tracking is wired up (CLAUDE.md open item 6) there is still no
+until error tracking is wired up (docs/project-status.md 10 (open item 6)) there is still no
 standing answer to "is inference healthy right now".
 
 So: one command, no infrastructure, reading the ledger we already write. It

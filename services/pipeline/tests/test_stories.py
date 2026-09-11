@@ -1,7 +1,7 @@
 """Matching a cluster to the story it already is.
 
 Clusters are disposable and rebuilt every hour; a story's slug is a permanent
-public URL (CLAUDE.md 6). The gap between those two facts is where this
+public URL (docs/ARCHITECTURE.md 6). The gap between those two facts is where this
 product's worst recorded defect lived: "promote every cluster that has no
 story" minted a fresh story every hour and turned 248 real events into 1682
 stories, sixteen copies apiece. So the property under test throughout is that a
@@ -200,7 +200,7 @@ def test_new_coverage_moves_the_revision_once(session) -> None:  # type: ignore[
 
 def test_a_second_matching_story_is_proposed_never_executed(session) -> None:  # type: ignore[no-untyped-def]
     """Collapsing two stories changes what a live URL shows, so it is a human's
-    decision (CLAUDE.md 6)."""
+    decision (docs/ARCHITECTURE.md 6)."""
     db = session()
     articles = [_article()]
     story, other = _story(), _story()
@@ -249,7 +249,7 @@ def test_a_new_story_is_recognised_by_the_next_cluster_in_the_same_run(session) 
 def test_counts_are_newsrooms_and_articles_both() -> None:
     """ "7 Artikel, 3 Redaktionen" is the syndication-transparency feature, so
     the two numbers are stored separately and neither substitutes for the other
-    (CLAUDE.md 3.3)."""
+    (docs/sources.md 3.3)."""
     story = _story()
     articles = [_article(minutes_ago=i) for i in range(7)]
     articles[0].language = Language.FR

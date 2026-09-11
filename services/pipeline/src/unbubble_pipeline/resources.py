@@ -7,7 +7,7 @@ the asset body.
 Outbound HTTP is the one exception, on purpose. `crawl.polite_client` already
 is that seam and it carries what a bare client cannot -- robots.txt, per-host
 crawl delays, the identified user agent and the refusal to resolve a private
-address (CLAUDE.md 2.1). A second, plainer HTTP resource beside it would be a
+address (docs/legal.md 2.1). A second, plainer HTTP resource beside it would be a
 lawful-access rule with a hole in it, and the backfill scripts that also crawl
 are not assets and could not receive it anyway.
 """

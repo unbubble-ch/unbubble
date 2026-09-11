@@ -8,7 +8,7 @@ is safe. **A photograph has no brevity defence.** A press photo is a separately
 protected work, usually licensed from an agency (Keystone-SDA, AFP, Reuters),
 and there is no "short excerpt" of an image -- you either show it or you do not.
 So the argument that covers our text does not extend to pictures, and this is
-squarely a question for the pre-launch legal session (CLAUDE.md 2, Phase 6).
+squarely a question for the pre-launch legal session (docs/legal.md 2, Phase 6).
 
 ## What this module does, and why that part is safe
 

@@ -88,7 +88,7 @@ def score_pairs(
     were scored 0.025 in one direction and 0.983 in the other; the 0.983 became
     the cached value, union-find drew an edge, and the story page presented two
     unrelated fires -- plus a third in Spain -- as one event with "9 Redaktionen,
-    14 Artikel". CLAUDE.md 4.4 is explicit that a merged story is a credibility
+    14 Artikel". docs/ARCHITECTURE.md 4.4 is explicit that a merged story is a credibility
     failure and that the bias must be towards splitting.
 
     So a pair that looks like an edge is confirmed from the other side and keeps

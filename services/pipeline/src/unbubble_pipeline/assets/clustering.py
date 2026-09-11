@@ -89,7 +89,7 @@ def embed(
     Qdrant holds only derived data and is never backed up; re-running this
     asset rebuilds it. The point payload is restricted to article_id,
     outlet_id, language and published_at -- nothing display-worthy, nothing
-    full text (CLAUDE.md 6), enforced in ``unbubble_core.vectors``.
+    full text (docs/ARCHITECTURE.md 6), enforced in ``unbubble_core.vectors``.
     """
     settings = get_settings()
     store = vector_store.store()
@@ -178,7 +178,7 @@ def syndication_detect(
 
     Tamedia runs a shared central newsroom whose articles appear under many
     mastheads. Counting that once is what makes "7 Artikel, 3 Redaktionen"
-    honest, and surfacing it is itself a media-literacy feature (CLAUDE.md 1.2).
+    honest, and surfacing it is itself a media-literacy feature (docs/product.md 1.2).
     """
     settings = get_settings()
     store = vector_store.store()
@@ -601,7 +601,7 @@ def link_commentary(
     reports, and event clustering has nothing to attach that to. So the "Links"
     column on every story page was filled by Blick (-14) and Le Temps (-10)
     while the left edge of the measured scale never appeared, which understates
-    precisely the range this product exists to show (CLAUDE.md 1.1).
+    precisely the range this product exists to show (docs/product.md 1.1).
 
     Nothing here counts. Links live in `story_commentary`, no gate or newsroom
     total reads that table, and the page gives them their own heading. A

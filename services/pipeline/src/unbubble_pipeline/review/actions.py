@@ -22,7 +22,7 @@ def approve_story(slug: str, reviewer: str, faithfulness: int | None = None) -> 
     `faithfulness` is optional because the decision is already binary: someone
     who does not think a synthesis is good enough does not approve it. A score
     on top asks the same question twice and slows a queue whose bottleneck is
-    human attention (CLAUDE.md 9). It stays available for a deliberate grading
+    human attention (docs/project-status.md 9). It stays available for a deliberate grading
     pass, and the signal that governs auto-publish is the rolling approval rate.
     """
     with session_scope() as session:
@@ -33,7 +33,7 @@ def approve_story(slug: str, reviewer: str, faithfulness: int | None = None) -> 
             return f"no story {slug!r}"
         if story.status == StoryStatus.RETRACTED:
             # A retraction is a decision already taken; approving would quietly
-            # republish it, and CLAUDE.md 6 forbids a re-run changing a
+            # republish it, and docs/ARCHITECTURE.md 6 forbids a re-run changing a
             # published story out from under its URL.
             return f"/{slug} is retracted; approving would republish it. Refusing."
         # Only the newest draft per language: approving an older version would
@@ -76,7 +76,7 @@ def reject_story(slug: str, reviewer: str, note: str) -> str:
         #
         # This matters for more than tidiness. Rejecting wrote one
         # faithfulness-1 row per draft, so a single decision about the Thusis
-        # story produced six of them, and the rolling average that CLAUDE.md 7.4
+        # story produced six of them, and the rolling average that docs/ARCHITECTURE.md 7.4
         # uses to decide when auto-publish is safe was being weighted by how many
         # stale drafts a story happened to have rather than by anyone's opinion.
         judged = newest_drafts(story)

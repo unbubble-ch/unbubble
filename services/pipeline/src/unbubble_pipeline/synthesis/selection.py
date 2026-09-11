@@ -250,7 +250,7 @@ def outgrown(story: Story, since: datetime) -> str | None:
     """Why this story's synthesis is out of date, or None if it still holds.
 
     A story keeps absorbing articles for as long as its cluster stays inside the
-    rolling window (CLAUDE.md 4.4), so the synthesis written on its third
+    rolling window (docs/ARCHITECTURE.md 4.4), so the synthesis written on its third
     newsroom can end up describing a story that now has eight. Measured on the
     first fourteen published stories, six had grown since their synthesis, one
     by three newsrooms and one by five -- each of those insights names a

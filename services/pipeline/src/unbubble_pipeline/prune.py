@@ -2,7 +2,7 @@
 longer supports.
 
 `story_article` only ever grows. That is deliberate: a re-clustering must never
-silently change what a published story shows (CLAUDE.md 6), so the membership is
+silently change what a published story shows (docs/ARCHITECTURE.md 6), so the membership is
 snapshotted at promotion and left alone afterwards. The cost is that a story
 merged *in error* cannot heal. One published story held a Thusis restaurant fire,
 a Neuwilen barn fire and a fire in Estremadura, and after the clustering bug
@@ -12,7 +12,7 @@ members.
 
 This is the deliberate path out, and it is deliberately not automatic. Nothing
 here runs on a schedule: an operator names a story, reads what would be removed,
-and re-runs with `--apply`. Automatic pruning would be the very thing CLAUDE.md 6
+and re-runs with `--apply`. Automatic pruning would be the very thing docs/ARCHITECTURE.md 6
 forbids, arriving by another route.
 
     prune                     stories whose members disagree with the clusters

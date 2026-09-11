@@ -1,7 +1,7 @@
 """LLM triage: read every fresh synthesis against its sources, publish the ones
 with nothing to raise, hand the rest to a human with the reason attached.
 
-Owner's decision of 2026-08-28. "A human approves everything" (CLAUDE.md 7.4)
+Owner's decision of 2026-08-28. "A human approves everything" (docs/ARCHITECTURE.md 7.4)
 was the right launch policy for thirty stories a day and impossible at three
 hundred: the queue held 208 stories the morning after a bulk approval. The
 mechanical guardrails (`llm/validation.py`) stay the hard floor -- a

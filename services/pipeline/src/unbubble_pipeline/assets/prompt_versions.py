@@ -2,7 +2,7 @@
 
 A prompt file is an *input* to the synthesis assets in exactly the way a source
 table is an input to a pipeline, and its sha256 is already what
-`synthesis.prompt_version` records (CLAUDE.md 7.4). Telling Dagster the same
+`synthesis.prompt_version` records (docs/ARCHITECTURE.md 7.4). Telling Dagster the same
 fact closes the gap between "a prompt changed" and "the orchestrator knows":
 editing a prompt now marks the dependent asset unsynced in the UI, and any
 automation condition that keys on staleness fires without anybody remembering to

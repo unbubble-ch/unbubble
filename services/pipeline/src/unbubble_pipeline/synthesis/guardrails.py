@@ -113,7 +113,7 @@ def check_and_repair(
 
     result.report = checks.run(result.output, language)
 
-    # One retry with the failures fed back, which is what CLAUDE.md 5
+    # One retry with the failures fed back, which is what docs/ARCHITECTURE.md 5
     # specifies for LLM output and what `client.structured` already does
     # for schema violations -- these checks are the other half of the same
     # contract, and without the retry a guardrail was a one-strike

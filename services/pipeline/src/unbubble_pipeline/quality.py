@@ -2,7 +2,7 @@
 
 Phase 6's acceptance criterion is one prompt improvement shipped as a backfill
 "with before/after acceptance rates from the report rather than an impression"
-(CLAUDE.md 7.4 makes the same point: no vibes-based prompt changes). This is that
+(docs/ARCHITECTURE.md 7.4 makes the same point: no vibes-based prompt changes). This is that
 report.
 
 Its most useful column is the guardrail breakdown, because guardrail failures

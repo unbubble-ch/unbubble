@@ -37,7 +37,7 @@ class TestInventedWords:
 
     A model asked to name an event will supply a plausible place or number, and
     a wrong proper noun in a URL cannot be corrected later without breaking the
-    link (CLAUDE.md 6).
+    link (docs/ARCHITECTURE.md 6).
     """
 
     HEADLINES: ClassVar[list[str]] = [

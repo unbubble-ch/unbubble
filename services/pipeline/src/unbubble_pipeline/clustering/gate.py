@@ -1,6 +1,6 @@
 """Whether a cluster is a story, and why.
 
-The gate is what this product is named after (CLAUDE.md 3.3): three newsrooms
+The gate is what this product is named after (docs/sources.md 3.3): three newsrooms
 are the right bar for "is there a comparison here" and the wrong one for a
 bubble, which is by definition where fewer newsrooms went. Every relaxation
 below is a case where the ordinary bar is not a standard but a standing
@@ -57,7 +57,7 @@ class GateVerdict:
     reason: GateReason
     #: Newsrooms this cluster reaches, syndication groups already collapsed.
     #: Carried rather than recounted because it is also the denormalised
-    #: ``newsroom_count`` a promoted story keeps (CLAUDE.md 6).
+    #: ``newsroom_count`` a promoted story keeps (docs/ARCHITECTURE.md 6).
     newsrooms: frozenset[uuid.UUID]
     #: The bar this cluster was actually held to: the lowest applicable floor.
     floor: int
@@ -113,7 +113,7 @@ def decide(
             if rated_on_side([a.outlet for a in articles], side, settings) < side_floor:
                 # Rejected outright rather than falling back to the ordinary bar:
                 # a claim about one side of the spectrum resting on one measured
-                # title is the unsourced assertion CLAUDE.md 1.3 forbids, and a
+                # title is the unsourced assertion docs/product.md 1.3 forbids, and a
                 # cluster whose rated coverage is that thin has nothing else to
                 # say either.
                 return GateVerdict(
@@ -122,7 +122,7 @@ def decide(
             floors.append(side_floor)
         if region is not None:
             # A story that surfaced in one language region only is the same kind
-            # of finding as a one-sided one (CLAUDE.md 1.4), and the ordinary
+            # of finding as a one-sided one (docs/product.md 1.4), and the ordinary
             # three-newsroom bar is unreachable in two of the three regions: we
             # track seven German-language newsrooms against two French and two
             # Italian. German-only clusters are unaffected, because German can
@@ -163,7 +163,7 @@ def is_sport(urls: Iterable[str], settings: Settings) -> bool:
     """Whether this cluster is the one topic the product excludes.
 
     Read off the publisher's own section path, so it costs no model call and is
-    auditable by reading the address (CLAUDE.md open item 11).
+    auditable by reading the address (docs/project-status.md 10 (open item 11)).
 
     Separate from `decide` because of where it applies: it is asked only of
     clusters that are about to become *new* stories. A cluster that continues an

@@ -13,7 +13,7 @@ log = structlog.get_logger(__name__)
 
 
 def _init_sentry() -> None:
-    """Silent pipeline failures are stories that never publish (CLAUDE.md 5)."""
+    """Silent pipeline failures are stories that never publish (docs/ARCHITECTURE.md 5)."""
     settings = get_settings()
     if settings.sentry_dsn is None:
         # Settings refuse this outside `local` unless allow_missing_sentry is

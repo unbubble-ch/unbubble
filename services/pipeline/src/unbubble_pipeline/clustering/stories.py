@@ -1,7 +1,7 @@
 """Turning a cluster into a story, and keeping it the same story next hour.
 
 Clusters are disposable and rebuilt hourly; a story is the stable public unit
-and its slug is a permanent URL (CLAUDE.md 6). Everything here exists to hold
+and its slug is a permanent URL (docs/ARCHITECTURE.md 6). Everything here exists to hold
 that line across runs. "Promote every cluster that has no story" is the shape
 that does not: it minted a fresh story every hour and produced 1682 stories
 from 248 real events, sixteen copies apiece.
@@ -89,7 +89,7 @@ def attach_cluster(
 
     ``also_matched`` are the other stories this same cluster overlapped. Each is
     logged as a merge proposal and never executed: collapsing two stories
-    changes what a URL shows, which is a decision for a human (CLAUDE.md 6).
+    changes what a URL shows, which is a decision for a human (docs/ARCHITECTURE.md 6).
     """
     article_ids = {a.id for a in articles}
     added = article_ids - membership[story.id]
@@ -157,7 +157,7 @@ def reconcile_duplicates(session: Session, membership: dict[uuid.UUID, set[uuid.
     articles move to the older story, which keeps its URL. A *published* story
     is never touched -- collapsing it would change what a live URL shows -- so
     the overlap is logged as a merge proposal for a human instead
-    (CLAUDE.md 6).
+    (docs/ARCHITECTURE.md 6).
     """
     stories = {
         story.id: story for story in session.scalars(select(Story).order_by(Story.created_at))

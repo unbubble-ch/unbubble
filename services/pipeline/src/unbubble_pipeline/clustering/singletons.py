@@ -15,7 +15,7 @@ cluster at all:
 The gap between 4.6% and 19.5% is the whole rule. It is a fact about genre, not
 about politics, and keying on it rather than on a fög bucket has three
 consequences worth having: Republik qualifies without unbubble inventing a
-political rating for it (CLAUDE.md 1.3), the news outlets never qualify because
+political rating for it (docs/product.md 1.3), the news outlets never qualify because
 they cluster normally, and moving the left/right cut can no longer switch
 clustering behaviour on or off as a side effect.
 

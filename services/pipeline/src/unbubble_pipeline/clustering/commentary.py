@@ -10,8 +10,8 @@ essays and columns where the dailies publish event reports.
 
 The result was a political spectrum whose left edge was invisible: the "Links"
 column filled with Blick (-14) and Le Temps (-10) while the measured pole never
-appeared. Since showing that range is the product's central claim (CLAUDE.md
-1.1), the gap mattered more than the mechanism was worth defending.
+appeared. Since showing that range is the product's central claim
+(docs/product.md 1.1), the gap mattered more than the mechanism was worth defending.
 
 **A commentary is never coverage.** Links live in their own table, count towards
 no gate and no newsroom total, and render under their own heading. The reader is
@@ -186,7 +186,7 @@ def link_commentary(
     # highest-scoring unlinked WOZ article in the corpus at 0.691, got none.
     #
     # A second piece from a voice the reader already has is not the broad
-    # spectrum of opinions this section exists for (CLAUDE.md 1.4). Novelty is
+    # spectrum of opinions this section exists for (docs/product.md 1.4). Novelty is
     # the ordering, not a filter: where no outside newsroom qualifies, the
     # covering ones still fill the slots.
     covering = {
@@ -211,7 +211,7 @@ def link_commentary(
         # "Anything at or above `rerank_threshold` is a clustering miss rather
         # than a commentary" is the right rule and it was applied to the wrong
         # number. Clustering takes the min of both directions; this took the
-        # candidate-as-query score, and CLAUDE.md 4.4 already records that this
+        # candidate-as-query score, and docs/ARCHITECTURE.md 4.4 already records that this
         # direction is systematically inflated for exactly the writing commentary
         # exists to catch -- "a WOZ essay used as the query scores 0.807 against
         # a news report, while the report used as the query scores the essay

@@ -4,7 +4,7 @@
 2026-08-23 outage. Nobody ran it, so a wedged scheduler went unnoticed for four
 days. This closes that gap with the cheapest channel that already exists: the
 review bot's Telegram token and its allow-listed chats. Sentry/GlitchTip
-(CLAUDE.md open item 6) is the right home for exceptions; this is for the
+(docs/project-status.md 10 (open item 6)) is the right home for exceptions; this is for the
 absence of activity, which no exception ever reports.
 
 Runs on a loop inside the `ops-monitor` container (docker-compose.yml), so it
