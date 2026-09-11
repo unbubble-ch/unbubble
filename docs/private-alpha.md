@@ -1,4 +1,4 @@
-# Private-alpha launch rehearsal
+# Private alpha
 
 The private-alpha policy deliberately auto-publishes technically validated
 drafts. Model review objections and outages are recorded, not publication
@@ -7,21 +7,12 @@ blocked. The default `reviewed` policy is unchanged.
 
 ## Local setup
 
-Provider credentials remain in `.env.production`. `.env.alpha-test` is an
-ignored, mode-600 local-only override with a generated login, policy switches,
-bounded batches and a USD 3 daily model budget. Never deploy that test password.
-Username: `alpha`; password: the `ALPHA_TEST_PASSWORD` entry in that file.
-
-```sh
-docker compose --project-name unbubble-prod-local \
-  --env-file .env.production --env-file .env.alpha-test \
-  -f docker-compose.yml up -d --no-build api web caddy dagster-code dagster-webserver
-```
-
-Open https://localhost (local Caddy certificate requires local trust or a browser
-exception). Both the site and `/api` are protected. API/web/Dagster have no host
-ports; existing local database/vector ports are loopback-only. The daemon is
-deliberately not started during this bounded rehearsal.
+The rehearsal that established this ran against a local Caddy with
+`.env.alpha-test`, an ignored mode-600 override carrying a generated login,
+bounded batches and a USD 3 daily budget. It has served its purpose and the file
+is not part of the release path; `docs/deployment.md` is the current one. The
+live alpha login is `alpha` with the password in the server's `.env`, and the
+test password is never deployed.
 
 ## Operator withdrawal
 
@@ -39,8 +30,8 @@ Automated triage cannot revive it. No public unpublish endpoint is exposed.
 
 ## Framing workflow
 
-Private alpha uses `framing_evidence_v2` on retrieved source text, followed by
-`framing_perspective_v2` for isolated outlet cards and `synthesis_alpha_v1` for
+Private alpha uses `framing_evidence` on retrieved source text, followed by
+`framing_perspective` for isolated outlet cards and `synthesis_alpha` for
 the comparison/gaps. The latter receives framing observations and sourced
 ownership/position context across articles, rather than merely repeating the
 language-region map. Static prompt prefixes and language-last rendering retain
