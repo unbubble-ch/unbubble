@@ -224,6 +224,8 @@ class Settings(BaseSettings):
     #: or interrupted fetch does, and that failure used to be permanent.
     fulltext_max_attempts: int = 3
     fulltext_retention_days: int = 30
+
+    # --- Throughput and rate limits ---------------------------------------------
     #: Articles fetched per run. Raising this does not make the crawl less
     #: polite -- the per-host rate limiter is unchanged, the run just takes
     #: longer -- but it does let a backlog clear in hours instead of days.
@@ -324,10 +326,21 @@ class Settings(BaseSettings):
         ids = (part.strip() for part in self.telegram_allowed_chat_ids.split(","))
         return frozenset(int(part) for part in ids if part)
 
+    # --- Synthesis --------------------------------------------------------------
+
     #: Stories synthesised per run. Was 10, which capped throughput at 240 a day
     #: and made a 97-story backlog a ten-hour drain; the daily spend cap below
     #: is what bounds cost now, so the batch can be sized for latency instead.
     synthesis_batch_size: int = 40
+    #: How long to leave a story alone before re-synthesising it because its
+    #: newsroom set grew. A breaking story can gain a newsroom every twenty
+    #: minutes; without this the same story would be re-synthesised all
+    #: afternoon and land back in the review queue each time. Three hours is
+    #: long enough that a burst settles into one re-run, short enough that a
+    #: false blind-spot claim is not served for a whole news cycle.
+    resynthesis_cooldown_hours: int = 3
+
+    # --- Disk and backups -------------------------------------------------------
     #: USD the models may spend in one UTC day before the LLM assets stop
     #: starting batches. Steady state is ~3/day; 25 Aug 2026 was 35.71. Zero
     #: disables the guard. See unbubble_core.llm.budget.
@@ -337,6 +350,8 @@ class Settings(BaseSettings):
     host root read-only at /hostfs and points this at it."""
     backup_success_path: str | None = None
     backup_max_age_hours: float = 26.0
+
+    # --- Spend ------------------------------------------------------------------
     #: In USD since 2026-08-28 (owner's decision): OpenRouter bills in dollars
     #: and reports the exact figure per response, so the ledger keeps the
     #: provider's currency rather than converting it. Rows written before that
@@ -348,13 +363,8 @@ class Settings(BaseSettings):
             "UNBUBBLE_LLM_DAILY_SPEND_CAP_USD", "UNBUBBLE_LLM_DAILY_SPEND_CAP_CHF"
         ),
     )
-    #: How long to leave a story alone before re-synthesising it because its
-    #: newsroom set grew. A breaking story can gain a newsroom every twenty
-    #: minutes; without this the same story would be re-synthesised all
-    #: afternoon and land back in the review queue each time. Three hours is
-    #: long enough that a burst settles into one re-run, short enough that a
-    #: false blind-spot claim is not served for a whole news cycle.
-    resynthesis_cooldown_hours: int = 3
+
+    # --- Display ----------------------------------------------------------------
     #: Publisher-supplied public preview retained for display and explicitly
     #: limited-scope analysis. The database and API both enforce the same cap.
     teaser_max_chars: int = 400
@@ -366,7 +376,7 @@ class Settings(BaseSettings):
     display_preview_images: bool = True
     quote_max_words: int = 25
 
-    # --- Clustering & story gate ------------------------------------------
+    # --- Windows ----------------------------------------------------------------
     cluster_window_days: int = 7
     #: How far back to look for articles that still have no vector.
     #:
@@ -406,7 +416,7 @@ class Settings(BaseSettings):
     #: other runs a daily online operation under a weekly masthead.
     embed_window_days: int = 7
 
-    # --- commentary links ---------------------------------------------------
+    # --- Commentary links ---------------------------------------------------
     #: How far outside a story's own date span to look for commentary about it.
     #:
     #: Wider than the clustering window, and for a reason that took a measurement
@@ -446,6 +456,8 @@ class Settings(BaseSettings):
     #: commentary this whole feature exists for.
     commentary_neighbours: int = 20
     commentary_rerank_max: int = 12
+
+    # --- Clustering and the story gate ------------------------------------------
     #: Cosine above which a retrieved pair becomes an edge candidate.
     #:
     #: Retuned for bge-m3 on bodies by sweeping the 72 labelled pairs. F1 peaks at
@@ -487,7 +499,7 @@ class Settings(BaseSettings):
     #: about the story. Two independent newsrooms on the same side is a pattern.
     story_gate_one_sided_min_newsrooms: int = 2
 
-    # --- single-article stories --------------------------------------------
+    # --- Single-article stories --------------------------------------------
     #: How far back to look for an article that could stand alone.
     #:
     #: Its own window, because it is its own question. `cluster_window_days`
@@ -562,7 +574,7 @@ class Settings(BaseSettings):
     #: rates put the steady state at roughly five to seven a week.
     singleton_max_per_run: int = 30
 
-    # --- front page ---------------------------------------------------------
+    # --- Front page ---------------------------------------------------------
     #: Hard ceiling on stories per section; the request may ask for fewer. The
     #: per-section *defaults* live in `frontpage.SECTION_CAPS`, sized so the
     #: whole page holds roughly 25-30 stories (owner's decision, 2026-09-02):
@@ -685,6 +697,8 @@ class Settings(BaseSettings):
     #: measured around 31 (blick -14 to nzz +17), so 40 requires one of the
     #: actual poles -- WOZ at -79 or Weltwoche at +59 -- to be involved.
     lean_contested_spread: float = 40.0
+
+    # --- Clustering thresholds and the reranker ---------------------------------
     #: How far shared named entities may lift an embedding score. Measured to
     #: NOT help and disabled by default: hard negatives share entities by
     #: construction, so the boost lifts false pairs as much as true ones
