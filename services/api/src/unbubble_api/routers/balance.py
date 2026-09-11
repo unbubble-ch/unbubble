@@ -21,11 +21,7 @@ from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_api.routers.home import assemble
 from unbubble_api.routers.stories import _published_stories, _release_loads, _released_sources
-from unbubble_core.analysis import FramingDepth, InputScope, analysis_coverage
-from unbubble_core.config import Settings
-from unbubble_core.models import Outlet, Story
-from unbubble_core.ratings import bucket_of, is_editorial, lean_rating_of
-from unbubble_core.schemas import (
+from unbubble_api.schemas import (
     AnalysisBreakdown,
     BalanceReport,
     BalanceScope,
@@ -33,6 +29,10 @@ from unbubble_core.schemas import (
     OutletTally,
     RegionBreakdown,
 )
+from unbubble_core.analysis import FramingDepth, InputScope, analysis_coverage
+from unbubble_core.config import Settings
+from unbubble_core.models import Outlet, Story
+from unbubble_core.ratings import bucket_of, is_editorial, lean_rating_of
 from unbubble_core.sources import group_sources
 
 #: Which tally each verdict feeds. A mapping rather than a chain of ifs so that

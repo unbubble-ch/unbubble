@@ -1,17 +1,15 @@
-"""Display-safe Pydantic schemas: the *only* shapes the API may serve.
+"""Display-safe Pydantic shapes shared by more than one consumer.
+
+What lives here is the vocabulary of the domain -- a story, an outlet, a
+rating and its citation -- which the pipeline and the API both have to agree
+on. Shapes that exist only to render one page moved into the API package:
+a methodology report is a view of this data, not part of it, and core was
+importing a response model to type a ranking rule because of that mixture.
 
 There is deliberately no schema for ``ArticleContent``. Full article text has
 no representation here and therefore no way out through the API.
 """
 
-from unbubble_core.schemas.balance import (
-    AnalysisBreakdown,
-    BalanceReport,
-    BalanceScope,
-    LeanBreakdown,
-    OutletTally,
-    RegionBreakdown,
-)
 from unbubble_core.schemas.common import Citation, DisplaySchema, I18nString, Page
 from unbubble_core.schemas.media import (
     NewsroomRead,
@@ -21,31 +19,6 @@ from unbubble_core.schemas.media import (
     PublisherDetail,
     PublisherNewsroom,
     RatingRead,
-)
-from unbubble_core.schemas.methodology import (
-    ClusteringParameters,
-    CommentaryParameters,
-    CorpusStats,
-    CostByPurpose,
-    CostStats,
-    EmbeddingMap,
-    EmbeddingParameters,
-    EmbeddingPoint,
-    FrontpageParameters,
-    GuardrailFailure,
-    GuardrailStats,
-    IngestionParameters,
-    MethodologyParameters,
-    MethodologyReport,
-    PairRelationship,
-    RelationshipSample,
-    SingletonParameters,
-    SourceStats,
-    StoryGateParameters,
-    StoryStats,
-    SynthesisParameters,
-    SynthesisStats,
-    TriageStats,
 )
 from unbubble_core.schemas.story import (
     ArticleTeaser,
@@ -61,54 +34,25 @@ from unbubble_core.schemas.story import (
 )
 
 __all__ = [
-    "AnalysisBreakdown",
     "ArticleTeaser",
-    "BalanceReport",
-    "BalanceScope",
     "Citation",
-    "ClusteringParameters",
-    "CommentaryParameters",
-    "CorpusStats",
-    "CostByPurpose",
-    "CostStats",
     "Coverage",
     "DisplaySchema",
-    "EmbeddingMap",
-    "EmbeddingParameters",
-    "EmbeddingPoint",
-    "FrontpageParameters",
-    "GuardrailFailure",
-    "GuardrailStats",
     "I18nString",
-    "IngestionParameters",
-    "LeanBreakdown",
     "LeanBucket",
-    "MethodologyParameters",
-    "MethodologyReport",
     "NewsroomRead",
     "OutletDetail",
     "OutletRead",
-    "OutletTally",
     "OwnerRead",
     "Page",
-    "PairRelationship",
     "Perspective",
     "PublisherDetail",
     "PublisherNewsroom",
     "RatingRead",
-    "RegionBreakdown",
-    "RelationshipSample",
-    "SingletonParameters",
-    "SourceStats",
     "StoryCommentaryRead",
     "StoryDetail",
-    "StoryGateParameters",
     "StorySource",
-    "StoryStats",
     "StorySummary",
     "SynthesisClaim",
-    "SynthesisParameters",
     "SynthesisRead",
-    "SynthesisStats",
-    "TriageStats",
 ]

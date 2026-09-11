@@ -35,8 +35,8 @@ from datetime import date, datetime, timedelta
 
 from unbubble_core.config import Settings
 from unbubble_core.enums import RatingDimension
+from unbubble_core.ranking import RankableStory
 from unbubble_core.ratings import MIN_RATED_FOR_LEAN_CLAIM, is_blind_spot
-from unbubble_core.schemas.story import StorySummary
 
 #: Top of each quality study's own scale, so an outlet measured out of 10 is
 #: comparable with one measured out of 100. The studies are never blended into a
@@ -501,7 +501,7 @@ def recency(published: datetime | None, *, now: datetime, half_life_hours: float
     return float(0.5 ** (hours / half_life_hours))
 
 
-def prestige(summary: StorySummary, settings: Settings) -> float:
+def prestige(summary: RankableStory, settings: Settings) -> float:
     """The best quality score among the outlets that covered this, 0-1.
 
     The *maximum*, not the mean, and that is deliberate: one deeply reported
@@ -532,7 +532,7 @@ def prestige(summary: StorySummary, settings: Settings) -> float:
     return best
 
 
-def reach(summary: StorySummary, settings: Settings) -> float:
+def reach(summary: RankableStory, settings: Settings) -> float:
     """How broadly this was covered, 0-1, saturating at `frontpage_reach_full`.
 
     Saturating rather than linear: the difference between one newsroom and four
@@ -543,7 +543,7 @@ def reach(summary: StorySummary, settings: Settings) -> float:
     return min(1.0, summary.newsroom_count / full)
 
 
-def relevance(summary: StorySummary, *, now: datetime, settings: Settings) -> float:
+def relevance(summary: RankableStory, *, now: datetime, settings: Settings) -> float:
     """Recency, prestige and breadth in one number.
 
     Used to decide *which* stories reach the front page, never where they go --
@@ -582,7 +582,7 @@ BALANCE_CLASSES: tuple[str, ...] = (
 )
 
 
-def balance_class(summary: StorySummary) -> str:
+def balance_class(summary: RankableStory) -> str:
     """Which side of the spectrum covered this, as a class to balance across.
 
     This exists because publication volume would otherwise become editorial
@@ -627,12 +627,12 @@ def balance_class(summary: StorySummary) -> str:
     return "unrated"
 
 
-def fresh_pool(
-    summaries: Sequence[StorySummary],
+def fresh_pool[S: RankableStory](
+    summaries: Sequence[S],
     *,
     now: datetime,
     settings: Settings,
-) -> list[StorySummary]:
+) -> list[S]:
     """The stories still young enough to compete for today's page.
 
     A hard window, applied before selection, because the decay term alone
@@ -659,14 +659,14 @@ def fresh_pool(
     """
     general = settings.frontpage_max_age_hours
 
-    def is_scarce(summary: StorySummary) -> bool:
+    def is_scarce(summary: S) -> bool:
         return bool(
             summary.unique_perspective
             or _blind_spot(summary, "left") > 0.0
             or _blind_spot(summary, "right") > 0.0
         )
 
-    def age_hours(summary: StorySummary) -> float:
+    def age_hours(summary: S) -> float:
         if summary.first_published_at is None:
             return float("inf")
         return (now - summary.first_published_at).total_seconds() / 3600.0
@@ -683,13 +683,13 @@ def fresh_pool(
     return kept
 
 
-def select(
-    summaries: Sequence[StorySummary],
+def select[S: RankableStory](
+    summaries: Sequence[S],
     *,
     limit: int,
     now: datetime,
     settings: Settings,
-) -> list[StorySummary]:
+) -> list[S]:
     """The stories that reach the front page, balanced across coverage classes.
 
     Round-robin across the classes, most relevant unpicked story from each in
@@ -711,7 +711,7 @@ def select(
     fillable -- 80 stories qualify for `for_the_left` and the WOZ has 37 eligible
     single-source pieces for `for_the_right`.
     """
-    pools: dict[str, list[StorySummary]] = {name: [] for name in BALANCE_CLASSES}
+    pools: dict[str, list[S]] = {name: [] for name in BALANCE_CLASSES}
     for summary in summaries:
         pools[balance_class(summary)].append(summary)
 
@@ -723,7 +723,7 @@ def select(
     day = now.date()
     jitter = settings.frontpage_daily_jitter
 
-    def rank(summary: StorySummary) -> tuple[float, str]:
+    def rank(summary: S) -> tuple[float, str]:
         score = relevance(summary, now=now, settings=settings)
         if jitter:
             score += jitter * daily_jitter(summary.id, day)
@@ -732,7 +732,7 @@ def select(
     for rows in pools.values():
         rows.sort(key=rank)
 
-    chosen: list[StorySummary] = []
+    chosen: list[S] = []
     cursors = dict.fromkeys(BALANCE_CLASSES, 0)
 
     # Round-robin over all seven classes, and deliberately *no* cap of one side
@@ -821,10 +821,10 @@ def select(
     # refill on weekly publication cadences and are the product's core promise.
     fresh_cutoff = now - timedelta(hours=settings.frontpage_fresh_max_age_hours)
 
-    def is_fresh(summary: StorySummary) -> bool:
+    def is_fresh(summary: S) -> bool:
         return bool(summary.first_published_at and summary.first_published_at >= fresh_cutoff)
 
-    def is_scarce(summary: StorySummary) -> bool:
+    def is_scarce(summary: S) -> bool:
         return bool(
             summary.unique_perspective
             or _blind_spot(summary, "left") > 0.0
@@ -848,7 +848,7 @@ def select(
 
 
 def balance_shortfall(
-    summaries: Sequence[StorySummary],
+    summaries: Sequence[RankableStory],
 ) -> dict[str, int]:
     """How many stories each class had available, before the symmetric cap.
 
@@ -867,7 +867,7 @@ def balance_shortfall(
 # ---------------------------------------------------------------------------
 
 
-def _blind_spot(summary: StorySummary, side: str) -> float:
+def _blind_spot(summary: RankableStory, side: str) -> float:
     """Score for "the `side` of the spectrum is not covering this".
 
     Zero unless that side has *no* covering newsroom and the other side has at
@@ -906,7 +906,7 @@ def _blind_spot(summary: StorySummary, side: str) -> float:
 
 
 def fits(
-    summary: StorySummary,
+    summary: RankableStory,
     *,
     now: datetime,
     settings: Settings,

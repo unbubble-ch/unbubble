@@ -60,7 +60,11 @@ def _display_schemas() -> list[type[DisplaySchema]]:
     stops being complete the moment somebody adds the eighth -- and the eighth
     is exactly the one nobody reviewed.
     """
-    import unbubble_core.schemas  # noqa: F401  # registers every subclass
+    # Both packages, explicitly: a subclass is only registered once its module
+    # is imported, and relying on some other test having imported it first
+    # makes the guard depend on collection order.
+    import unbubble_api.schemas  # noqa: F401
+    import unbubble_core.schemas  # noqa: F401
 
     seen: dict[str, type[DisplaySchema]] = {}
     queue = list(DisplaySchema.__subclasses__())
