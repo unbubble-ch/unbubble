@@ -1,0 +1,42 @@
+[
+  {
+    "ruleKey": "docker:S8431",
+    "resourceKey": "**/Dockerfile",
+    "why": "Use either the version tag or the digest, not both. Both is deliberate: the digest is the pin that decides what actually runs, and the tag is there so a human reading the Dockerfile can see which version that digest is, which a bare digest cannot tell anyone."
+  },
+  {
+    "ruleKey": "docker:S6471",
+    "resourceKey": "deploy/caddy/Dockerfile",
+    "why": "Caddy runs as root because it binds 80 and 443, which is what the official image is built to do. Dropping privileges would take CAP_NET_BIND_SERVICE or a high port plus a redirect, and neither buys anything on a container whose whole job is to terminate TLS."
+  },
+  {
+    "ruleKey": "python:S2245",
+    "resourceKey": "services/pipeline/src/unbubble_pipeline/export_relationships.py",
+    "why": "`random` picks which points to draw on a methodology figure. It is seeded so the picture is reproducible, and there is nothing to predict: the sample is published."
+  },
+  {
+    "ruleKey": "secrets:S6698",
+    "resourceKey": "docker-compose.yml",
+    "why": "The development database password, committed on purpose so `make bootstrap` works from a fresh clone with no secrets. `Settings._guards` refuses it outside a local environment, so it is only ever accepted where it is harmless."
+  },
+  {
+    "ruleKey": "python:S5332",
+    "resourceKey": "services/pipeline/src/unbubble_pipeline/crawl/sitemap.py",
+    "why": "The sitemap and news-sitemap XML namespaces are identifiers, not addresses. They are compared against what a document declares and are never fetched; changing the scheme would stop matching every sitemap in the world."
+  },
+  {
+    "ruleKey": "python:S5850",
+    "resourceKey": "packages/core/src/unbubble_core/llm/guardrails/leans.py",
+    "why": "Group the alternation to make precedence explicit. It already is: a lookahead's own parentheses bound the alternation, so `(?=A|B)` is unambiguous and any inner group is redundant -- which python:S6395 correctly reports the moment one is added. The two rules cannot both be satisfied, and the simpler pattern is the correct one."
+  },
+  {
+    "ruleKey": "python:S5850",
+    "resourceKey": "services/pipeline/src/unbubble_pipeline/crawl/sitemap.py",
+    "why": "Same conflict as the guardrail pattern above: an inner group inside a lookahead satisfies S5850 and immediately trips S6395 as redundant. The lookahead bounds the alternation on its own."
+  },
+  {
+    "ruleKey": "python:S6418",
+    "resourceKey": "packages/core/src/unbubble_core/config.py",
+    "why": "The development database password, named as a constant so the default and the guard that refuses it outside a local environment cannot drift apart. Spelling it once is what makes the guard possible."
+  }
+]

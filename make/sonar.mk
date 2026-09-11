@@ -14,6 +14,7 @@ sonar-up: ## Start the local SonarQube and mint an analysis token
 	@./deploy/sonarqube/preflight.sh
 	$(SONAR_COMPOSE) up -d
 	@./deploy/sonarqube/bootstrap.sh
+	@./deploy/sonarqube/apply-exceptions.sh
 
 .PHONY: sonar-down
 sonar-down: ## Stop the local SonarQube, keeping its analysis history
