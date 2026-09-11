@@ -77,8 +77,6 @@ known-first-party = ["unbubble_core", "unbubble_api", "unbubble_pipeline"]
 "services/api/src/unbubble_api/schemas/*.py" = ["RUF012"]
 "services/api/src/unbubble_api/routers/*.py" = ["RUF012"]
 "packages/core/src/unbubble_core/models/*.py" = ["RUF012", "N811"]
-# Typographic quote characters are the subject matter of this module.
-"packages/core/src/unbubble_core/llm/validation.py" = ["RUF001"]
 "packages/core/migrations/**" = ["ANN", "E501", "N999"]
 
 [tool.mypy]
