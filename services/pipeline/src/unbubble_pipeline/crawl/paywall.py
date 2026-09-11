@@ -141,9 +141,15 @@ def detect(
         if match:
             return PaywallVerdict(True, f"gate_phrase:{match.group(0).lower()[:40]}")
 
-    # 4. Length. A walled outlet that served us a stub is the common case, and
-    #    it is exactly what the declared model predicts.
-    if body_length < min_chars:
+    # 4. Length, but only where the declared model makes a wall plausible. A
+    #    walled outlet that served us a stub is the common case and exactly
+    #    what the model predicts; an outlet we know is free serving a short
+    #    page is a thin page, not a wall -- Blick's video pages yield 180-390
+    #    characters. Inferring a paywall from length alone marked 210 articles
+    #    from free outlets as "Bezahlartikel" in one week, several of them
+    #    from a single transient fetch, and `paywalled` is supposed to record
+    #    what the publisher does rather than what we managed to get.
+    if body_length < min_chars and outlet_paywall_model != "free":
         if outlet_paywall_model == "hard" or not declared_free:
             return PaywallVerdict(True, f"short_body:{body_length}<{min_chars}")
         log.debug("paywall.short_but_declared_free", chars=body_length)

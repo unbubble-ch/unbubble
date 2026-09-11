@@ -84,3 +84,27 @@ def test_missing_extraction_counts_as_walled() -> None:
 
 def test_malformed_html_does_not_raise() -> None:
     assert detect("<<<not html", BODY) is not None
+
+
+def test_a_thin_page_from_a_free_outlet_is_not_a_wall() -> None:
+    """`paywalled` records what the publisher does, not what we retrieved.
+
+    A short extraction from an outlet we declare free is a thin page or a bad
+    fetch. Treating it as a wall labelled 210 articles from srf, watson, blick,
+    rts and rsi as "Bezahlartikel" in a single week -- and because
+    `fetch_fulltext` never retried a `teaser_only` row, one unlucky fetch was
+    permanent.
+    """
+    verdict = detect("<html><body><p>kurz</p></body></html>", "kurz", outlet_paywall_model="free")
+    assert verdict.paywalled is False, verdict.reason
+
+
+def test_a_free_outlet_is_still_walled_by_an_explicit_signal() -> None:
+    """The relaxation is only for the length heuristic. A publisher that says
+    so outright is still believed, whatever we have the outlet down as."""
+    html = (
+        '<html><head><script type="application/ld+json">'
+        '{"isAccessibleForFree": false}'
+        "</script></head><body>x</body></html>"
+    )
+    assert detect(html, "x" * 5000, outlet_paywall_model="free").paywalled is True

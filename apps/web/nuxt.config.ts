@@ -119,8 +119,6 @@ export default defineNuxtConfig({
     ]
   },
 
-  // Trilingual by construction (CLAUDE.md 8.1). Prefix routing means every
-  // story has three canonical URLs, and hreflang links them together.
   i18n: {
     strategy: 'prefix',
     defaultLocale: 'de',
@@ -144,5 +142,16 @@ export default defineNuxtConfig({
       redirectOn: 'root',
       alwaysRedirect: false
     }
+  },
+
+  // Trilingual by construction (CLAUDE.md 8.1). Prefix routing means every
+  // story has three canonical URLs, and hreflang links them together.
+  icon: {
+    // Off `/api`, which Caddy owns: `handle_path /api/*` strips the prefix and
+    // forwards to FastAPI, so the module's default `/api/_nuxt_icon` reached
+    // the wrong service and 404'd. Only icons missing from the client bundle
+    // are fetched at runtime, so the breakage was invisible until one was --
+    // the share and filter controls rendered without their glyphs.
+    localApiEndpoint: '/_icon'
   }
 })

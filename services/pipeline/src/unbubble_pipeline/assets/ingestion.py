@@ -17,12 +17,20 @@ from typing import Any
 
 import structlog
 from dagster import AssetExecutionContext, Failure, MetadataValue, Output, RetryPolicy, asset
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from unbubble_core.config import get_settings
 from unbubble_core.enums import FeedKind, FulltextStatus, Language, PaywallModel
-from unbubble_core.models import Article, ArticleContent, Feed, StoryArticle, StoryCommentary
+from unbubble_core.models import (
+    Article,
+    ArticleContent,
+    Feed,
+    Outlet,
+    StoryArticle,
+    StoryCommentary,
+)
 from unbubble_pipeline.crawl import (
     DisallowedByRobotsError,
     PoliteFetcher,
@@ -202,6 +210,31 @@ def sitemap_poll(context: AssetExecutionContext, db: PostgresResource) -> Output
     )
 
 
+def fetchable(max_attempts: int) -> ColumnElement[bool]:
+    """Which articles the fetcher should try: never tried, or worth trying again.
+
+    A `teaser_only` result used to be terminal, because the selection asked
+    only for `PENDING`. One thin extraction or one interrupted fetch therefore
+    marked an article teaser-only for good -- and, with the paywall length
+    heuristic as it was, showed the reader "Bezahlartikel" on a free article
+    for ever.
+
+    Only free outlets are retried. A wall does not open on the second attempt,
+    so re-fetching a metered or hard outlet would be load spent on a verdict
+    that is already right. The attempt cap stops a page that genuinely is thin
+    -- Blick's video pages yield 180-390 characters -- from being re-fetched
+    for the rest of its retention window.
+    """
+    return or_(
+        Article.fulltext_status == FulltextStatus.PENDING,
+        and_(
+            Article.fulltext_status == FulltextStatus.TEASER_ONLY,
+            Article.fulltext_attempts < max_attempts,
+            Article.outlet.has(Outlet.paywall_model == PaywallModel.FREE),
+        ),
+    )
+
+
 @asset(
     group_name=GROUP,
     compute_kind="trafilatura",
@@ -222,8 +255,10 @@ def fetch_fulltext(context: AssetExecutionContext, db: PostgresResource) -> Outp
     with db.session() as session, polite_client() as fetcher:
         pending = session.scalars(
             select(Article)
-            .where(Article.fulltext_status == FulltextStatus.PENDING)
+            .where(fetchable(settings.fulltext_max_attempts))
             .order_by(
+                # Never let a retry backlog starve articles never tried at all.
+                (Article.fulltext_status == FulltextStatus.PENDING).desc(),
                 (
                     select(StoryArticle.article_id)
                     .where(StoryArticle.article_id == Article.id)
@@ -293,6 +328,7 @@ def _fetch_one(
         # Not a failure to retry: it is a decision to respect.
         article.fulltext_status = FulltextStatus.TEASER_ONLY
         article.fetched_at = datetime.now(UTC)
+        article.fulltext_attempts += 1
         return None
     except RobotsUnreadableError:
         raise
@@ -306,6 +342,7 @@ def _fetch_one(
         return FulltextStatus.PENDING
 
     article.fetched_at = datetime.now(UTC)
+    article.fulltext_attempts += 1
     # RSI feeds link to short /s/<id> URLs that redirect to a slug URL. Record
     # where we actually landed so the story page can link readers to the real
     # article address rather than to a redirector.

@@ -17,6 +17,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     text,
@@ -72,6 +73,12 @@ class Article(TimestampMixin, Base):
     #: True for the copy chosen to represent its syndication group.
     is_syndication_primary: Mapped[bool] = mapped_column(Boolean, default=True)
 
+    #: How many times the fetcher has tried this article. A `teaser_only`
+    #: result used to be terminal -- `fetch_fulltext` selected only `PENDING`
+    #: -- so one thin or interrupted fetch marked an article teaser-only for
+    #: good, and the reader saw "Bezahlartikel" on a free article for ever.
+    #: Bounded so a page that really is thin is not re-fetched indefinitely.
+    fulltext_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     fulltext_status: Mapped[FulltextStatus] = mapped_column(
         enum_column(FulltextStatus, "fulltext_status"), default=FulltextStatus.PENDING
     )

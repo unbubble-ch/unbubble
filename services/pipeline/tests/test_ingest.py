@@ -154,3 +154,22 @@ def test_upsert_enriches_the_winner_of_a_concurrent_insert() -> None:
     assert winner.title == "Real headline"
     assert winner.teaser == "Real teaser"
     assert winner.published_at == when
+
+
+def test_fetchable_takes_untried_articles_and_retryable_teasers() -> None:
+    """`teaser_only` used to be terminal, so one bad fetch was permanent."""
+    from unbubble_pipeline.assets.ingestion import fetchable
+
+    sql = str(fetchable(3).compile(compile_kwargs={"literal_binds": True}))
+    assert "'pending'" in sql
+    assert "'teaser_only'" in sql
+    assert "fulltext_attempts < 3" in sql
+
+
+def test_fetchable_only_retries_outlets_we_call_free() -> None:
+    """A wall does not open on the second attempt, so retrying a metered or
+    hard outlet would be load spent on a verdict that is already right."""
+    from unbubble_pipeline.assets.ingestion import fetchable
+
+    sql = str(fetchable(3).compile(compile_kwargs={"literal_binds": True}))
+    assert "paywall_model" in sql and "'free'" in sql
