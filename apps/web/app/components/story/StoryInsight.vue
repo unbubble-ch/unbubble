@@ -60,7 +60,7 @@ function aliasesFor(outlet: OutletRead): string[] {
 }
 
 function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return value.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)
 }
 
 const segments = computed<Segment[]>(() => {
@@ -76,7 +76,7 @@ const segments = computed<Segment[]>(() => {
   if (!aliases.length) return [{ kind: 'text', value: text }]
 
   const pattern = new RegExp(
-    `(?<![\\p{L}\\d])(${aliases.map(a => escapeRegExp(a.alias)).join('|')})(?![\\p{L}\\d])`,
+    String.raw`(?<![\p{L}\d])(${aliases.map(a => escapeRegExp(a.alias)).join('|')})(?![\p{L}\d])`,
     'giu'
   )
 

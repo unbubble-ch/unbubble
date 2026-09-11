@@ -173,7 +173,7 @@ export function spectrumModel(outlets: readonly OutletRead[] | undefined | null)
       edge,
       left: pct(edge),
       // Most extreme first within a bin, so the column reads outward from the axis.
-      points: pts.sort((a, b) => Math.abs(b.value ?? 0) - Math.abs(a.value ?? 0))
+      points: pts.toSorted((a, b) => Math.abs(b.value ?? 0) - Math.abs(a.value ?? 0))
     }))
 
   return {

@@ -18,8 +18,6 @@ let cached: Client | undefined
  * browser goes through Caddy on the same origin.
  */
 export function apiClient(): Client {
-  if (!cached) {
-    cached = createClient(createConfig({ baseUrl: useRuntimeConfig().apiInternalBase }))
-  }
+  cached ??= createClient(createConfig({ baseUrl: useRuntimeConfig().apiInternalBase }))
   return cached
 }
