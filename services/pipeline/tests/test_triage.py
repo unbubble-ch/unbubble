@@ -24,7 +24,8 @@ def _v(**langs: list[Issue]) -> ReviewVerdict:
 
 def test_notes_alone_approve() -> None:
     verdict = _v(de=[Issue(severity="note", text="etwas hoelzern")], fr=[], it=[])
-    assert verdict.approve and verdict.blocking() == {}
+    assert verdict.approve
+    assert verdict.blocking() == {}
 
 
 def test_one_blocking_issue_in_one_language_raises_the_story() -> None:
@@ -62,5 +63,6 @@ def test_raise_wins_over_approve_and_carries_its_notes() -> None:
         "fr": _draft((llm, "raise", '{"summary": "RTS falsch", "issues": []}')),
     }
     verdict, notes = llm_verdict(drafts) or (None, {})
-    assert verdict == "raise" and notes["summary"] == "RTS falsch"
+    assert verdict == "raise"
+    assert notes["summary"] == "RTS falsch"
     assert llm_verdict({"de": _draft()}) is None

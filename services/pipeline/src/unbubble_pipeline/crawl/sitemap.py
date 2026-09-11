@@ -86,7 +86,7 @@ def _datetime(raw: str | None) -> datetime | None:
         return None
     value = raw.strip()
     # Sitemaps in the wild use 'Z', milliseconds, and bare dates.
-    value = re.sub(r"(\.\d+)(?=(?:Z)|(?:[+-]\d{2}:?\d{2}$))", "", value)
+    value = re.sub(r"(\.\d+)(?=(?:Z|[+-]\d{2}:?\d{2}$))", "", value)
     value = value.replace("Z", "+00:00")
     # ...and a trailing zone *name* with a space separator, which is not ISO
     # 8601 and which `fromisoformat` rejects outright. Le Temps writes

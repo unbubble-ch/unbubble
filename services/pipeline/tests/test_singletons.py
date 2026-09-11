@@ -116,7 +116,8 @@ def test_selection_filters_columns_and_unreadable_articles() -> None:
 
     chosen = choose(articles, clustered, vectors, recurring, rates, SETTINGS)
     picked = {c.article_id for c in chosen}
-    assert column_a not in picked and column_b not in picked, "a standing column is not a story"
+    assert column_a not in picked, "a standing column is not a story"
+    assert column_b not in picked, "a standing column is not a story"
     assert teaser not in picked, "one article with no body text cannot carry a story"
 
 

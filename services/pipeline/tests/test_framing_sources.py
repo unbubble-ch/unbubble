@@ -34,7 +34,8 @@ def test_long_text_is_bounded_instead_of_discarded() -> None:
 
 def test_inline_ellipsis_is_not_mistaken_for_a_page_cut() -> None:
     source = framing_source(article(body="The speaker said […] and continued."))
-    assert source is not None and source.scope == AnalysisScope.FULL_TEXT
+    assert source is not None
+    assert source.scope == AnalysisScope.FULL_TEXT
 
 
 def test_standalone_page_cut_uses_only_the_text_before_it() -> None:

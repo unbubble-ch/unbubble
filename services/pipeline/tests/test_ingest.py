@@ -160,4 +160,5 @@ def test_fetchable_only_retries_outlets_we_call_free() -> None:
     from unbubble_pipeline.assets.ingestion import fetchable
 
     sql = str(fetchable(3).compile(compile_kwargs={"literal_binds": True}))
-    assert "paywall_model" in sql and "'free'" in sql
+    assert "paywall_model" in sql
+    assert "'free'" in sql

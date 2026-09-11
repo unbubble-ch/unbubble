@@ -209,8 +209,11 @@ def test_a_zone_name_after_a_space_still_parses() -> None:
 
     parsed = _datetime("2023-06-10 19:52:44 UTC")
     assert parsed is not None
-    assert parsed.year == 2023 and parsed.hour == 19
-    assert parsed.utcoffset() is not None and parsed.utcoffset().total_seconds() == 0
+    assert parsed.year == 2023
+    assert parsed.hour == 19
+    offset = parsed.utcoffset()
+    assert offset is not None
+    assert offset.total_seconds() == 0
 
     assert _datetime("2023-06-10 19:52:44 GMT") is not None
     # Still nothing for genuine rubbish -- the point is to widen the parser, not

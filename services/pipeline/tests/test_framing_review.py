@@ -115,5 +115,6 @@ def test_advisory_only_does_not_invoke_writer():
         False,
         2,
     )
-    assert not repaired and candidate(checked, 2)
+    assert not repaired
+    assert candidate(checked, 2)
     assert experiment.calls == 1

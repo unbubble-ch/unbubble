@@ -419,7 +419,8 @@ class TestOutgrown:
             ]
         )
         reason = outgrown(story, self.SYNTHESISED)
-        assert reason is not None and "newsroom" in reason
+        assert reason is not None
+        assert "newsroom" in reason
 
     def test_a_syndicated_copy_does_not_trigger_a_refresh(self) -> None:
         """The cost rule. Seven Tamedia mastheads carrying one text are one
@@ -470,7 +471,8 @@ class TestOutgrown:
             ]
         )
         reason = outgrown(story, self.SYNTHESISED)
-        assert reason is not None and "language" in reason
+        assert reason is not None
+        assert "language" in reason
 
     def test_a_member_with_no_timestamp_counts_as_new(self) -> None:
         """Failing towards a refresh is the safe direction: the cost is one

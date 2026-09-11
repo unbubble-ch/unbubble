@@ -31,12 +31,13 @@ by changing one header.
   picture; substituting a stock photo would misrepresent the source.
 """
 
-import json
 import re
 from html import unescape
 from urllib.parse import urljoin
 
 import structlog
+
+from unbubble_pipeline.crawl import jsonld
 
 log = structlog.get_logger(__name__)
 
@@ -46,9 +47,6 @@ _META = re.compile(
     re.I | re.X,
 )
 _CONTENT = re.compile(r"""content\s*=\s*["'](?P<value>[^"']+)["']""", re.I)
-_JSONLD = re.compile(
-    r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', re.I | re.S
-)
 
 #: Tracking pixels, logos and sharing badges masquerading as preview images.
 _REJECT = re.compile(r"(sprite|logo|placeholder|default|1x1|pixel|blank|avatar)", re.I)
@@ -72,11 +70,7 @@ def _plausible(url: str) -> bool:
 
 
 def _from_jsonld(html_text: str, base_url: str) -> str | None:
-    for raw in _JSONLD.findall(html_text):
-        try:
-            blob = json.loads(raw.strip())
-        except (ValueError, TypeError):
-            continue
+    for blob in jsonld.blocks(html_text):
         for candidate in _walk_images(blob):
             # Same reason as the meta path: a URL inside JSON-LD embedded in
             # HTML can still carry encoded ampersands.

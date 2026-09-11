@@ -208,6 +208,14 @@ class Settings(BaseSettings):
     #: Zero falls back to title and teaser only, which is the mpnet-era input and
     #: the way to reproduce the old behaviour without a code change.
     embedding_body_chars: int = 4000
+    #: The most we will read from one response. A page is a few hundred
+    #: kilobytes; anything far past that is a mistake or a trap, and nothing we
+    #: extract from it would be an article. The cap bounds two things at once:
+    #: the memory one fetch can take, and the input to the HTML-scanning
+    #: regexes, several of which degrade quadratically on a long tag that never
+    #: closes.
+    max_response_bytes: int = 8 * 1024 * 1024
+
 
     # --- Crawling ----------------------------------------------------------
     user_agent: str = "UnbubbleBot/0.1 (+https://unbubble.ch/bot)"

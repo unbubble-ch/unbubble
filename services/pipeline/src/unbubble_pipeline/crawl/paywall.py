@@ -9,7 +9,6 @@ paywalled. A false positive costs one article's worth of analysis depth. A
 false negative means storing text we had no business storing.
 """
 
-import json
 import re
 from dataclasses import dataclass
 
@@ -17,13 +16,11 @@ import structlog
 from lxml import etree
 from lxml import html as lxml_html
 
+from unbubble_pipeline.crawl import jsonld
+
 log = structlog.get_logger(__name__)
 
 #: schema.org's own signal, emitted by most Swiss publishers' JSON-LD.
-_JSONLD_RE = re.compile(
-    r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>',
-    re.I | re.S,
-)
 
 #: Structural markers, as XPath rather than CSS: cssselect is an optional lxml
 #: extra, and when it is missing `cssselect()` raises ImportError. This check
@@ -74,13 +71,7 @@ class PaywallVerdict:
 
 
 def _iter_jsonld(html_text: str) -> list[object]:
-    blobs: list[object] = []
-    for raw in _JSONLD_RE.findall(html_text):
-        try:
-            blobs.append(json.loads(raw.strip()))
-        except (ValueError, TypeError):
-            continue
-    return blobs
+    return list(jsonld.blocks(html_text))
 
 
 def _accessible_flags(node: object) -> list[bool]:

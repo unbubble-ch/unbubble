@@ -22,6 +22,31 @@ from unbubble_pipeline.crawl.robots import RobotsPolicy
 log = structlog.get_logger(__name__)
 
 
+def _capped(response: httpx.Response, limit: int) -> str:
+    """The response body, truncated to a size an article could plausibly be.
+
+    Two things are unbounded without this. One fetch can take as much memory as
+    a publisher chooses to send, and the HTML-scanning regexes downstream --
+    the JSON-LD and meta-tag readers -- degrade quadratically on a tag that
+    never closes, so a single pathological page could hold the crawler for
+    minutes. Neither is hypothetical from arbitrary third-party HTML.
+
+    Truncated rather than refused: the parts we read (the head, the JSON-LD
+    block, the opening body) are at the front, so a cut page usually still
+    yields its metadata, and dropping it outright would lose an article over
+    a fault in its tail.
+    """
+    raw = response.content[:limit]
+    if len(response.content) > limit:
+        log.warning(
+            "fetch.truncated",
+            url=str(response.url),
+            bytes=len(response.content),
+            limit=limit,
+        )
+    return raw.decode(response.encoding or "utf-8", errors="replace")
+
+
 class DisallowedByRobotsError(RuntimeError):
     """Raised when robots.txt forbids a URL. Never caught and retried."""
 
@@ -166,7 +191,7 @@ class PoliteFetcher:
         return FetchResult(
             url=url,
             status_code=response.status_code,
-            text=response.text,
+            text=_capped(response, self.settings.max_response_bytes),
             final_url=final_url,
         )
 
