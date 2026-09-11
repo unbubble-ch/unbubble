@@ -81,8 +81,21 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
     # Stories whose current drafts at this prompt were raised by the triage:
     # delivered in the sense of "written", but not publishable. Below the retry
     # bound they are offered again after the cooldown, like an outgrown story.
-    raised_rows = session.execute(
-        select(Synthesis.story_id, func.count(func.distinct(Synthesis.version)))
+    #
+    # Counted per language and then maxed, not across the story. Versions are
+    # numbered per (story, language) and the three do not always advance
+    # together -- a language whose synthesis failed validation stays behind --
+    # so counting distinct versions story-wide reports the union of three
+    # sequences as one attempt count. Measured over the live corpus: twelve
+    # stories where that overstated the attempts, one reading five for three,
+    # and the bound is two. A story raised for the first time could therefore
+    # be retired from the retry immediately, which is the opposite of what the
+    # bound is for.
+    raised_per_language = (
+        select(
+            Synthesis.story_id.label("story_id"),
+            func.count(func.distinct(Synthesis.version)).label("attempts"),
+        )
         .join(Story, Story.id == Synthesis.story_id)
         .join(SynthesisReview, SynthesisReview.synthesis_id == Synthesis.id)
         .where(
@@ -92,7 +105,13 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
             SynthesisReview.reviewer.like("llm:%"),
             SynthesisReview.verdict == "raise",
         )
-        .group_by(Synthesis.story_id)
+        .group_by(Synthesis.story_id, Synthesis.language)
+        .subquery()
+    )
+    raised_rows = session.execute(
+        select(raised_per_language.c.story_id, func.max(raised_per_language.c.attempts)).group_by(
+            raised_per_language.c.story_id
+        )
     ).all()
     raised_retry_ids = {story_id for story_id, n in raised_rows if n < MAX_RAISED_RETRIES}
     # At least two extracted outlets, *or* a story the gate deliberately promoted

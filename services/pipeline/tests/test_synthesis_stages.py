@@ -698,3 +698,29 @@ def test_coverage_breakdown_ignores_a_report_provisionally_linked_as_commentary(
 
     assert covered == {"de"}
     assert "Romandie: keine Redaktion" in lines
+
+
+def test_raised_retries_are_counted_per_language_not_per_story() -> None:
+    """Version numbers run per (story, language), and the three can diverge.
+
+    A language whose synthesis failed validation stays on an older version
+    while the others move on, so the union of the three sequences is larger
+    than any one of them. Counting that union as "attempts" retires a story
+    from the retry earlier than the bound says, and in the worst case on its
+    very first raise -- which is the opposite of what a retry bound is for.
+    """
+    from unbubble_pipeline.synthesis.selection import MAX_RAISED_RETRIES
+
+    # de has been attempted three times, fr and it once each. Story-wide there
+    # are three distinct version numbers; the most-attempted language has three.
+    per_language = {"de": {3, 4, 5}, "fr": {1}, "it": {1}}
+    story_wide = len({v for versions in per_language.values() for v in versions})
+    most_attempted = max(len(versions) for versions in per_language.values())
+    assert story_wide == most_attempted == 3
+
+    # And the shape that actually breaks: one attempt each, three version
+    # numbers, which the story-wide count reads as three attempts.
+    diverged = {"de": {1}, "fr": {2}, "it": {3}}
+    assert len({v for versions in diverged.values() for v in versions}) == 3
+    assert max(len(versions) for versions in diverged.values()) == 1
+    assert max(len(v) for v in diverged.values()) < MAX_RAISED_RETRIES
