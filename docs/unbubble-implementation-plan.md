@@ -1,6 +1,6 @@
 # unbubble.ch — implementation plan, Phases 5 to 11
 
-Companion to `CLAUDE.md` §9, which carries the product reasoning. This document
+Companion to `project-status.md` 9, which carries the product reasoning. This document
 carries the work: what is left, in what order, and what "done" means for each
 piece. Phases 0 to 4 are substantially complete and are not repeated here.
 
@@ -53,7 +53,7 @@ output, so nothing else should start first.
 3. **Fix cost logging.** `llm_call` has 2333 rows and **zero** recorded costs —
    litellm cannot price the Apertus models on this gateway, so it silently
    stores nothing. Price from a small config table of CHF-per-million rates
-   (0.70 in, 2.50 out) rather than from the provider. CLAUDE.md §7.4 requires
+   (0.70 in, 2.50 out) rather than from the provider. `ARCHITECTURE.md` 7.4 requires
    this and it is also the only way the estimates below stay honest.
 4. **Log the headline translator.** `translate_headline` writes no `llm_call`
    row at all, so a few hundred calls a day are invisible to cost and latency
@@ -126,7 +126,7 @@ using it rather than by testing it:
   because the website looks display names up itself — so the only rendering with
   slugs in it was the one a human reads before publishing.
 
-**Why.** Launch policy is "a human approves everything" (CLAUDE.md §7.4), and
+**Why.** Launch policy is "a human approves everything" (`ARCHITECTURE.md` 7.4), and
 that policy currently has no interface. Approvals happen through
 `make review`, which is why `synthesis_review` holds 67 rows under reviewer
 `cli` against 70 under `joel` — and the first thing this phase must establish is
@@ -180,7 +180,7 @@ them are credibility.
 3. **`factuality` has no data — and no affordances either.** Resolved: it
    appears only in the enum and the initial migration. Nothing filters, sorts or
    renders it, so there was nothing to delete; the item was written from a
-   warning in CLAUDE.md rather than from the code. MQR does not publish a
+   warning in `sources.md` rather than from the code. MQR does not publish a
    factuality measure — its dashboard has Berichterstattungsqualität,
    Gesamtqualität and Qualitätswahrnehmung, and Gesamtqualität is already seeded
    as `quality`. The enum value stays, documented as unbacked, so a future study
@@ -195,7 +195,7 @@ them are credibility.
    on. Either add one narrow check or accept the risk knowingly.
 7. **No way to un-merge a published story.** `story_article` is a snapshot that
    only ever grows, deliberately, so that a re-clustering can never silently
-   change what a published story shows (CLAUDE.md §6). The cost is that a story
+   change what a published story shows (`ARCHITECTURE.md` 6). The cost is that a story
    merged *in error* cannot heal: one published story held a Thusis restaurant
    fire, a Neuwilen barn fire and a fire in Spain, and after the clustering bug
    behind it was fixed it still held all six wrong members. Retracting by hand is
@@ -205,7 +205,7 @@ them are credibility.
 
 **Acceptance**
 
-- Slugs are language-neutral and no published slug changes (CLAUDE.md §6).
+- Slugs are language-neutral and no published slug changes (`ARCHITECTURE.md` 6).
 - A week's clustering labelled, with precision/recall written down.
 - No UI control exists for a dimension with no data.
 
@@ -237,7 +237,7 @@ it must be answered by measurement, not by choosing a VPS and hoping.
    - a GPU instance, which changes the cost picture by an order of magnitude
      and needs a quote from Infomaniak;
    - or a hosted reranker, which reopens the sovereignty argument that
-     `docs/decisions/0002` and CLAUDE.md §1.5 rest on.
+     `docs/decisions/0002` and `product.md` 1.5 rest on.
    Whichever wins, write it up as an ADR — this is a load-bearing decision.
 3. **Restore drill** on a scratch VPS from a nightly `pg_dump`, with a written
    runbook, plus one Qdrant rebuild via backfill to prove vectors really are
@@ -249,7 +249,7 @@ it must be answered by measurement, not by choosing a VPS and hoping.
    which `pair_score` is 27 MB and growing ~200 MB/month -- two thirds of all
    growth, in a cache that is only meaningful inside the 7-day cluster window.
    7629 of 85223 rows were already dead when measured. It is derived data the
-   reranker recomputes on demand, exactly as Qdrant is (CLAUDE.md §5: vectors
+   reranker recomputes on demand, exactly as Qdrant is (`ARCHITECTURE.md` 5: vectors
    are not backed up). `retention_purge` currently touches only
    `article_content`, so this has never been pruned.
 
@@ -281,7 +281,7 @@ it must be answered by measurement, not by choosing a VPS and hoping.
 
 ## Phase 9 — Legal and publisher relations
 
-**Why.** CLAUDE.md §2 is research, not advice, and one specific limitation is
+**Why.** `legal.md` 2 is research, not advice, and one specific limitation is
 now measured rather than theoretical: **197 of 970 story members are
 teaser-only, and NZZ is 55 of 55.** For a measured pole of the political
 spectrum, the bias analysis is reading a teaser. That cannot be engineered
@@ -348,7 +348,7 @@ at `limit=50` under concurrency the database is the bottleneck long before the
 app is. Invalidation is easy and that is the whole reason this is cheap to do:
 content only changes when a pipeline run publishes something, hourly, so a
 5–15 minute TTL is trivially safe and already matches the `staleTime` guidance in
-CLAUDE.md §5. Valkey rather than Redis because Redis is no longer BSD, and a
+`ARCHITECTURE.md` 5. Valkey rather than Redis because Redis is no longer BSD, and a
 project whose pitch is an inspectable sovereign stack should not ship its one
 proprietary-licensed dependency at the cache layer.
 
@@ -361,7 +361,7 @@ proprietary-licensed dependency at the cache layer.
    story that gained a newsroom gets recrawled. This is the single largest gap
    in the whole plan relative to its cost.
 2. **`robots.txt`.** Also a 404. We hold publishers to theirs and require
-   `UnbubbleBot` to honour it as a licence condition (CLAUDE.md §2.1); serving
+   `UnbubbleBot` to honour it as a licence condition (`legal.md` 2.1); serving
    none ourselves is a poor look on a transparency page. Point it at the sitemap
    index.
 3. **Structured data.** No JSON-LD anywhere today. A story page is unusual and
@@ -436,14 +436,14 @@ carry most of the value.
    default, capped at 50 -- so the front page does not grow without bound. What
    is missing is the distinction between *live* and *record*, and there is a
    principled cutoff rather than a matter of taste: a story cannot gain members
-   once its articles leave the 7-day cluster window (CLAUDE.md §4.4), so that is
+   once its articles leave the 7-day cluster window (`ARCHITECTURE.md` 4.4), so that is
    exactly when it stops being news. The feed shows the rolling window, ordered
    by `story.last_activity_at` rather than `first_published_at` -- a story that
    gained a newsroom yesterday is still live -- and everything older is reachable
    through date routes (`/de/archiv/2026-08`) alongside the topic-tag and outlet
    listings that already exist.
 
-   **A story is never deleted.** Three reasons in order: CLAUDE.md §6 forbids
+   **A story is never deleted.** Three reasons in order: `ARCHITECTURE.md` 6 forbids
    changing a published story's slug or URL and deletion is the extreme case;
    the stories are the evidence base for every framing claim the product makes;
    and story pages are the SEO surface, which for a site with no marketing budget
@@ -459,7 +459,7 @@ carry most of the value.
 6. Announcement in Swiss tech and media circles. The sovereign-stack angle is
    the press hook.
 
-**Acceptance** CLAUDE.md §11, unchanged.
+**Acceptance** `project-status.md` 11, unchanged.
 
 **Estimate** 3–4 days plus the seed-content window.
 
@@ -500,7 +500,7 @@ Two observations worth carrying:
 
 - **Backfills are cheap.** Re-synthesising all 181 stories in three languages
   is ~540 calls, about **CHF 3**. The "prompt improvements ship as backfills"
-  design in CLAUDE.md §7.4 costs essentially nothing to exercise, which is the
+  design in `ARCHITECTURE.md` 7.4 costs essentially nothing to exercise, which is the
   best possible news for the quality loop.
 - **A retry costs as much as the call it repeats.** Quote failures were removed
   from the retry trigger for exactly this reason: routing them out of the veto
@@ -558,11 +558,11 @@ still a few rappen a day — it is simply a larger few than before.
 The one number that could break this is the reranker. If Phase 8 concludes it
 needs a GPU, the monthly cost changes by an order of magnitude and the honest
 options are a paid reranking API or a cheaper discrimination stage — and per
-CLAUDE.md §4.4 we do not degrade to cosine, because cosine cannot tell a story
+`ARCHITECTURE.md` 4.4 we do not degrade to cosine, because cosine cannot tell a story
 from a junk cluster (0.845 vs 0.843). Answer this early; it is the difference
 between a CHF 100/month product and a CHF 500/month one.
 
 ### Not included
 
-Human review time, which CLAUDE.md §9 correctly names as the scarce resource:
+Human review time, which `project-status.md` 9 correctly names as the scarce resource:
 30–60 minutes a day during Phase 6 calibration.

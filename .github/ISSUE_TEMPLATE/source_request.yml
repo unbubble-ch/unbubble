@@ -1,0 +1,90 @@
+name: Source request
+description: Propose a Swiss news outlet unbubble should read.
+title: "Source: "
+labels: ["source request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Adding an outlet is an editorial decision before it is a technical one,
+        which is why this is an issue rather than a pull request against
+        `seeds/outlets.yaml`. The questions below are the ones that actually
+        decide it. Partial answers are fine; we will check the rest.
+  - type: input
+    id: outlet
+    attributes:
+      label: Outlet
+      description: The masthead as readers know it, plus its URL.
+      placeholder: "La Liberté — https://www.laliberte.ch"
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options: [German, French, Italian, Romansh, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters, and what it covers
+      description: |
+        Subject reach before politics. Balance is counted on stories, and a story
+        needs overlap with other coverage: a left-leaning regional weekly was
+        added once and clustered 0 of 10 articles, because a hall in Beringen has
+        no counterpart in national coverage. What national subjects does this
+        outlet cover that others also cover? What perspective would be missing
+        without it?
+    validations:
+      required: true
+  - type: textarea
+    id: feed
+    attributes:
+      label: Does it have a feed?
+      description: |
+        The actual URL, found on the site rather than guessed: a
+        `<link rel="alternate">` in the homepage source, a `Sitemap:` line in
+        robots.txt, or publisher documentation. Guessed paths mostly 404, and the
+        two conventions that matter here are not English ones (RSI uses `?f=rss`,
+        RTS uses `?flux=rss`). Say how many items it returns and whether that is a
+        round number like 10, 25, 50 or 100, which is usually a CMS default rather
+        than the publisher's whole output.
+    validations:
+      required: true
+  - type: dropdown
+    id: paywall
+    attributes:
+      label: Paywall
+      description: What the publisher does, not what an extractor managed to get.
+      options:
+        - Free full text
+        - Metered (some articles free)
+        - Hard paywall, teaser only
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: robots
+    attributes:
+      label: What does robots.txt say?
+      description: |
+        Paste anything relevant, especially rules naming AI crawlers, and any
+        `Sitemap:` line. We fetch nothing a publisher disallows, and we never
+        circumvent a paywall or a registration wall.
+  - type: textarea
+    id: rating
+    attributes:
+      label: Does a study rate it?
+      description: |
+        fög's positioning study (left-right, −100 to +100), the fög Jahrbuch
+        quality score (0–10) or the Medienqualitätsrating (0–100). Give the exact
+        title the study measured, because the studies rate overlapping but
+        different things and a print edition's score may not be transferred to a
+        website. If no study measured it, say so: the outlet can still be added,
+        carrying a side and deliberately no number.
+  - type: input
+    id: owner
+    attributes:
+      label: Owner
+      description: The publishing house or holding, if you know it.

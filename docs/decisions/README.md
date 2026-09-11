@@ -2,19 +2,28 @@
 
 One file per decision that was genuinely open. Numbered, dated, never edited
 after the fact — if a decision is reversed, write a new record that supersedes
-the old one and say why.
+the old one and say why. Where a record has been overtaken but not formally
+replaced, a dated status note is added at the top rather than the body being
+rewritten, so that what was decided and what is running are both legible.
 
-`CLAUDE.md` section 10 lists the items that still need a decision or a
-verification. Each of those should end up here.
+A decision belongs here. A measurement belongs in
+[`../evaluations/`](../evaluations/). A standing rule belongs in the prose it
+governs: [`../ARCHITECTURE.md`](../ARCHITECTURE.md),
+[`../product.md`](../product.md), [`../sources.md`](../sources.md) or
+[`../legal.md`](../legal.md).
+
+[`../project-status.md`](../project-status.md) section 10 lists the items that
+still need a decision or a verification. Each of those should end up here.
 
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-record-decisions.md) | Record decisions as files in the repo | accepted |
-| [0002](0002-embedding-model.md) | Cross-language embedding model | accepted — mpnet; revisit if body text is embedded |
+| [0002](0002-embedding-model.md) | Cross-language embedding model | accepted — **bge-m3 with body text** since the 2026-08-24 addendum; the header still names mpnet |
 | [0003](0003-type-checker.md) | mypy over pyright | accepted |
 | [0004](0004-story-membership.md) | Stable story membership table | accepted |
 | [0005](0005-ingestion-sources.md) | How each outlet is actually ingested | accepted |
-| [0006](0006-story-slugs.md) | Generate story slugs with a small LLM | **open — deferred to Phase 3** |
-| [0007](0007-inference-provider.md) | Apertus via the Public AI Inference Utility | accepted for development |
+| [0006](0006-story-slugs.md) | Generate story slugs with a small LLM | accepted — implemented 2026-08-22 |
+| [0007](0007-inference-provider.md) | Apertus via the Public AI Inference Utility | **superseded for generation** — DeepSeek V4 Flash; see the status note |
 | [0008](0008-language-region-map.md) | Language-region map from a public-domain base map | accepted |
 | [0009](0009-front-page-selection.md) | Front-page selection, balance and placement | accepted |
+| [0010](0010-defensive-code.md) | Failures are loud; every swallow is approved in writing | accepted |

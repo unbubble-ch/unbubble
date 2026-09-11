@@ -1,5 +1,16 @@
 # 0002 — Cross-language embedding model
 
+> **Status update, 2026-09-11 — the header below is no longer what runs.**
+> The 2026-08-24 addendum in this file ("Answered: body text reverses the
+> decision") is the operative part: production embeds with **`bge-m3`** at 1024
+> dimensions over title, teaser and the first 4000 characters of body, served by
+> OVHcloud's `/api/text2vec` endpoint. `Settings.model_embedding`,
+> `Settings.embedding_dim` and `Settings.embedding_body_chars` in
+> `packages/core/src/unbubble_core/config.py` are the authority, and
+> `.env.example` shows the live endpoint. The decision line is kept unedited
+> because that is how these records work; read this file top to bottom and the
+> addenda win.
+
 Date: 2026-08-18
 Status: **accepted** — `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`
 

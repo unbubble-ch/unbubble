@@ -10,9 +10,15 @@ Every outlet carries a political-lean label from published academic research
 information. The product's job is to give readers perspective across political
 and language bubbles and to send them to the original articles.
 
-The full product vision, legal reasoning and phase plan are in
-[`CLAUDE.md`](CLAUDE.md). This file is how to run the thing. Production
-operations are documented in [`docs/deployment.md`](docs/deployment.md).
+This file is how to run the thing. The reasoning behind it is split by
+subject: [`docs/product.md`](docs/product.md) for what unbubble is and what its
+pages must do, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how the
+pipeline and the data model work, [`docs/legal.md`](docs/legal.md) for the
+Swiss copyright reasoning that shapes both, and
+[`docs/sources.md`](docs/sources.md) for the outlets and their ratings.
+Production operations are in [`docs/runbook.md`](docs/runbook.md) and
+[`docs/deployment.md`](docs/deployment.md);
+[`CONTRIBUTING.md`](CONTRIBUTING.md) is how to get a working checkout.
 
 ## Three rules that shape the code
 
@@ -37,7 +43,9 @@ apps/web              Nuxt 4 frontend, trilingual, DE/FR/IT
 prompts/              Versioned prompt files; their hash is stored per synthesis
 seeds/                Owners, newsrooms, outlets, feeds and ratings as YAML
 deploy/               Caddy, Dagster and ops scripts
-docs/decisions/       Decision records
+docs/                 The reasoning, split by subject
+docs/decisions/       Numbered, append-only decision records
+docs/evaluations/     Dated measurements, audits and benchmarks
 openapi.json          The committed API contract; CI fails if it goes stale
 ```
 
@@ -124,40 +132,37 @@ Schedules are `RUNNING` by default, so the pipeline starts working on its own.
 
 ## Where the project actually is
 
-**Phase 0 is done.** Monorepo, schema, seed data, deployment stack, CI and
-quality gates all exist and run.
+**The pipeline runs unattended in production.** Ingestion, full-text retrieval
+where permitted, embeddings, clustering, story gating, extraction, framing,
+synthesis, LLM review triage and release all run on a schedule in Dagster on
+one VPS, behind private-alpha Basic Auth. The phase-by-phase record, including
+what each phase changed relative to the original plan, is in
+[`docs/project-status.md`](docs/project-status.md); Phases 5 to 11 and the
+measured running costs are in
+[`docs/unbubble-implementation-plan.md`](docs/unbubble-implementation-plan.md).
 
-**Phase 1 is done.** Ingestion works end to end against all eleven launch
-outlets:
-
-- `rss_poll` and `sitemap_poll` discover articles from 29 feeds.
-- `fetch_fulltext` fills the analysis store for free articles only, behind
-  robots.txt checks and per-host rate limiting.
-- `retention_purge` empties it again on schedule.
-
-The first real run collected **1666 articles across DE, FR and IT**. See
-[`docs/decisions/0005`](docs/decisions/0005-ingestion-sources.md) for how each
-outlet is ingested and why — including three robots.txt findings that bear
-directly on the project's legal posture and should be read before the Phase 6
-lawyer session.
-
-What Phase 1 changed relative to the handover: sitemaps are a **primary**
-ingestion path, not a fallback for the weeklies. Of the eleven guessed feed
-URLs in CLAUDE.md 3.2, only five worked; the replacements came from the sites
-themselves (`<link rel="alternate">`, `Sitemap:` lines, publisher docs) rather
-than from convention.
-
-**The production pipeline is live.** Ingestion, full-text retrieval where
-permitted, OVH BGE-M3 embeddings, clustering, story gating, extraction,
-framing, synthesis, review triage, and automatic private-alpha release run in
-Dagster on the VPS. Prompt files remain versioned and their hashes are stored
-with generated outputs.
+The launch set is **16 outlets across 14 newsrooms and 12 owners** — 9 German,
+5 French, 2 Italian — read through 42 configured RSS feeds and sitemaps. Every
+row, with the probe that verified it, is in `seeds/`.
+[`docs/decisions/0005`](docs/decisions/0005-ingestion-sources.md) explains how
+each outlet is ingested and why, including three robots.txt findings that bear
+directly on the project's legal posture and should be read before the lawyer
+session. Sitemaps turned out to be a **primary** ingestion path rather than a
+fallback for the weeklies, and of the eleven feed URLs guessed in the original
+handover only five worked: every replacement came from the site itself, through
+`<link rel="alternate">`, a `Sitemap:` line, or publisher documentation. Never
+add a source by assuming a feed path.
 
 Two things remain deliberately unfinished:
 
 - **No external error-tracking backend is enabled.** The Sentry hooks exist and
   no-op without a DSN; operational failures are currently visible through
-  Dagster, `make health`, `ops-monitor`, and Telegram alerts.
-- **Tages-Anzeiger and Le Temps carry no `left_right` rating.** The handover
-  describes their leaning in prose but gives no measured fög value, and an
-  unsourced badge is precisely what this product must never ship.
+  Dagster, `make health`, `ops-monitor` and Telegram alerts. Choosing between
+  self-hosted GlitchTip and the Sentry free tier is still open.
+- **Eight of the sixteen outlets carry no measured `left_right` value**, because
+  fög's positioning study measured no Italian-language title and closed in 2023
+  over 24 established titles. Those eight carry an `unbubble_editorial` side
+  with deliberately no number, and the seed rows say so in as many words. An
+  invented figure on the fög scale would be indistinguishable from a measured
+  one in every query that read it, which is the failure this product cannot
+  afford.

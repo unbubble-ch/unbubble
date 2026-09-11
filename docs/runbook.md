@@ -1,9 +1,11 @@
 # Runbook
 
-How to operate the pipeline. Everything here was needed at least once during
-the week of 23–27 August 2026, when the scheduler sat wedged for four days
-while every container reported healthy. Read CLAUDE.md 5 (Deployment) for the
-reasoning; this page is the commands.
+How to operate the live pipeline, indexed by the task you actually have. Every
+entry here was needed at least once in production; the dates are kept inline as
+provenance, because a lesson is easier to trust when you can see what it cost
+and when. The reasoning behind the design is in
+[`ARCHITECTURE.md`](ARCHITECTURE.md) section 5; the production layout, release
+path and secrets are in [`deployment.md`](deployment.md).
 
 ## The one rule
 
@@ -12,6 +14,25 @@ database.** It bypasses the run queue, so it neither respects the concurrency
 limits nor shows in the run history — and it keeps every freshness metric green
 while the schedule is dead. Use `make ops ARGS="backfill ..."` or
 `dagster job launch`, which go through the queue.
+
+## Find your task
+
+| If you… | Go to |
+| --- | --- |
+| want to know whether it is working | [Is it healthy?](#is-it-healthy) |
+| are shipping a change | [Deploy](#deploy) |
+| see runs queued and nothing running | [The queue is stuck](#the-queue-is-stuck) |
+| see no new stories, or a story stuck unpublished | [Nothing is publishing](#nothing-is-publishing) |
+| changed a prompt or a model | [Re-synthesise in bulk](#re-synthesise-in-bulk) |
+| lost the database | [Restore from backup](#restore-from-backup) |
+| have to stop reading an outlet | [Drop a source](#drop-a-source) |
+| have to get a file out of git history | [Purge a file from history](#purge-a-file-from-history) |
+| are rotating a key or adding an environment variable | [Keys and environment](#keys-and-environment) |
+| are worried about the disk | [Disk and growth](#disk-and-growth) |
+| want to prove the failure paths still work | [Failure drills](#failure-drills) |
+| want a whole topic out of the corpus | [Filter a topic out](#filter-a-topic-out) |
+
+---
 
 ## Is it healthy?
 
@@ -44,7 +65,7 @@ Sections, top to bottom:
 `ops-monitor` runs this every 15 minutes (and exits loudly if it has no Telegram token or allow-list to alert with) and sends the problem list to the
 review bot's Telegram chat when it changes (`unbubble_pipeline.alert`).
 
-## The two lanes
+### The two lanes
 
 | job | schedule (Europe/Zurich) | what | lane tag |
 |---|---|---|---|
@@ -59,7 +80,9 @@ Each lane tag is limited to one run at a time (`dagster.yaml`,
 lane is in flight (`jobs.skip_while_running`). So a slow run delays the next
 tick; it never stacks runs.
 
-## Deploying
+---
+
+## Deploy
 
 The complete architecture, CI/CD flow, secret locations, backup design, and
 production helper commands are in [`docs/deployment.md`](deployment.md).
@@ -78,7 +101,15 @@ for code changes.
 
 Roll back: `IMAGE_TAG=<previous sha> docker compose up -d`.
 
-## The queue
+---
+
+## The queue is stuck
+
+Queued runs with nothing running, or a run that has been `STARTED` for hours,
+is the failure this project has actually had: four zombies held the pipeline for
+four days while every container reported healthy.
+
+### What to run
 
 ```
 make ops ARGS="queue"                 # what is queued or running
@@ -92,18 +123,29 @@ Dagster's `DefaultRunLauncher` cannot detect this; `make health` does (a
 STARTED run idle for 30 min), and `fail-zombies` clears it. Four of them held
 the pipeline for four days once.
 
-## Backfilling
+### Cancelling a run must stop its container (learned 2026-08-28)
 
-```
-make ops ARGS="backfill --limit 20 --max-usd 2"
-```
+`report_run_canceled` writes a status; it stops nothing. Under the
+`DockerRunLauncher` that left two run containers alive for an hour after their
+runs read CANCELED -- still calling the model, still holding database
+transactions. `ops cancel-in-flight` now terminates through the launcher (which
+stops the container) and only *marks* runs that never had a worker. Run
+containers carry the label `unbubble.run=1`, and `make deploy` stops anything
+still carrying it before migrating. To look for stragglers by hand:
 
-Runs the synthesis lane through the queue, capped at 20 stories and CHF 2, on
-never-attempted stories first. **A prompt edit goes through this on a sample
-before it reaches the corpus** — a changed prompt hash makes every published
-story eligible again, and at 366 stories that is about CHF 20 per edit.
+    docker ps -f label=unbubble.run
 
-## When a page says "Zusammenfassung folgt"
+A container here whose run is terminal in Dagster is a leak: `docker stop` it.
+
+---
+
+## Nothing is publishing
+
+The pipeline is running and the site is not changing. Work down this list: a
+story has to be gated, synthesised in three languages, pass the mechanical
+guardrails, be approved by the triage or a human, and then be released.
+
+### A story is published but its synthesis is not
 
 The story is published; its synthesis is not. Normal for up to an hour after a
 story promotes. Longer than three hours, the `published_stories_are_synthesised`
@@ -111,71 +153,18 @@ asset check goes WARN in the Dagster UI. Usual causes: the daily spend cap
 (see `make health`), or a story whose guardrail retries are exhausted
 (`synthesis.status = 'rejected'` ×3 — inspect `validation_report`).
 
-## Keys
-
-The Public AI key that was exposed earlier must be rotated by the owner; the
-pipeline reads `OPENAI_API_KEY` from `.env` and picks it up on the next run.
-Every `OPENAI_*` or explicitly aliased variable must also appear in the compose
-`x-python-env` anchor — `tests/test_env_anchor.py` enforces it, because a
-variable that reaches the host and not the containers is how the containers ran
-a different model from the host for a day.
-
-## Disk and growth (the weeks-scale failures)
-
-Nothing in the hourly path fails fast on a full disk; it fails inside a run,
-mid-write. Three guards, added 2026-08-27 after a prod-readiness audit found
-none of them:
-
-- **Log rotation.** Every compose service carries `logging: *logging`
-  (json-file, 3 × 20 MB). Docker's default rotates nothing, and the Dagster
-  daemon alone logs a monitoring line a minute.
-- **Image pruning.** `make deploy` keeps `latest`, the deployed SHA and the two
-  newest tags before it per `ghcr.io/unbubble/*` repository and removes the
-  rest. Each deploy would otherwise leave ~3 GB behind. Only our repositories
-  are touched; there is deliberately no global `docker system prune`.
-- **Disk in `make health`.** A `disk` line reports free space and raises a
-  problem below 10 % or 5 GiB, which `ops-monitor` turns into a Telegram
-  alert. Inside the container the host root is mounted read-only at
-  `/hostfs` and `UNBUBBLE_DISK_PATH` points there; host-side `make health`
-  measures `/`.
-
-What still grows unbounded, and why that is fine for now: Dagster's run and
-event tables (`unbubble_dagster`, ~30 MB per 220 runs, so months per GB) and
-`llm_call` (one row per model call). Revisit when either passes a gigabyte.
-
-## Failure drills (run 2026-08-27, repeat after any launcher or lane change)
-
-Two faults were injected on the live stack, because they are the two a VPS
-will actually produce in an unattended month:
-
-- **A run container dies mid-step** (`docker kill` on the synthesise run's
-  container, standing in for an OOM or a host fault). Run monitoring marked
-  the run `FAILURE` within 60 seconds — the `DockerRunLauncher` health check
-  doing what the old launcher never could — and a fresh run through the queue
-  completed normally. This is the exact fault that silently held all four
-  slots for four days before the launcher was swapped.
-- **The LLM provider is unreachable** (`OPENAI_API_BASE_URL` pointed at a
-  closed port, `dagster job execute` in a throwaway container). `extract_article`
-  and `translate_headlines` raised *"all N calls failed and nothing was
-  produced. This is an outage, not a bad batch"*; the run ended `FAILURE`.
-  Nothing was lost: the articles keep `extraction IS NULL` and were picked up
-  by the next healthy run. Provider errors are recorded in `llm_call` and are
-  *not* dead-lettered in either stage — the dead-letter queue is for output a
-  human must review, and an outage would otherwise bury it.
-
-To repeat the second drill without touching the running stack:
-
-    docker compose run --rm --no-deps -T -e OPENAI_API_BASE_URL=http://127.0.0.1:9/v1 \
-      -e UNBUBBLE_LLM_API_BASE=http://127.0.0.1:9/v1 dagster-code \
-      uv run --no-sync dagster job execute -m unbubble_pipeline.definitions -j synthesis_backfill
-
-## Review triage (since 2026-08-28)
+### Review triage (since 2026-08-28)
 
 An LLM reads every fresh synthesis -- all three languages in one call --
 against the Stage 1 extracts and the coverage list, and records `approve` or
 `raise` in `synthesis_review` (reviewer `llm:<model>`, `verdict`, reasons as
-JSON in `notes`). With `UNBUBBLE_REVIEW_AUTO_PUBLISH=true` (the default) an
-approved story publishes on the spot; a raised one waits for a human. The
+JSON in `notes`). With `UNBUBBLE_REVIEW_AUTO_PUBLISH=true` an approved story
+publishes on the spot; a raised one waits for a human. **The default is
+`false`**, and deliberately so: `Settings.review_auto_publish` is `False` in
+`packages/core/src/unbubble_core/config.py` and `.env.example` sets it
+explicitly, because a missing environment variable must never silently opt a
+deployment into publishing unreviewed text. (This paragraph called `true` the
+default until 2026-09-11; the code never did.) The
 Telegram bot offers **only raised stories**, and the card opens with
 `VORGELEGT: <reason>` and the blocking issues, so the reason is read before the
 text. The mechanical guardrails still run first and still veto; the triage adds
@@ -199,7 +188,28 @@ judgement, not permission.
   the queue un-triaged and is retried next run. If every call fails the asset
   fails, like the other LLM assets.
 
-## Atomic story releases
+### A raised story gets another go (2026-08-28, 18:00)
+
+A triage raise is often transient -- a bad host, a loop -- so a story whose
+current drafts were raised is synthesised again after the cooldown, at most
+`MAX_RAISED_RETRIES` (2) times per prompt version; after that it stays with
+the human. Retracted and held stories are never re-synthesised: those are
+decisions already taken.
+
+### Stories that are not finished are not shown (since 2026-08-28)
+
+The API serves a story only when it is past the gate *and* has a published
+synthesis **with a non-empty insight in every language**
+(`routers/stories._published_stories`). On the story page an outlet's card is
+shown only once its headline exists in the reader's language (or the article
+is in that language); the story's article and newsroom counts still state the
+full coverage. Both follow the owner's rule of 28 Aug: what is not finished is
+not shown, and nothing on the page promises a translation or a summary to come. No "Zusammenfassung folgt"
+pages: the feed, the front page, the balance report and the detail URL all use
+the same predicate, so a story absent from the list is also absent from its
+address.
+
+### Atomic story releases
 
 Clustering, commentary linking and synthesis write working state. The public
 API does not read that state. Once all three validated syntheses are approved,
@@ -214,7 +224,48 @@ release is refused and the newer revision is synthesized instead. `make health`
 reports a newer working revision as backlog and treats only a published story
 without a release as broken public state.
 
-## Costs and provider routing
+---
+
+## Re-synthesise in bulk
+
+A prompt edit or a model change makes every published story eligible again, so
+this is the one bulk operation with a franc ceiling on it by design.
+
+### Backfilling
+
+```
+make ops ARGS="backfill --limit 20 --max-usd 2"
+```
+
+Runs the synthesis lane through the queue, capped at 20 stories and CHF 2, on
+never-attempted stories first. **A prompt edit goes through this on a sample
+before it reaches the corpus** — a changed prompt hash makes every published
+story eligible again, and at 366 stories that is about CHF 20 per edit.
+
+### Current generation model
+
+> **These three passages disagree and it has not been resolved (noted
+> 2026-09-11).** The paragraph below names DeepSeek's own API and V4.1 Flash;
+> *Costs and provider routing* immediately after names Scaleway's
+> OpenAI-compatible endpoint and `deepseek-v4-flash-0731`;
+> `docs/evaluations/2026-08-27-operations-audit.md` records OpenRouter, which is
+> the oldest of the three. `.env.example` currently configures Scaleway. Check
+> `UNBUBBLE_LLM_API_BASE` on the box before trusting any of them, and fix all
+> three in one pass when you do.
+
+
+The private-alpha deployment uses DeepSeek V4.1 Flash through DeepSeek's
+official API. Structured calls have bounded output, schema validation, retry
+repair, and token accounting. Thinking is disabled for extraction and
+synthesis; the official Chat Completions API's JSON Object mode is followed by
+local Pydantic validation. Prompt prefixes and chat history are kept stable so
+DeepSeek's automatic cache can apply. The ledger calculates cost from the
+provider's token and cache-hit counts using its peak/off-peak tariff because
+the response does not include a billed-dollar field. Changing a model or
+prompt version should be measured against validation failures, latency, cache
+hits, and `llm_call.cost_usd` before broad backfilling.
+
+### Costs and provider routing
 
 Production generation uses Scaleway's OpenAI-compatible endpoint and the
 DeepSeek v4 Flash 0731 model. Embeddings use OVHcloud BGE-M3 via its raw
@@ -228,18 +279,35 @@ protects the generation budget, while `make ops ARGS="backfill --max-usd X"`
 limits an individual backfill. The release contract check exercises all three
 providers before a migration or image activation.
 
-## Sport is filtered (since 2026-08-28)
+### Guardrail lessons
 
-`story_gate` refuses a cluster when at least half its member URLs sit in a
-sport section (`unbubble_core.topics`, the publisher's own path segment --
-`/sport/`, `/fussball/`, `/calcio/` ...). It is counted as `sport_filtered` in
-the run metadata. Stories published before the rule existed can be retracted
-in one pass:
+- **Identifier typos are repaired, claims are not.** `blic`, `blic-romandie`,
+  `tagggnes-anzeiger`, `' Blick Romandie'` were five of eight rejections in one
+  run. `validation.repair_outlet_slugs` normalises an id and accepts a unique
+  near-match (two edits, three for long ids); `watson-blick` -- two newsrooms in
+  one field -- stays unknown. Repairs are logged as `synthesis.slugs_repaired`
+  and counted in the run metadata; a model that needs many is a model to watch.
+- **A lean claim stops at its sentence.** The detector's 170-character window
+  ran from "der rechts gemessenen NZZ." into the next sentence and filed three
+  centre titles as rechts; the sentence-based stripper then found nothing to
+  remove, so the synthesis was rejected for a claim it never made. The window
+  is now bounded by the sentence end as well as by the next claim.
+- **Perspectives are language-checked.** One arrived in Chinese. Each
+  perspective call is checked with `langid`; a wrong language gets one
+  corrective retry, then the paragraph is dropped (`perspective.wrong_language`).
+- **Lean claims are stripped before the retry**, not after: the retry cannot
+  fix a study value, and it cost a full synthesis call per attempt.
 
-    make ops ARGS="retract-topic sport"          # dry run, lists them
-    make ops ARGS="retract-topic sport --apply"
+Historical model comparisons are retained in `docs/evaluations/`. The live
+model is DeepSeek V4.1 Flash through DeepSeek's official API;
+provider-specific experiments must not be copied into the production
+environment without a fresh contract check and cost/latency comparison.
+Repetition, language, outlet-id, and schema guardrails remain active regardless
+of model choice.
 
-## Restoring from a backup
+---
+
+## Restore from backup
 
 Backup sets are timestamped directories holding `application.dump`,
 `dagster.dump`, `umami.dump` and `SHA256SUMS`, encrypted at rest in the rclone
@@ -268,7 +336,9 @@ What the restore does, and why each part is there:
 Qdrant is not in the backup. Vectors are derived; rebuild them with the
 embedding backfill after the databases are back.
 
-## Dropping a source (Schaffhauser AZ, 2026-09-10)
+---
+
+## Drop a source
 
 Removing an outlet from `seeds/outlets.yaml` stops the next poll and nothing
 else -- the seed loader never deletes, because an outlet row is referenced by
@@ -291,81 +361,86 @@ the deploy.
 locally, not yet on the VPS. Run the `--apply` line above after the next
 release lands.
 
-## Stories that are not finished are not shown (since 2026-08-28)
+---
 
-The API serves a story only when it is past the gate *and* has a published
-synthesis **with a non-empty insight in every language**
-(`routers/stories._published_stories`). On the story page an outlet's card is
-shown only once its headline exists in the reader's language (or the article
-is in that language); the story's article and newsroom counts still state the
-full coverage. Both follow the owner's rule of 28 Aug: what is not finished is
-not shown, and nothing on the page promises a translation or a summary to come. No "Zusammenfassung folgt"
-pages: the feed, the front page, the balance report and the detail URL all use
-the same predicate, so a story absent from the list is also absent from its
-address.
+## Filter a topic out
 
-## Cancelling a run must stop its container (learned 2026-08-28)
+`story_gate` refuses a cluster when at least half its member URLs sit in a
+sport section (`unbubble_core.topics`, the publisher's own path segment --
+`/sport/`, `/fussball/`, `/calcio/` ...). It is counted as `sport_filtered` in
+the run metadata. Stories published before the rule existed can be retracted
+in one pass:
 
-`report_run_canceled` writes a status; it stops nothing. Under the
-`DockerRunLauncher` that left two run containers alive for an hour after their
-runs read CANCELED -- still calling the model, still holding database
-transactions. `ops cancel-in-flight` now terminates through the launcher (which
-stops the container) and only *marks* runs that never had a worker. Run
-containers carry the label `unbubble.run=1`, and `make deploy` stops anything
-still carrying it before migrating. To look for stragglers by hand:
+    make ops ARGS="retract-topic sport"          # dry run, lists them
+    make ops ARGS="retract-topic sport --apply"
 
-    docker ps -f label=unbubble.run
+---
 
-A container here whose run is terminal in Dagster is a leak: `docker stop` it.
+## Keys and environment
 
-## Current generation model
+The Public AI key that was exposed earlier must be rotated by the owner; the
+pipeline reads `OPENAI_API_KEY` from `.env` and picks it up on the next run.
+Every `OPENAI_*` or explicitly aliased variable must also appear in the compose
+`x-python-env` anchor — `tests/test_env_anchor.py` enforces it, because a
+variable that reaches the host and not the containers is how the containers ran
+a different model from the host for a day.
 
-The private-alpha deployment uses DeepSeek V4.1 Flash through DeepSeek's
-official API. Structured calls have bounded output, schema validation, retry
-repair, and token accounting. Thinking is disabled for extraction and
-synthesis; the official Chat Completions API's JSON Object mode is followed by
-local Pydantic validation. Prompt prefixes and chat history are kept stable so
-DeepSeek's automatic cache can apply. The ledger calculates cost from the
-provider's token and cache-hit counts using its peak/off-peak tariff because
-the response does not include a billed-dollar field. Changing a model or
-prompt version should be measured against validation failures, latency, cache
-hits, and `llm_call.cost_usd` before broad backfilling.
+---
 
-## Guardrail lessons
+## Disk and growth
 
-- **Identifier typos are repaired, claims are not.** `blic`, `blic-romandie`,
-  `tagggnes-anzeiger`, `' Blick Romandie'` were five of eight rejections in one
-  run. `validation.repair_outlet_slugs` normalises an id and accepts a unique
-  near-match (two edits, three for long ids); `watson-blick` -- two newsrooms in
-  one field -- stays unknown. Repairs are logged as `synthesis.slugs_repaired`
-  and counted in the run metadata; a model that needs many is a model to watch.
-- **A lean claim stops at its sentence.** The detector's 170-character window
-  ran from "der rechts gemessenen NZZ." into the next sentence and filed three
-  centre titles as rechts; the sentence-based stripper then found nothing to
-  remove, so the synthesis was rejected for a claim it never made. The window
-  is now bounded by the sentence end as well as by the next claim.
-- **Perspectives are language-checked.** One arrived in Chinese. Each
-  perspective call is checked with `langid`; a wrong language gets one
-  corrective retry, then the paragraph is dropped (`perspective.wrong_language`).
-- **Lean claims are stripped before the retry**, not after: the retry cannot
-  fix a study value, and it cost a full synthesis call per attempt.
+Nothing in the hourly path fails fast on a full disk; it fails inside a run,
+mid-write. Three guards, added 2026-08-27 after a prod-readiness audit found
+none of them:
 
-Historical model comparisons are retained in `docs/evaluations/`. The live
-model is DeepSeek V4.1 Flash through DeepSeek's official API;
-provider-specific experiments must not be copied into the production
-environment without a fresh contract check and cost/latency comparison.
-Repetition, language, outlet-id, and schema guardrails remain active regardless
-of model choice.
+- **Log rotation.** Every compose service carries `logging: *logging`
+  (json-file, 3 × 20 MB). Docker's default rotates nothing, and the Dagster
+  daemon alone logs a monitoring line a minute.
+- **Image pruning.** `make deploy` keeps `latest`, the deployed SHA and the two
+  newest tags before it per `ghcr.io/unbubble/*` repository and removes the
+  rest. Each deploy would otherwise leave ~3 GB behind. Only our repositories
+  are touched; there is deliberately no global `docker system prune`.
+- **Disk in `make health`.** A `disk` line reports free space and raises a
+  problem below 10 % or 5 GiB, which `ops-monitor` turns into a Telegram
+  alert. Inside the container the host root is mounted read-only at
+  `/hostfs` and `UNBUBBLE_DISK_PATH` points there; host-side `make health`
+  measures `/`.
 
-## A raised story gets another go (2026-08-28, 18:00)
+What still grows unbounded, and why that is fine for now: Dagster's run and
+event tables (`unbubble_dagster`, ~30 MB per 220 runs, so months per GB) and
+`llm_call` (one row per model call). Revisit when either passes a gigabyte.
 
-A triage raise is often transient -- a bad host, a loop -- so a story whose
-current drafts were raised is synthesised again after the cooldown, at most
-`MAX_RAISED_RETRIES` (2) times per prompt version; after that it stays with
-the human. Retracted and held stories are never re-synthesised: those are
-decisions already taken.
+---
 
-## Purging a file from history (before the repository goes public)
+## Failure drills
+
+Two faults were injected on the live stack, because they are the two a VPS
+will actually produce in an unattended month:
+
+- **A run container dies mid-step** (`docker kill` on the synthesise run's
+  container, standing in for an OOM or a host fault). Run monitoring marked
+  the run `FAILURE` within 60 seconds — the `DockerRunLauncher` health check
+  doing what the old launcher never could — and a fresh run through the queue
+  completed normally. This is the exact fault that silently held all four
+  slots for four days before the launcher was swapped.
+- **The LLM provider is unreachable** (`OPENAI_API_BASE_URL` pointed at a
+  closed port, `dagster job execute` in a throwaway container). `extract_article`
+  and `translate_headlines` raised *"all N calls failed and nothing was
+  produced. This is an outage, not a bad batch"*; the run ended `FAILURE`.
+  Nothing was lost: the articles keep `extraction IS NULL` and were picked up
+  by the next healthy run. Provider errors are recorded in `llm_call` and are
+  *not* dead-lettered in either stage — the dead-letter queue is for output a
+  human must review, and an outage would otherwise bury it.
+
+To repeat the second drill without touching the running stack:
+
+    docker compose run --rm --no-deps -T -e OPENAI_API_BASE_URL=http://127.0.0.1:9/v1 \
+      -e UNBUBBLE_LLM_API_BASE=http://127.0.0.1:9/v1 dagster-code \
+      uv run --no-sync dagster job execute -m unbubble_pipeline.definitions -j synthesis_backfill
+
+---
+
+## Purge a file from history
 
 Two files were tracked that should never have been: a 12.4 MB dump of scraped
 article bodies (`tools/embedding-benchmark/corpus_bodies.json`, added

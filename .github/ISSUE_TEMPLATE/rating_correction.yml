@@ -1,0 +1,59 @@
+name: Rating correction
+description: A political-lean, quality or ownership figure on an outlet is wrong.
+title: "Rating: "
+labels: ["rating correction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        unbubble never calls an outlet left or right in its own voice: a study
+        does, with a citation. So a correction is a correction to the citation
+        chain, and the published source is the whole of it. Thank you for
+        checking our work.
+  - type: input
+    id: outlet
+    attributes:
+      label: Which outlet
+      description: The masthead, or its slug from `seeds/outlets.yaml`.
+      placeholder: "nzz, blick-romandie, corriere-del-ticino …"
+    validations:
+      required: true
+  - type: dropdown
+    id: dimension
+    attributes:
+      label: Which rating
+      options:
+        - Political lean (left_right)
+        - Quality
+        - Factuality
+        - Ownership, legal form or shareholders
+        - Paywall model, language or cadence
+    validations:
+      required: true
+  - type: input
+    id: shown
+    attributes:
+      label: What we show
+      description: The value and the scale as displayed, or the tooltip text.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: What the source says
+      description: |
+        The study or register, the year, the exact title or entity it measured,
+        the value, and a URL or a page reference. The exact measured title
+        matters: the studies rate overlapping but different things, and a print
+        edition, a website and a brand can be three separate rows with three
+        different numbers.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: |
+        If two studies disagree, say so rather than picking one. We keep each
+        rating on its own scale with its own citation and never blend them,
+        because a blended number is one no study published.
