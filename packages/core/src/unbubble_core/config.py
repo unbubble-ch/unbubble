@@ -203,6 +203,10 @@ class Settings(BaseSettings):
     request_timeout_seconds: float = 20.0
 
     # --- Legal / retention (CLAUDE.md 2.2, open item 4) --------------------
+    #: How many times a `teaser_only` article from a free outlet is re-fetched
+    #: before we accept the result. A wall does not open on retry, but a thin
+    #: or interrupted fetch does, and that failure used to be permanent.
+    fulltext_max_attempts: int = 3
     fulltext_retention_days: int = 30
     #: Articles fetched per run. Raising this does not make the crawl less
     #: polite -- the per-host rate limiter is unchanged, the run just takes
