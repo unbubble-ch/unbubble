@@ -47,9 +47,10 @@ const { figures, triage } = useMethodologyFigures(data, outlets)
 
 // Swiss locale variants, one per site language, so a French or Italian
 // reader gets their own date order rather than a German one.
-const intlLocale = computed(() => `${locale.value}-CH`)
-const dateFormatter = computed(() => new Intl.DateTimeFormat(intlLocale.value, { dateStyle: 'medium', timeStyle: 'short' }))
-const sampleFormatter = computed(() => new Intl.DateTimeFormat(intlLocale.value, { dateStyle: 'medium' }))
+const dateFormatter = computed(() =>
+  swissDateFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' })
+)
+const sampleFormatter = computed(() => swissDateFormat(locale.value, { dateStyle: 'medium' }))
 const generatedAt = computed(() => (data.value ? dateFormatter.value.format(new Date(data.value.generated_at)) : null))
 
 /**
