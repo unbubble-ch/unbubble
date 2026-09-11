@@ -38,7 +38,7 @@ from unbubble_pipeline.synthesis.prompting import coverage_breakdown
 
 log = structlog.get_logger(__name__)
 
-PROMPT = "review_v2"
+PROMPT = "review"
 SYSTEM = (
     "Du bist eine sorgfältige, knappe Qualitätskontrolle. Du antwortest ausschliesslich "
     "mit JSON nach dem vorgegebenen Schema."

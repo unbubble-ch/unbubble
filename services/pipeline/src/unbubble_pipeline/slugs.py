@@ -38,7 +38,7 @@ def slugify(title: str) -> str:
     return "-".join(words)[:MAX_LENGTH].strip("-") or "story"
 
 
-PROMPT = "slug_v1"
+PROMPT = "slug"
 SYSTEM = (
     "Du benennst Ereignisse neutral und knapp. Du antwortest ausschliesslich "
     "mit JSON nach dem vorgegebenen Schema."

@@ -222,7 +222,7 @@ def review_and_repair(
         result = experiment.call(
             slug + ":review_card_v2",
             render(
-                load_prompt("framing_verify_card_v2")[0],
+                load_prompt("framing_verify_card")[0],
                 article=source,
                 evidence=stable(evidence.model_dump()),
                 card=stable(proposed.model_dump()),
@@ -240,7 +240,7 @@ def review_and_repair(
     corrected = experiment.call(
         slug + ":repair_card",
         render(
-            load_prompt("framing_repair_card_v1")[0],
+            load_prompt("framing_repair_card")[0],
             article=source,
             card=stable(card.model_dump()),
             language=language,
@@ -317,7 +317,7 @@ def main() -> None:
                 continue
             source = stable(source_data(title, paragraphs))
             prompt = render(
-                load_prompt("framing_evidence_v2")[0],
+                load_prompt("framing_evidence")[0],
                 article=source,
             )
             evidence = experiment.call(slug + ":evidence", prompt, thinking, Evidence)
@@ -326,7 +326,7 @@ def main() -> None:
             audit = experiment.call(
                 slug + ":verify_evidence",
                 render(
-                    load_prompt("framing_verify_evidence_v1")[0],
+                    load_prompt("framing_verify_evidence")[0],
                     article=source,
                     evidence=stable(evidence.model_dump()),
                 ),
@@ -342,7 +342,7 @@ def main() -> None:
                 )
                 continue
             prompt = render(
-                load_prompt("framing_perspective_v2")[0],
+                load_prompt("framing_perspective")[0],
                 evidence=stable(evidence.model_dump()),
                 profile=stable({**profile, "article_headline": title}),
                 language={"de": "Deutsch", "fr": "français", "it": "italiano"}[
@@ -390,7 +390,7 @@ def main() -> None:
         if args.cards_only:
             continue
         prompt = render(
-            load_prompt("framing_gaps_v1")[0], coverage=stable(coverage), analyses=stable(analyses)
+            load_prompt("framing_gaps")[0], coverage=stable(coverage), analyses=stable(analyses)
         )
         experiment.call("collection:gaps", prompt, thinking, ArticlePerspective)
 

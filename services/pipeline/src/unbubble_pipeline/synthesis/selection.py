@@ -74,8 +74,9 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
     this prompt made the story ineligible, so a story whose Italian attempt was
     vetoed was blocked from ever being retried, and a fix to the guardrails
     could never reach it -- the prompt hash captures prompt changes, and
-    validation lives outside it. That is how 17 of 40 syntheses at synthesis_v2
-    sat rejected while the site served text from a prompt three versions old.
+    validation lives outside it. That is how 17 of 40 syntheses sat rejected
+    under the August 2026 synthesis prompt while the site served Italian readers
+    text from a long-superseded one.
 
     Bounded by `MAX_REJECTED_ATTEMPTS` so a story the model genuinely cannot get
     right does not occupy a slot in every run for the rest of time.

@@ -29,9 +29,10 @@ GROUP = "synthesis"
 def _digest(*names: str) -> DataVersion:
     """One version over several prompt files, in the order given.
 
-    The names come from the stage modules rather than being written out here, so
-    bumping `synthesis_v3` to `synthesis_v4` cannot leave this watching a file
-    the pipeline no longer reads.
+    The names come from the stage modules rather than being written out here,
+    so switching a stage to a different prompt -- `synthesis` to
+    `synthesis_alpha`, which a setting already does -- cannot leave this
+    watching a file the pipeline no longer reads.
     """
     return DataVersion("+".join(load_prompt(name)[1] for name in names))
 

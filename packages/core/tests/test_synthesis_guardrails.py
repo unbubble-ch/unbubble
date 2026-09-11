@@ -491,9 +491,9 @@ def test_a_single_section_in_the_wrong_language_is_caught() -> None:
     # Caught, but as a section failure rather than a veto: an untranslated
     # paragraph is unreadable, not untrue, so the section is cleared and the
     # rest of the document publishes. Vetoing instead accounted for 14 of 17
-    # Italian rejections at synthesis_v2, over a section the page no longer
-    # displays -- which is how Italian readers ended up served a prompt three
-    # versions old.
+    # Italian rejections under the August 2026 synthesis prompt, over a section
+    # the page no longer displays -- which is how Italian readers ended up
+    # served text from a long-superseded prompt.
     assert report.ok, "the document itself is sound; only one section is not"
     assert report.drop_blind_spots
     assert any("blind_spots is written in 'de'" in error for error in report.blind_spot_errors)

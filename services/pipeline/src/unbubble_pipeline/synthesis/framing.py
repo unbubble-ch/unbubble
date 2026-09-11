@@ -55,7 +55,7 @@ def framing_source(article: Article) -> FramingSource | None:
 
 
 def enrich(session: Session, article: Article, client: LlmClient, settings: Settings) -> bool:
-    template, version = load_prompt("framing_evidence_v2")
+    template, version = load_prompt("framing_evidence")
     data = dict(article.extraction or {})
     data["framing_prompt_version"] = version
     source = framing_source(article)
