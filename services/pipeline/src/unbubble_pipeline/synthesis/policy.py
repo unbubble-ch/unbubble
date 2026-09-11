@@ -26,14 +26,14 @@ from unbubble_pipeline.synthesis.prompting import (
     representative_with_framing,
 )
 
-PROMPT = "synthesis_v5"
+PROMPT = "synthesis"
 #: The per-article paragraph, generated one call per newsroom.
-PERSPECTIVE_PROMPT = "perspective_v3"
-ALPHA_PROMPT = "synthesis_alpha_v1"
-ALPHA_PERSPECTIVE_PROMPT = "framing_perspective_v2"
+PERSPECTIVE_PROMPT = "perspective"
+ALPHA_PROMPT = "synthesis_alpha"
+ALPHA_PERSPECTIVE_PROMPT = "framing_perspective"
 #: The alpha reads Stage 1's framing findings, so the prompt that produced them
 #: is part of this artefact even though Stage 2 never calls it.
-ALPHA_EVIDENCE_PROMPT = "framing_evidence_v2"
+ALPHA_EVIDENCE_PROMPT = "framing_evidence"
 #: The order their digests are hashed in; changing it reversions every alpha row.
 ALPHA_PROMPTS = (ALPHA_PROMPT, ALPHA_EVIDENCE_PROMPT, ALPHA_PERSPECTIVE_PROMPT)
 #: Version of non-prompt rules that change which evidence enters Stage 2.

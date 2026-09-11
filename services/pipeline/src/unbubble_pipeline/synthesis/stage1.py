@@ -28,7 +28,7 @@ from unbubble_pipeline.synthesis.ledger import dead_letter, record
 
 log = structlog.get_logger(__name__)
 
-PROMPT = "extract_v3"
+PROMPT = "extract"
 SYSTEM = (
     "Du bist ein praeziser Analyst fuer Schweizer Medien. Du antwortest "
     "ausschliesslich mit JSON nach dem vorgegebenen Schema."
@@ -184,7 +184,7 @@ def needs_framing(article: Article, settings: Settings | None) -> bool:
 
     if framing_source(article) is None:
         return False
-    current_version = load_prompt("framing_evidence_v2")[1]
+    current_version = load_prompt("framing_evidence")[1]
     if article.extraction.get("framing_prompt_version") != current_version:
         return True
     status = article.extraction.get("framing_status")

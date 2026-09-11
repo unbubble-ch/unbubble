@@ -139,7 +139,7 @@ one VPS, behind private-alpha Basic Auth. The phase-by-phase record, including
 what each phase changed relative to the original plan, is in
 [`docs/project-status.md`](docs/project-status.md); Phases 5 to 11 and the
 measured running costs are in
-[`docs/unbubble-implementation-plan.md`](docs/unbubble-implementation-plan.md).
+[`docs/roadmap.md`](docs/roadmap.md).
 
 The launch set is **16 outlets across 14 newsrooms and 12 owners** — 9 German,
 5 French, 2 Italian — read through 42 configured RSS feeds and sitemaps. Every

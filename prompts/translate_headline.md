@@ -1,9 +1,5 @@
 # Headline translation
 
-<!-- v2 (2026-09-04): all request-specific values moved to the final input
-     block. Scaleway caches recurring token prefixes automatically, so putting
-     the target language in the opening sentence made calls for the same
-     headline diverge before any reusable instructions. -->
 
 Translate one Swiss news headline into the target language named at the end.
 The original appears beside the translation, so preserve the newsroom's angle,

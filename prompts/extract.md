@@ -1,7 +1,3 @@
-<!-- v3 (2026-08-28): v2 with every per-article value confined to the Article
-     block at the end, so the instruction prefix is byte-identical for every
-     article and cacheable by the provider. No wording change otherwise. -->
-
 # Stage 1 — per-article extraction
 
 You analyse a single news article for unbubble.ch, a Swiss media-comparison

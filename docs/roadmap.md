@@ -1,8 +1,10 @@
-# unbubble.ch — implementation plan, Phases 5 to 11
+# Roadmap
 
-Companion to `project-status.md` 9, which carries the product reasoning. This document
-carries the work: what is left, in what order, and what "done" means for each
-piece. Phases 0 to 4 are substantially complete and are not repeated here.
+What is left, in what order, and what "done" means for each piece.
+
+Companion to `project-status.md` 9, which carries the product reasoning; this
+page carries the work. Phases 0 to 4 are substantially complete and are not
+repeated here.
 
 **Renumbering note.** The original plan had a Phase 5 (quality loop) and a
 Phase 6 (hardening plus launch). Phase 6 was doing two unrelated jobs — sizing a
@@ -166,11 +168,18 @@ that number.
 journalist could reasonably challenge. None of them blocks the pipeline, all of
 them are credibility.
 
+**Status, re-checked 2026-09-11: items 1 and 7 have since shipped and are struck
+through below.** Items 2 to 6 were not individually re-verified; read them as
+written rather than as current.
+
 **Work**
 
-1. **Neutral story slugs** (`docs/decisions/0006`). A story is currently named
+1. ~~**Neutral story slugs** (`docs/decisions/0006`). A story is currently named
    in one outlet's voice, which is exactly the framing bias the product exists
-   to surface.
+   to surface.~~ **DONE**: the `slug` prompt names the event, `invented_words`
+   rejects proper nouns no source wrote, and published slugs read
+   `betriebe-bemaengeln-grundkompetenzen-von-lernenden` rather than one
+   masthead's headline.
 2. **Evaluate clustering over a full news week** (Phase 2 leftover). Tuning used
    72 hand-labelled pairs across two days. Report precision and recall on a
    week, and confirm the reranker's non-monotonic score band (0.10–0.20 is 78%
@@ -193,7 +202,11 @@ them are credibility.
 6. **A mobile-overflow guard.** The 903px-column bug was invisible until someone
    looked at a phone, and there is no frontend test harness to hang an assertion
    on. Either add one narrow check or accept the risk knowingly.
-7. **No way to un-merge a published story.** `story_article` is a snapshot that
+7. ~~**No way to un-merge a published story.**~~ **PARTLY DONE**: the first of
+   the two paths below exists as `unbubble-pipeline prune [slug]`, which
+   surveys every story or drops the members the current clustering no longer
+   supports, dry-run unless `--apply`. Retract-and-re-split does not exist. The
+   original note: `story_article` is a snapshot that
    only ever grows, deliberately, so that a re-clustering can never silently
    change what a published story shows (`ARCHITECTURE.md` 6). The cost is that a story
    merged *in error* cannot heal: one published story held a Thusis restaurant

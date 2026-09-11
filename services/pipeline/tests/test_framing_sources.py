@@ -60,7 +60,7 @@ def test_existing_failed_framing_gets_one_bounded_repair() -> None:
     item.extraction["framing_attempts"] = 1
     from unbubble_core.llm.prompts import load_prompt
 
-    item.extraction["framing_prompt_version"] = load_prompt("framing_evidence_v2")[1]
+    item.extraction["framing_prompt_version"] = load_prompt("framing_evidence")[1]
     assert not needs_framing(item, settings)
 
 

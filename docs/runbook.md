@@ -172,7 +172,7 @@ judgement, not permission.
 
 - `make health` prints `triage, last 24h: approved N raised M (x% raised)`.
 - `python -m unbubble_pipeline.review` lists the queue with a `triage` column.
-- The prompt is `prompts/review_v1.md`; its hash is stored with every verdict,
+- The prompt is `prompts/review.md`; its hash is stored with every verdict,
   so a prompt change is measurable against the raise rate like any other.
 - To go back to "a human approves everything": set
   `UNBUBBLE_REVIEW_AUTO_PUBLISH=false`. The triage keeps running and its notes

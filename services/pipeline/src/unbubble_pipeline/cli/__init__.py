@@ -21,6 +21,7 @@ import argparse
 import sys
 from collections.abc import Callable, Sequence
 
+from unbubble_pipeline.cli import prompts as prompts_cli
 from unbubble_pipeline.cli import review as review_cli
 
 
@@ -142,6 +143,8 @@ def build_parser() -> argparse.ArgumentParser:
     backfill.add_argument("what", choices=("previews", "public-previews"))
     backfill.add_argument("rest", nargs=argparse.REMAINDER)
     backfill.set_defaults(handler=_backfill)
+
+    prompts_cli.add_parser(sub)
 
     seeds = sub.add_parser("seeds", help="refresh or check the seed reference data")
     seeds.add_argument("what", choices=("wikidata", "wikidata-diff", "zefix-diff"))

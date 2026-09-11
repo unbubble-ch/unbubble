@@ -1,57 +1,92 @@
 # Prompts
 
-Prompt files are versioned artefacts, not string literals in code.
+Prompt files are versioned artefacts, not string literals in code. The version
+is the **sha256 of the file's content**, which `load_prompt` returns and every
+`synthesis.prompt_version` records. That is what lets anyone take a published
+paragraph and recover the exact wording that produced it.
 
-`unbubble_core.llm.prompts.load_prompt` returns the template together with a
-sha256 prefix, which is written to `synthesis.prompt_version`. That means:
+**The filename is a name, not a version.** It used to carry a `_vN` suffix, and
+the suffix was never true: `synthesis_v1.md` had six different contents over its
+life, `synthesis_v3.md` six, `synthesis_v2.md` three. A reader comparing two
+syntheses at "v1" would have been comparing two different prompts, and git —
+which does record what changed and when — was sitting right there. So a prompt
+keeps one name for the job it does and git keeps its history.
 
-* every synthesis row records exactly which prompt produced it;
-* improving a prompt ships as a **new file** (`synthesis_v2.md`) and a backfill
-  that generates version n+1, leaving version n and its reviews intact;
-* whether v2 actually beat v1 is decided by the review scores in
-  `synthesis_review`, not by how the new prompt reads.
+## Editing a prompt
 
-Never edit a prompt file in place once it has produced published output.
+Edit it in place and commit. The hash changes, so:
 
-## review_v1.md
+* `synthesis.prompt_version` changes, and `selection.py` re-selects every story
+  whose synthesis was produced by the old one;
+* the Dagster observable source assets in `assets/prompt_versions.py` mark the
+  dependent assets unsynced;
+* rows produced by the old text keep pointing at the old text, which now lives
+  only in git.
 
-The triage reviewer (`synthesis/triage.py`). Reads the three language versions
-of a synthesis against the Stage 1 extracts and the coverage list and returns,
-per language, `block` and `note` issues plus a one-line German summary. A story
-with no `block` issue in any language is published without a human; the rest
-go to Telegram with the summary and issues at the top of the card. Placeholders:
-`headline`, `coverage`, `extracts`, `syntheses`.
+That last point is the one to weigh. A stored hash does not say which commit to
+look in, so recovering the wording behind an old synthesis means hashing
+candidate blobs out of history — `unbubble-pipeline prompts --history` does it.
+Nothing is lost, but nothing is free either.
 
-## Cache-friendly ordering (2026-08-28)
+## Deleting a prompt
 
-`extract_v3`, `synthesis_v4` and `perspective_v2` are their predecessors with
-one structural change: everything that varies per call sits at the **end**.
-The instruction prefix is byte-identical for every article (extraction) and
-for the three language calls of one story (synthesis, perspectives), so a
-provider's prompt cache can serve it. `llm_call.cached_prompt_tokens` records
-whether it does; `make health` prints the hit share.
+Run `unbubble-pipeline prompts` against the database that matters — production,
+not a development snapshot. It reports which files stored syntheses reference,
+which are orphaned, and, the part that decides the question, which stored
+versions no longer resolve to a file on disk.
 
-Scaleway follow-up (2026-09-05): `perspective_v3` and
-`translate_headline_v2` keep all examples before the input data and the target
-language after it. Schema correction history is appended to the original
-messages, preserving their prefix. Stage 2 records both the main and perspective
-prompt hashes so either change selects new drafts. Cache hits are automatic and
-not guaranteed; do not add unsupported cache-control parameters or pad prompts
-solely to increase cached-token counts.
+An orphan is still not automatically deletable: a prompt named in code is the
+one the next run will use, even if nothing has been generated with it yet.
 
-The Scaleway perspective canary returned unfinished JSON with `json_schema`
-but a complete 70-token paragraph with `json_object` for the identical prompt.
-Perspective calls therefore use JSON-object mode on Scaleway, retain Pydantic
-validation and retries, and have a 512-token output ceiling. Other providers
-retain schema mode. Three language canaries passed; two reported 1,024 cached
-tokens out of 1,284 input tokens. This small sample proves cache compatibility,
-not a guaranteed savings rate.
+## Which prompt does what
 
-## synthesis_v5 (2026-08-28)
+| file | called from | what it produces |
+|---|---|---|
+| `extract.md` | `synthesis/stage1.py` | Stage 1, per article: claims, frame, tone, quote, gists |
+| `synthesis.md` | `synthesis/policy.py` | Stage 2, per story per language: abstract, insight, blind spots, claims |
+| `perspective.md` | `synthesis/policy.py` | one newsroom's paragraph, written in isolation from the others |
+| `translate_headline.md` | `llm/translate.py` | one headline into one language, one slot per call |
+| `slug.md` | `slugs.py` | the permanent German URL slug, naming the event rather than an article |
+| `review.md` | `synthesis/triage.py` | the triage verdict: `block` and `note` issues per language, German summary |
+| `synthesis_alpha.md` | `synthesis/policy.py` | the private-alpha Stage 2 variant, no perspective cards |
+| `framing_evidence.md` | `synthesis/framing.py` | evidence before interpretation, per article |
+| `framing_perspective.md` | `synthesis/policy.py` | the reader-facing framing card |
+| `framing_verify_card.md` | `experiments/framing_eval.py` | fact-check of a proposed card against the whole source |
+| `framing_verify_evidence.md` | `experiments/framing_eval.py` | independent check of the findings |
+| `framing_repair_card.md` | `experiments/framing_eval.py` | one targeted correction, not a reinterpretation |
+| `framing_gaps.md` | `experiments/framing_eval.py` | what the collected coverage leaves unexplored |
 
-v4 with one change: the insight no longer opens by re-telling the event. On the
-page the abstract stands directly above it and already does that, so the first
-sentence of nearly every insight repeated the abstract. The first sentence now
-has to name a newsroom and a difference; facts may be referred to when a
-difference turns on them, never restated. `validation` warns (one corrective
-retry) when the insight's opening sentence largely repeats the abstract.
+The last four run only in the framing experiment.
+
+## Cache-friendly ordering
+
+Everything that varies per call sits at the **end** of the prompt. The
+instruction prefix is then byte-identical for every article (extraction) and for
+the three language calls of one story (synthesis, perspectives), so a provider's
+prompt cache can serve it; `llm_call.cached_prompt_tokens` records whether it
+does and `make health` prints the hit share. A test in
+`packages/core/tests/test_prompts.py` asserts the ordering, because it is
+invisible in the text and easy to undo by adding one helpful sentence at the
+top.
+
+Schema correction history is appended to the original messages, preserving their
+prefix. Cache hits are automatic and not guaranteed: do not add unsupported
+cache-control parameters, and do not pad a prompt to raise a cached-token count.
+
+Perspective calls use JSON-object mode on Scaleway rather than `json_schema`,
+which returned unfinished JSON for a prompt that produced a complete 70-token
+paragraph in object mode. Pydantic validation, retries and a 512-token ceiling
+still apply; other providers keep schema mode.
+
+## No changelog in the file either
+
+Four prompts used to open with an HTML comment describing the revision that
+produced them. They are gone for the same reason the `_vN` suffix is, and for
+one more: `load_prompt` returns the whole file, so those comments were sent to
+the model as part of its instructions. The synthesis prompt opened with nine
+lines telling the model what two earlier versions of itself used to do.
+
+Removing them changed each file's hash, which orphaned the syntheses produced by
+the old text. That was a deliberate call taken in alpha -- a clean prompt is
+worth more than an unbroken lookup on pre-launch output, and
+`unbubble-pipeline prompts --history` still recovers the wording from git.

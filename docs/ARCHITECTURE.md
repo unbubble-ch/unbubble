@@ -60,7 +60,9 @@ Do not self-host models. Use the Infomaniak AI API (OpenAI-compatible) for Apert
 
 Cross-language clustering is the riskiest technical component: a German and a French article about the same event must land close in vector space.
 
-**Benchmarked and decided** (`docs/decisions/0002`): `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`, self-hosted via Hugging Face text-embeddings-inference, threshold 0.52, 768 dimensions.
+**What runs** (`docs/decisions/0002`): `bge-m3` at 1024 dimensions over title, teaser and the first 4000 characters of body, served by OVHcloud's `/api/text2vec`. `Settings.model_embedding`, `Settings.embedding_dim` and `Settings.embedding_body_chars` are the authority.
+
+It was not the first choice. The original benchmark picked `sentence-transformers/paraphrase-multilingual-mpnet-base-v2` at 768 dimensions on title and teaser, and the rest of this section is why that was right at the time and why it stopped being right.
 
 Two findings from the benchmark are worth carrying forward:
 
@@ -73,7 +75,7 @@ Infomaniak's own embedding offering was not benchmarked: it needs an API key we 
 
 The sharper finding is about a feature that did not exist when the benchmark was first run. Ranking boilerplate against reported pieces by cosine, mpnet on title+teaser puts substance above boilerplate in **3 of 12** comparisons — the ordering is inverted, with a free-tickets notice scoring 0.863 above every real article — while bge-m3 with bodies gets **12 of 12**. That is what put junk at the top of every singleton-selection experiment, and it corrupts `connectedness` and `commentary_topic_min` rather than any same-event threshold.
 
-**Not yet switched, deliberately.** It invalidates every threshold tuned against mpnet (`cluster_similarity_threshold`, `cluster_blob_threshold`, `syndication_similarity_threshold`, `commentary_topic_min`, `singleton_connectedness_min`), so it is a retune plus a backfill rather than a config swap. Details and the numbers in `docs/decisions/0002`.
+**Switching cost a retune, not a config swap**, which is why it waited: every threshold tuned against mpnet had to move with it — `cluster_similarity_threshold` (0.52 → 0.50), `cluster_blob_threshold`, `syndication_similarity_threshold` (raised from 0.95, which became actively dangerous on bodies), `commentary_topic_min` and `singleton_connectedness_min`. Each carries its own sweep in a comment beside it in `config.py`. Details and the numbers in `docs/decisions/0002`.
 
 ### 4.4 Clustering
 
@@ -347,9 +349,9 @@ Post-generation validation on every synthesis:
 
 ### 7.4 Versioning and evaluation
 
-- Prompts are files in `prompts/` (e.g. `synthesis_v3.md`); their hash goes into `prompt_version`. Prompt improvements are shipped as backfills generating new synthesis versions; old versions keep their reviews. Review scores decide whether v(n+1) beat v(n). No vibes-based prompt changes.
+- Prompts are files in `prompts/`; the **sha256 of the file** goes into `prompt_version`, and that hash is the version — the filename is a name and carries no number, because a name that claimed to be a version drifted from its contents every time (`prompts/README.md`). Editing a prompt makes every story it produced eligible again, so an improvement ships as a backfill generating new synthesis versions while old versions keep their reviews. Review outcomes decide whether the new prompt beat the old one. No vibes-based prompt changes.
 - Every LLM call logs cost and latency to Postgres — in **USD** since 2026-08-28 (`llm_call.cost_usd`): models are reached through OpenRouter, which returns the exact cost on every response (`usage.cost`, requested via `usage.include`), so no rate table is maintained for them; `pricing.RATES` is the fallback for gateways that report nothing.
 - Publication policy: launch in "human approves everything" mode via the review UI. Relax to auto-publish (validation passed + rolling faithfulness average high, still spot-reviewed) only when the numbers justify it. Credibility is the one asset that cannot be rebuilt after a public screwup.
-- **Revised 2026-08-28, owner's decision: LLM triage, human on exceptions.** "Human approves everything" assumed ~30 stories a day; the pipeline produced 284 synthesised stories in one day and a 208-story queue the morning after a bulk approval. An LLM now reads each story's three syntheses against the Stage 1 extracts and the coverage list (`prompts/review_v1.md`, `synthesis/triage.py`) and records `approve` or `raise` per draft; approved stories publish immediately, raised ones go to Telegram with the reason at the top of the card. The mechanical guardrails remain the hard floor. `UNBUBBLE_REVIEW_AUTO_PUBLISH=false` restores the old policy without removing the triage. Raise rate is in `make health`; the prompt hash travels with every verdict so changes are measurable.
+- **Revised 2026-08-28, owner's decision: LLM triage, human on exceptions.** "Human approves everything" assumed ~30 stories a day; the pipeline produced 284 synthesised stories in one day and a 208-story queue the morning after a bulk approval. An LLM now reads each story's three syntheses against the Stage 1 extracts and the coverage list (`prompts/review.md`, `synthesis/triage.py`) and records `approve` or `raise` per draft; approved stories publish immediately, raised ones go to Telegram with the reason at the top of the card. The mechanical guardrails remain the hard floor. `UNBUBBLE_REVIEW_AUTO_PUBLISH=false` restores the old policy without removing the triage. Raise rate is in `make health`; the prompt hash travels with every verdict so changes are measurable.
 - **Only complete story releases are served.** A new story stays private until its first three-language release. For an existing story, source changes build beside the last release; readers keep seeing that internally consistent version until the replacement atomically commits. A synthesis may never be shown with article cards from another release.
 

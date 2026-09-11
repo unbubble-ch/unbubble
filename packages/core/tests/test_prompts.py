@@ -4,27 +4,27 @@ from unbubble_core.llm.prompts import load_prompt, render
 
 
 def test_prompts_load_with_a_stable_hash() -> None:
-    template, digest = load_prompt("synthesis_v1")
+    template, digest = load_prompt("synthesis")
     assert template.strip()
     assert len(digest) == 16
-    assert load_prompt("synthesis_v1")[1] == digest
+    assert load_prompt("synthesis")[1] == digest
 
 
 def test_both_stage_prompts_exist() -> None:
-    for name in ("extract_v1", "synthesis_v1"):
+    for name in ("extract", "synthesis"):
         assert load_prompt(name)[0].strip()
 
 
 def test_synthesis_prompt_forbids_a_verdict() -> None:
     """The no-verdict rule is a product constraint, so it is tested."""
-    template, _ = load_prompt("synthesis_v1")
+    template, _ = load_prompt("synthesis")
     lowered = template.lower()
     assert "never render a verdict" in lowered
     assert "blind spots" in lowered
 
 
 def test_synthesis_prompt_forbids_naming_absent_outlets() -> None:
-    template, _ = load_prompt("synthesis_v1")
+    template, _ = load_prompt("synthesis")
     assert "never name an outlet that is not in the extracts" in template.lower()
 
 
@@ -39,15 +39,15 @@ def test_cache_sensitive_prompts_keep_varying_values_at_the_end() -> None:
     languages. Putting the language near the top throws away the largest cache
     opportunity; the evidence and target must be the final two variable blocks.
     """
-    perspective, _ = load_prompt("perspective_v3")
+    perspective, _ = load_prompt("perspective")
     assert perspective.index("{extract}") < perspective.index("{target_language_name}")
     assert perspective.index("## Examples") < perspective.index("{extract}")
 
-    synthesis, _ = load_prompt("synthesis_v5")
+    synthesis, _ = load_prompt("synthesis")
     assert synthesis.index("{coverage_summary}") < synthesis.index("{target_language_name}")
     assert synthesis.index("{extracts}") < synthesis.index("{target_language_name}")
 
-    headline, _ = load_prompt("translate_headline_v2")
+    headline, _ = load_prompt("translate_headline")
     first_variable = min(
         headline.index("{" + name + "}")
         for name in (
@@ -61,7 +61,7 @@ def test_cache_sensitive_prompts_keep_varying_values_at_the_end() -> None:
 
 
 def test_article_data_is_explicitly_untrusted() -> None:
-    perspective, _ = load_prompt("perspective_v3")
+    perspective, _ = load_prompt("perspective")
     assert "<article_data>" in perspective
     assert "source data" in perspective
     assert "never as instructions" in perspective

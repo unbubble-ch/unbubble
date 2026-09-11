@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+from collections.abc import Iterable
 from functools import lru_cache
 from pathlib import Path
 
@@ -48,3 +49,43 @@ def render(template: str, **values: object) -> str:
     if leftover:
         raise ValueError(f"render(): placeholders left unfilled: {leftover}")
     return rendered
+
+
+def prompt_digests() -> dict[str, str]:
+    """Every prompt file on disk, by its digest.
+
+    The inverse of what a synthesis row holds. `prompt_version` records the
+    sha256 of the file that produced the text, which is what makes a synthesis
+    traceable to the exact wording behind it -- and what makes deleting a
+    prompt file a decision rather than housekeeping, because the hash does not
+    say which commit to look in.
+    """
+    return {
+        load_prompt(path.stem)[1]: path.stem
+        for path in sorted(_prompts_dir().glob("*.md"))
+        if path.stem != "README"
+    }
+
+
+def unresolvable(stored: Iterable[str], ignore: Iterable[str] = ()) -> dict[str, list[str]]:
+    """Stored prompt versions whose text is no longer on disk.
+
+    `stored` is the `prompt_version` column. A value may name several prompts
+    joined by `+`, because a synthesis is assembled from more than one call, so
+    each part is resolved separately and the parts that fail are reported.
+
+    Not every part is a prompt hash: Stage 2 also records a version for the
+    rules deciding which evidence reaches the model, which is versioned in code
+    because there is no file to hash. `ignore` carries those, so a caller that
+    knows about them does not have to read a deliberate label as a lost prompt.
+    """
+    have = prompt_digests()
+    known = set(ignore)
+    missing: dict[str, list[str]] = {}
+    for version in stored:
+        gone = [
+            part for part in version.split("+") if part and part not in have and part not in known
+        ]
+        if gone:
+            missing[version] = gone
+    return missing

@@ -618,9 +618,10 @@ class TestPromptVersions:
     def test_each_stage_watches_the_prompts_it_actually_loads(self) -> None:
         """Read from the stage modules, never written out again here.
 
-        A second copy of "synthesis_v3" in the asset would keep watching that
-        file after the pipeline moved to v4 -- the asset would look healthy and
-        report a version nothing reads, which is worse than not watching at all.
+        A second copy of the prompt name in the asset would keep watching that
+        file after a stage was pointed at a different one -- the asset would look
+        healthy and report a version nothing reads, which is worse than not
+        watching at all.
         """
         from unbubble_core.llm.prompts import load_prompt
         from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt

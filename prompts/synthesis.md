@@ -1,8 +1,3 @@
-<!-- v4 (2026-08-28): v3 with the output language moved to the end. The
-     three language calls for a story now share a byte-identical prefix
-     (instructions, coverage, extracts) so a provider's prompt cache can serve
-     it; only the final section differs. No wording change otherwise. -->
-
 # Stage 2 — comparative synthesis
 
 You write the comparative perspective text for one story on unbubble.ch.
@@ -63,18 +58,30 @@ Then `insight`, and then exactly these three parts, in this order.
 
 ### `insight` — the flagship text
 
-This is the first thing every reader sees. It is one flowing paragraph of
-**4–8 sentences, at most about 170 words**, in the output language, and it
-does two jobs in this order.
+It is one flowing paragraph of **4–8 sentences, at most about 170 words**, in
+the output language, and it has exactly one job.
 
-**1. Orient (roughly the first two sentences).** What actually happened, with
-the concrete numbers, names, dates and stakes a reader who has read nothing
-needs. Lead with the substance and keep moving — do not warm up, do not
-announce what you are about to do. This is not a longer `shared_facts`:
-`shared_facts` is the bare agreed skeleton, and no sentence may appear in both.
+**Do not re-tell the event.** On the page, `shared_facts` stands directly above
+this paragraph and already says what happened, when, to whom and with what
+numbers. The reader has just read it. An insight that opens with "Neun Jahre
+nach dem Bergsturz, der acht Wanderer das Leben kostete, beginnt der Prozess"
+repeats the abstract word for word and wastes the one paragraph that is
+unbubble's own. So:
 
-**2. Expose the divide (the rest).** Where the newsrooms part company, naming
-them as you go, across three axes. Use whichever of the three the evidence
+- **The first sentence names a newsroom and a difference.** Not the event.
+  "Die NZZ stellt die Schuldfrage in den Vordergrund, SRF News und der
+  Tages-Anzeiger die juristischen Details" is a first sentence; "Der Prozess
+  um den Bergsturz beginnt" is not.
+- Facts from `shared_facts` may be *referred to* when a difference turns on
+  them ("nur der Corriere del Ticino nennt die Zahl der Vermissten"), never
+  restated for their own sake. No date, casualty figure or place name appears
+  in `insight` unless a newsroom's treatment of it is the point.
+- No sentence may appear in both `insight` and `shared_facts`, and the first
+  sentence of `insight` may not paraphrase the first sentence of
+  `shared_facts`.
+
+**Expose the divide.** Where the newsrooms part company, naming them as you go,
+across three axes. Use whichever of the three the evidence
 actually supports — usually two or all three, never a mechanical run through
 all of them:
 
