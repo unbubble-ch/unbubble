@@ -32,6 +32,7 @@ from unbubble_core.models import (
 )
 from unbubble_core.ratings import bucket_of, title_head
 from unbubble_core.rerank import RerankerUnavailableError
+from unbubble_core.sources import tracked_newsrooms
 from unbubble_core.vectors import ArticlePoint
 from unbubble_pipeline.assets.ingestion import fetch_fulltext
 from unbubble_pipeline.clustering import ClusterParams, group, syndication_groups
@@ -481,12 +482,9 @@ def story_gate(
         context.log.info("tracked newsrooms per side: %s", dict(tracked_on_side))
 
         # And how many we track per language region, for the linguistic mirror of
-        # the same floor. Counted as distinct newsrooms rather than outlets,
-        # because Blick publishes in two languages from one newsroom.
-        tracked_in_region: dict[str, set[uuid.UUID]] = defaultdict(set)
-        for outlet in session.scalars(select(Outlet)):
-            tracked_in_region[outlet.language.value].add(outlet.newsroom_id)
-        region_counts = {code: len(rooms) for code, rooms in tracked_in_region.items()}
+        # the same floor. Shared with the region map's denominator, so the gate
+        # and the page cannot disagree about how many newsrooms a region has.
+        region_counts = tracked_newsrooms(session)
         context.log.info("tracked newsrooms per region: %s", region_counts)
 
         # Which (outlet, headline-head) pairs recur, for the single-newsroom check.
