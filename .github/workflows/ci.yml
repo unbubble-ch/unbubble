@@ -65,7 +65,29 @@ jobs:
         run: make migration-check
 
       - name: Test
-        run: make test
+        run: make test-cov
+
+      # Published as a summary rather than gated on a number: a coverage
+      # threshold that nobody chose is a number people learn to route around,
+      # and the useful signal is which way it moved in this pull request.
+      - name: Coverage summary
+        if: always()
+        run: |
+          uv run python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET, pathlib
+          report = pathlib.Path("coverage.xml")
+          if not report.exists():
+              print("No coverage report was produced.")
+          else:
+              root = ET.parse(report).getroot()
+              rate = float(root.get("line-rate", 0)) * 100
+              print(f"## Coverage: {rate:.1f}% of lines\n")
+              print("| Package | Lines |")
+              print("| --- | --- |")
+              for package in sorted(root.iter("package"), key=lambda p: p.get("name") or ""):
+                  share = float(package.get("line-rate", 0)) * 100
+                  print(f"| `{package.get('name')}` | {share:.1f}% |")
+          EOF
 
   openapi:
     # The committed spec is the contract between backend and frontend. A
@@ -104,3 +126,15 @@ jobs:
       - run: make lint-web
       - run: make types-web
       - run: make web-build
+
+  images:
+    # Built and thrown away. Images are only pushed from `main` by the release
+    # workflow, so before this a Dockerfile broken in a pull request was found
+    # by the deploy it broke.
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+      - name: Build every image
+        run: make images

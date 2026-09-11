@@ -17,25 +17,37 @@ PROD_DIR ?= /opt/unbubble
 PROD_SSH_KEY ?= $(HOME)/.ssh/unbubble-prod
 PROD_SSH := ssh -i $(PROD_SSH_KEY) -o BatchMode=yes -o StrictHostKeyChecking=yes $(PROD_USER)@$(PROD_HOST)
 
-# Every prod target goes through a host, and an unset one would otherwise
-# expand to `ubuntu@`, whose error names neither the cause nor the fix.
-require-prod-host:
-	@test -n "$(PROD_HOST)" || { \
-		echo "PROD_HOST is not set. Put it in .make.local (untracked) or pass"; \
-		echo "it per call: make $(MAKECMDGOALS) PROD_HOST=..."; exit 1; }
-.PHONY: require-prod-host
-
 # The local stack, plus a machine-specific override when one exists. Compose
 # ignores its own docker-compose.override.yml convention as soon as -f is
 # passed, so the file has to be named here.
 COMPOSE_LOCAL := -f docker-compose.yml -f docker-compose.local.yml \
 	$(if $(wildcard docker-compose.tailnet.yml),-f docker-compose.tailnet.yml)
 
+# The rest of the targets, by what they are for. Split because `make help` is
+# the first thing a contributor runs, and answering "what can I do here" with
+# seventy targets is the same as not answering.
+include make/pipeline.mk
+include make/prod.mk
+include make/sonar.mk
+
 .DEFAULT_GOAL := help
 
 .PHONY: help
-help: ## Show this help
-	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
+help: ## Show the targets a contributor needs
+	@grep -hE '^[a-zA-Z_-]+:.*?## ' Makefile \
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-26s\033[0m %s\n", $$1, $$2}'
+	@echo ""
+	@echo "  Also: make help-pipeline, help-prod, help-sonar"
+
+.PHONY: help-pipeline help-prod help-sonar
+help-pipeline: ## Operating the pipeline: ingest, review, backfills
+	@grep -hE '^[a-zA-Z_-]+:.*?## ' make/pipeline.mk \
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-26s\033[0m %s\n", $$1, $$2}'
+help-prod: ## Releases, backups, anything over SSH
+	@grep -hE '^[a-zA-Z_-]+:.*?## ' make/prod.mk \
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-26s\033[0m %s\n", $$1, $$2}'
+help-sonar: ## The local, offline SonarQube
+	@grep -hE '^[a-zA-Z_-]+:.*?## ' make/sonar.mk \
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-26s\033[0m %s\n", $$1, $$2}'
 
 # --- setup -----------------------------------------------------------------
@@ -63,67 +75,6 @@ stack: ## Run the whole production stack locally (no TLS, ports published)
 .PHONY: stack-logs
 stack-logs: ## Follow the pipeline logs of the local stack
 	$(COMPOSE) logs -f dagster-daemon dagster-code
-
-.PHONY: ingest-status
-ingest-status: ## Feed health and article counts
-	uv run python -m unbubble_pipeline.status
-
-.PHONY: people
-people: ## Refresh Wikidata facts and Commons portraits for seeded QIDs
-	uv run python -m unbubble_pipeline.wikidata
-
-.PHONY: people-diff
-people-diff: ## Where Wikidata disagrees with our seeded facts
-	uv run python -m unbubble_pipeline.wikidata_diff
-
-.PHONY: register-diff
-register-diff: ## Where the commercial register disagrees with our seeded legal_form (needs ZEFIX_API_USER/PASSWORD)
-	uv run python -m unbubble_pipeline.zefix_diff
-
-.PHONY: prune
-prune: ## Drop story members the clustering disagrees with (ARGS="<slug> --apply")
-	uv run python -m unbubble_pipeline.prune $(ARGS)
-
-.PHONY: quality
-quality: ## Weekly quality report (ARGS="--days 30")
-	uv run python -m unbubble_pipeline.quality $(ARGS)
-
-# Both backfills exist because `fetch_fulltext` only ever selects articles at
-# `fulltext_status == PENDING`: once an article reaches a terminal status it is
-# never revisited, so a field added to the fetch path later is filled for new
-# articles and stays NULL for every older one. Each fills only NULL and never
-# overwrites, so both are safe to re-run and safe to interrupt.
-.PHONY: backfill-previews
-backfill-previews: ## Fill missing preview images (ARGS="<limit> [--all]", default 200, story members only)
-	uv run python -m unbubble_pipeline.backfill_previews $(ARGS)
-
-.PHONY: backfill-public-previews
-backfill-public-previews: ## Fill missing article teasers (ARGS="--limit 200 [--story <slug>]")
-	uv run python -m unbubble_pipeline.backfill_public_previews $(ARGS)
-
-.PHONY: bot
-bot: ## Run the Telegram review bot (approve stories from a phone)
-	uv run python -m unbubble_pipeline.telegram_bot
-
-.PHONY: frontpage
-frontpage: ## Can the front page fill its sections? (published vs all candidates)
-	uv run python -m unbubble_api.capacity
-
-.PHONY: health
-health: ## Is inference healthy? Model call success, spend, backlog, feeds
-	uv run python -m unbubble_pipeline.health
-
-.PHONY: benchmark-pool
-benchmark-pool: ## Regenerate the embedding benchmark's retrieval corpus
-	uv run python -m unbubble_pipeline.export_pool
-
-.PHONY: review
-review: ## Approve syntheses for publication (ARGS="approve <slug>")
-	uv run python -m unbubble_pipeline.review $(ARGS)
-
-.PHONY: stories
-stories: ## Eyeball the clustered stories (--cross, --rejected)
-	uv run python -m unbubble_pipeline.stories $(ARGS)
 
 .PHONY: bootstrap
 bootstrap: up migrate seed ## Fresh local environment, ready to run
@@ -240,134 +191,26 @@ test-web: ## Run the frontend test suite
 web-build: ## Production build of the frontend
 	pnpm --filter @unbubble/web build
 
+.PHONY: test-cov
+test-cov: ## Python tests with a coverage report (what CI publishes)
+	uv run pytest --cov=unbubble_core --cov=unbubble_api --cov=unbubble_pipeline \
+		--cov-report=term-missing --cov-report=xml:coverage.xml
+
+# Built, never pushed. A Dockerfile only breaks at build time, so until this ran
+# on pull requests the first sign of a broken one was a failed release.
+.PHONY: images
+images: ## Build every container image without pushing
+	docker build -f services/api/Dockerfile -t unbubble-api:ci .
+	docker build -f services/pipeline/Dockerfile -t unbubble-pipeline:ci .
+	docker build -f apps/web/Dockerfile -t unbubble-web:ci .
+	docker build -f deploy/caddy/Dockerfile -t unbubble-caddy:ci deploy/caddy
+
 .PHONY: check
 check: lint types test test-web migration-check web-build openapi-check client-check ## Everything CI runs
 
 # --- sonarqube (local, offline) ---------------------------------------------
 
-.PHONY: sonar-pull
-sonar-pull: ## Fetch the SonarQube images (the only step here that needs a network)
-	docker pull sonarqube:community
-	docker pull postgres:17-alpine
-	docker pull sonarsource/sonar-scanner-cli:latest
-
-.PHONY: sonar-up
-sonar-up: ## Start the local SonarQube and mint an analysis token
-	@./deploy/sonarqube/preflight.sh
-	$(SONAR_COMPOSE) up -d
-	@./deploy/sonarqube/bootstrap.sh
-
-.PHONY: sonar-down
-sonar-down: ## Stop the local SonarQube, keeping its analysis history
-	$(SONAR_COMPOSE) down
-
-.PHONY: sonar-logs
-sonar-logs: ## Follow the SonarQube logs
-	$(SONAR_COMPOSE) logs -f sonarqube
-
-.PHONY: sonar-reset
-sonar-reset: ## Throw the SonarQube instance away, history and credentials included
-	$(SONAR_COMPOSE) down -v
-	rm -rf .sonar
-
-.PHONY: sonar-coverage
-sonar-coverage: ## Run the Python tests and write the coverage report Sonar reads
-	@mkdir -p .sonar
-	uv run pytest \
-		--cov=unbubble_core --cov=unbubble_api --cov=unbubble_pipeline \
-		--cov-report=xml:.sonar/coverage.xml
-
-.PHONY: sonar-scan
-sonar-scan: ## Analyse the working tree (ARGS="-Dsonar.verbose=true")
-	./deploy/sonarqube/scan.sh $(ARGS)
-
-.PHONY: sonar
-sonar: sonar-coverage sonar-scan ## Measure coverage, then analyse
-	@echo "http://localhost:$${SONAR_PORT:-9001}/dashboard?id=unbubble"
-
 # --- ops --------------------------------------------------------------------
-
-.PHONY: backup
-backup: ## Take a local pg_dump into backups/
-	./deploy/scripts/backup.sh
-
-.PHONY: build
-build: ## Build all container images
-	$(COMPOSE) build
-
-.PHONY: deploy
-deploy: ## Build (SHA-tagged), cancel in-flight runs, recreate, verify the running SHA
-	./deploy/scripts/deploy.sh
 
 # Every script below sources .env itself, so these targets stay one line and
 # work the same from a shell, a make target or a bare SSH command.
-
-.PHONY: restore
-restore: ## Restore all three databases from a local set: make restore SET=backups/<stamp>
-	@test -n "$(SET)" || { echo 'usage: make restore SET=backups/<timestamp>' >&2; exit 1; }
-	./deploy/scripts/restore.sh "$(SET)"
-
-.PHONY: prod-restore
-prod-restore: require-prod-host ## DANGEROUS: restore production from a set on the VPS: make prod-restore SET=...
-	@test -n "$(SET)" || { echo 'usage: make prod-restore SET=backups/<timestamp>' >&2; exit 1; }
-	ssh -t -i $(PROD_SSH_KEY) -o StrictHostKeyChecking=yes $(PROD_USER)@$(PROD_HOST) \
-		'cd $(PROD_DIR) && ./deploy/scripts/restore.sh "$(SET)"'
-
-.PHONY: restore-drill
-restore-drill: ## Phase 6 drill: fetch the newest remote backup set and restore it here, timed
-	@set -a; . ./.env; set +a; \
-	remote="$${UNBUBBLE_BACKUP_REMOTE:-unbubble-backup-crypt:unbubble-db}"; \
-	stamp="$$(rclone lsf --dirs-only "$$remote" | sort | tail -1 | tr -d /)"; \
-	test -n "$$stamp" || { echo "no backup sets in $$remote" >&2; exit 1; }; \
-	echo "restoring $$stamp from $$remote"; \
-	rclone copy "$$remote/$$stamp" "backups/$$stamp"; \
-	time ./deploy/scripts/restore.sh "backups/$$stamp"
-
-.PHONY: umami-db
-umami-db: ## Create Umami's role and database on the running Postgres (idempotent)
-	./deploy/scripts/ensure-umami-db.sh
-
-.PHONY: backup-remote
-backup-remote: ## (Re)configure the encrypted rclone backup remote from .env
-	./deploy/scripts/configure-backup-remote.sh
-
-.PHONY: backup-cron
-backup-cron: ## Install or refresh the nightly backup cron entry for this checkout
-	./deploy/scripts/install-backup-cron.sh
-
-.PHONY: vps-cloud-init
-vps-cloud-init: ## Print the VPS bootstrap cloud-config to paste into the provider console
-	@cat deploy/cloud-init.yaml
-
-.PHONY: prod-status
-prod-status: require-prod-host ## Show production services, health, and the deployed image tag
-	$(PROD_SSH) 'cd $(PROD_DIR) && grep "^IMAGE_TAG=" .env | tail -1 && docker compose --env-file .env -f docker-compose.yml ps'
-
-.PHONY: prod-logs
-prod-logs: require-prod-host ## Follow production logs (SERVICE=api by default)
-	$(PROD_SSH) 'cd $(PROD_DIR) && docker compose --env-file .env -f docker-compose.yml logs -f --tail=100 $(or $(SERVICE),api)'
-
-.PHONY: prod-backup
-prod-backup: require-prod-host ## Create and verify an immediate encrypted production backup
-	$(PROD_SSH) 'cd $(PROD_DIR) && ./deploy/scripts/configure-backup-remote.sh && ./deploy/scripts/backup.sh'
-
-.PHONY: prod-sync-env
-prod-sync-env: require-prod-host ## Upload local .env.production to the VPS (does not restart services)
-	@test -f .env.production || { echo '.env.production is missing' >&2; exit 1; }
-	@test "$$(stat -c %a .env.production)" = 600 || { echo '.env.production must have mode 600' >&2; exit 1; }
-	scp -i $(PROD_SSH_KEY) -o BatchMode=yes -o StrictHostKeyChecking=yes .env.production $(PROD_USER)@$(PROD_HOST):$(PROD_DIR)/.env.production.upload
-	$(PROD_SSH) 'cd $(PROD_DIR) && tag=$$(sed -n "s/^IMAGE_TAG=//p" .env | tail -1) && install -m 600 .env.production.upload .env && sed -i "s/^UNBUBBLE_ENVIRONMENT=.*/UNBUBBLE_ENVIRONMENT=production/" .env && if [ -n "$$tag" ]; then printf "\\nIMAGE_TAG=%s\\n" "$$tag" >> .env; fi && rm -f .env.production.upload && echo "production env updated; run make prod-deploy if a restart is needed"'
-
-.PHONY: prod-deploy
-prod-deploy: ## Manually dispatch the GitHub Actions production release workflow
-	@command -v gh >/dev/null || { echo 'gh CLI is required and must be authenticated' >&2; exit 1; }
-	gh workflow run release.yml --ref main
-	@echo 'release dispatched; monitor with: gh run list --workflow release.yml'
-
-.PHONY: alert
-alert: ## Run the health check and notify Telegram if it fails (what ops-monitor runs every 15 min)
-	uv run python -m unbubble_pipeline.alert
-
-.PHONY: ops
-ops: ## Run queue tools inside the stack: make ops ARGS="queue|cancel-in-flight|fail-zombies"
-	$(COMPOSE) $(COMPOSE_LOCAL) exec -T dagster-webserver uv run --no-sync python -m unbubble_pipeline.ops $(ARGS)
