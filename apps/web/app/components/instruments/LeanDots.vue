@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { formatLean, spectrumModel, zoneOf, type SpectrumPoint } from '#shared/domain/spectrum'
+import { isBlindSpot } from '#shared/domain/flags'
 import type { OutletRead } from '~/client'
-import type { SpectrumPoint } from '~/utils/spectrum'
 
 /**
  * Who covered a story, by side: one dot per newsroom in three fields --
@@ -72,9 +73,9 @@ const counts = computed(() => ({
 }))
 
 const gap = computed(() => ({
-  left: (props.flags ?? []).includes('for_the_left'),
+  left: isBlindSpot(props.flags, 'left'),
   centre: false,
-  right: (props.flags ?? []).includes('for_the_right')
+  right: isBlindSpot(props.flags, 'right')
 }))
 
 /** «NZZ · rechts · +20» for a measured title, «Le Courrier · links» for a classified one. */
@@ -140,7 +141,7 @@ const aria = computed(() =>
       >{{ $t(zone === 'left' ? 'spectrum.gapLeft' : 'spectrum.gapRight') }}</span>
       <span
         v-if="labels"
-        class="mt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em]"
+        class="mt-1.5 text-micro font-semibold uppercase tracking-[0.08em]"
         :class="counts[zone] ? 'opacity-70' : 'opacity-40'"
       >{{ $t(`spectrum.${zone}`) }}<template v-if="gap[zone]"> · {{ $t('spectrum.nobody') }}</template></span>
     </div>

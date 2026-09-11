@@ -53,7 +53,7 @@ const remainder = computed(() =>
       <div
         v-for="(holder, index) in known"
         :key="holder.name"
-        class="flex items-center justify-center text-[11px] font-semibold text-white"
+        class="flex items-center justify-center text-micro font-semibold text-white"
         :style="{ width: `${holder.percent}%`, backgroundColor: TINTS[index % TINTS.length] }"
         :title="`${holder.name}: ${holder.percent}%`"
       >
@@ -63,7 +63,7 @@ const remainder = computed(() =>
            less than 100 reads as a rendering bug. -->
       <div
         v-if="remainder > 0"
-        class="flex items-center justify-center bg-[repeating-linear-gradient(45deg,var(--color-hairline),var(--color-hairline)_4px,transparent_4px,transparent_8px)] text-[11px] text-muted"
+        class="flex items-center justify-center bg-[repeating-linear-gradient(45deg,var(--color-hairline),var(--color-hairline)_4px,transparent_4px,transparent_8px)] text-micro text-muted"
         :style="{ width: `${remainder}%` }"
         :title="$t('ownership.undisclosed')"
       >
@@ -95,7 +95,7 @@ const remainder = computed(() =>
         :key="holder.name"
         class="flex items-baseline gap-2 text-muted"
       >
-        <span class="mt-1 size-2.5 shrink-0 rounded-full ring-1 ring-inset ring-[var(--color-hairline)]" />
+        <span class="mt-1 size-2.5 shrink-0 rounded-full ring-1 ring-inset ring-hairline" />
         <span>{{ holder.name }} — {{ $t('ownership.undisclosed') }}</span>
       </li>
       <li

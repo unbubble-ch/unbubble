@@ -1,3 +1,4 @@
+import { formatLean, spectrumModel } from '#shared/domain/spectrum'
 import type { MethodologyReport, OutletRead } from '~/client'
 
 /**
@@ -18,8 +19,6 @@ export function useMethodologyFigures(
   outlets: Ref<OutletRead[] | null | undefined>
 ) {
   const { t } = useI18n()
-
-  const leanCut = computed(() => report.value?.parameters.frontpage.lean_right_min ?? 15)
 
   /** Measured titles on one side of the cut, one per newsroom, most extreme first. */
   function titlesOn(side: 'left' | 'right'): string {
@@ -69,7 +68,7 @@ export function useMethodologyFigures(
       retentionDays: p?.ingestion.article_retention_days ?? '…',
       teaserChars: p?.ingestion.teaser_max_chars ?? '…',
       userAgent: p?.ingestion.user_agent ?? 'UnbubbleBot',
-      leanCut: leanCut.value,
+      leanCut: p?.frontpage.lean_right_min ?? '…',
       leftTitles: titlesOn('left'),
       rightTitles: titlesOn('right'),
       ...spectrumCounts.value,
@@ -94,5 +93,5 @@ export function useMethodologyFigures(
     }
   })
 
-  return { figures, triage, leanCut }
+  return { figures, triage }
 }

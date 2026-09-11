@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { LANGUAGES, swissDateFormat } from '#shared/domain/locales'
+import { blindSpotSides } from '#shared/domain/flags'
+import type { StoryMember } from '~/composables/useStoryMembers'
 import { getStoryQuery } from '~/client/@pinia/colada.gen'
 
 const route = useRoute()
@@ -58,74 +61,38 @@ useSeoMeta({
 useStoryJsonLd(story, origin)
 
 const outlets = computed(() => story.value?.outlets ?? [])
-const renderedAt = useState<number>('rendered-at', () => Date.now())
+const renderedAt = useRenderedAt()
 const age = computed(() => relativeAge(story.value?.first_published_at, locale.value, renderedAt.value))
 
 /**
  * The facts in the side column, all from the member articles: who filed first
  * and last, how many pieces are opinion, how many sit behind a paywall.
  */
-type Member = { outlet: string, at: number, opinion: boolean, paywalled: boolean }
-const members = computed<Member[]>(() =>
-  (story.value?.sources ?? []).flatMap(source =>
-    [source.article, ...(source.more_from_newsroom ?? [])]
-      .filter((a): a is NonNullable<typeof a> => Boolean(a))
-      .map(a => ({
-        outlet: source.outlet.name,
-        at: a.published_at ? Date.parse(a.published_at) : 0,
-        opinion: Boolean(a.is_opinion),
-        paywalled: Boolean(a.paywalled)
-      }))
-  )
-)
-const dated = computed(() => members.value.filter(m => m.at).sort((a, b) => a.at - b.at))
-const first = computed(() => dated.value[0])
-const last = computed(() => dated.value[dated.value.length - 1])
-const opinionCount = computed(() => members.value.filter(m => m.opinion).length)
-const paywalledCount = computed(() => members.value.filter(m => m.paywalled).length)
+const {
+  reports, publishedAt, firstReport, lastReport, opinionCount, paywalledCount, articleUrls
+} = useStoryMembers(story)
 
 const timeFormat = computed(() =>
   swissDateFormat(locale.value, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 )
-const clock = (at: number) => timeFormat.value.format(new Date(at))
+const clock = (member: StoryMember) => timeFormat.value.format(new Date(publishedAt(member)))
 /** «So., 20:56 – Mo., 11:05»: when the coverage began and when it last moved. */
 const period = computed(() => {
-  if (!first.value) return ''
-  if (!last.value || last.value === first.value) return clock(first.value.at)
-  return `${clock(first.value.at)} – ${clock(last.value.at)}`
+  const first = firstReport.value
+  if (!first) return ''
+  const last = lastReport.value
+  if (!last || last === first) return clock(first)
+  return `${clock(first)} – ${clock(last)}`
 })
 
 const regions = computed(() => {
   const counts = story.value?.coverage?.by_language ?? {}
   const totals = story.value?.coverage?.newsrooms_tracked ?? {}
-  return (['de', 'fr', 'it'] as const).map(code => ({
+  return LANGUAGES.map(code => ({
     code,
     count: counts[code] ?? 0,
     total: totals[code] ?? 0
   }))
-})
-
-/**
- * Where a newsroom named in «Was auffällt» should send the reader: its own
- * article on this story, not its profile. The profile says who they are; the
- * claim in the paragraph is about what they wrote, and that is checkable only
- * against the piece itself. Keyed by outlet slug for every masthead that
- * appears in the story, so a Romandie masthead resolves to its own article.
- */
-const articleUrls = computed<Record<string, string>>(() => {
-  const out: Record<string, string> = {}
-  for (const source of story.value?.sources ?? []) {
-    for (const article of [source.article, ...(source.more_from_newsroom ?? [])]) {
-      const slug = article?.outlet?.slug
-      if (slug && article?.url && !out[slug]) out[slug] = article.url
-    }
-    if (source.article?.url && !out[source.outlet.slug]) out[source.outlet.slug] = source.article.url
-  }
-  for (const link of story.value?.commentary ?? []) {
-    const slug = link.outlet.slug
-    if (link.article?.url && !out[slug]) out[slug] = link.article.url
-  }
-  return out
 })
 
 const { markStory } = useReadMarks()
@@ -133,9 +100,7 @@ onMounted(() => markStory(slug.value))
 watch(slug, value => markStory(value))
 
 const flags = computed(() => story.value?.coverage?.flags ?? [])
-const gapSides = computed(() => (['left', 'right'] as const).filter(side =>
-  flags.value.includes(`${side}_absent`) || flags.value.includes(`for_the_${side}`)
-))
+const gapSides = computed(() => blindSpotSides(flags.value))
 </script>
 
 <template>
@@ -216,7 +181,7 @@ const gapSides = computed(() => (['left', 'right'] as const).filter(side =>
               :tracked="story.coverage?.newsrooms_tracked"
               :size="130"
             />
-            <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13.5px]">
+            <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-note">
               <template
                 v-for="region in regions"
                 :key="region.code"
@@ -261,7 +226,7 @@ const gapSides = computed(() => (['left', 'right'] as const).filter(side =>
               <h2 class="section-tag mb-4">
                 {{ $t('story.sharedFacts') }}
               </h2>
-              <p class="prose-serif text-[19px] text-default">
+              <p class="prose-serif text-feature text-default">
                 {{ story.synthesis.shared_facts }}
               </p>
             </section>
@@ -276,9 +241,9 @@ const gapSides = computed(() => (['left', 'right'] as const).filter(side =>
         <!-- The facts beside the text. On a tablet the two halves sit side by
              side beneath the text; in the wide layout they stack in the side
              column. -->
-        <aside class="grid gap-8 border-t border-default pt-5 text-[13.5px] md:grid-cols-2 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0">
+        <aside class="grid gap-8 border-t border-default pt-5 text-note md:grid-cols-2 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0">
           <dl class="grid grid-cols-[auto_1fr] content-start gap-x-4 gap-y-1.5">
-            <template v-if="first && last">
+            <template v-if="firstReport && lastReport">
               <dt class="text-muted">
                 {{ $t('story.period') }}
               </dt>
@@ -286,25 +251,25 @@ const gapSides = computed(() => (['left', 'right'] as const).filter(side =>
                 {{ period }}
               </dd>
             </template>
-            <template v-if="first">
+            <template v-if="firstReport">
               <dt class="text-muted">
                 {{ $t('story.firstReporter') }}
               </dt>
               <dd class="text-default">
-                {{ first.outlet }}
+                {{ firstReport.source.outlet.name }}
               </dd>
             </template>
             <dt class="text-muted">
               {{ $t('story.opinion') }}
             </dt>
             <dd class="text-default">
-              {{ $t('story.ofArticles', { n: opinionCount, total: members.length }) }}
+              {{ $t('story.ofArticles', { n: opinionCount, total: reports.length }) }}
             </dd>
             <dt class="text-muted">
               {{ $t('story.paywalled') }}
             </dt>
             <dd class="text-default">
-              {{ $t('story.ofArticles', { n: paywalledCount, total: members.length }) }}
+              {{ $t('story.ofArticles', { n: paywalledCount, total: reports.length }) }}
             </dd>
             <template v-if="story.coverage">
               <dt class="text-muted">
@@ -344,20 +309,14 @@ const gapSides = computed(() => (['left', 'right'] as const).filter(side =>
               {{ $t('story.noVerdict') }}
               <ULink
                 :to="localePath('/methodik')"
-                class="underline decoration-[var(--color-hairline)] underline-offset-2 hover:decoration-current"
+                class="underline decoration-hairline underline-offset-2 hover:decoration-current"
               >{{ $t('story.howWeMeasure') }}</ULink>
             </p>
           </div>
         </aside>
       </div>
 
-      <SourceGroups
-        :sources="story.sources ?? []"
-        :commentary="story.commentary ?? []"
-        :synthesis="story.synthesis"
-        :outlets="outlets"
-        :flags="flags"
-      />
+      <SourceGroups :story="story" />
 
       <p class="mt-10">
         <NuxtLink

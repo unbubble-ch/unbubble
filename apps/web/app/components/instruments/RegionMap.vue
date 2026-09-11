@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LANGUAGES } from '#shared/domain/locales'
 import regions from '~/assets/geo/language-regions.json'
 
 /**
@@ -9,11 +10,18 @@ import regions from '~/assets/geo/language-regions.json'
  *
  * The shading is a *share*, not a count: how much of what unbubble follows in
  * that region picked the story up. That distinction matters more than it looks.
- * We track seven German-language newsrooms but only two French and two Italian
- * ones, so shading by raw count would leave the Romandie pale even when both
- * titles we follow there covered the story — presenting a gap in our source
- * list as indifference in Suisse romande. Six steps, because three could not
- * tell "one of seven" from "five of seven".
+ * The German-speaking region carries several times as many tracked newsrooms as
+ * the Romandie or the Svizzera italiana, so shading by raw count would leave the
+ * Romandie pale even when every title we follow there covered the story —
+ * presenting a gap in our source list as indifference in Suisse romande. Six
+ * steps, because three could not tell "one of seven" from "five of seven".
+ *
+ * The denominator is `Coverage.newsrooms_tracked`, served per story. It is not
+ * a constant on this side: the tracked set has grown twice since launch (the two
+ * Romandie mastheads alone doubled the French denominator), and a copy here
+ * would go stale silently — the map would keep drawing, one shade too dark, with
+ * nothing to notice. A region with no served total is drawn as fully covered
+ * rather than guessed at.
  */
 const props = defineProps<{
   /** Newsrooms per language code that covered the story, e.g. { de: 5, fr: 2 }. */
@@ -34,7 +42,6 @@ const props = defineProps<{
 const size = computed(() => props.size ?? 56)
 const height = computed(() => Math.round(size.value * (regions.height / regions.width)))
 
-const ORDER = ['de', 'fr', 'it'] as const
 const shape = regions.paths as Record<string, string>
 
 /** Light to dark. Step 0 is "no newsroom here reported it". */
@@ -52,24 +59,17 @@ const STEPS_ON_DARK = [
   'rgba(255,255,255,0.45)',
   'rgba(255,255,255,0.62)',
   'rgba(255,255,255,0.82)',
-  '#ffffff'
+  'var(--color-paper)'
 ]
 
 function covering(code: string) {
   return props.byLanguage?.[code] ?? 0
 }
 
-/**
- * Fallback denominators for the rare caller that has no totals to hand. Kept
- * in sync with the launch set; wrong only if a region gains a newsroom and
- * nobody passes `tracked`, in which case the region reads slightly darker.
- */
-const FALLBACK: Record<string, number> = { de: 7, fr: 2, it: 2 }
-
 function step(code: string) {
   const covered = covering(code)
   if (covered <= 0) return 0
-  const total = props.tracked?.[code] ?? FALLBACK[code] ?? covered
+  const total = props.tracked?.[code] ?? covered
   const share = total > 0 ? Math.min(1, covered / total) : 1
   // Any coverage at all is at least step 1, so "one of seven" never renders as
   // "nobody".
@@ -84,7 +84,7 @@ const STEPS_COMPACT = [
 const STEPS_COMPACT_ON_DARK = [
   'rgba(255,255,255,0.18)',
   'rgba(255,255,255,0.5)',
-  '#ffffff'
+  'var(--color-paper)'
 ]
 
 function tone(code: string) {
@@ -92,7 +92,7 @@ function tone(code: string) {
     const steps = props.onDark ? STEPS_COMPACT_ON_DARK : STEPS_COMPACT
     const covered = covering(code)
     if (covered <= 0) return steps[0]
-    const total = props.tracked?.[code] ?? FALLBACK[code] ?? covered
+    const total = props.tracked?.[code] ?? covered
     return steps[total > 0 && covered / total >= 0.5 ? 2 : 1]
   }
   return (props.onDark ? STEPS_ON_DARK : STEPS)[step(code)]
@@ -112,11 +112,11 @@ const hoverLabel = computed(() => {
 const { t } = useI18n()
 
 const paths = computed(() =>
-  ORDER.map(code => ({
+  LANGUAGES.map(code => ({
     code,
     d: shape[code] ?? '',
     covering: covering(code),
-    tracked: props.tracked?.[code] ?? FALLBACK[code] ?? 0
+    tracked: props.tracked?.[code] ?? 0
   }))
 )
 </script>

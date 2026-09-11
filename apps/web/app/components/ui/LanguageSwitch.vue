@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Locale } from '#shared/domain/locales'
 /**
  * The three languages as three words, the current one in ink.
  *
@@ -7,14 +8,13 @@
  * are one click away -- and the switch lands on the same page in the other
  * language, which is what language-neutral story slugs are for.
  */
-type Code = 'de' | 'fr' | 'it'
 
 defineProps<{
   locale: string
-  locales: { label: string, value: Code }[]
+  locales: { label: string, value: Locale }[]
 }>()
 
-const emit = defineEmits<{ change: [code: Code] }>()
+const emit = defineEmits<{ change: [code: Locale] }>()
 </script>
 
 <template>

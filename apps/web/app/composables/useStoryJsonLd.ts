@@ -1,3 +1,4 @@
+import { memberArticles } from '#shared/domain/story'
 import type { StoryDetail } from '~/client'
 
 /**
@@ -26,10 +27,8 @@ export function useStoryJsonLd(story: Ref<StoryDetail | null | undefined>, site:
     if (!value) return null
 
     const url = `${site.value}/${locale.value}/story/${value.slug}`
-    const members = (value.sources ?? []).flatMap((source) => {
-      const article = source.article
-      if (!article) return []
-      return [{
+    const members = (value.sources ?? []).flatMap(source =>
+      memberArticles(source).map(article => ({
         '@type': 'NewsArticle',
         'headline': article.title,
         'url': article.url,
@@ -44,8 +43,7 @@ export function useStoryJsonLd(story: Ref<StoryDetail | null | undefined>, site:
           'name': source.newsroom?.name ?? source.outlet?.name,
           'url': source.outlet?.url
         }
-      }]
-    })
+      })))
 
     return {
       '@context': 'https://schema.org',

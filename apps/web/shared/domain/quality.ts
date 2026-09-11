@@ -4,17 +4,23 @@ import type { RatingRead } from '~/client'
  * The top of each study's own scale.
  *
  * Two studies back the quality score and they do not share a range. MQR
- * publishes 0-100 and covers nine of the eleven outlets including both
- * broadcasters; the fög Jahrbuch publishes 0-10 and is used only for Corriere
- * del Ticino, which MQR has no row for. CLAUDE.md 3.2 forbids blending them
- * into one number -- different methodologies, and no citation could carry the
- * result -- so nothing here invents a combined score. This is display
- * normalisation only: it puts two rankings on one axis so a list can be ordered
- * and a threshold can mean something, while every rendered number stays the
- * study's own value against the study's own scale.
+ * publishes 0-100 and covers nine of the outlets including both broadcasters;
+ * the fög Jahrbuch publishes 0-10 and is used only for Corriere del Ticino,
+ * which MQR has no row for. CLAUDE.md 3.2 forbids blending them into one
+ * number -- different methodologies, and no citation could carry the result --
+ * so nothing here invents a combined score. This is display normalisation
+ * only: it puts two rankings on one axis so a list can be ordered and a
+ * threshold can mean something, while every rendered number stays the study's
+ * own value against the study's own scale.
  *
  * Measured, and this is what licenses the shared axis: over the 22 brands both
  * studies rate, Spearman rank r = 0.93. Same ordering, different level.
+ *
+ * The client knows this map because the API does not serve it: a rating comes
+ * with its `scale` name and its raw value, which is the honest payload -- the
+ * scale's ceiling is a fact about the published study, not about the rating
+ * row, and inventing a `max` field on every row would repeat it thousands of
+ * times. Adding a study therefore means one line here.
  */
 const SCALE_MAX: Record<string, number> = {
   mqr_0_100: 100,

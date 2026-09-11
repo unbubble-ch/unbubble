@@ -1,5 +1,6 @@
 import type { BalanceReport, MethodologyReport, OutletDetail, OutletRead, PublisherDetail } from '~/client'
-import { formatLean } from '~/utils/spectrum'
+import { formatLean, outletZone } from '#shared/domain/spectrum'
+import { LANGUAGES, type Locale } from '#shared/domain/locales'
 import de from '../../i18n/locales/de.json'
 import fr from '../../i18n/locales/fr.json'
 import it from '../../i18n/locales/it.json'
@@ -16,7 +17,6 @@ import it from '../../i18n/locales/it.json'
  * change here.
  */
 
-type Locale = 'de' | 'fr' | 'it'
 type Messages = Record<string, unknown>
 const MESSAGES: Record<Locale, Messages> = { de, fr, it }
 
@@ -44,19 +44,8 @@ function fill(text: string, params: Record<string, string | number> = {}, n?: nu
 
 const SIDE_KEY: Record<string, string> = { left: 'coverage.left', centre: 'coverage.centre', right: 'coverage.right' }
 
-function sideOf(outlet: OutletRead): 'left' | 'centre' | 'right' | 'unmeasured' {
-  const rating = outlet.ratings?.find(r => r.dimension === 'left_right')
-  if (rating?.value != null) {
-    if (rating.value <= (outlet.lean_left_max ?? -15)) return 'left'
-    if (rating.value >= (outlet.lean_right_min ?? 15)) return 'right'
-    return 'centre'
-  }
-  if (rating?.side === 'left' || rating?.side === 'right' || rating?.side === 'centre') return rating.side
-  return 'unmeasured'
-}
-
 function sideLabel(locale: Locale, outlet: OutletRead): string {
-  const side = sideOf(outlet)
+  const side = outletZone(outlet)
   return side === 'unmeasured' ? msg(locale, 'spectrum.unmeasured') : msg(locale, SIDE_KEY[side]!)
 }
 
@@ -86,7 +75,7 @@ export function outletsMarkdown(outlets: OutletRead[], locale: Locale, site: str
   out.push(`| ${msg(locale, 'outlets.col_title')} | ${msg(locale, 'outlets.col_language')} | ${msg(locale, 'outlet.newsroom')} | ${msg(locale, 'outlet.owner')} | ${msg(locale, 'outlets.col_position')} |`)
   out.push('|---|---|---|---|---|')
   const order: Record<string, number> = { left: 0, centre: 1, right: 2, unmeasured: 3 }
-  const sorted = [...outlets].sort((a, b) => (order[sideOf(a)]! - order[sideOf(b)]!) || a.name.localeCompare(b.name))
+  const sorted = [...outlets].sort((a, b) => (order[outletZone(a)]! - order[outletZone(b)]!) || a.name.localeCompare(b.name))
   for (const o of sorted) {
     out.push(`| [${o.name}](${site}/${locale}/outlet/${o.slug}.md) | ${o.language.toUpperCase()} | ${o.newsroom.name} | [${o.newsroom.owner.name}](${site}/${locale}/publisher/${o.newsroom.owner.slug}.md) | ${sideLabel(locale, o)} |`)
   }
@@ -150,7 +139,7 @@ export function balanceMarkdown(report: BalanceReport, locale: Locale, site: str
   out.push(`### ${msg(locale, 'balance.presenceTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitStories')}_`, '', msg(locale, 'balance.presenceHint'), '')
   out.push(`- ${msg(locale, 'coverage.left')}: ${lean?.with_left ?? 0}`, `- ${msg(locale, 'coverage.centre')}: ${lean?.with_centre ?? 0}`, `- ${msg(locale, 'coverage.right')}: ${lean?.with_right ?? 0}`)
   out.push('', `### ${msg(locale, 'balance.regionTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitArticles')}_`, '', msg(locale, 'balance.regionHint'), '')
-  for (const code of ['de', 'fr', 'it'] as const) {
+  for (const code of LANGUAGES) {
     const articles = (regions?.articles as Record<string, number> | undefined)?.[code] ?? 0
     const tracked = (regions?.newsrooms_tracked as Record<string, number> | undefined)?.[code] ?? 0
     out.push(`- ${msg(locale, 'coverage.region_' + code)}: ${articles} (${msg(locale, 'balance.perNewsroom')}: ${tracked ? Math.round(articles / tracked) : 0})`)
@@ -169,7 +158,7 @@ export function balanceMarkdown(report: BalanceReport, locale: Locale, site: str
   out.push(`### ${msg(locale, 'balance.asymmetryTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitStories')}_`, '', msg(locale, 'balance.asymmetryHint'), '')
   out.push(`- ${msg(locale, 'balance.noLeft')}: ${lean?.right_not_left ?? 0}`, `- ${msg(locale, 'balance.noRight')}: ${lean?.left_not_right ?? 0}`, `- ${msg(locale, 'balance.bothSides')}: ${lean?.both_sides ?? 0}`, `- ${msg(locale, 'balance.neitherSide')}: ${lean?.neither_side ?? 0}`)
   out.push('', `### ${msg(locale, 'balance.onlyRegionTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitStories')}_`, '', msg(locale, 'balance.onlyRegionHint'), '')
-  for (const code of ['de', 'fr', 'it'] as const) {
+  for (const code of LANGUAGES) {
     const only = (regions?.only as Record<string, number> | undefined)?.[code] ?? 0
     out.push(`- ${msg(locale, 'coverage.region_' + code)}: ${only}`)
   }

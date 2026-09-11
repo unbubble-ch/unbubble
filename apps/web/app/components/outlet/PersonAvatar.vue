@@ -55,7 +55,7 @@ const tint = computed(() => {
   >
   <span
     v-else
-    class="inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-[var(--color-ink-900)]"
+    class="inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-ink-900"
     :style="{
       width: `${size}px`,
       height: `${size}px`,

@@ -22,14 +22,14 @@ const seen = computed(() => isStorySeen(props.story.slug))
       class="group block"
     >
       <h3
-        class="headline text-[18px] transition-colors group-hover:text-ink-600 line-clamp-3"
+        class="headline text-lede transition-colors group-hover:text-ink-600 line-clamp-3"
         :class="seen ? 'text-muted' : ''"
       >
         {{ story.title }}
       </h3>
       <p
         v-if="story.summary"
-        class="mt-2 text-[14px] leading-normal text-muted line-clamp-3"
+        class="mt-2 text-note leading-normal text-muted line-clamp-3"
       >
         {{ story.summary }}
       </p>

@@ -1,3 +1,4 @@
+import { isLocale } from '#shared/domain/locales'
 import { getBalanceReport, getMethodologyReport, getOutlet, getPublisher, getStory, listOutlets, listStories } from '~/client/sdk.gen'
 
 /**
@@ -19,7 +20,7 @@ export default defineEventHandler(async (event) => {
   const match = PAGE.exec(path)
   if (!match) return
   const [, locale, kind, slug, page, suffix] = match
-  if (!isMarkdownLocale(locale)) return
+  if (!isLocale(locale)) return
 
   const accept = getRequestHeader(event, 'accept') ?? ''
   // `text/markdown` must rank above `text/html`: a browser advertises

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatLean, leanRating } from '#shared/domain/spectrum'
 import type { OutletRead } from '~/client'
 
 const props = defineProps<{
@@ -62,7 +63,7 @@ const selectedPosition = computed(() => {
       <span class="font-semibold">{{ $t('paper.einstufungen.chooseOutlet') }}</span>
       <select
         v-model="selectedNewsroom"
-        class="min-w-0 flex-1 rounded-md border border-default bg-[var(--color-paper)] px-3 py-2 text-sm sm:max-w-xs"
+        class="min-w-0 flex-1 rounded-md border border-default bg-paper px-3 py-2 text-sm sm:max-w-xs"
       >
         <option
           v-for="outlet in choices"

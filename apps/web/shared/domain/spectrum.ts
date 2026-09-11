@@ -25,9 +25,26 @@ import type { OutletRead, RatingRead } from '~/client'
  * column that lies entirely inside the centre, NZZ +20 stands alone in the first
  * bin right of it. Decision of 2026-08-28 against loose dots: same honesty,
  * more order.
+ *
+ * This lives in `shared/` because the cut is the backend's rule and the browser,
+ * Nitro's Markdown renderings and the social cards must all apply it the same
+ * way. Deriving the same boundary independently is what put a "Mitte" badge
+ * inside an axis shaded as "links"; it also produced two different words for
+ * the same unrated outlet in two Markdown renderers.
  */
 
 export type LeanSide = 'left' | 'centre' | 'right'
+
+/**
+ * A fourth answer the axis itself does not need: no rating at all.
+ *
+ * Every list *beside* the instrument needs it, because an outlet no study
+ * measured is a gap in our data rather than a centrist -- and sorting or
+ * labelling it as centre would be the unsourced judgement CLAUDE.md 1.3
+ * forbids. One word for it, `unmeasured`, matching `spectrum.unmeasured` in the
+ * locale files.
+ */
+export type OutletZone = LeanSide | 'unmeasured'
 
 export interface SpectrumPoint {
   /** Newsroom id -- the unit of counting. */
@@ -57,6 +74,16 @@ export interface SpectrumModel {
 
 const BIN_WIDTH = 10
 
+/**
+ * Where the cut sits when there is no outlet to read it from.
+ *
+ * The API serves `lean_left_max` and `lean_right_min` on every outlet and both
+ * are required, so a populated model always takes the server's values. Only an
+ * empty spectrum reaches these -- a band drawn with nothing on it -- and it
+ * still needs two numbers to place the band's edges.
+ */
+const EMPTY_SPECTRUM_CUT = { leftMax: -15, rightMin: 15 }
+
 /** Percent along the axis for a value on −100…+100, clamped to the track. */
 export function pct(value: number): number {
   return Math.min(100, Math.max(0, ((value + 100) / 200) * 100))
@@ -64,6 +91,19 @@ export function pct(value: number): number {
 
 export function leanRating(outlet: OutletRead): RatingRead | undefined {
   return outlet.ratings?.find(r => r.dimension === 'left_right')
+}
+
+/**
+ * The one rule: which side of the site's own cut a measured value falls on.
+ *
+ * Inclusive at both edges, so a title sitting exactly on the cut counts as the
+ * pole rather than the centre -- the cut is where the study's scale stops being
+ * ambiguous, not where it becomes so.
+ */
+export function sideOfValue(value: number, leftMax: number, rightMin: number): LeanSide {
+  if (value <= leftMax) return 'left'
+  if (value >= rightMin) return 'right'
+  return 'centre'
 }
 
 /** The lower edge of the bin a value falls in, edges aligned to `leftMax`. */
@@ -74,8 +114,8 @@ function binEdge(value: number, leftMax: number): number {
 
 export function spectrumModel(outlets: readonly OutletRead[] | undefined | null): SpectrumModel {
   const list = outlets ?? []
-  const leftMax = list[0]?.lean_left_max ?? -15
-  const rightMin = list[0]?.lean_right_min ?? 15
+  const leftMax = list[0]?.lean_left_max ?? EMPTY_SPECTRUM_CUT.leftMax
+  const rightMin = list[0]?.lean_right_min ?? EMPTY_SPECTRUM_CUT.rightMin
 
   // One point per newsroom. Where a desk publishes under several mastheads,
   // the *measured* one speaks for it: Blick (fög −12) and Blick Romandie (our
@@ -167,39 +207,19 @@ export function talliedNewsrooms(outlets: readonly OutletRead[] | undefined | nu
 
 /** The side of the cut a point falls on, as the tally draws it. */
 export function zoneOf(point: SpectrumPoint, model: SpectrumModel): LeanSide {
-  if (point.value != null) {
-    if (point.value <= model.leftMax) return 'left'
-    if (point.value >= model.rightMin) return 'right'
-    return 'centre'
-  }
+  if (point.value != null) return sideOfValue(point.value, model.leftMax, model.rightMin)
   return point.side ?? 'centre'
 }
-
-/**
- * A fourth answer the spectrum itself does not need: no rating at all.
- *
- * `zoneOf` places a point that is already on the axis, so "unmeasured" cannot
- * arise there. Every list *beside* the instrument needs it, because an outlet
- * no study measured is a gap in our data rather than a centrist -- and sorting
- * or labelling it as centre would be the unsourced judgement CLAUDE.md 1.3
- * forbids.
- */
-export type OutletZone = LeanSide | 'unmeasured'
 
 /**
  * Which of the three kinds of knowledge we have about an outlet, and where it
  * puts it: measured against the served cut, classified by us without a number,
  * or not rated at all.
  *
- * One function because this was written out four times -- the outlet index, the
- * story source list, the per-source card and the spectrum's own tray -- and
- * `SourceGroups`' own note says the list and the instrument above it must not
- * disagree. Deriving the same boundary independently is exactly the drift that
- * put a "Mitte" badge inside an axis shaded as "links".
- *
- * The thresholds come off the outlet, never a local default: the server owns
- * where the cut sits (CLAUDE.md 8.2b) and the fallbacks here only cover a
- * response that predates those fields.
+ * The thresholds come off the outlet and only off the outlet: the server owns
+ * where the cut sits (CLAUDE.md 8.2b) and both fields are required on
+ * `OutletRead`, so a local default could only ever mask a response that is
+ * already wrong.
  *
  * `outlet.lean` is a last resort and provably redundant -- the API derives it
  * from this same rating row (`ratings.bucket_of` returns null when there is no
@@ -208,9 +228,7 @@ export type OutletZone = LeanSide | 'unmeasured'
 export function outletZone(outlet: OutletRead): OutletZone {
   const rating = leanRating(outlet)
   if (rating?.value != null) {
-    if (rating.value <= (outlet.lean_left_max ?? -15)) return 'left'
-    if (rating.value >= (outlet.lean_right_min ?? 15)) return 'right'
-    return 'centre'
+    return sideOfValue(rating.value, outlet.lean_left_max, outlet.lean_right_min)
   }
   const side = rating?.side ?? outlet.lean
   return side === 'left' || side === 'centre' || side === 'right' ? side : 'unmeasured'

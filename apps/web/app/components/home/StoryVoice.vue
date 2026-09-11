@@ -13,7 +13,7 @@ import type { StorySummary } from '~/client'
 const props = defineProps<{ story: StorySummary }>()
 const localePath = useLocalePath()
 const { locale } = useI18n()
-const renderedAt = useState<number>('rendered-at', () => Date.now())
+const renderedAt = useRenderedAt()
 const age = computed(() => relativeAge(props.story.first_published_at, locale.value, renderedAt.value))
 const outlet = computed(() => props.story.outlets?.[0])
 const { isStorySeen } = useReadMarks()
@@ -31,7 +31,7 @@ const seen = computed(() => isStorySeen(props.story.slug))
         :name="outlet.name"
         :size="36"
       />
-      <div class="min-w-0 text-[12.5px] leading-tight">
+      <div class="min-w-0 text-meta leading-tight">
         <ULink
           :to="localePath(`/outlet/${outlet.slug}`)"
           class="block truncate font-semibold hover:underline"
@@ -47,7 +47,7 @@ const seen = computed(() => isStorySeen(props.story.slug))
       class="group block"
     >
       <h3
-        class="headline text-[18px] transition-opacity group-hover:opacity-80 line-clamp-3"
+        class="headline text-lede transition-opacity group-hover:opacity-80 line-clamp-3"
         :class="seen ? 'opacity-55' : ''"
       >
         {{ story.title }}
@@ -55,7 +55,7 @@ const seen = computed(() => isStorySeen(props.story.slug))
     </NuxtLink>
     <p
       v-if="story.summary"
-      class="text-[13px] leading-snug opacity-70 line-clamp-4"
+      class="text-meta leading-snug opacity-70 line-clamp-4"
     >
       {{ story.summary }}
     </p>

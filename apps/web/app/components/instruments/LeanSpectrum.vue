@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { formatLean, pct, spectrumModel, zoneOf, type SpectrumPoint } from '#shared/domain/spectrum'
+import { isBlindSpot } from '#shared/domain/flags'
 import type { OutletRead } from '~/client'
-import type { SpectrumPoint } from '~/utils/spectrum'
 
 /**
  * The Spectrum: every covering newsroom as a tick at its exact fög position on
@@ -77,14 +78,8 @@ const dims = computed(() => ({
 const bandStart = computed(() => pct(model.value.leftMax))
 const bandEnd = computed(() => pct(model.value.rightMin))
 
-const gapLeft = computed(() => {
-  const flags = props.flags ?? []
-  return flags.includes('left_absent') || flags.includes('for_the_left')
-})
-const gapRight = computed(() => {
-  const flags = props.flags ?? []
-  return flags.includes('right_absent') || flags.includes('for_the_right')
-})
+const gapLeft = computed(() => isBlindSpot(props.flags, 'left'))
+const gapRight = computed(() => isBlindSpot(props.flags, 'right'))
 const showTray = computed(() => props.tray ?? size.value === 'lg')
 
 /** Every measured newsroom, flat, in axis order. */
@@ -177,7 +172,7 @@ const axisTitle = computed(() =>
            lives in text beside it (kicker, section head, «Was fehlt»). -->
       <span
         v-if="gapLeft"
-        class="absolute h-[3px] -translate-y-1/2 bg-[var(--color-paper)]"
+        class="absolute h-[3px] -translate-y-1/2 bg-paper"
         :style="{ top: `${dims.axis}px`, left: 0, width: `${bandStart}%` }"
         :title="$t('spectrum.gapLeft')"
       ><i
@@ -187,7 +182,7 @@ const axisTitle = computed(() =>
       /><span class="sr-only">{{ $t('spectrum.gapLeft') }}</span></span>
       <span
         v-if="gapRight"
-        class="absolute h-[3px] -translate-y-1/2 bg-[var(--color-paper)]"
+        class="absolute h-[3px] -translate-y-1/2 bg-paper"
         :style="{ top: `${dims.axis}px`, left: `${bandEnd}%`, right: 0 }"
         :title="$t('spectrum.gapRight')"
       ><i
@@ -204,7 +199,7 @@ const axisTitle = computed(() =>
         :style="{ top: `${dims.axis}px`, left: `${pct(point.value ?? 0)}%`, width: `${dims.hit}px`, height: `${dims.tick}px` }"
         :title="title(point)"
       ><i
-        class="block h-full w-[2px] bg-[var(--color-hairline)]"
+        class="block h-full w-[2px] bg-hairline"
         aria-hidden="true"
       /></span>
 
@@ -220,7 +215,7 @@ const axisTitle = computed(() =>
         class="block h-full"
         :class="[
           zoneOf(point, model) === 'centre' ? 'bg-ink-500' : 'bg-ink-950',
-          highlight && point.key === highlight ? 'w-[3px] outline outline-2 outline-[var(--color-paper)]' : 'w-[2px]'
+          highlight && point.key === highlight ? 'w-[3px] outline outline-2 outline-paper' : 'w-[2px]'
         ]"
         aria-hidden="true"
       /></span>
@@ -257,7 +252,7 @@ const axisTitle = computed(() =>
         <span
           v-for="point in model.editorial[side]"
           :key="point.key"
-          class="block rotate-45 border-ink-950 bg-[var(--color-paper)]"
+          class="block rotate-45 border-ink-950 bg-paper"
           :class="[
             side === 'left' ? 'border-b border-l' : 'border-r border-t',
             highlight && point.key === highlight ? 'border-[2px]' : ''
@@ -274,7 +269,7 @@ const axisTitle = computed(() =>
         <span
           v-for="point in model.editorial.centre"
           :key="point.key"
-          class="block rounded-full border border-ink-950 bg-[var(--color-paper)]"
+          class="block rounded-full border border-ink-950 bg-paper"
           :class="highlight && point.key === highlight ? 'border-[2px]' : ''"
           :style="{ width: `${dims.chevron}px`, height: `${dims.chevron}px` }"
           :title="title(point)"
@@ -283,7 +278,7 @@ const axisTitle = computed(() =>
 
       <div
         v-if="labels"
-        class="absolute top-full mt-0.5 flex w-full justify-between text-[10.5px] font-semibold uppercase tracking-[0.08em] text-muted"
+        class="absolute top-full mt-0.5 flex w-full justify-between text-micro font-semibold uppercase tracking-[0.08em] text-muted"
         aria-hidden="true"
       >
         <span>{{ $t('spectrum.left') }}<template v-if="gapLeft"> · {{ $t('spectrum.nobody') }}</template></span>
@@ -295,7 +290,7 @@ const axisTitle = computed(() =>
     <!-- Off the axis, on the page: the titles the study never measured. -->
     <div
       v-if="showTray && model.unmeasured.length"
-      class="flex shrink-0 items-center gap-1 text-[11px] text-muted"
+      class="flex shrink-0 items-center gap-1 text-micro text-muted"
       :title="`${$t('spectrum.unmeasured')}: ${unmeasuredNames}`"
     >
       <i

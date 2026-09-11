@@ -1,5 +1,5 @@
 import type { MethodologyReport, OutletRead } from '~/client'
-import { formatLean, spectrumModel } from '~/utils/spectrum'
+import { formatLean, spectrumModel } from '#shared/domain/spectrum'
 
 /**
  * Every value the methodology prose interpolates, for the Markdown rendering.
@@ -41,7 +41,7 @@ export function methodologyFigures(
     retentionDays: p?.ingestion.article_retention_days ?? dash,
     teaserChars: p?.ingestion.teaser_max_chars ?? dash,
     userAgent: p?.ingestion.user_agent ?? 'UnbubbleBot',
-    leanCut: fp?.lean_right_min ?? 15,
+    leanCut: fp?.lean_right_min ?? dash,
     leftTitles: titlesOn('left'),
     rightTitles: titlesOn('right'),
     measuredCount: model.measuredCount,

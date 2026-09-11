@@ -88,7 +88,7 @@ watch(() => props.stories.map(s => s.id).join(), () => nextTick(remeasure))
         v-show="!atStart"
         type="button"
         class="absolute -left-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center
-               border border-default bg-[var(--color-surface)] shadow-sm transition-colors
+               border border-default bg-surface shadow-sm transition-colors
                hover:border-ink-950 focus-visible:outline-2
                focus-visible:outline-offset-2 focus-visible:outline-ink-950"
         :aria-label="$t('home.scrollBack')"
@@ -103,7 +103,7 @@ watch(() => props.stories.map(s => s.id).join(), () => nextTick(remeasure))
         v-show="!atEnd"
         type="button"
         class="absolute -right-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center
-               border border-default bg-[var(--color-surface)] shadow-sm transition-colors
+               border border-default bg-surface shadow-sm transition-colors
                hover:border-ink-950 focus-visible:outline-2
                focus-visible:outline-offset-2 focus-visible:outline-ink-950"
         :aria-label="$t('home.scrollForward')"

@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import { outletZone, type OutletZone } from '#shared/domain/spectrum'
+import { qualityRating, qualityShare } from '#shared/domain/quality'
+import { isBlindSpot } from '#shared/domain/flags'
+import { LANGUAGES } from '#shared/domain/locales'
 import { onKeyStroke } from '@vueuse/core'
-import type { OutletRead, StoryCommentaryRead, StorySource, SynthesisRead } from '~/client'
+import type { OutletRead, StoryDetail } from '~/client'
+import type { StoryMember } from '~/composables/useStoryMembers'
 
 /**
  * Every article of a story, as one list with a left margin that says which
@@ -21,23 +26,13 @@ import type { OutletRead, StoryCommentaryRead, StorySource, SynthesisRead } from
  * list and the instrument above it must not disagree, so both derive from the
  * rating in the same way.
  */
-const props = defineProps<{
-  sources: StorySource[]
-  commentary?: StoryCommentaryRead[]
-  synthesis?: SynthesisRead | null
-  outlets: OutletRead[]
-  /** `for_the_left` / `for_the_right` from the coverage flags. */
-  flags?: readonly string[] | null
-}>()
+const props = defineProps<{ story: StoryDetail }>()
 
 const { t } = useI18n()
 
-type Entry = {
-  source: StorySource
-  article: NonNullable<StorySource['article']>
-  key: string
-  commentary?: boolean
-}
+const {
+  members, publishedAt, firstReporterId, perspectiveFor
+} = useStoryMembers(toRef(props, 'story'))
 
 type Lens = 'position' | 'region' | 'time'
 const LENSES: Lens[] = ['position', 'region', 'time']
@@ -75,53 +70,17 @@ onKeyStroke(['ArrowLeft', 'ArrowRight', 'Home', 'End'], (event) => {
   else selectLens(current + (event.key === 'ArrowRight' ? 1 : -1))
 }, { target: tablist })
 
-const sources = computed(() => props.sources ?? [])
-
-function asEntry(link: StoryCommentaryRead): Entry | null {
-  if (!link.article) return null
-  return {
-    source: {
-      newsroom: link.newsroom,
-      outlet: link.outlet,
-      lean: link.lean,
-      article: link.article,
-      more_from_newsroom: [],
-      syndicated_copies: [],
-      republished_as: []
-    } as StorySource,
-    article: link.article,
-    key: `commentary:${link.article.id}`,
-    commentary: true
-  }
-}
-
-function entriesOf(source: StorySource): Entry[] {
-  const own = [source.article, ...(source.more_from_newsroom ?? [])]
-  return own
-    .filter((article): article is NonNullable<StorySource['article']> => Boolean(article))
-    .map(article => ({ source, article, key: String(article.id) }))
-}
-
-const all = computed<Entry[]>(() => [
-  ...sources.value.flatMap(entriesOf),
-  ...(props.commentary ?? []).map(asEntry).filter((e): e is Entry => e !== null)
-])
-
 /** The reader's own source filter, applied as an ordering rather than a cut. */
 const { passes, active: filtersActive } = useSourceFilters()
-
-function publishedAt(entry: Entry): number {
-  return entry.article.published_at ? Date.parse(entry.article.published_at) : 0
-}
 
 /**
  * Quality first, recency second -- unbubble exists partly to reward deeply
  * reported journalism (CLAUDE.md 1.3). Unrated outlets sort after the rated,
  * never as zero. The chronological lens overrides this, naturally.
  */
-function ordered(entries: Entry[]): Entry[] {
-  const byRecency = (a: Entry, b: Entry) => publishedAt(b) - publishedAt(a)
-  const byQuality = (a: Entry, b: Entry) => {
+function ordered(entries: StoryMember[]): StoryMember[] {
+  const byRecency = (a: StoryMember, b: StoryMember) => publishedAt(b) - publishedAt(a)
+  const byQuality = (a: StoryMember, b: StoryMember) => {
     const left = qualityShare(qualityRating(a.source.outlet.ratings))
     const right = qualityShare(qualityRating(b.source.outlet.ratings))
     if (left === null && right !== null) return 1
@@ -129,7 +88,7 @@ function ordered(entries: Entry[]): Entry[] {
     if (left !== null && right !== null && left !== right) return right - left
     return byRecency(a, b)
   }
-  const within = lens.value === 'time' ? (a: Entry, b: Entry) => publishedAt(a) - publishedAt(b) : byQuality
+  const within = lens.value === 'time' ? (a: StoryMember, b: StoryMember) => publishedAt(a) - publishedAt(b) : byQuality
   return [...entries].sort((a, b) => {
     const l = passes(a.source.outlet)
     const r = passes(b.source.outlet)
@@ -141,7 +100,7 @@ function ordered(entries: Entry[]): Entry[] {
 interface Group {
   key: string
   label: string
-  entries: Entry[]
+  entries: StoryMember[]
   /** Distinct newsroom names, for the margin. */
   newsrooms: string[]
   /** Outlets in the group, for the small spectrum in the margin. */
@@ -150,19 +109,19 @@ interface Group {
   gap?: boolean
 }
 
-function newsroomNames(entries: Entry[]): string[] {
+function newsroomNames(entries: StoryMember[]): string[] {
   const seen = new Map<string, string>()
   for (const entry of entries) seen.set(entry.source.newsroom.id, entry.source.outlet.name)
   return [...seen.values()]
 }
 
-function outletsOf(entries: Entry[]): OutletRead[] {
+function outletsOf(entries: StoryMember[]): OutletRead[] {
   const seen = new Map<string, OutletRead>()
   for (const entry of entries) seen.set(entry.source.outlet.id, entry.source.outlet)
   return [...seen.values()]
 }
 
-function build(key: string, label: string, candidates: Entry[], gap = false): Group {
+function build(key: string, label: string, candidates: StoryMember[], gap = false): Group {
   const shown = ordered(candidates)
   return {
     key,
@@ -176,21 +135,17 @@ function build(key: string, label: string, candidates: Entry[], gap = false): Gr
 
 const groups = computed<Group[]>(() => {
   if (lens.value === 'time') {
-    return [build('all', t('story.chronological'), all.value)]
+    return [build('all', t('story.chronological'), members.value)]
   }
   if (lens.value === 'region') {
-    return (['de', 'fr', 'it'] as const).map(code =>
-      build(code, t(`coverage.region_${code}`), all.value.filter(e => e.source.outlet.language === code))
+    return LANGUAGES.map(code =>
+      build(code, t(`coverage.region_${code}`), members.value.filter(e => e.source.outlet.language === code))
     )
   }
-  const flags = props.flags ?? []
+  const flags = props.story.coverage?.flags ?? []
   return (['left', 'centre', 'right', 'unmeasured'] as OutletZone[]).flatMap((key) => {
-    const candidates = all.value.filter(e => outletZone(e.source.outlet) === key)
-    const gap = key === 'left'
-      ? flags.includes('left_absent') || flags.includes('for_the_left')
-      : key === 'right'
-        ? flags.includes('right_absent') || flags.includes('for_the_right')
-        : false
+    const candidates = members.value.filter(e => outletZone(e.source.outlet) === key)
+    const gap = (key === 'left' || key === 'right') && isBlindSpot(flags, key)
     // An empty group is a row only where the emptiness is a statement: the
     // two sides when the server flagged them. An empty «unmeasured» or an
     // empty centre says nothing and takes no room.
@@ -199,42 +154,13 @@ const groups = computed<Group[]>(() => {
   })
 })
 
-type Perspective = NonNullable<SynthesisRead['perspectives']>[number]
-
-const perspectiveBySlug = computed<Record<string, Perspective>>(() =>
-  Object.fromEntries((props.synthesis?.perspectives ?? []).map(p => [p.outlet_slug, p]))
-)
-
-/** Outlet slug -> newsroom id, for every masthead this story knows. */
-const newsroomOf = computed<Record<string, string>>(() => {
-  const out: Record<string, string> = {}
-  for (const outlet of props.outlets ?? []) out[outlet.slug] = outlet.newsroom?.id ?? outlet.id
-  for (const source of sources.value) out[source.outlet.slug] = source.newsroom.id
-  return out
-})
-
-/**
- * The reading for an entry: written per *newsroom* by Stage 2, keyed by the
- * masthead the model saw. Blick's row carried no reading because the
- * paragraph was filed under `blick-romandie`, the same desk's other
- * masthead. So: the article's own masthead first, then the row's, then any
- * masthead of the same newsroom.
- */
-function perspectiveFor(entry: Entry): Perspective | undefined {
-  const own = entry.article.outlet?.slug
-  const direct = (own && perspectiveBySlug.value[own]) || perspectiveBySlug.value[entry.source.outlet.slug]
-  if (direct) return direct
-  const newsroom = entry.source.newsroom.id
-  return Object.values(perspectiveBySlug.value).find(p => newsroomOf.value[p.outlet_slug] === newsroom)
-}
-
 /**
  * The reading is written once per newsroom, so it is shown once per newsroom
  * in a group -- on its first row -- and later rows of the same desk carry a
  * note instead. Repeating the identical paragraph under two Tages-Anzeiger
  * articles read as a per-article verdict that had been copied.
  */
-function rows(group: Group): { entry: Entry, perspective?: Perspective, followUp: boolean }[] {
+function rows(group: Group): { entry: StoryMember, perspective?: ReturnType<typeof perspectiveFor>, followUp: boolean }[] {
   const seen = new Set<string>()
   return group.entries.map((entry) => {
     if (entry.commentary) return { entry, followUp: false }
@@ -244,13 +170,6 @@ function rows(group: Group): { entry: Entry, perspective?: Perspective, followUp
     return { entry, perspective: followUp ? undefined : perspectiveFor(entry), followUp }
   })
 }
-
-/** Who published first, across every source regardless of grouping. */
-const firstId = computed(() => {
-  const dated = sources.value.flatMap(entriesOf).filter(e => e.article.published_at)
-  dated.sort((a, b) => publishedAt(a) - publishedAt(b))
-  return dated[0]?.article.id ?? null
-})
 
 // No fold. Five-then-«show more» hid Blick -- the lowest-rated title sorts
 // last -- under a margin that still said «7 Redaktionen», and the page
@@ -273,7 +192,7 @@ const firstId = computed(() => {
       <div class="flex w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
         <div
           ref="tablist"
-          class="flex w-full border border-ink-950 text-[12.5px] font-medium sm:inline-flex sm:w-auto"
+          class="flex w-full border border-ink-950 text-meta font-medium sm:inline-flex sm:w-auto"
           role="tablist"
           :aria-label="$t('story.sortBy')"
         >
@@ -286,7 +205,7 @@ const firstId = computed(() => {
             class="flex-1 whitespace-nowrap px-2 py-1.5 transition-colors sm:flex-none sm:px-3"
             :class="[
               index ? 'border-l border-ink-950' : '',
-              lens === option ? 'bg-ink-950 text-[var(--color-paper)]' : 'text-default hover:bg-[var(--color-paper-2)]'
+              lens === option ? 'bg-ink-950 text-paper' : 'text-default hover:bg-paper-2'
             ]"
             :aria-selected="lens === option"
             :aria-controls="`source-groups-${option}`"
@@ -312,7 +231,7 @@ const firstId = computed(() => {
         class="grid gap-x-8 border-t border-default py-4 md:grid-cols-[180px_minmax(0,1fr)]"
       >
         <!-- The margin: what this group is, who is in it, and its share of the axis. -->
-        <div class="pt-5 text-[13px] text-muted">
+        <div class="pt-5 text-meta text-muted">
           <p class="font-semibold text-default">
             {{ group.label }}<span
               v-if="group.entries.length"
@@ -351,9 +270,8 @@ const firstId = computed(() => {
                 :source="row.entry.source"
                 :article="row.entry.article"
                 :perspective="row.perspective"
-                :outlets="outlets"
                 :show="lens === 'position' ? 'region' : lens === 'region' ? 'position' : 'both'"
-                :first="!row.entry.commentary && row.entry.article.id === firstId"
+                :first="!row.entry.commentary && row.entry.article.id === firstReporterId"
                 :commentary="row.entry.commentary"
                 :follow-up="row.followUp"
               />
@@ -361,7 +279,7 @@ const firstId = computed(() => {
           </template>
           <p
             v-else
-            class="py-5 text-[13.5px] italic text-muted"
+            class="py-5 text-note italic text-muted"
           >
             {{ lens === 'region' ? $t('story.noCoverageHere') : $t('story.gapRowHint') }}
           </p>

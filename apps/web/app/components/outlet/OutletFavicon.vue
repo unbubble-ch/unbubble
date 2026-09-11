@@ -43,7 +43,7 @@ const tint = computed(() => {
     >
     <span
       v-else
-      class="flex h-full w-full items-center justify-center font-semibold text-[var(--color-ink-900)]"
+      class="flex h-full w-full items-center justify-center font-semibold text-ink-900"
       :style="{ backgroundColor: tint, fontSize: `${size * 0.5}px` }"
       aria-hidden="true"
     >{{ monogram }}</span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LANGUAGES, type Locale } from '#shared/domain/locales'
 import type { StorySummary } from '~/client'
 
 /**
@@ -30,13 +31,13 @@ const props = defineProps<{
   /** Show preview images on the tiles (carousel, rhythm; feature has its own rule). */
   image?: boolean
   /** Head the column with the map: one region lit, or all three ('all'). */
-  region?: 'de' | 'fr' | 'it' | 'all'
+  region?: Locale | 'all'
 }>()
 
 /** The map beside the head: every named region fully lit. */
 const regionShare = computed(() => {
   if (!props.region) return null
-  const codes = props.region === 'all' ? (['de', 'fr', 'it'] as const) : [props.region]
+  const codes = props.region === 'all' ? LANGUAGES : [props.region]
   return Object.fromEntries(codes.map(code => [code, 1]))
 })
 
@@ -89,7 +90,7 @@ const rhythmRows = computed<StorySummary[][]>(() => {
       // the asymmetry is what makes a head visually own its stories instead
       // of floating between two sections belonging to neither.
       'space-y-6',
-      layout === 'voices' ? 'bg-ink-950 text-[var(--color-paper)] px-6 py-10 -mx-5 sm:-mx-8 sm:px-8' : ''
+      layout === 'voices' ? 'bg-ink-950 text-paper px-6 py-10 -mx-5 sm:-mx-8 sm:px-8' : ''
     ]"
     :data-ink-band="layout === 'voices' ? '' : undefined"
   >
@@ -117,7 +118,7 @@ const rhythmRows = computed<StorySummary[][]>(() => {
       </h2>
       <p
         v-if="hint"
-        class="text-[13.5px]"
+        class="text-note"
         :class="layout === 'voices' ? 'opacity-75' : 'text-muted'"
       >
         {{ hint }}

@@ -1,3 +1,4 @@
+import { qualityRating, qualityShare } from '#shared/domain/quality'
 import { createSharedComposable, useLocalStorage } from '@vueuse/core'
 import type { OutletRead, OwnershipType } from '~/client'
 

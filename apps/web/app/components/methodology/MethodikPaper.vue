@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { getEmbeddingMapQuery, listOutletsQuery, getMethodologyReportQuery, getPairRelationshipsQuery } from '~/client/@pinia/colada.gen'
+import { swissDateFormat } from '#shared/domain/locales'
+import type { EmbeddingMap, MethodologyReport, OutletRead, RelationshipSample } from '~/client'
 
 /**
  * The long explanation of how unbubble works, in all three locales as of
@@ -32,16 +33,28 @@ import { getEmbeddingMapQuery, listOutletsQuery, getMethodologyReportQuery, getP
  * merged into one section (`paper.text`), since the new copy treats writing
  * and checking as one argument rather than two. `paper.text.p` now runs
  * through `reviewAware()`, the same helper `paper.grenzen.p` already used.
+ *
+ * The four API calls belong to `methodik.vue`, not here. A component that
+ * fetches is a component that cannot be rendered anywhere else, cannot be
+ * tested without a live API, and hides four network round-trips behind one tag
+ * in a page that otherwise reads as static -- and this was the only one on the
+ * site that did. Everything arrives as props; `undefined` is the honest loading
+ * state, and every figure here already draws a placeholder for it.
  */
+const props = defineProps<{
+  report?: MethodologyReport | null
+  outlets?: OutletRead[] | null
+  embeddingMap?: EmbeddingMap | null
+  pairs?: RelationshipSample | null
+}>()
+
 const { t, tm, rt, locale } = useI18n()
 const localePath = useLocalePath()
 
-const { data } = useQuery(() => transportIndependentQuery(getMethodologyReportQuery()))
-const { data: outlets } = useQuery(() => transportIndependentQuery(listOutletsQuery()))
-const { data: embeddingMap } = useQuery(() => transportIndependentQuery(getEmbeddingMapQuery()))
-const { data: pairRelationships } = useQuery(() =>
-  transportIndependentQuery(getPairRelationshipsQuery())
-)
+const data = computed(() => props.report)
+const outlets = computed(() => props.outlets)
+const embeddingMap = computed(() => props.embeddingMap)
+const pairRelationships = computed(() => props.pairs)
 
 const { figures, triage } = useMethodologyFigures(data, outlets)
 

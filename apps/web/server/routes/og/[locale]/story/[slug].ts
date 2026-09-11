@@ -1,5 +1,7 @@
 import { getStory } from '~/client/sdk.gen'
-import { spectrumModel, type SpectrumPoint } from '~/utils/spectrum'
+import { spectrumModel, zoneOf, type LeanSide, type SpectrumPoint } from '#shared/domain/spectrum'
+import { isBlindSpot } from '#shared/domain/flags'
+import { isLocale, LANGUAGES } from '#shared/domain/locales'
 import type { StoryDetail } from '~/client'
 import { clampDescription } from '~/utils/seo'
 
@@ -9,9 +11,7 @@ import { clampDescription } from '~/utils/seo'
  * articles it links to, and nothing that belongs to a publisher.
  */
 
-type Zone = 'left' | 'centre' | 'right'
-const ZONES: Zone[] = ['left', 'centre', 'right']
-const REGIONS = ['de', 'fr', 'it'] as const
+const ZONES: LeanSide[] = ['left', 'centre', 'right']
 
 /** One dot per newsroom: filled when fög measured it, hollow when unbubble classified it. */
 function dot(point: SpectrumPoint): OgNode {
@@ -47,11 +47,11 @@ function field(points: SpectrumPoint[], gap: boolean, label: string): OgNode {
 }
 
 export default defineEventHandler(async (event) => {
-  const locale = asOgLocale(getRouterParam(event, 'locale'))
+  const locale = getRouterParam(event, 'locale')
   // The file is `[slug].ts`, not `[slug].png.ts`: Nitro does not bind a
   // dynamic segment that carries a suffix, so the extension is stripped here.
   const slug = (getRouterParam(event, 'slug') ?? '').replace(/\.png$/, '')
-  if (!locale || !slug || !/^[a-z0-9-]+$/.test(slug)) throw createError({ statusCode: 404 })
+  if (!isLocale(locale) || !slug || !/^[a-z0-9-]+$/.test(slug)) throw createError({ statusCode: 404 })
   ogHeaders(event)
   return cachedOgPng(`story:${locale}:${slug}`, async () => {
     let story: StoryDetail
@@ -63,18 +63,14 @@ export default defineEventHandler(async (event) => {
     }
 
     const model = spectrumModel(story.outlets)
-    const zoneOf = (p: SpectrumPoint): Zone => {
-      const v = p.value ?? 0
-      return v <= model.leftMax ? 'left' : v >= model.rightMin ? 'right' : 'centre'
-    }
-    const fields: Record<Zone, SpectrumPoint[]> = { left: [], centre: [], right: [] }
-    for (const point of model.bins.flatMap(bin => bin.points)) fields[zoneOf(point)].push(point)
+    const fields: Record<LeanSide, SpectrumPoint[]> = { left: [], centre: [], right: [] }
+    for (const point of model.bins.flatMap(bin => bin.points)) fields[zoneOf(point, model)].push(point)
     for (const zone of ZONES) fields[zone].push(...model.editorial[zone])
     const flags = story.coverage?.flags ?? []
-    const gap: Record<Zone, boolean> = {
-      left: flags.includes('for_the_left'),
+    const gap: Record<LeanSide, boolean> = {
+      left: isBlindSpot(flags, 'left'),
       centre: false,
-      right: flags.includes('for_the_right')
+      right: isBlindSpot(flags, 'right')
     }
 
     const byLanguage = story.coverage?.by_language ?? {}
@@ -129,7 +125,7 @@ export default defineEventHandler(async (event) => {
         ]),
         el('div', { display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'flex-end' }, [
           eyebrow(msg(locale, 'story.languageRegions'), 14),
-          el('div', { display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }, REGIONS.map((code) => {
+          el('div', { display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }, LANGUAGES.map((code) => {
             const n = byLanguage[code] ?? 0
             const total = tracked[code] ?? 0
             return el('div', { display: 'flex', fontSize: 20, color: n ? INK : INK_500, alignItems: 'baseline' }, [

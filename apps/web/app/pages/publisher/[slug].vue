@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { qualityRating, scaleMax } from '#shared/domain/quality'
 import { getPublisherQuery } from '~/client/@pinia/colada.gen'
 
 /**
@@ -174,7 +175,7 @@ const outletCount = computed(() =>
                    optional. -->
               <p
                 v-if="portraitOf(person)?.author"
-                class="truncate text-[10px] text-muted/70"
+                class="truncate text-micro text-muted/70"
               >
                 {{ portraitOf(person)?.author }} ·
                 <a
@@ -196,7 +197,7 @@ const outletCount = computed(() =>
            explains is the wrong half to hide. -->
       <section
         v-if="paragraphs.length"
-        class="prose-serif space-y-3 text-[17px] text-default"
+        class="prose-serif space-y-3 text-lede text-default"
       >
         <p
           v-for="(paragraph, index) in paragraphs"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { swissDateFormat, type Locale } from '#shared/domain/locales'
+import { PALETTE } from '#shared/palette'
 import type { Link } from '@unhead/vue'
-
-type LocaleCode = 'de' | 'fr' | 'it'
 
 const { t, locale, locales } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
@@ -16,7 +16,7 @@ const runtimeConfig = useRuntimeConfig()
 // because "is my change live?" was otherwise only answerable by comparing
 // asset hashes on the server.
 const buildSha = computed(() => String(runtimeConfig.public.buildSha || ''))
-const renderedAt = useState<number>('rendered-at', () => Date.now())
+const renderedAt = useRenderedAt()
 
 const requestUrl = useRequestURL()
 
@@ -89,7 +89,8 @@ useSeoMeta({
   ogImageWidth: 1200,
   ogImageHeight: 630,
   twitterCard: 'summary_large_image',
-  themeColor: '#161513'
+  // The browser chrome reads this before any CSS exists, so it cannot be a token.
+  themeColor: PALETTE.ink
 })
 
 const nav = computed(() => [
@@ -131,14 +132,14 @@ useReadMarks()
 
 <template>
   <UApp>
-    <div class="min-h-screen bg-[var(--color-paper)]">
+    <div class="min-h-screen bg-paper">
       <div class="mx-auto max-w-[1160px] px-5 sm:px-8">
         <!-- Masthead. The wordmark is the one place the serif is used for
              something that is not a headline: the name of the paper is the
              one thing here that unbubble wrote itself. -->
         <header
           v-if="isHome"
-          class="grid grid-cols-1 items-end gap-3 border-b border-[var(--color-rule-strong)] pt-6 pb-4 sm:grid-cols-[1fr_auto_1fr]"
+          class="grid grid-cols-1 items-end gap-3 border-b border-rule-strong pt-6 pb-4 sm:grid-cols-[1fr_auto_1fr]"
         >
           <p class="hidden text-xs text-muted sm:block">
             {{ today }}
@@ -152,14 +153,14 @@ useReadMarks()
           </NuxtLink>
           <LanguageSwitch
             :locale="locale"
-            :locales="locales.map(l => ({ label: l.name ?? l.code, value: l.code as LocaleCode }))"
+            :locales="locales.map(l => ({ label: l.name ?? l.code, value: l.code as Locale }))"
             class="justify-self-end"
-            @change="(code: LocaleCode) => navigateTo(switchLocalePath(code))"
+            @change="(code: Locale) => navigateTo(switchLocalePath(code))"
           />
         </header>
         <header
           v-else
-          class="flex items-center justify-between gap-6 border-b border-[var(--color-rule-strong)] py-4"
+          class="flex items-center justify-between gap-6 border-b border-rule-strong py-4"
         >
           <NuxtLink
             :to="localePath('/')"
@@ -169,8 +170,8 @@ useReadMarks()
           </NuxtLink>
           <LanguageSwitch
             :locale="locale"
-            :locales="locales.map(l => ({ label: l.name ?? l.code, value: l.code as LocaleCode }))"
-            @change="(code: LocaleCode) => navigateTo(switchLocalePath(code))"
+            :locales="locales.map(l => ({ label: l.name ?? l.code, value: l.code as Locale }))"
+            @change="(code: Locale) => navigateTo(switchLocalePath(code))"
           />
         </header>
 
@@ -194,7 +195,7 @@ useReadMarks()
         </main>
 
         <!-- Footer: a strong rule, three short columns, the colophon. -->
-        <footer class="border-t border-[var(--color-rule-strong)] pt-8 pb-10">
+        <footer class="border-t border-rule-strong pt-8 pb-10">
           <div class="grid grid-cols-1 gap-8 md:grid-cols-[1.4fr_1fr_1fr]">
             <div class="space-y-2">
               <p class="headline text-xl">

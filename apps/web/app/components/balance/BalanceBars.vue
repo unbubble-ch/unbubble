@@ -37,10 +37,10 @@ function percent(value: number): number {
         {{ row.label }}
         <span
           v-if="row.note"
-          class="ml-1 text-[10px] tabular-nums opacity-70"
+          class="ml-1 text-micro tabular-nums opacity-70"
         >{{ row.note }}</span>
       </span>
-      <span class="h-2.5 overflow-hidden rounded-full bg-[var(--color-hairline)]">
+      <span class="h-2.5 overflow-hidden rounded-full bg-hairline">
         <span
           class="block h-full rounded-full transition-[width]"
           :style="{

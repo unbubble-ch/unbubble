@@ -9,7 +9,8 @@
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
     "typecheck": "nuxt typecheck",
-    "generate:client": "openapi-ts"
+    "generate:client": "openapi-ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.131",
@@ -28,10 +29,14 @@
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.99.0",
     "@nuxt/eslint": "^1.17.0",
+    "@nuxt/test-utils": "^4.3.2",
     "@types/node": "^26.5.1",
+    "@vue/test-utils": "^2.5.0",
     "eslint": "^10.10.0",
     "h3": "^1.15.11",
+    "happy-dom": "^20.14.3",
     "typescript": "^6.0.3",
+    "vitest": "^5.0.0",
     "vue-tsc": "^3.3.11"
   }
 }

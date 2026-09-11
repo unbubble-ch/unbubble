@@ -1,4 +1,7 @@
-import type { OutletRead, StoryDetail, StorySummary } from '~/client'
+import type { StoryDetail, StorySummary } from '~/client'
+import { outletZone } from '#shared/domain/spectrum'
+import { LANGUAGES, type Locale } from '#shared/domain/locales'
+import { memberArticles } from '#shared/domain/story'
 
 /**
  * The site as Markdown, for readers that are not browsers.
@@ -12,8 +15,6 @@ import type { OutletRead, StoryDetail, StorySummary } from '~/client'
  * The same display rules apply as to the HTML (CLAUDE.md 2.2): headline,
  * teaser, link, our synthesis. No article text, ever.
  */
-
-type Locale = 'de' | 'fr' | 'it'
 
 const LABELS: Record<Locale, Record<string, string>> = {
   de: {
@@ -34,7 +35,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     left: 'links eingestuft',
     centre: 'Mitte',
     right: 'rechts eingestuft',
-    unrated: 'nicht eingestuft',
+    unmeasured: 'nicht eingestuft',
     paywalled: 'Bezahlartikel',
     limited: 'Begrenzte Grundlage: öffentlich sichtbare Vorschau oder gekürzter Text',
     opinion: 'Meinung',
@@ -62,7 +63,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     left: 'classé à gauche',
     centre: 'centre',
     right: 'classé à droite',
-    unrated: 'non classé',
+    unmeasured: 'non classé',
     paywalled: 'payant',
     limited: 'Base limitée: aperçu public ou texte tronqué',
     opinion: 'opinion',
@@ -90,7 +91,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     left: 'classificato a sinistra',
     centre: 'centro',
     right: 'classificato a destra',
-    unrated: 'non classificato',
+    unmeasured: 'non classificato',
     paywalled: 'a pagamento',
     limited: 'Base limitata: anteprima pubblica o testo troncato',
     opinion: 'opinione',
@@ -100,21 +101,6 @@ const LABELS: Record<Locale, Record<string, string>> = {
     imprint: 'Impressum',
     outlets: 'Le nostre fonti'
   }
-}
-
-export function isMarkdownLocale(value: unknown): value is Locale {
-  return value === 'de' || value === 'fr' || value === 'it'
-}
-
-function sideOf(outlet: OutletRead): 'left' | 'centre' | 'right' | 'unrated' {
-  const rating = outlet.ratings?.find(r => r.dimension === 'left_right')
-  if (rating?.value != null) {
-    if (rating.value <= (outlet.lean_left_max ?? -15)) return 'left'
-    if (rating.value >= (outlet.lean_right_min ?? 15)) return 'right'
-    return 'centre'
-  }
-  if (rating?.side === 'left' || rating?.side === 'right' || rating?.side === 'centre') return rating.side
-  return 'unrated'
 }
 
 function date(value: string | null | undefined): string {
@@ -137,7 +123,7 @@ export function storyMarkdown(story: StoryDetail, locale: Locale, site: string):
     for (const p of s.perspectives) {
       const outlet = bySlug.get(p.outlet_slug)
       const name = outlet?.name ?? p.outlet_slug
-      const side = (outlet ? L[sideOf(outlet)] : L.unrated) ?? ''
+      const side = (outlet ? L[outletZone(outlet)] : L.unmeasured) ?? ''
       out.push(`### ${name} (${side})`, '', p.text, '')
       if (p.evidence_scope && p.evidence_scope !== 'full_text') out.push(`*${L.limited}*`, '')
       if (p.quote) out.push(`> ${p.quote}`, '')
@@ -148,8 +134,8 @@ export function storyMarkdown(story: StoryDetail, locale: Locale, site: string):
   const coverage = story.coverage
   if (coverage) {
     out.push(`## ${L.coverage}`, '')
-    out.push(`- ${L.left}: ${coverage.left?.newsrooms ?? 0} · ${L.centre}: ${coverage.centre?.newsrooms ?? 0} · ${L.right}: ${coverage.right?.newsrooms ?? 0} · ${L.unrated}: ${coverage.unrated?.newsrooms ?? 0}`)
-    const regions = (['de', 'fr', 'it'] as const)
+    out.push(`- ${L.left}: ${coverage.left?.newsrooms ?? 0} · ${L.centre}: ${coverage.centre?.newsrooms ?? 0} · ${L.right}: ${coverage.right?.newsrooms ?? 0} · ${L.unmeasured}: ${coverage.unrated?.newsrooms ?? 0}`)
+    const regions = LANGUAGES
       .map(code => `${L[code]} ${coverage.by_language?.[code] ?? 0}/${coverage.newsrooms_tracked?.[code] ?? 0}`)
       .join(' · ')
     out.push(`- ${L.regions}: ${regions}`, '')
@@ -158,13 +144,12 @@ export function storyMarkdown(story: StoryDetail, locale: Locale, site: string):
   out.push(`## ${L.sources}`, '')
   for (const source of story.sources ?? []) {
     const outlet = source.outlet
-    for (const article of [source.article, ...(source.more_from_newsroom ?? [])]) {
-      if (!article) continue
+    for (const article of memberArticles(source)) {
       const flags = [article.paywalled ? L.paywalled : null, article.is_opinion ? L.opinion : null].filter(Boolean).join(', ')
       const title = article.title_translated && article.title_translated !== article.title
         ? `${article.title_translated} — *${article.title}*`
         : article.title
-      out.push(`- **${outlet.name}** (${L[sideOf(outlet)] ?? ''}, ${L[outlet.language as Locale] ?? outlet.language}${flags ? `, ${flags}` : ''}) · ${date(article.published_at)}: [${title}](${article.url})`)
+      out.push(`- **${outlet.name}** (${L[outletZone(outlet)] ?? ''}, ${L[outlet.language] ?? outlet.language}${flags ? `, ${flags}` : ''}) · ${date(article.published_at)}: [${title}](${article.url})`)
       if (article.teaser) out.push(`  ${article.teaser}`)
     }
   }
@@ -198,7 +183,7 @@ export function llmsTxt(stories: StorySummary[], site: string): string {
   out.push('> Swiss news perspective platform. unbubble ingests articles from a hand-selected set of Swiss news outlets across the German-, French- and Italian-speaking regions, groups articles about the same event into stories, and publishes a trilingual, validated comparison of how the newsrooms frame it. It never republishes article text; every story links out to the originals. Political positions are the fög study\'s (University of Zurich), cited per title; unbubble renders no verdict.', '')
   out.push('Every page is available as Markdown: append `.md` to a story URL, or request the page with `Accept: text/markdown`.', '')
   out.push('## Site', '')
-  for (const locale of ['de', 'fr', 'it'] as const) {
+  for (const locale of LANGUAGES) {
     out.push(`- [Front page (${locale})](${site}/${locale}.md): today's stories with newsroom counts`)
   }
   out.push(`- [Methodology (de, full paper)](${site}/de/methodik): every threshold and model, read live from the running system`)

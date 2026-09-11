@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { spectrumModel, talliedNewsrooms } from '#shared/domain/spectrum'
 import type { StorySummary } from '~/client'
 
 /**
@@ -24,7 +25,7 @@ const ends = computed(() => {
   const last = bins[bins.length - 1]!.points[0]!
   return first.key === last.key ? null : { left: first, right: last }
 })
-const renderedAt = useState<number>('rendered-at', () => Date.now())
+const renderedAt = useRenderedAt()
 const age = computed(() => relativeAge(props.story.first_published_at, locale.value, renderedAt.value))
 const to = computed(() => localePath(`/story/${props.story.slug}`))
 const { isStorySeen } = useReadMarks()
@@ -34,7 +35,7 @@ const seen = computed(() => isStorySeen(props.story.slug))
 <template>
   <article class="grid grid-cols-1 gap-4 py-7 md:grid-cols-[minmax(0,1fr)_280px] md:gap-12">
     <div class="min-w-0">
-      <p class="flex items-baseline justify-between gap-3 text-[11px] text-muted">
+      <p class="flex items-baseline justify-between gap-3 text-micro text-muted">
         <span>
           {{ t('story.newsroomCount', { n: talliedNewsrooms(story.outlets) }, talliedNewsrooms(story.outlets)) }}
         </span>
@@ -48,7 +49,7 @@ const seen = computed(() => isStorySeen(props.story.slug))
         class="group mt-1 block"
       >
         <h3
-          class="headline text-[20px] transition-colors group-hover:text-ink-600"
+          class="headline text-feature transition-colors group-hover:text-ink-600"
           :class="seen ? 'text-muted' : ''"
         >
           {{ story.title }}
@@ -56,7 +57,7 @@ const seen = computed(() => isStorySeen(props.story.slug))
       </NuxtLink>
       <p
         v-if="story.summary"
-        class="mt-2 text-[14px] leading-normal text-muted line-clamp-2"
+        class="mt-2 text-note leading-normal text-muted line-clamp-2"
       >
         {{ story.summary }}
       </p>
@@ -80,10 +81,10 @@ const seen = computed(() => isStorySeen(props.story.slug))
       </div>
       <p
         v-if="ends"
-        class="flex items-baseline justify-between gap-3 text-[11.5px] leading-snug text-muted"
+        class="flex items-baseline justify-between gap-3 text-meta leading-snug text-muted"
       >
-        <span class="min-w-0 truncate"><span class="text-[10px] font-semibold uppercase tracking-[0.06em]">{{ $t('spectrum.left') }}</span> {{ ends.left.name }}</span>
-        <span class="min-w-0 truncate text-right">{{ ends.right.name }} <span class="text-[10px] font-semibold uppercase tracking-[0.06em]">{{ $t('spectrum.right') }}</span></span>
+        <span class="min-w-0 truncate"><span class="text-micro font-semibold uppercase tracking-[0.06em]">{{ $t('spectrum.left') }}</span> {{ ends.left.name }}</span>
+        <span class="min-w-0 truncate text-right">{{ ends.right.name }} <span class="text-micro font-semibold uppercase tracking-[0.06em]">{{ $t('spectrum.right') }}</span></span>
       </p>
     </div>
   </article>

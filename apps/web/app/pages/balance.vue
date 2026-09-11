@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LANGUAGES } from '#shared/domain/locales'
 import { getBalanceReportQuery } from '~/client/@pinia/colada.gen'
 
 /** The front page's self-audit, arranged around the four bias mechanisms from
@@ -58,11 +59,9 @@ function asymmetryRows(scope: typeof page.value) {
   ]
 }
 
-const REGIONS = ['de', 'fr', 'it'] as const
-
 function regionRows(scope: typeof page.value, field: 'articles' | 'only') {
   const source = (scope?.regions?.[field] ?? {}) as Record<string, number>
-  return REGIONS.map(code => ({
+  return LANGUAGES.map(code => ({
     key: code,
     label: t(`coverage.region_${code}`),
     value: source[code] ?? 0,
@@ -73,7 +72,7 @@ function regionRows(scope: typeof page.value, field: 'articles' | 'only') {
 function perNewsroom(scope: typeof page.value) {
   const articles = (scope?.regions?.articles ?? {}) as Record<string, number>
   const tracked = (scope?.regions?.newsrooms_tracked ?? {}) as Record<string, number>
-  return REGIONS.map(code => ({
+  return LANGUAGES.map(code => ({
     key: code,
     label: t(`coverage.region_${code}`),
     value: tracked[code] ? Math.round((articles[code] ?? 0) / tracked[code]) : 0,

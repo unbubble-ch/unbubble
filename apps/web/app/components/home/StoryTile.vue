@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { spectrumModel, talliedNewsrooms, zoneOf } from '#shared/domain/spectrum'
 import type { StorySummary } from '~/client'
 
 /**
@@ -65,7 +66,7 @@ const rowClamp = computed(() =>
 const rowImage = computed(() => Boolean(props.image && props.story.preview_image_url))
 
 const { t, locale } = useI18n()
-const renderedAt = useState<number>('rendered-at', () => Date.now())
+const renderedAt = useRenderedAt()
 const age = computed(() => relativeAge(props.story.first_published_at, locale.value, renderedAt.value))
 const { isStorySeen } = useReadMarks()
 const seen = computed(() => isStorySeen(props.story.slug))
@@ -126,7 +127,7 @@ const kicker = computed(() => {
         />
       </NuxtLink>
       <div class="min-w-0">
-        <div class="flex items-baseline justify-between gap-3 text-[11px] text-muted">
+        <div class="flex items-baseline justify-between gap-3 text-micro text-muted">
           <span class="truncate">{{ kicker }}</span>
           <span
             v-if="age"
@@ -139,7 +140,7 @@ const kicker = computed(() => {
         >
           <h3
             class="headline transition-colors group-hover:text-ink-600"
-            :class="[size === 'compact' ? 'text-[16px]' : size === 'lg' ? 'text-[22px]' : 'text-[18px]', seen ? 'text-muted' : '']"
+            :class="[size === 'compact' ? 'text-read' : size === 'lg' ? 'text-feature' : 'text-lede', seen ? 'text-muted' : '']"
           >
             {{ story.title }}
           </h3>
@@ -148,7 +149,7 @@ const kicker = computed(() => {
                this story compares. Clamped, never absent where one exists. -->
           <p
             v-if="story.summary"
-            class="mt-2 text-[14px] leading-normal text-muted"
+            class="mt-2 text-note leading-normal text-muted"
             :class="rowClamp"
           >
             {{ story.summary }}
@@ -212,7 +213,7 @@ const kicker = computed(() => {
       />
     </NuxtLink>
 
-    <div class="flex items-baseline justify-between gap-3 text-[11px] text-muted">
+    <div class="flex items-baseline justify-between gap-3 text-micro text-muted">
       <span class="truncate">{{ kicker }}</span>
       <span
         v-if="age"
@@ -226,7 +227,7 @@ const kicker = computed(() => {
     >
       <h3
         class="headline transition-colors group-hover:text-ink-600"
-        :class="[size === 'lg' ? 'text-[26px] sm:text-[30px]' : 'text-[20px] line-clamp-3', seen ? 'text-muted' : '']"
+        :class="[size === 'lg' ? 'text-[26px] sm:text-[30px]' : 'text-feature line-clamp-3', seen ? 'text-muted' : '']"
       >
         {{ story.title }}
       </h3>
@@ -235,7 +236,7 @@ const kicker = computed(() => {
     <p
       v-if="story.summary"
       class="leading-normal text-muted"
-      :class="size === 'lg' ? 'prose-serif text-[16px] text-default line-clamp-3' : 'text-[14px] line-clamp-3'"
+      :class="size === 'lg' ? 'prose-serif text-read text-default line-clamp-3' : 'text-note line-clamp-3'"
     >
       {{ story.summary }}
     </p>

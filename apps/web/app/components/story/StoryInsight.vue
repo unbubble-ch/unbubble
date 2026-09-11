@@ -108,7 +108,7 @@ const segments = computed<Segment[]>(() => {
     </h2>
     <!-- Each segment carries its own surrounding spaces from the source text,
          so the newlines between these elements must not add any of their own. -->
-    <p class="text-[16px] leading-relaxed text-default">
+    <p class="text-read leading-relaxed text-default">
       <span
         v-for="(segment, index) in segments"
         :key="index"
@@ -118,12 +118,12 @@ const segments = computed<Segment[]>(() => {
           :href="articleUrls[segment.outlet.slug]"
           target="_blank"
           rel="noopener"
-          class="font-semibold underline decoration-[var(--color-hairline)] underline-offset-3 hover:decoration-current"
+          class="font-semibold underline decoration-hairline underline-offset-3 hover:decoration-current"
         >{{ segment.value }}</a>
         <ULink
           v-else-if="segment.outlet"
           :to="localePath(`/outlet/${segment.outlet.slug}`)"
-          class="font-semibold underline decoration-[var(--color-hairline)] underline-offset-3 hover:decoration-current"
+          class="font-semibold underline decoration-hairline underline-offset-3 hover:decoration-current"
         >{{ segment.value }}</ULink>
         <span v-else>{{ segment.value }}</span>
       </span>

@@ -21,8 +21,7 @@
  */
 import type { OutletRead, StorySummary } from '~/client'
 import { listOutlets, listStories } from '~/client/sdk.gen'
-
-const LOCALES = ['de', 'fr', 'it'] as const
+import { LANGUAGES } from '#shared/domain/locales'
 
 /** Static pages, in the order a reader would meet them.
  *
@@ -34,7 +33,7 @@ const LOCALES = ['de', 'fr', 'it'] as const
 const PAGES = ['', '/outlet', '/balance', '/methodik', '/impressum'] as const
 
 function alternates(site: string, path: string): string {
-  const links = LOCALES.map(
+  const links = LANGUAGES.map(
     code => `    <xhtml:link rel="alternate" hreflang="${code}" href="${site}/${code}${path}"/>`
   )
   // x-default points at the default locale rather than a language-neutral URL,
@@ -44,7 +43,7 @@ function alternates(site: string, path: string): string {
 }
 
 function urlEntry(site: string, path: string, lastmod?: string | null, priority = '0.5'): string {
-  return LOCALES.map(code =>
+  return LANGUAGES.map(code =>
     [
       '  <url>',
       `    <loc>${site}/${code}${path}</loc>`,

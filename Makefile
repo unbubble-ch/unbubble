@@ -230,12 +230,18 @@ types: types-py types-web ## Typecheck everything
 test: ## Run the Python test suite
 	uv run pytest
 
+# Split by toolchain like lint and types are, and for the same reason: the
+# Python jobs have no pnpm and the web job has no uv.
+.PHONY: test-web
+test-web: ## Run the frontend test suite
+	pnpm --filter @unbubble/web test
+
 .PHONY: web-build
 web-build: ## Production build of the frontend
 	pnpm --filter @unbubble/web build
 
 .PHONY: check
-check: lint types test migration-check web-build openapi-check client-check ## Everything CI runs
+check: lint types test test-web migration-check web-build openapi-check client-check ## Everything CI runs
 
 # --- sonarqube (local, offline) ---------------------------------------------
 

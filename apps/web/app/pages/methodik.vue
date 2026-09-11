@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getEmbeddingMapQuery, getMethodologyReportQuery, getPairRelationshipsQuery, listOutletsQuery } from '~/client/@pinia/colada.gen'
 import regions from '~/assets/geo/language-regions.json'
 /**
  * The credibility surface (CLAUDE.md 8.3). It exists to answer, in the
@@ -13,6 +14,18 @@ import regions from '~/assets/geo/language-regions.json'
  * navigation, the footer or the sitemap needs to change.
  */
 const { t } = useI18n()
+
+/*
+ * The paper's four inputs, fetched here so the component that renders them
+ * stays a rendering: the live parameters, the outlet list its spectrum figure
+ * draws, and the two dated samples (article space, pair scores) that need
+ * Qdrant vectors. Four independent queries rather than one endpoint, because
+ * three of them are also read by other pages and share a cache entry with them.
+ */
+const { data: report } = useQuery(() => transportIndependentQuery(getMethodologyReportQuery()))
+const { data: outlets } = useQuery(() => transportIndependentQuery(listOutletsQuery()))
+const { data: embeddingMap } = useQuery(() => transportIndependentQuery(getEmbeddingMapQuery()))
+const { data: pairs } = useQuery(() => transportIndependentQuery(getPairRelationshipsQuery()))
 
 /**
  * The map's base is public domain, so this credit is a courtesy rather than an
@@ -37,7 +50,12 @@ useSeoMeta({
 
 <template>
   <UContainer class="py-10 space-y-10">
-    <MethodikPaper />
+    <MethodikPaper
+      :report="report"
+      :outlets="outlets"
+      :embedding-map="embeddingMap"
+      :pairs="pairs"
+    />
 
     <!-- The map is explained inside the paper's chapter on the front page, so
          the courtesy credit belongs here too. The empty first column lines it

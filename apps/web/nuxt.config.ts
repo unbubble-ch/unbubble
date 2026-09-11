@@ -33,6 +33,16 @@ export default defineNuxtConfig({
     }
   },
 
+  /*
+   * Components are grouped by the part of the product they belong to -- story,
+   * home, methodology, balance, outlet, instruments, ui -- while keeping the
+   * flat names they are used by. Without `pathPrefix: false` Nuxt would derive
+   * `<StoryStoryInsight>` and `<InstrumentsLeanDots>` from the folder, which
+   * makes the directory a naming decision rather than a filing one; the folder
+   * says where a component is maintained, and the tag says what it is.
+   */
+  components: [{ path: '~/components', pathPrefix: false }],
+
   devtools: { enabled: true },
 
   css: ['~/assets/css/main.css'],
