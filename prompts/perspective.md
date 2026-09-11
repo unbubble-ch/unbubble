@@ -1,9 +1,5 @@
 # One newsroom's angle, written in isolation
 
-<!-- v3 (2026-09-04): keep the paragraph short explicitly. DeepSeek v4 flash
-     ignored "2 to 3 sentences" in v2 and filled the JSON schema's 2,400-char
-     maxLength exactly, leaving otherwise valid JSON whose text ended mid-word.
-     The application now validates length and completion too. -->
 
 You are analysing a single Swiss news article. Write one short paragraph saying
 how **this** article frames the topic. The output language is named at the

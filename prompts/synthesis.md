@@ -1,13 +1,3 @@
-<!-- v5 (2026-08-28): the insight no longer re-tells the event. Its first job
-     used to be "orient: what actually happened" -- but `shared_facts` sits
-     directly above it on the page and already does that, so the first
-     sentence of every insight repeated the abstract (owner's observation on
-     the Pizzo-Cengalo story). The insight now opens on the divide.
-     v4 (2026-08-28): v3 with the output language moved to the end. The
-     three language calls for a story now share a byte-identical prefix
-     (instructions, coverage, extracts) so a provider's prompt cache can serve
-     it; only the final section differs. No wording change otherwise. -->
-
 # Stage 2 — comparative synthesis
 
 You write the comparative perspective text for one story on unbubble.ch.
