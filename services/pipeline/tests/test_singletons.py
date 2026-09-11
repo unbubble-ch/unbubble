@@ -136,18 +136,6 @@ def test_the_cap_keeps_the_best_connected() -> None:
     assert scores == sorted(scores, reverse=True), "the cap must drop the least relevant"
 
 
-class _Reranker:
-    """Returns a fixed score, so the filter's decision is what is under test."""
-
-    def __init__(self, score: float) -> None:
-        self.score_value = score
-
-    def score(self, query: str, candidates: list[str]):  # type: ignore[no-untyped-def]
-        from unbubble_core.rerank import RerankResult
-
-        return [RerankResult(index=i, score=self.score_value) for i in range(len(candidates))]
-
-
 def _one_candidate():  # type: ignore[no-untyped-def]
     articles, clustered, rates, essay_id, news_id = _corpus(60, 3, 200, 90)
     lone = uuid.UUID(int=9100)
@@ -157,7 +145,7 @@ def _one_candidate():  # type: ignore[no-untyped-def]
     return articles, clustered, rates, vectors, lone, member
 
 
-def test_a_clustering_near_miss_is_not_a_unique_perspective() -> None:
+def test_a_clustering_near_miss_is_not_a_unique_perspective(fake_reranker) -> None:  # type: ignore[no-untyped-def]
     """The failure this filter exists for. "Neutralitätsinitiative: Neutral für
     Putins Kriegskassen?" scored topic 0.790 and event 0.293 -- the top-ranked
     candidate, while being the same event as a published story. Publishing it
@@ -171,14 +159,14 @@ def test_a_clustering_near_miss_is_not_a_unique_perspective() -> None:
         {},
         rates,
         SETTINGS,
-        reranker=_Reranker(0.30),  # above rerank_threshold: same event
+        reranker=fake_reranker(0.30),  # above rerank_threshold: same event
         member_texts={member: "the story"},
         candidate_texts=dict.fromkeys(articles, "text"),
     )
     assert chosen == []
 
 
-def test_the_same_subject_at_a_different_event_survives() -> None:
+def test_the_same_subject_at_a_different_event_survives(fake_reranker) -> None:  # type: ignore[no-untyped-def]
     articles, clustered, rates, vectors, lone, member = _one_candidate()
     chosen = choose(
         articles,
@@ -187,7 +175,7 @@ def test_the_same_subject_at_a_different_event_survives() -> None:
         {},
         rates,
         SETTINGS,
-        reranker=_Reranker(0.01),  # far below: a different piece on one subject
+        reranker=fake_reranker(0.01),  # far below: a different piece on one subject
         member_texts={member: "the story"},
         candidate_texts=dict.fromkeys(articles, "text"),
     )

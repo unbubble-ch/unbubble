@@ -70,23 +70,11 @@ def test_teaser_is_capped_at_the_configured_limit() -> None:
     assert len(teaser) == get_settings().teaser_max_chars
 
 
-class _FakeSession:
-    """Minimal stand-in that returns one response per scalar statement."""
-
-    def __init__(self, *responses: object) -> None:
-        self.responses = list(responses)
-        self.statements: list[object] = []
-
-    def scalar(self, stmt: object) -> object:
-        self.statements.append(stmt)
-        return self.responses.pop(0) if self.responses else None
-
-
-def test_upsert_creates_a_new_article() -> None:
+def test_upsert_creates_a_new_article(fake_session) -> None:  # type: ignore[no-untyped-def]
     from unbubble_pipeline.ingest import upsert_article
 
     inserted_id = uuid4()
-    session = _FakeSession(None, inserted_id)
+    session = fake_session(None, inserted_id)
     created = upsert_article(
         session,  # type: ignore[arg-type]
         outlet_id=uuid4(),
@@ -103,13 +91,13 @@ def test_upsert_creates_a_new_article() -> None:
     assert "ON CONFLICT" in str(session.statements[1])
 
 
-def test_upsert_enriches_rather_than_duplicates() -> None:
+def test_upsert_enriches_rather_than_duplicates(fake_session) -> None:  # type: ignore[no-untyped-def]
     """A sitemap entry can supply the date an RSS item lacked, and vice versa."""
     from unbubble_core.models import Article
     from unbubble_pipeline.ingest import upsert_article
 
     existing = Article(url="https://x.ch/a", title="", teaser=None, published_at=None)
-    session = _FakeSession(existing)
+    session = fake_session(existing)
     when = datetime(2026, 8, 18, tzinfo=UTC)
     created = upsert_article(
         session,  # type: ignore[arg-type]
@@ -128,7 +116,7 @@ def test_upsert_enriches_rather_than_duplicates() -> None:
     assert existing.published_at == when
 
 
-def test_upsert_enriches_the_winner_of_a_concurrent_insert() -> None:
+def test_upsert_enriches_the_winner_of_a_concurrent_insert(fake_session) -> None:  # type: ignore[no-untyped-def]
     """A URL conflict is a normal discovery race, not a failed poll."""
     from unbubble_core.models import Article
     from unbubble_pipeline.ingest import upsert_article
@@ -136,7 +124,7 @@ def test_upsert_enriches_the_winner_of_a_concurrent_insert() -> None:
     winner = Article(url="https://x.ch/a", title="", teaser=None, published_at=None)
     # Initial lookup misses, INSERT ... ON CONFLICT returns no id, final lookup
     # sees the row committed by the competing transaction.
-    session = _FakeSession(None, None, winner)
+    session = fake_session(None, None, winner)
     when = datetime(2026, 8, 18, tzinfo=UTC)
     created = upsert_article(
         session,  # type: ignore[arg-type]

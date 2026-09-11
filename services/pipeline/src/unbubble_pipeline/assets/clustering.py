@@ -54,7 +54,12 @@ from unbubble_pipeline.clustering.commentary import candidates as commentary_can
 from unbubble_pipeline.clustering.commentary import link_commentary as link_story_commentary
 from unbubble_pipeline.clustering.commentary import published_stories
 from unbubble_pipeline.clustering.singletons import choose as choose_singletons
-from unbubble_pipeline.resources import LlmResource, PostgresResource
+from unbubble_pipeline.resources import (
+    LlmResource,
+    PostgresResource,
+    RerankerResource,
+    VectorStoreResource,
+)
 from unbubble_pipeline.slugs import neutral_slug
 
 GROUP = "clustering"
@@ -111,7 +116,12 @@ def embedding_text(article: Article, body: str | None, settings: Settings) -> st
 
 
 @asset(group_name=GROUP, compute_kind="qdrant", deps=[fetch_fulltext], retry_policy=RETRY)
-def embed(context: AssetExecutionContext, db: PostgresResource, llm: LlmResource) -> Output[int]:
+def embed(
+    context: AssetExecutionContext,
+    db: PostgresResource,
+    llm: LlmResource,
+    vector_store: VectorStoreResource,
+) -> Output[int]:
     """Embed articles that are not yet in Qdrant.
 
     Qdrant holds only derived data and is never backed up; re-running this
@@ -120,7 +130,7 @@ def embed(context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
     full text (CLAUDE.md 6), enforced in ``unbubble_core.vectors``.
     """
     settings = get_settings()
-    store = VectorStore(settings)
+    store = vector_store.store()
     store.ensure_collection()
     client = llm.client()
 
@@ -211,7 +221,9 @@ def _existing_ids(store: VectorStore, ids: list[uuid.UUID]) -> set[uuid.UUID]:
 
 
 @asset(group_name=GROUP, compute_kind="python", deps=[embed], retry_policy=RETRY)
-def syndication_detect(context: AssetExecutionContext, db: PostgresResource) -> Output[int]:
+def syndication_detect(
+    context: AssetExecutionContext, db: PostgresResource, vector_store: VectorStoreResource
+) -> Output[int]:
     """Collapse syndicated copies into one ``syndication_group_id``.
 
     Tamedia runs a shared central newsroom whose articles appear under many
@@ -223,7 +235,7 @@ def syndication_detect(context: AssetExecutionContext, db: PostgresResource) -> 
     same event, not a syndicated copy of the same text.
     """
     settings = get_settings()
-    store = VectorStore(settings)
+    store = vector_store.store()
     window_start = datetime.now(UTC) - timedelta(days=settings.cluster_window_days)
 
     with db.session() as session:
@@ -340,7 +352,11 @@ def _identical_text_edges(session: Session, article_ids: list[uuid.UUID]) -> lis
 
 @asset(group_name=GROUP, compute_kind="python", deps=[syndication_detect], retry_policy=RETRY)
 def cluster_stories(
-    context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
+    context: AssetExecutionContext,
+    db: PostgresResource,
+    llm: LlmResource,
+    vector_store: VectorStoreResource,
+    reranker: RerankerResource,
 ) -> Output[int]:
     """Group the rolling window into clusters. Deliberately boring.
 
@@ -351,7 +367,11 @@ def cluster_stories(
     """
     settings = get_settings()
     params = ClusterParams.from_settings(settings)
-    store = VectorStore(settings)
+    store = vector_store.store()
+    # One instance for both scoring stages. A `Reranker` counts its own token
+    # spend, so a second one for the singleton pass split the number this asset
+    # reports across two counters and neither was the run's bill.
+    scorer = reranker.reranker()
     window_start = datetime.now(UTC) - timedelta(days=settings.cluster_window_days)
 
     with db.session() as session:
@@ -385,7 +405,9 @@ def cluster_stories(
         )
 
         candidates = _candidate_pairs(store, by_id, vectors, settings, window_start)
-        edges, pair_scores, rerank_stats = _decide_edges(session, candidates, by_id, settings)
+        edges, pair_scores, rerank_stats = _decide_edges(
+            session, candidates, by_id, settings, scorer
+        )
         grouping = group(
             list(by_id),
             edges,
@@ -478,7 +500,6 @@ def cluster_stories(
             len(by_id),
         )
 
-        singleton_reranker = Reranker(settings)
         picked = choose_singletons(
             pool,
             # Membership in *any* story counts as clustered, not just this run's
@@ -490,7 +511,7 @@ def cluster_stories(
             recurring_heads,
             rates,
             settings,
-            reranker=singleton_reranker,
+            reranker=scorer,
             member_texts=member_texts,
             candidate_texts={a_id: embeddable_text(a) for a_id, a in pool.items()},
         )
@@ -531,7 +552,8 @@ def cluster_stories(
             "candidate_pairs": len(candidates),
             "edges": len(edges),
             **rerank_stats,
-            "singleton_reranker_tokens": singleton_reranker.total_tokens,
+            # Read after both stages, so it is the run's whole bill.
+            "reranker_tokens": scorer.total_tokens,
             "size_histogram": MetadataValue.json(grouping.sizes),
             "params_hash": params.hash(),
             "threshold": settings.cluster_similarity_threshold,
@@ -587,6 +609,7 @@ def _decide_edges(
     candidates: dict[tuple[uuid.UUID, uuid.UUID], float],
     by_id: dict[uuid.UUID, Article],
     settings: Settings,
+    reranker: Reranker,
 ) -> tuple[
     list[Edge],
     dict[tuple[uuid.UUID, uuid.UUID], float],
@@ -601,7 +624,6 @@ def _decide_edges(
     # (docs/decisions/0002), and a setting that could switch it on silently was a
     # knob nothing read but the params hash. If the reranker is down, this asset
     # fails and the last good clustering stands.
-    reranker = Reranker(settings)
     texts = {article_id: embeddable_text(article) for article_id, article in by_id.items()}
     scores = score_pairs(
         session,
@@ -628,14 +650,16 @@ def _decide_edges(
             "reranker": reranker.model,
             "rerank_threshold": settings.rerank_threshold,
             "pairs_rejected": len(scores) - kept,
-            "reranker_tokens": reranker.total_tokens,
         },
     )
 
 
 @asset(group_name=GROUP, compute_kind="apertus", deps=[cluster_stories], retry_policy=RETRY)
 def story_gate(
-    context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
+    context: AssetExecutionContext,
+    db: PostgresResource,
+    llm: LlmResource,
+    vector_store: VectorStoreResource,
 ) -> Output[int]:
     """Promote clusters past the newsroom gate, reusing existing stories.
 
@@ -652,7 +676,7 @@ def story_gate(
     stories.
     """
     settings = get_settings()
-    store = VectorStore(settings)
+    store = vector_store.store()
     client = llm.client()
     promoted = updated = skipped = merges = vanished = 0
     sport_filtered = 0
@@ -1049,7 +1073,12 @@ __all__ = [
 
 
 @asset(group_name=GROUP, compute_kind="qdrant", deps=[story_gate], retry_policy=RETRY)
-def link_commentary(context: AssetExecutionContext, db: PostgresResource) -> Output[int]:
+def link_commentary(
+    context: AssetExecutionContext,
+    db: PostgresResource,
+    vector_store: VectorStoreResource,
+    reranker: RerankerResource,
+) -> Output[int]:
     """Attach topically-related commentary to published stories.
 
     Runs after the gate on purpose: it links to *stories*, and a cluster that
@@ -1069,9 +1098,9 @@ def link_commentary(context: AssetExecutionContext, db: PostgresResource) -> Out
     commentary is context, not coverage.
     """
     settings = get_settings()
-    store = VectorStore(settings)
-    reranker = Reranker(settings)
-    if not reranker.health():
+    store = vector_store.store()
+    scorer = reranker.reranker()
+    if not scorer.health():
         # Same rule as clustering: fail rather than degrade. Cosine alone cannot
         # tell "comments on this event" from "shares this vocabulary", and a
         # wrong link under a heading that lends it our credibility is worse than
@@ -1100,7 +1129,7 @@ def link_commentary(context: AssetExecutionContext, db: PostgresResource) -> Out
                 story,
                 store=store,
                 texts=texts,
-                reranker=reranker,
+                reranker=scorer,
                 settings=settings,
             )
             linked += got

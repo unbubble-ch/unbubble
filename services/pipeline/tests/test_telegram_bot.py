@@ -3,7 +3,6 @@
 import pytest
 from pydantic import ValidationError
 
-from unbubble_core.config import Settings
 from unbubble_core.enums import Language, SynthesisStatus
 from unbubble_core.models import Story, Synthesis
 from unbubble_pipeline.review import newest_drafts
@@ -16,57 +15,38 @@ from unbubble_pipeline.telegram_bot import (
     nudge_due,
 )
 
-#: Every setting this module asserts about, cleared before each test.
-#:
-#: `_env_file=None` is not isolation. Importing litellm calls `load_dotenv()`,
-#: which copies the whole of `.env` into `os.environ` for the rest of the
-#: process -- so once any test has imported it, a developer's real bot token and
-#: chat id are live environment variables and outrank the dotenv setting. This
-#: test read the maintainer's actual chat id and failed on it.
-_TELEGRAM_ENV = ("UNBUBBLE_TELEGRAM_BOT_TOKEN", "UNBUBBLE_TELEGRAM_ALLOWED_CHAT_IDS")
-
-
-@pytest.fixture(autouse=True)
-def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in _TELEGRAM_ENV:
-        monkeypatch.delenv(name, raising=False)
-
-
-def _settings(**over: object) -> Settings:
-    return Settings(_env_file=None, **over)  # type: ignore[arg-type]
-
 
 class TestAuthorisation:
     """A bot token is effectively a public endpoint: anyone who learns the bot's
     username can message it. The allowlist is the entire authorisation model."""
 
-    def test_it_refuses_to_start_without_an_allowlist(self) -> None:
+    def test_it_refuses_to_start_without_an_allowlist(self, settings) -> None:  # type: ignore[no-untyped-def]
         # Settings now refuse the combination before the bot ever starts.
         with pytest.raises(
             (SystemExit, ValidationError), match=r"allowed_chat_ids|ALLOWED_CHAT_IDS"
         ):
-            Bot(_settings(telegram_bot_token="123:abc", telegram_allowed_chat_ids=""))
+            Bot(settings(telegram_bot_token="123:abc", telegram_allowed_chat_ids=""))
 
-    def test_no_token_disables_the_bot_cleanly(self) -> None:
+    def test_no_token_disables_the_bot_cleanly(self, settings) -> None:  # type: ignore[no-untyped-def]
         """Unconfigured is not broken. Exiting non-zero here would make the
         container restart forever for anyone who simply does not want the bot."""
         with pytest.raises(SystemExit) as exit_info:
-            Bot(_settings(telegram_bot_token=None, telegram_allowed_chat_ids="42"))
+            Bot(settings(telegram_bot_token=None, telegram_allowed_chat_ids="42"))
         assert exit_info.value.code == 0
 
-    def test_a_missing_allowlist_is_an_error_not_a_clean_exit(self) -> None:
+    def test_a_missing_allowlist_is_an_error_not_a_clean_exit(self, settings) -> None:  # type: ignore[no-untyped-def]
         """The asymmetry is the point: off is fine, open is not."""
         # Settings themselves refuse the combination now, before the bot starts.
         with pytest.raises(ValidationError, match="allowed_chat_ids"):
-            _settings(telegram_bot_token="123:abc", telegram_allowed_chat_ids="")
+            settings(telegram_bot_token="123:abc", telegram_allowed_chat_ids="")
 
-    def test_the_allowlist_parses_a_comma_separated_list(self) -> None:
-        settings = _settings(telegram_allowed_chat_ids=" 42, 77 ,")
-        assert settings.telegram_chat_allowlist == frozenset({42, 77})
+    def test_the_allowlist_parses_a_comma_separated_list(self, settings) -> None:  # type: ignore[no-untyped-def]
+        parsed = settings(telegram_allowed_chat_ids=" 42, 77 ,")
+        assert parsed.telegram_chat_allowlist == frozenset({42, 77})
 
-    def test_an_unset_allowlist_admits_nobody(self) -> None:
+    def test_an_unset_allowlist_admits_nobody(self, settings) -> None:  # type: ignore[no-untyped-def]
         """Failing closed matters more here than anywhere else in the codebase."""
-        assert _settings().telegram_chat_allowlist == frozenset()
+        assert settings().telegram_chat_allowlist == frozenset()
 
 
 class TestKeyboard:

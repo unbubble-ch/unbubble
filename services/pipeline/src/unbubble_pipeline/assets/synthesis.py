@@ -26,6 +26,7 @@ from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
 from unbubble_core.llm.budget import over_cap, spend_today, unpriced_today
 from unbubble_core.models import Article, Story, Synthesis
 from unbubble_core.releases import ReleaseNotReadyError, release_story
+from unbubble_pipeline.assets._common import fail_if_nothing_worked
 from unbubble_pipeline.assets.clustering import link_commentary, story_gate
 from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 from unbubble_pipeline.resources import LlmResource, PostgresResource
@@ -33,42 +34,6 @@ from unbubble_pipeline.synthesis import stage1, stage2, triage
 
 GROUP = "synthesis"
 RETRY = RetryPolicy(max_retries=1, delay=60)
-
-
-MIN_FAILED_FOR_OUTAGE = 3
-
-
-def _fail_if_nothing_worked(
-    *, asset: str, done: int, failed: int, min_failed: int = MIN_FAILED_FOR_OUTAGE
-) -> None:
-    """Raise when a batch was attempted and every single call failed.
-
-    This is the lesson of 2026-08-21/22, when an absent credential made every
-    call fail for over a day while the asset reported success: it had genuinely
-    processed its batch, and `done == 0` was just a number in the metadata that
-    nobody was reading. A run that achieves nothing must be red, because the
-    Dagster UI is the only thing watching until error tracking is wired up.
-
-    Deliberately not a failure rate. Some failures are normal -- a model that
-    will not produce valid JSON for one article is a dead letter, not an
-    outage -- so only "attempted work, achieved none" is treated as broken.
-
-    And not on a sample of one. On 2026-08-28 a run with exactly one pending
-    article met a model that returned an empty body twice for it; "all 1 calls
-    failed" read as an outage, the step retried, failed again, and the whole
-    lane went red over one dead letter. Below `min_failed` attempts a total
-    loss is still reported in the metadata and the per-item logs, but it is a
-    bad item, not a broken provider.
-    """
-    if done == 0 and failed >= min_failed:
-        raise Failure(
-            description=(
-                f"{asset}: all {failed} calls failed and nothing was produced. "
-                "This is an outage, not a bad batch -- check the credential, the "
-                "provider and the rate limit before re-running."
-            ),
-            metadata={"attempted": failed, "succeeded": 0},
-        )
 
 
 class SynthesizeConfig(Config):
@@ -163,7 +128,7 @@ def extract_article(
                 # Keeps the run's event log warm for the zombie check; see synthesize.
                 context.log.info("extracted %d/%d (%d failed)", index, len(article_ids), failed)
 
-    _fail_if_nothing_worked(asset="extract_article", done=done, failed=failed)
+    fail_if_nothing_worked(asset="extract_article", done=done, failed=failed)
 
     with db.session() as session:
         total = session.scalar(
@@ -230,7 +195,7 @@ def translate_headlines(
     # Outage, not quality: raise only when every call to the provider failed.
     # Twenty successful calls whose answers were all rejected as unusable is a
     # real finding, and it is reported below -- but it once failed the whole run.
-    _fail_if_nothing_worked(
+    fail_if_nothing_worked(
         asset="translate_headlines",
         done=attempted - provider_failures,
         failed=provider_failures,
@@ -318,7 +283,7 @@ def synthesize(
             # like a zombie.
             context.log.info("synthesised %d/%d: %s", index, len(story_ids), slug)
 
-    _fail_if_nothing_worked(
+    fail_if_nothing_worked(
         asset="synthesize",
         done=totals["published"] + totals["rejected"],
         failed=totals["failed"],
@@ -457,7 +422,7 @@ def triage_syntheses(
                     raised,
                     failed,
                 )
-    _fail_if_nothing_worked(asset="triage_syntheses", done=approved + raised, failed=failed)
+    fail_if_nothing_worked(asset="triage_syntheses", done=approved + raised, failed=failed)
     return Output(
         approved + raised,
         metadata={

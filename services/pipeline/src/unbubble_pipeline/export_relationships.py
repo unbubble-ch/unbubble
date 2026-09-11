@@ -119,7 +119,10 @@ def cosine(a: list[float], b: list[float]) -> float:
     return float(va @ vb / denom) if denom else 0.0
 
 
-def export_embedding_map(window_start: datetime) -> int:
+def export_embedding_map(window_start: datetime, store: VectorStore | None = None) -> int:
+    """``store`` is optional so the module stays runnable as a script; the
+    Dagster asset hands in the one it was given."""
+    store = store or VectorStore(get_settings())
     with session_scope() as session:
         articles = list(
             session.scalars(
@@ -132,7 +135,6 @@ def export_embedding_map(window_start: datetime) -> int:
             random.Random(RNG_SEED).shuffle(articles)  # noqa: S311  # a display sample, not a secret
             articles = articles[:MAX_POINTS]
 
-        store = VectorStore(get_settings())
         vectors = _fetch_vectors(store, [a.id for a in articles])
         coords = project_2d(vectors)
         # Keep the last usable snapshot through a temporary Qdrant outage or a
@@ -177,7 +179,7 @@ def export_embedding_map(window_start: datetime) -> int:
         return written
 
 
-def export_pair_relationships(window_start: datetime) -> int:
+def export_pair_relationships(window_start: datetime, store: VectorStore | None = None) -> int:
     """Sample real `pair_score` rows, spanning the score range, not just recent ones.
 
     A random sample of reranker scores skews towards whatever the retrieval
@@ -186,6 +188,7 @@ def export_pair_relationships(window_start: datetime) -> int:
     story (CLAUDE.md 4.4) visible in the exported sample rather than diluted
     out of it.
     """
+    store = store or VectorStore(get_settings())
     with session_scope() as session:
         rows = list(
             session.execute(
@@ -209,7 +212,6 @@ def export_pair_relationships(window_start: datetime) -> int:
         sample = sample[:MAX_PAIRS]
 
         article_ids = {a for a, _b, _s in sample} | {b for _a, b, _s in sample}
-        store = VectorStore(get_settings())
         vectors = _fetch_vectors(store, list(article_ids))
 
         languages: dict[uuid.UUID, Language] = {}

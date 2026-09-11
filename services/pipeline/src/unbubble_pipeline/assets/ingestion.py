@@ -16,7 +16,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import structlog
-from dagster import AssetExecutionContext, Failure, MetadataValue, Output, RetryPolicy, asset
+from dagster import AssetExecutionContext, MetadataValue, Output, RetryPolicy, asset
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
@@ -31,6 +31,7 @@ from unbubble_core.models import (
     StoryArticle,
     StoryCommentary,
 )
+from unbubble_pipeline.assets._common import fail_if_nothing_worked
 from unbubble_pipeline.crawl import (
     DisallowedByRobotsError,
     PoliteFetcher,
@@ -60,18 +61,6 @@ RETRY = RetryPolicy(max_retries=2, delay=30)
 #: be worth analysing. Keeping them out means the analysis store holds only
 #: text that actually earns its retention window.
 MIN_STORABLE_CHARS = 600
-
-
-def _fail_if_every_source_failed(*, asset: str, attempted: int, failed: int) -> None:
-    """One broken feed is a row in `make health`; every feed broken is an outage.
-
-    Without this a poll in which every request failed -- DNS down, egress
-    blocked, a credential-less crawler suddenly banned -- returned Output(0)
-    and the run went green. The per-item `continue` is right for one bad feed
-    and wrong for all of them; this is the difference.
-    """
-    if attempted and failed == attempted:
-        raise Failure(f"{asset}: all {attempted} attempted items failed")
 
 
 @asset(group_name=GROUP, compute_kind="rss", retry_policy=RETRY)
@@ -134,7 +123,9 @@ def rss_poll(context: AssetExecutionContext, db: PostgresResource) -> Output[int
                 ):
                     discovered += 1
 
-    _fail_if_every_source_failed(asset="rss_poll", attempted=len(feeds), failed=len(failures))
+    fail_if_nothing_worked(
+        asset="rss_poll", done=len(feeds) - len(failures), failed=len(failures), min_failed=1
+    )
     return Output(
         discovered,
         metadata={
@@ -199,7 +190,9 @@ def sitemap_poll(context: AssetExecutionContext, db: PostgresResource) -> Output
                 ):
                     discovered += 1
 
-    _fail_if_every_source_failed(asset="sitemap_poll", attempted=len(feeds), failed=len(failures))
+    fail_if_nothing_worked(
+        asset="sitemap_poll", done=len(feeds) - len(failures), failed=len(failures), min_failed=1
+    )
     return Output(
         discovered,
         metadata={
@@ -300,7 +293,9 @@ def fetch_fulltext(context: AssetExecutionContext, db: PostgresResource) -> Outp
             else:
                 failed += 1
 
-    _fail_if_every_source_failed(asset="fetch_fulltext", attempted=len(pending), failed=failed)
+    fail_if_nothing_worked(
+        asset="fetch_fulltext", done=len(pending) - failed, failed=failed, min_failed=1
+    )
     return Output(
         fetched,
         metadata={

@@ -9,7 +9,6 @@ from collections.abc import Callable
 
 from dagster import (
     AssetSelection,
-    DagsterRunStatus,
     DefaultScheduleStatus,
     RunsFilter,
     ScheduleDefinition,
@@ -33,6 +32,7 @@ from unbubble_pipeline.assets import (
     translate_headlines,
     triage_syntheses,
 )
+from unbubble_pipeline.run_queue import IN_FLIGHT
 
 #: Run tag the coordinator limits to one at a time (deploy/dagster/dagster.yaml,
 #: `tag_concurrency_limits`). Its own key rather than `dagster/concurrency_key`,
@@ -44,15 +44,6 @@ QUEUE_TAG = "unbubble/queue"
 #: minutes -- and a stalled model call stalled ingestion with it.
 INGEST_QUEUE = "ingest"
 HOURLY_QUEUE = "hourly"  # synthesis lane; the backfill job shares it
-
-#: A run in any of these states is occupying, or about to occupy, the pipeline.
-IN_FLIGHT = (
-    DagsterRunStatus.QUEUED,
-    DagsterRunStatus.NOT_STARTED,
-    DagsterRunStatus.STARTING,
-    DagsterRunStatus.STARTED,
-    DagsterRunStatus.CANCELING,
-)
 
 INGEST_ASSETS = AssetSelection.assets(
     rss_poll,

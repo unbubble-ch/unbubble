@@ -16,6 +16,7 @@ when something is wrong so a cron job or a human can act on it.
 from __future__ import annotations
 
 import shutil
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -239,7 +240,29 @@ def _triage(session: Session, since: datetime) -> None:
     print(f"\ntriage, last 24h: approved {approved}   raised {raised}{share}")
 
 
-def main() -> int:
+@dataclass(slots=True)
+class Report:
+    """What the checks found, before anyone renders it.
+
+    The verdict exists twice over -- once as printed text for a human at a
+    terminal, once as this. The alerter used to reconstruct the second from the
+    first by looking for a line beginning "PROBLEMS", which made the exact
+    wording of a console message load-bearing for whether anyone got told.
+    """
+
+    problems: list[str] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not self.problems
+
+    @property
+    def exit_code(self) -> int:
+        return 1 if self.problems else 0
+
+
+def check() -> Report:
+    """Run every check, printing the human report as it goes."""
     now = datetime.now(UTC)
     since = now - WINDOW
     problems: list[str] = []
@@ -411,14 +434,19 @@ def main() -> int:
     with session_scope() as session:
         _triage(session, since)
 
+    return Report(problems)
+
+
+def main() -> int:
+    report = check()
     print()
-    if problems:
-        print(f"PROBLEMS ({len(problems)}):")
-        for problem in problems:
+    if report.problems:
+        print(f"PROBLEMS ({len(report.problems)}):")
+        for problem in report.problems:
             print(f"  - {problem}")
-        return 1
-    print("healthy")
-    return 0
+    else:
+        print("healthy")
+    return report.exit_code
 
 
 if __name__ == "__main__":

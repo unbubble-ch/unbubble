@@ -42,24 +42,20 @@ REPEAT_AFTER = timedelta(hours=6)
 API = "https://api.telegram.org"
 
 
-def run_health() -> tuple[int, str]:
+def run_health() -> list[str]:
+    """The problems the check found, or the fact that it could not run.
+
+    The human report goes to a buffer and is discarded: `make health` is where
+    a person reads it, and an alerter that echoes six screens of tables into a
+    container log buries the one line it exists to send.
+    """
     buffer = io.StringIO()
     with redirect_stdout(buffer):
         try:
-            code = health.main()
-        except Exception as exc:  # noqa: BLE001  # the check crashing is itself a problem to report
-            print(f"PROBLEMS (1):\n  - health check crashed: {exc!r}")
-            code = 2
-    return code, buffer.getvalue()
-
-
-def problems_in(report: str) -> list[str]:
-    lines = report.splitlines()
-    try:
-        start = next(i for i, line in enumerate(lines) if line.startswith("PROBLEMS"))
-    except StopIteration:
-        return [] if "healthy" in report else ["health check produced no verdict"]
-    return [line.strip()[2:] for line in lines[start + 1 :] if line.strip().startswith("- ")]
+            report = health.check()
+        except Exception as exc:  # noqa: BLE001  # the check crashing is itself a problem, and it is sent
+            return [f"health check crashed: {exc!r}"]
+    return report.problems
 
 
 def _load_state() -> dict[str, str]:
@@ -96,8 +92,7 @@ def _send(text: str) -> None:
 
 def main() -> int:
     now = datetime.now(UTC)
-    _code, report = run_health()
-    problems = problems_in(report)
+    problems = run_health()
     digest = hashlib.sha256("\n".join(problems).encode()).hexdigest()[:12] if problems else ""
     state = _load_state()
     last_digest = state.get("digest", "")

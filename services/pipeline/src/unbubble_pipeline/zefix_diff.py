@@ -44,10 +44,10 @@ from typing import Any
 import httpx
 import yaml
 
+from unbubble_core.config import get_settings
 from unbubble_core.paths import find_repo_data_root
 
 BASE_URL = "https://www.zefix.admin.ch/ZefixPublicREST/api/v1"
-USER_AGENT = "UnbubbleBot/1.0 (https://unbubble.ch; kontakt@souverana.ch)"
 
 
 def _load(name: str) -> list[dict[str, Any]]:
@@ -112,7 +112,7 @@ def main() -> int:
         return 0
 
     findings: list[str] = []
-    headers = {"User-Agent": USER_AGENT}
+    headers = {"User-Agent": get_settings().user_agent}
     with httpx.Client(
         auth=(user, password), headers=headers, timeout=30.0, follow_redirects=True
     ) as client:

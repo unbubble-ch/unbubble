@@ -321,24 +321,24 @@ class TestOutageDetection:
     def test_a_batch_where_everything_failed_raises(self) -> None:
         from dagster import Failure
 
-        from unbubble_pipeline.assets.synthesis import _fail_if_nothing_worked
+        from unbubble_pipeline.assets._common import fail_if_nothing_worked
 
-        with pytest.raises(Failure, match="all 40 calls failed"):
-            _fail_if_nothing_worked(asset="extract_article", done=0, failed=40)
+        with pytest.raises(Failure, match="all 40 attempts failed"):
+            fail_if_nothing_worked(asset="extract_article", done=0, failed=40)
 
     def test_a_partly_failing_batch_is_allowed_through(self) -> None:
         """Some failures are normal: an article the model will not return valid
         JSON for is a dead letter, not an outage. Only 'attempted work, achieved
         none' is treated as broken, so this must not raise."""
-        from unbubble_pipeline.assets.synthesis import _fail_if_nothing_worked
+        from unbubble_pipeline.assets._common import fail_if_nothing_worked
 
-        _fail_if_nothing_worked(asset="extract_article", done=1, failed=39)
+        fail_if_nothing_worked(asset="extract_article", done=1, failed=39)
 
     def test_an_empty_batch_is_not_a_failure(self) -> None:
         """Nothing to do is the normal state on a quiet hour."""
-        from unbubble_pipeline.assets.synthesis import _fail_if_nothing_worked
+        from unbubble_pipeline.assets._common import fail_if_nothing_worked
 
-        _fail_if_nothing_worked(asset="extract_article", done=0, failed=0)
+        fail_if_nothing_worked(asset="extract_article", done=0, failed=0)
 
 
 class TestOutgrown:

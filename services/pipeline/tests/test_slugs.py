@@ -77,18 +77,6 @@ class TestInventedWords:
         assert invented_words("Fuenf Personen vermisst", self.HEADLINES) == []
 
 
-class _Session:
-    def __init__(self, *scalar_results: object) -> None:
-        self.scalar_results = list(scalar_results)
-        self.added: list[object] = []
-
-    def scalar(self, _statement: object) -> object:
-        return self.scalar_results.pop(0)
-
-    def add(self, value: object) -> None:
-        self.added.append(value)
-
-
 class _Client:
     called = False
 
@@ -97,9 +85,9 @@ class _Client:
         return SlugTitle(title="Brand in Thusis"), CallResult(model="openai/test", cost_usd=0.01)
 
 
-def test_slug_success_is_recorded_in_the_cost_ledger() -> None:
+def test_slug_success_is_recorded_in_the_cost_ledger(fake_session) -> None:  # type: ignore[no-untyped-def]
     # unpriced count, spend, then slug uniqueness lookup.
-    session = _Session(0, 0.0, None)
+    session = fake_session(0, 0.0, None)
     client = _Client()
 
     slug = neutral_slug(
@@ -117,9 +105,9 @@ def test_slug_success_is_recorded_in_the_cost_ledger() -> None:
     assert session.added[0].cost_usd == 0.01  # type: ignore[attr-defined]
 
 
-def test_slug_falls_back_without_calling_model_after_spend_cap() -> None:
+def test_slug_falls_back_without_calling_model_after_spend_cap(fake_session) -> None:  # type: ignore[no-untyped-def]
     # unpriced count, spend at cap, then fallback slug uniqueness lookup.
-    session = _Session(0, 0.25, None)
+    session = fake_session(0, 0.25, None)
     client = _Client()
 
     slug = neutral_slug(

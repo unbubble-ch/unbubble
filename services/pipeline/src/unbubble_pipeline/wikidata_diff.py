@@ -28,6 +28,7 @@ from typing import Any
 
 import yaml
 
+from unbubble_core.config import get_settings
 from unbubble_core.paths import find_repo_data_root
 
 #: Comparisons worth making, and *how* to make each one. Anything not listed is
@@ -70,9 +71,7 @@ def _labels_for(qids: set[str]) -> dict[str, str]:
     import httpx
 
     out: dict[str, str] = {}
-    with httpx.Client(
-        headers={"User-Agent": "UnbubbleBot/1.0 (https://unbubble.ch)"}, timeout=30
-    ) as c:
+    with httpx.Client(headers={"User-Agent": get_settings().user_agent}, timeout=30) as c:
         ids = sorted(qids)
         for start in range(0, len(ids), 50):
             response = c.get(
