@@ -3,7 +3,7 @@
 Embeddings carry meaning across languages; names, places and numbers carry
 identity. "Valérie Dittli", "Crans-Montana" and "36" look nearly the same in
 German, French and Italian, so entity overlap is the cheap lexical check that
-stops clustering from resting on embeddings alone (CLAUDE.md 4.4).
+stops clustering from resting on embeddings alone (docs/ARCHITECTURE.md 4.4).
 """
 
 import re

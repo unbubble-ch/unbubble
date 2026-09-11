@@ -11,7 +11,7 @@ sweep on 2026-09-10:
 - ``article_content.extracted_entities`` -- its comment claimed it fed the
   lexical entity boost, but ``clustering/entities.py`` computes entities from
   raw text at scoring time and never persists them, so the column was never
-  written at all. The boost itself defaults to 0.0 (CLAUDE.md 4.4).
+  written at all. The boost itself defaults to 0.0 (docs/ARCHITECTURE.md 4.4).
 
 Dropping a column is the one deletion that takes the data with it, so the
 downgrade re-adds all four as nullable -- the shape returns, the values do not.

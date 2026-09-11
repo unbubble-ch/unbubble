@@ -263,7 +263,7 @@
       # merged per MQR's own methodology). Switched 2026-09-09 to the fög
       # Jahrbuch's own website-specific row: unbubble ingests nzz.ch, and this
       # is nzz.ch's own measured score rather than a merged-brand figure --
-      # the same "don't transfer between measured titles" rule CLAUDE.md 3.1
+      # the same "don't transfer between measured titles" rule docs/sources.md 3.1
       # already states for left_right, now applied to quality too.
       value: 8.1
       scale: foeg_qualitaetsscore_0_10
@@ -305,7 +305,7 @@
     # A digest is uniquely bad input for this pipeline: its text *is* five
     # unrelated stories, so it holds genuine topical similarity to every one of
     # them and drags unrelated clusters together -- the blob-chaining failure
-    # CLAUDE.md 4.4 describes, handed a purpose-built seed. Nothing is lost by
+    # docs/ARCHITECTURE.md 4.4 describes, handed a purpose-built seed. Nothing is lost by
     # retiring it: news.xml carries the real stream at ~60-72/day with
     # <news:name>Tages-Anzeiger</news:name> on every entry.
     - url: https://www.tagesanzeiger.ch/rss.html
@@ -533,7 +533,7 @@
     # same reasoning as `watson`, which is the point: one newsroom should not
     # hold two political positions because it publishes in two languages.
     #
-    # Leaving it blank is not the neutral option. Per CLAUDE.md 3.3 unrated
+    # Leaving it blank is not the neutral option. Per docs/sources.md 3.3 unrated
     # coverage "neither breaks nor establishes" a one-sided story, so a story
     # carried by watson Romandie and one right-rated title would qualify as "the
     # centre is not covering this" while a centre newsroom demonstrably was.
@@ -589,7 +589,7 @@
         #    2026 when this was checked. It cost roughly a quarter of
         #    Weltwoche's output, and specifically the magazine-grade opinion
         #    writing, from the only right-hand measured pole this product tracks
-        #    (fög +56). CLAUDE.md 4.4 records commentary linking as the feature
+        #    (fög +56). docs/ARCHITECTURE.md 4.4 records commentary linking as the feature
         #    the poles need; half its supply was switched off right here.
         #
         # 2. **It excludes Yoast's page-1 aliases, which lie about their date.**
@@ -686,7 +686,7 @@
     # Watson under this name.
     #
     # Recorded as a deliberate owner decision, because it overrides a
-    # description this repository carried: CLAUDE.md 3.2 called Watson
+    # description this repository carried: docs/sources.md 3.2 called Watson
     # "left-leaning". That parenthetical was itself an unsourced impression --
     # exactly the kind this row exists to replace with something stated and
     # attributable -- so it is not authority, but the disagreement is minuted
@@ -756,7 +756,7 @@
     # 1. **It is a different measured title.** Attaching -34 here would give one
     #    outlet two left_right values, and "the rating" would become whichever
     #    row the query returned first -- exactly the failure recorded in
-    #    CLAUDE.md 3.2 when every outlet briefly held two quality scores on two
+    #    docs/sources.md 3.2 when every outlet briefly held two quality scores on two
     #    scales.
     # 2. **It is not separately ingestible, and not a separate newsroom.**
     #    sonntagsblick.ch redirects to blick.ch, /sonntagsblick/ is a 404, and
@@ -809,7 +809,7 @@
   # Blick Romandie" inside the Leitungsteam Blick under Rolf Cavalli, alongside
   # the print and SonntagsBlick chief editors, so this is one Redaktion putting
   # out two mastheads -- exactly the newsroom-vs-masthead distinction in
-  # CLAUDE.md 6. The story gate therefore still counts Blick once however many of
+  # docs/ARCHITECTURE.md 6. The story gate therefore still counts Blick once however many of
   # its mastheads cover a story, which is the syndication-transparency property.
   newsroom: blick
   url: https://www.blick.ch/fr
@@ -823,7 +823,7 @@
     # German `news.xml` was complete (316 URLs vs our 156.8/day) while the French
     # masthead of the same newsroom was 100% absent -- the largest single gap
     # found in the ingestion audit, and the most damaging one, because it was
-    # missing from the cross-language dimension CLAUDE.md 1.1 calls the
+    # missing from the cross-language dimension docs/product.md 1.1 calls the
     # differentiator no competitor offers.
     #
     # Advertised in blick.ch/robots.txt as a `Sitemap:` line, and every one of
@@ -919,7 +919,7 @@
   ratings:
     # Classified right by unbubble, with **no score**. fög scored no
     # Italian-language outlet, so there is no number to cite. This formalises a
-    # description the repository already carried in prose -- CLAUDE.md 3.2 has
+    # description the repository already carried in prose -- docs/sources.md 3.2 has
     # said "commonly right-liberal" since the launch set was chosen -- and the
     # point of the row is that a claim in a table is attributable where a
     # parenthetical is not.
@@ -1052,7 +1052,7 @@
     # a weekly, a feed one issue deep means a single missed poll loses a whole
     # week -- and `cadence: weekly` makes monitoring expect that silence, so
     # nothing would flag it. lookback_days matches the 30-day weekly embed
-    # look-back in CLAUDE.md 4.4.
+    # look-back in docs/ARCHITECTURE.md 4.4.
     - url: https://www.pszeitung.ch/sitemap_index.xml
       kind: sitemap
       verified: true
@@ -1096,7 +1096,7 @@
   # lire la suite de cet article" with a two-month trial and a day pass. So this
   # is a teaser-only source by the publisher's design, exactly as NZZ is (55 of
   # 55 story members). `paywall_model` records what the publisher does, never
-  # what we managed to extract (CLAUDE.md Phase 1).
+  # what we managed to extract (docs/project-status.md Phase 1).
   paywall_model: hard
   cadence: daily
   description_md:

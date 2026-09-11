@@ -1,6 +1,6 @@
 # The editorial units. This -- not the masthead -- is what the story gate counts.
 # The three SRG portals share an owner but are genuinely separate Redaktionen,
-# so they count as three newsrooms (CLAUDE.md 3.2).
+# so they count as three newsrooms (docs/sources.md 3.2).
 - slug: srf
   city: Zürich
   # SRF publishes no Chefredaktion title; the Co-Leitung Information is the news

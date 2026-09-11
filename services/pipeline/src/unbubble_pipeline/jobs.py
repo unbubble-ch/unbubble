@@ -9,7 +9,6 @@ from collections.abc import Callable
 
 from dagster import (
     AssetSelection,
-    DagsterRunStatus,
     DefaultScheduleStatus,
     RunsFilter,
     ScheduleDefinition,
@@ -33,6 +32,12 @@ from unbubble_pipeline.assets import (
     translate_headlines,
     triage_syntheses,
 )
+from unbubble_pipeline.run_queue import IN_FLIGHT
+
+#: Every schedule keeps one wall clock. A cron read in UTC drifts an hour
+#: against the newsroom day twice a year, which would move the nightly purge
+#: and the retention window out from under each other.
+SCHEDULE_TIMEZONE = "Europe/Zurich"
 
 #: Run tag the coordinator limits to one at a time (deploy/dagster/dagster.yaml,
 #: `tag_concurrency_limits`). Its own key rather than `dagster/concurrency_key`,
@@ -44,15 +49,6 @@ QUEUE_TAG = "unbubble/queue"
 #: minutes -- and a stalled model call stalled ingestion with it.
 INGEST_QUEUE = "ingest"
 HOURLY_QUEUE = "hourly"  # synthesis lane; the backfill job shares it
-
-#: A run in any of these states is occupying, or about to occupy, the pipeline.
-IN_FLIGHT = (
-    DagsterRunStatus.QUEUED,
-    DagsterRunStatus.NOT_STARTED,
-    DagsterRunStatus.STARTING,
-    DagsterRunStatus.STARTED,
-    DagsterRunStatus.CANCELING,
-)
 
 INGEST_ASSETS = AssetSelection.assets(
     rss_poll,
@@ -144,7 +140,7 @@ ingest_schedule = ScheduleDefinition(
     name="ingest_schedule",
     job=ingest_job,
     cron_schedule="7,37 * * * *",
-    execution_timezone="Europe/Zurich",
+    execution_timezone=SCHEDULE_TIMEZONE,
     default_status=DefaultScheduleStatus.RUNNING,
     should_execute=skip_while_running("ingest", "hourly_pipeline"),
 )
@@ -155,7 +151,7 @@ synthesis_schedule = ScheduleDefinition(
     name="synthesis_schedule",
     job=synthesis_job,
     cron_schedule="12 * * * *",
-    execution_timezone="Europe/Zurich",
+    execution_timezone=SCHEDULE_TIMEZONE,
     default_status=DefaultScheduleStatus.RUNNING,
     should_execute=skip_while_running("synthesise", "synthesis_backfill", "hourly_pipeline"),
 )
@@ -182,7 +178,7 @@ retention_schedule = ScheduleDefinition(
     name="nightly_retention_schedule",
     job=retention_job,
     cron_schedule="30 3 * * *",
-    execution_timezone="Europe/Zurich",
+    execution_timezone=SCHEDULE_TIMEZONE,
     default_status=DefaultScheduleStatus.RUNNING,
 )
 
@@ -198,7 +194,7 @@ methodology_figures_schedule = ScheduleDefinition(
     name="methodology_figures_schedule",
     job=methodology_figures_job,
     cron_schedule="10 4 * * *",
-    execution_timezone="Europe/Zurich",
+    execution_timezone=SCHEDULE_TIMEZONE,
     default_status=DefaultScheduleStatus.RUNNING,
 )
 
@@ -206,7 +202,7 @@ methodology_figures_schedule = ScheduleDefinition(
 # hand with a story limit and a franc ceiling (`make ops ARGS="backfill --limit
 # 20 --max-usd 2"`). Same queue key as the hourly run so the two never
 # synthesise the same stories at once. This is what a prompt change is tried on
-# before it reaches the corpus (CLAUDE.md 7.4): thirteen prompt versions in six
+# before it reaches the corpus (docs/ARCHITECTURE.md 7.4): thirteen prompt versions in six
 # days each re-queued every published story, at about USD 20 a time.
 synthesis_backfill_job = define_asset_job(
     name="synthesis_backfill",

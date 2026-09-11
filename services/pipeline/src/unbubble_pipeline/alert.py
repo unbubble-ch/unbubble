@@ -4,7 +4,7 @@
 2026-08-23 outage. Nobody ran it, so a wedged scheduler went unnoticed for four
 days. This closes that gap with the cheapest channel that already exists: the
 review bot's Telegram token and its allow-listed chats. Sentry/GlitchTip
-(CLAUDE.md open item 6) is the right home for exceptions; this is for the
+(docs/project-status.md 10 (open item 6)) is the right home for exceptions; this is for the
 absence of activity, which no exception ever reports.
 
 Runs on a loop inside the `ops-monitor` container (docker-compose.yml), so it
@@ -26,11 +26,11 @@ from contextlib import redirect_stdout
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-import httpx
 import structlog
 
 from unbubble_core.config import get_settings
 from unbubble_pipeline import health
+from unbubble_pipeline.notify import telegram
 
 log = structlog.get_logger(__name__)
 
@@ -39,27 +39,22 @@ log = structlog.get_logger(__name__)
 #: one duplicate message.
 STATE = Path.home() / ".unbubble-alert-state.json"
 REPEAT_AFTER = timedelta(hours=6)
-API = "https://api.telegram.org"
 
 
-def run_health() -> tuple[int, str]:
+def run_health() -> list[str]:
+    """The problems the check found, or the fact that it could not run.
+
+    The human report goes to a buffer and is discarded: `make health` is where
+    a person reads it, and an alerter that echoes six screens of tables into a
+    container log buries the one line it exists to send.
+    """
     buffer = io.StringIO()
     with redirect_stdout(buffer):
         try:
-            code = health.main()
-        except Exception as exc:  # noqa: BLE001  # the check crashing is itself a problem to report
-            print(f"PROBLEMS (1):\n  - health check crashed: {exc!r}")
-            code = 2
-    return code, buffer.getvalue()
-
-
-def problems_in(report: str) -> list[str]:
-    lines = report.splitlines()
-    try:
-        start = next(i for i, line in enumerate(lines) if line.startswith("PROBLEMS"))
-    except StopIteration:
-        return [] if "healthy" in report else ["health check produced no verdict"]
-    return [line.strip()[2:] for line in lines[start + 1 :] if line.strip().startswith("- ")]
+            report = health.check()
+        except Exception as exc:  # noqa: BLE001  # the check crashing is itself a problem, and it is sent
+            return [f"health check crashed: {exc!r}"]
+    return report.problems
 
 
 def _load_state() -> dict[str, str]:
@@ -75,29 +70,24 @@ def _load_state() -> dict[str, str]:
 
 def _send(text: str) -> None:
     settings = get_settings()
-    token = settings.telegram_bot_token
     chats = settings.telegram_chat_allowlist
-    if token is None or not chats:
+    if settings.telegram_bot_token is None or not chats:
         # An alerter with no way to alert must not run quietly.
         raise SystemExit(
             "alert: UNBUBBLE_TELEGRAM_BOT_TOKEN and UNBUBBLE_TELEGRAM_ALLOWED_CHAT_IDS are "
             "required; refusing to monitor with no one to tell"
         )
-    base = f"{API}/bot{token.get_secret_value()}"
-    with httpx.Client(timeout=30) as client:
-        for chat in chats:
-            response = client.post(
-                f"{base}/sendMessage", json={"chat_id": chat, "text": text[:3900]}
-            )
-            response.raise_for_status()
-            if not response.json().get("ok"):
-                raise RuntimeError(f"telegram refused the alert: {response.text[:200]}")
+    for chat in chats:
+        # Truncated here rather than in the transport: this is the only sender
+        # that can produce an over-long message on its own, because a standing
+        # fault grows its problem list without bound, and the review bot sizes
+        # its cards deliberately.
+        telegram.send(chat, text[:3900])
 
 
 def main() -> int:
     now = datetime.now(UTC)
-    _code, report = run_health()
-    problems = problems_in(report)
+    problems = run_health()
     digest = hashlib.sha256("\n".join(problems).encode()).hexdigest()[:12] if problems else ""
     state = _load_state()
     last_digest = state.get("digest", "")

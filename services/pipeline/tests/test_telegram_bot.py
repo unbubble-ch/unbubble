@@ -1,7 +1,7 @@
 """The bot's buttons publish to a live site, so the guards get tests."""
 
 import pytest
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language, SynthesisStatus
@@ -16,57 +16,62 @@ from unbubble_pipeline.telegram_bot import (
     nudge_due,
 )
 
-#: Every setting this module asserts about, cleared before each test.
-#:
-#: `_env_file=None` is not isolation. Importing litellm calls `load_dotenv()`,
-#: which copies the whole of `.env` into `os.environ` for the rest of the
-#: process -- so once any test has imported it, a developer's real bot token and
-#: chat id are live environment variables and outrank the dotenv setting. This
-#: test read the maintainer's actual chat id and failed on it.
-_TELEGRAM_ENV = ("UNBUBBLE_TELEGRAM_BOT_TOKEN", "UNBUBBLE_TELEGRAM_ALLOWED_CHAT_IDS")
-
-
-@pytest.fixture(autouse=True)
-def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in _TELEGRAM_ENV:
-        monkeypatch.delenv(name, raising=False)
-
-
-def _settings(**over: object) -> Settings:
-    return Settings(_env_file=None, **over)  # type: ignore[arg-type]
-
 
 class TestAuthorisation:
     """A bot token is effectively a public endpoint: anyone who learns the bot's
     username can message it. The allowlist is the entire authorisation model."""
 
-    def test_it_refuses_to_start_without_an_allowlist(self) -> None:
-        # Settings now refuse the combination before the bot ever starts.
-        with pytest.raises(
-            (SystemExit, ValidationError), match=r"allowed_chat_ids|ALLOWED_CHAT_IDS"
-        ):
-            Bot(_settings(telegram_bot_token="123:abc", telegram_allowed_chat_ids=""))
+    def test_settings_refuse_a_token_without_an_allowlist(self, settings) -> None:  # type: ignore[no-untyped-def]
+        """The first of two refusals, and the one that fires in practice."""
+        with pytest.raises(ValidationError, match=r"allowed_chat_ids|ALLOWED_CHAT_IDS"):
+            settings(telegram_bot_token="123:abc", telegram_allowed_chat_ids="")
 
-    def test_no_token_disables_the_bot_cleanly(self) -> None:
+    def test_the_bot_refuses_too_even_if_settings_did_not(self, settings) -> None:  # type: ignore[no-untyped-def]
+        """The second refusal, reached by building a Settings that skips its own
+        validator.
+
+        Unusual, and deliberate. Two things guard this: `Settings` rejects a
+        token with an empty allowlist, and the bot checks again on the way up.
+        The second is unreachable through the normal path, so without a test
+        that steps past the first it is uncovered code that nobody would notice
+        rotting -- and it is the last thing between a bot token, which is
+        effectively a public endpoint, and buttons that publish to a live site.
+
+        `model_construct` is what makes the state reachable: it builds the
+        object without running validation, which is exactly the situation this
+        guard exists for -- a Settings that arrived some other way.
+        """
+        unvalidated = Settings.model_construct(
+            telegram_bot_token=SecretStr("123:abc"), telegram_allowed_chat_ids=""
+        )
+        assert unvalidated.telegram_chat_allowlist == frozenset()
+
+        with pytest.raises(SystemExit) as exit_info:
+            Bot(unvalidated)
+        assert exit_info.value.code != 0, "an open bot must not exit cleanly"
+        assert "ALLOWED_CHAT_IDS" in str(exit_info.value)
+
+    def test_no_token_disables_the_bot_cleanly(self, settings) -> None:  # type: ignore[no-untyped-def]
         """Unconfigured is not broken. Exiting non-zero here would make the
         container restart forever for anyone who simply does not want the bot."""
+        unconfigured = settings(telegram_bot_token=None, telegram_allowed_chat_ids="42")
         with pytest.raises(SystemExit) as exit_info:
-            Bot(_settings(telegram_bot_token=None, telegram_allowed_chat_ids="42"))
+            Bot(unconfigured)
         assert exit_info.value.code == 0
 
-    def test_a_missing_allowlist_is_an_error_not_a_clean_exit(self) -> None:
+    def test_a_missing_allowlist_is_an_error_not_a_clean_exit(self, settings) -> None:  # type: ignore[no-untyped-def]
         """The asymmetry is the point: off is fine, open is not."""
         # Settings themselves refuse the combination now, before the bot starts.
         with pytest.raises(ValidationError, match="allowed_chat_ids"):
-            _settings(telegram_bot_token="123:abc", telegram_allowed_chat_ids="")
+            settings(telegram_bot_token="123:abc", telegram_allowed_chat_ids="")
 
-    def test_the_allowlist_parses_a_comma_separated_list(self) -> None:
-        settings = _settings(telegram_allowed_chat_ids=" 42, 77 ,")
-        assert settings.telegram_chat_allowlist == frozenset({42, 77})
+    def test_the_allowlist_parses_a_comma_separated_list(self, settings) -> None:  # type: ignore[no-untyped-def]
+        parsed = settings(telegram_allowed_chat_ids=" 42, 77 ,")
+        assert parsed.telegram_chat_allowlist == frozenset({42, 77})
 
-    def test_an_unset_allowlist_admits_nobody(self) -> None:
+    def test_an_unset_allowlist_admits_nobody(self, settings) -> None:  # type: ignore[no-untyped-def]
         """Failing closed matters more here than anywhere else in the codebase."""
-        assert _settings().telegram_chat_allowlist == frozenset()
+        assert settings().telegram_chat_allowlist == frozenset()
 
 
 class TestKeyboard:
@@ -122,7 +127,7 @@ class TestOneClickFlow:
     An earlier version asked for a 1-to-5 score after Freigeben. It was the same
     question twice -- a reviewer who does not think a synthesis is good enough
     does not approve it -- and it doubled the taps on a queue whose bottleneck is
-    human attention (CLAUDE.md 9).
+    human attention (docs/project-status.md 9).
     """
 
     STORY = "0b2f5a34-9c1e-4f7a-8d3b-2e6c1a9f4b58"
@@ -195,7 +200,7 @@ class TestOneClickFlow:
 
 def test_a_rejection_is_one_judgement_per_language() -> None:
     """A single decision about one story wrote six faithfulness-1 rows, because
-    every stale draft got a review. The rolling average CLAUDE.md 7.4 relies on
+    every stale draft got a review. The rolling average docs/ARCHITECTURE.md 7.4 relies on
     was then weighted by how many superseded drafts a story had.
 
     Asserted on the shape rather than the database: `reject_story` records only
@@ -217,7 +222,7 @@ def _synthesis(language: str, version: int, status: SynthesisStatus) -> Synthesi
 
 def test_an_approved_story_leaves_the_queue() -> None:
     """Approving publishes the newest draft and leaves the ones it superseded at
-    `draft`, because syntheses are append-only and never rewritten (CLAUDE.md 6).
+    `draft`, because syntheses are append-only and never rewritten (docs/ARCHITECTURE.md 6).
 
     The queue counted any story holding a draft, so every story that had ever
     been approved came straight back with its own history attached -- 54 stories

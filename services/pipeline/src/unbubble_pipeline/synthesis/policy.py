@@ -1,0 +1,174 @@
+"""Which prompts a release mode uses, and what evidence they are shown.
+
+The private alpha is not a feature flag on one call: it swaps the main
+synthesis prompt, the per-newsroom prompt, the evidence those prompts read and
+the identity of the whole artefact. Expressed as a condition it appeared at
+four unrelated points -- version, template, per-article rendering, story
+orchestration -- and every later split of this stage multiplied those branches
+by the number of files it landed in.
+
+One object answers all four questions instead, chosen once per story. The rest
+of Stage 2 asks it rather than asking the settings, so a mode is a class to
+read end to end and adding one costs no new conditionals anywhere else.
+"""
+
+import hashlib
+from dataclasses import dataclass
+from typing import Any
+
+from unbubble_core.config import Settings, get_settings
+from unbubble_core.enums import AnalysisScope, Language
+from unbubble_core.llm.prompts import load_prompt, render
+from unbubble_pipeline.synthesis.framing_inputs import stable
+from unbubble_pipeline.synthesis.prompting import (
+    LANGUAGE_NAMES,
+    extract_block,
+    representative_with_framing,
+)
+
+PROMPT = "synthesis_v5"
+#: The per-article paragraph, generated one call per newsroom.
+PERSPECTIVE_PROMPT = "perspective_v3"
+ALPHA_PROMPT = "synthesis_alpha_v1"
+ALPHA_PERSPECTIVE_PROMPT = "framing_perspective_v2"
+#: The alpha reads Stage 1's framing findings, so the prompt that produced them
+#: is part of this artefact even though Stage 2 never calls it.
+ALPHA_EVIDENCE_PROMPT = "framing_evidence_v2"
+#: The order their digests are hashed in; changing it reversions every alpha row.
+ALPHA_PROMPTS = (ALPHA_PROMPT, ALPHA_EVIDENCE_PROMPT, ALPHA_PERSPECTIVE_PROMPT)
+#: Version of non-prompt rules that change which evidence enters Stage 2.
+#:
+#: The original commentary linker admitted ordinary topically-related reports;
+#: 109 live stories were synthesised with at least one such false commentary.
+#: Filtering them changes the evidence as materially as a prompt edit, so it
+#: must make those artefacts eligible for regeneration instead of leaving their
+#: broadened headlines and comparisons published indefinitely.
+INPUT_POLICY_VERSION = "scope-aware-framing-v2"
+SYSTEM = (
+    "Du vergleichst, wie verschiedene Redaktionen dasselbe Ereignis rahmen. "
+    "Du urteilst nie darueber, wer recht hat. Du antwortest ausschliesslich "
+    "mit JSON nach dem vorgegebenen Schema."
+)
+
+
+@dataclass(frozen=True, slots=True)
+class PerspectiveRequest:
+    """One newsroom's paragraph call: the prompt, and what it was allowed to read.
+
+    The scope travels with the text because it is recorded on the published
+    paragraph: a card written from a public preview must not be presented as
+    one written from the article.
+    """
+
+    user: str
+    scope: AnalysisScope
+
+
+class ReleasePolicy:
+    """What a release mode asks the model, in the four places it differs."""
+
+    def prompt_version(self) -> str:
+        """Version the complete Stage 2 artefact, not only its main prompt.
+
+        A synthesis contains per-newsroom paragraphs produced by a separate
+        prompt. Tracking only the main one made Dagster notice a perspective
+        prompt change while `stories_needing_synthesis` still considered every
+        old row delivered. The digest is also stable and compact enough for the
+        database column.
+        """
+        raise NotImplementedError
+
+    def synthesis_template(self) -> str:
+        """The main per-language call's prompt."""
+        raise NotImplementedError
+
+    def perspective_request(
+        self, slug: str, entries: list[dict[str, Any]], language: Language
+    ) -> PerspectiveRequest | None:
+        """One newsroom's paragraph prompt, or None when its evidence is unusable."""
+        raise NotImplementedError
+
+
+class ReviewedPolicy(ReleasePolicy):
+    """The public product: the model reads the extract block for one article."""
+
+    def prompt_version(self) -> str:
+        return "+".join(
+            (load_prompt(PROMPT)[1], load_prompt(PERSPECTIVE_PROMPT)[1], INPUT_POLICY_VERSION)
+        )
+
+    def synthesis_template(self) -> str:
+        return load_prompt(PROMPT)[0]
+
+    def perspective_request(
+        self, slug: str, entries: list[dict[str, Any]], language: Language
+    ) -> PerspectiveRequest | None:
+        return PerspectiveRequest(
+            user=render(
+                load_prompt(PERSPECTIVE_PROMPT)[0],
+                target_language=language.value,
+                target_language_name=LANGUAGE_NAMES[language],
+                # The representative article: one paragraph per newsroom is what
+                # the page keys by, and a second block from the same masthead
+                # would only give the model something to compare against.
+                extract=extract_block(slug, entries[0]),
+            ),
+            scope=AnalysisScope.FULL_TEXT,
+        )
+
+
+class PrivateAlphaPolicy(ReleasePolicy):
+    """The alpha: the model reads Stage 1's framing findings, not the extract.
+
+    A hash rather than joined digests, because three files plus the input
+    policy do not fit the column the way two do.
+    """
+
+    def prompt_version(self) -> str:
+        material = "|".join(
+            [*(load_prompt(name)[1] for name in ALPHA_PROMPTS), INPUT_POLICY_VERSION]
+        )
+        return hashlib.sha256(material.encode()).hexdigest()[:32]
+
+    def synthesis_template(self) -> str:
+        return load_prompt(ALPHA_PROMPT)[0]
+
+    def perspective_request(
+        self, slug: str, entries: list[dict[str, Any]], language: Language
+    ) -> PerspectiveRequest | None:
+        representative = representative_with_framing(entries)
+        if representative is None:
+            return None
+        scope = AnalysisScope(
+            representative["extraction"].get("framing_scope") or AnalysisScope.FULL_TEXT.value
+        )
+        return PerspectiveRequest(
+            user=render(
+                load_prompt(ALPHA_PERSPECTIVE_PROMPT)[0],
+                evidence=stable(
+                    {"scope": scope.value, "analysis": representative["extraction"]["framing"]}
+                ),
+                profile=stable(
+                    {
+                        **representative.get("profile", {}),
+                        "article_headline": representative["title"],
+                    }
+                ),
+                language=LANGUAGE_NAMES[language],
+            ),
+            scope=scope,
+        )
+
+
+def policy_for(settings: Settings) -> ReleasePolicy:
+    return PrivateAlphaPolicy() if settings.release_policy == "private_alpha" else ReviewedPolicy()
+
+
+def current_prompt_version() -> str:
+    """The running configuration's Stage 2 artefact version.
+
+    Reads the settings itself because its callers -- the Dagster observable
+    source asset and the quality report -- ask about the deployment rather than
+    about a story in hand.
+    """
+    return policy_for(get_settings()).prompt_version()

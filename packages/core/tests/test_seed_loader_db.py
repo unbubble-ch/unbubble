@@ -25,7 +25,8 @@ def test_story_gate_can_be_satisfied(session: Session) -> None:
     load_seeds(session)
     session.flush()
     count = session.scalar(select(func.count()).select_from(Newsroom))
-    assert count is not None and count >= 3
+    assert count is not None
+    assert count >= 3
 
 
 def test_srg_portals_are_three_newsrooms_under_one_owner(session: Session) -> None:

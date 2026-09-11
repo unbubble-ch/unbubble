@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { methodologyQuery } from '~/client/@pinia/colada.gen'
+import { getMethodologyReportQuery } from '~/client/@pinia/colada.gen'
 
 /**
  * Impressum, privacy statement (Swiss DSG) and the UnbubbleBot transparency
  * page, in one place: the three things a publisher, a reader or a lawyer
- * would look for under this link (CLAUDE.md 8.3, Phase 6).
+ * would look for under this link (docs/product.md 8.3, Phase 6).
  *
  * The operator's legal name, address and register numbers are runtime
  * configuration rather than copy (`NUXT_PUBLIC_OPERATOR_*`, address lines
@@ -24,7 +24,7 @@ useSeoMeta({
   description: () => t('imprint.intro')
 })
 
-const { data: methodology } = useQuery(() => transportIndependentQuery(methodologyQuery()))
+const { data: methodology } = useQuery(() => transportIndependentQuery(getMethodologyReportQuery()))
 
 const operator = computed(() => ({
   name: config.public.operatorName,
@@ -91,7 +91,7 @@ function pieces(paragraph: string): { text: string, link: boolean }[] {
       <h2 class="section-tag">
         {{ $t('imprint.operator.h') }}
       </h2>
-      <dl class="grid gap-x-8 gap-y-3 text-[15px] sm:grid-cols-[minmax(0,14rem)_1fr]">
+      <dl class="grid gap-x-8 gap-y-3 text-read sm:grid-cols-[minmax(0,14rem)_1fr]">
         <template v-if="operator.name || operator.address.length">
           <dt class="text-muted">
             {{ $t('imprint.operator.responsible') }}
@@ -137,7 +137,7 @@ function pieces(paragraph: string): { text: string, link: boolean }[] {
         <dd>
           <a
             :href="`mailto:${operator.email}`"
-            class="underline decoration-[var(--color-hairline)] underline-offset-2 hover:decoration-current"
+            class="underline decoration-hairline underline-offset-2 hover:decoration-current"
           >{{ operator.email }}</a>
         </dd>
         <dt class="text-muted">
@@ -170,7 +170,7 @@ function pieces(paragraph: string): { text: string, link: boolean }[] {
           <a
             v-if="piece.link"
             :href="`mailto:${piece.text}`"
-            class="underline decoration-[var(--color-hairline)] underline-offset-2 hover:decoration-current"
+            class="underline decoration-hairline underline-offset-2 hover:decoration-current"
           >{{ piece.text }}</a>
           <template v-else>
             {{ piece.text }}

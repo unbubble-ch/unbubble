@@ -4,14 +4,15 @@ the reranker.
 
 Neither figure can be built from Postgres alone -- both need the article
 vectors, which live only in Qdrant, and the API is never given a path to
-Qdrant (CLAUDE.md's two-store architecture is about full text, but the same
+Qdrant (the two-store architecture in docs/legal.md 2.2 is about full text,
+but the same
 instinct applies: the API reads Postgres, the pipeline reads Qdrant). So this
 script does the one thing only the pipeline can do -- read real vectors for a
 real, recent sample -- and writes back only what is already display-safe: a
 2D position, a language, a title, two scores, a boolean. No vector and no
 article body crosses into either output table.
 
-Both tables are full-replace snapshots (CLAUDE.md 4: clusters are disposable
+Both tables are full-replace snapshots (docs/ARCHITECTURE.md 4: clusters are disposable
 and rebuildable, and so is this). A daily Dagster asset refreshes them. The
 export keeps the previous snapshot when the current window is too thin or the
 vector store is temporarily unavailable, because these figures illustrate the
@@ -42,6 +43,7 @@ from unbubble_core.models import (
     StoryArticle,
 )
 from unbubble_core.vectors import VectorStore
+from unbubble_pipeline.clustering.embedding import fetch_vectors
 
 #: A week is `cluster_window_days` (the "is this the same event" horizon) plus
 #: enough slack that the scatter is not just one day's news. Capped so the
@@ -62,25 +64,11 @@ UMAP_N_NEIGHBORS = 15
 UMAP_MIN_DIST = 0.1
 
 
-def _fetch_vectors(store: VectorStore, ids: list[uuid.UUID]) -> dict[uuid.UUID, list[float]]:
-    """Same chunking `clustering.py` uses; duplicated rather than imported
-    because that function lives on a Dagster asset module, not a shared one."""
-    vectors: dict[uuid.UUID, list[float]] = {}
-    for start in range(0, len(ids), 256):
-        chunk = ids[start : start + 256]
-        for point in store.client.retrieve(
-            collection_name=store.collection, ids=[str(i) for i in chunk], with_vectors=True
-        ):
-            if point.vector is not None:
-                vectors[uuid.UUID(str(point.id))] = list(point.vector)  # type: ignore[arg-type]
-    return vectors
-
-
 def project_2d(vectors: dict[uuid.UUID, list[float]]) -> dict[uuid.UUID, tuple[float, float]]:
     """UMAP to two dimensions.
 
     Not the clustering decision (that happens in the full-dimensional space
-    with a cross-encoder reranker on top, CLAUDE.md 4.4); this is a picture of
+    with a cross-encoder reranker on top, docs/ARCHITECTURE.md 4.4); this is a picture of
     the space the reranker works in, nothing more -- UMAP is a better picture
     than a linear projection (PCA, used here until 2026-08-31) precisely
     because it bends space to keep genuinely nearby points nearby, which is
@@ -119,7 +107,10 @@ def cosine(a: list[float], b: list[float]) -> float:
     return float(va @ vb / denom) if denom else 0.0
 
 
-def export_embedding_map(window_start: datetime) -> int:
+def export_embedding_map(window_start: datetime, store: VectorStore | None = None) -> int:
+    """``store`` is optional so the module stays runnable as a script; the
+    Dagster asset hands in the one it was given."""
+    store = store or VectorStore(get_settings())
     with session_scope() as session:
         articles = list(
             session.scalars(
@@ -132,8 +123,7 @@ def export_embedding_map(window_start: datetime) -> int:
             random.Random(RNG_SEED).shuffle(articles)  # noqa: S311  # a display sample, not a secret
             articles = articles[:MAX_POINTS]
 
-        store = VectorStore(get_settings())
-        vectors = _fetch_vectors(store, [a.id for a in articles])
+        vectors = fetch_vectors(store, [a.id for a in articles])
         coords = project_2d(vectors)
         # Keep the last usable snapshot through a temporary Qdrant outage or a
         # thin window. Replacing it with zero rows is how both live methodology
@@ -177,15 +167,16 @@ def export_embedding_map(window_start: datetime) -> int:
         return written
 
 
-def export_pair_relationships(window_start: datetime) -> int:
+def export_pair_relationships(window_start: datetime, store: VectorStore | None = None) -> int:
     """Sample real `pair_score` rows, spanning the score range, not just recent ones.
 
     A random sample of reranker scores skews towards whatever the retrieval
     threshold admits most of, which is the boring middle. Stratifying across
     five score bands is what keeps the "genuine pairs 0.835, junk 0.032"
-    story (CLAUDE.md 4.4) visible in the exported sample rather than diluted
+    story (docs/ARCHITECTURE.md 4.4) visible in the exported sample rather than diluted
     out of it.
     """
+    store = store or VectorStore(get_settings())
     with session_scope() as session:
         rows = list(
             session.execute(
@@ -209,8 +200,7 @@ def export_pair_relationships(window_start: datetime) -> int:
         sample = sample[:MAX_PAIRS]
 
         article_ids = {a for a, _b, _s in sample} | {b for _a, b, _s in sample}
-        store = VectorStore(get_settings())
-        vectors = _fetch_vectors(store, list(article_ids))
+        vectors = fetch_vectors(store, list(article_ids))
 
         languages: dict[uuid.UUID, Language] = {}
         for article_id, language in session.execute(

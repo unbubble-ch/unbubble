@@ -1,4 +1,5 @@
-import type { BalanceReport, MethodologyReport, OutletDetail, OutletRead, PublisherDetail, StoryDetail, StorySummary } from '~/client'
+import { isLocale, type Locale } from '#shared/domain/locales'
+import { getBalanceReport, getMethodologyReport, getOutlet, getPublisher, getStory, listOutlets, listStories } from '~/client/sdk.gen'
 
 /**
  * Markdown for every reader-facing page.
@@ -13,13 +14,61 @@ import type { BalanceReport, MethodologyReport, OutletDetail, OutletRead, Publis
  */
 const PAGE = /^\/(de|fr|it)(?:\/(story|outlet|publisher)\/([a-z0-9-]+?)|\/(outlet|balance|methodik|impressum))?(\.md)?$/
 
+interface Route { locale: Locale, kind?: string, slug?: string, page?: string, site: string }
+
+/** The page's Markdown, dispatched on the same route shape the HTML is served under. */
+async function pageMarkdown({ locale, kind, slug, page, site }: Route): Promise<string> {
+  const client = apiClient()
+  if (kind === 'story' && slug) {
+    const { data } = await getStory({ client, path: { slug }, query: { lang: locale }, throwOnError: true })
+    return storyMarkdown(data, locale, site)
+  }
+  if (kind === 'outlet' && slug) {
+    const { data } = await getOutlet({ client, path: { slug }, throwOnError: true })
+    return outletMarkdown(data, locale, site)
+  }
+  if (kind === 'publisher' && slug) {
+    const { data } = await getPublisher({ client, path: { slug }, throwOnError: true })
+    return publisherMarkdown(data, locale, site)
+  }
+  if (page === 'outlet') {
+    const { data } = await listOutlets({ client, throwOnError: true })
+    return outletsMarkdown(data, locale, site)
+  }
+  if (page === 'balance') {
+    const { data } = await getBalanceReport({ client, query: { lang: locale }, throwOnError: true })
+    return balanceMarkdown(data, locale, site)
+  }
+  if (page === 'methodik') {
+    const [report, outlets] = await Promise.all([
+      getMethodologyReport({ client, throwOnError: true }),
+      listOutlets({ client, throwOnError: true })
+    ])
+    return methodologyMarkdown(report.data, outlets.data, locale, site)
+  }
+  if (page === 'impressum') {
+    const config = useRuntimeConfig()
+    const report = await getMethodologyReport({ client, throwOnError: true }).then(r => r.data).catch(() => null)
+    return imprintMarkdown({
+      name: String(config.public.operatorName ?? ''),
+      address: String(config.public.operatorAddress ?? '').split('|').map(s => s.trim()).filter(Boolean),
+      person: String(config.public.operatorPerson ?? ''),
+      uid: String(config.public.operatorUid ?? ''),
+      register: String(config.public.operatorRegister ?? ''),
+      email: String(config.public.operatorEmail ?? '')
+    }, report, locale, site)
+  }
+  const { data } = await listStories({ client, query: { lang: locale, limit: 50 }, throwOnError: true })
+  return homeMarkdown(data.items ?? [], locale, site)
+}
+
 export default defineEventHandler(async (event) => {
   if (event.method !== 'GET' && event.method !== 'HEAD') return
   const path = event.path.split('?')[0] ?? ''
   const match = PAGE.exec(path)
   if (!match) return
   const [, locale, kind, slug, page, suffix] = match
-  if (!isMarkdownLocale(locale)) return
+  if (!isLocale(locale)) return
 
   const accept = getRequestHeader(event, 'accept') ?? ''
   // `text/markdown` must rank above `text/html`: a browser advertises
@@ -27,43 +76,12 @@ export default defineEventHandler(async (event) => {
   const wantsMarkdown = accept.includes('text/markdown') && (!accept.includes('text/html') || accept.indexOf('text/markdown') < accept.indexOf('text/html'))
   if (!suffix && !wantsMarkdown) return
 
-  const site = siteOrigin(event)
-  const config = useRuntimeConfig()
-  const api = <T>(url: string, query?: Record<string, string | number>) => $fetch<T>(url, { baseURL: config.apiInternalBase, query })
-  const notFound = () => createError({ statusCode: 404, statusMessage: 'Not found' })
-
   let body: string
   try {
-    if (kind === 'story' && slug) {
-      body = storyMarkdown(await api<StoryDetail>(`/stories/${slug}`, { lang: locale }), locale, site)
-    } else if (kind === 'outlet' && slug) {
-      body = outletMarkdown(await api<OutletDetail>(`/outlets/${slug}`), locale, site)
-    } else if (kind === 'publisher' && slug) {
-      body = publisherMarkdown(await api<PublisherDetail>(`/publishers/${slug}`), locale, site)
-    } else if (page === 'outlet') {
-      body = outletsMarkdown(await api<OutletRead[]>('/outlets'), locale, site)
-    } else if (page === 'balance') {
-      body = balanceMarkdown(await api<BalanceReport>('/balance', { lang: locale }), locale, site)
-    } else if (page === 'methodik') {
-      const [report, outlets] = await Promise.all([api<MethodologyReport>('/methodology'), api<OutletRead[]>('/outlets')])
-      body = methodologyMarkdown(report, outlets, locale, site)
-    } else if (page === 'impressum') {
-      const report = await api<MethodologyReport>('/methodology').catch(() => null)
-      body = imprintMarkdown({
-        name: String(config.public.operatorName ?? ''),
-        address: String(config.public.operatorAddress ?? '').split('|').map(s => s.trim()).filter(Boolean),
-        person: String(config.public.operatorPerson ?? ''),
-        uid: String(config.public.operatorUid ?? ''),
-        register: String(config.public.operatorRegister ?? ''),
-        email: String(config.public.operatorEmail ?? '')
-      }, report, locale, site)
-    } else {
-      const result = await api<{ items: StorySummary[] }>('/stories', { language: locale, limit: 50 })
-      body = homeMarkdown(result.items ?? [], locale, site)
-    }
+    body = await pageMarkdown({ locale, kind, slug, page, site: siteOrigin(event) })
   } catch (error) {
     if ((error as { statusCode?: number })?.statusCode) throw error
-    throw notFound()
+    throw createError({ statusCode: 404, statusMessage: 'Not found' })
   }
 
   setHeader(event, 'vary', 'Accept')

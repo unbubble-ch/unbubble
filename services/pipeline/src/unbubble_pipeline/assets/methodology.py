@@ -9,14 +9,19 @@ from unbubble_pipeline.export_relationships import (
     export_embedding_map,
     export_pair_relationships,
 )
+from unbubble_pipeline.resources import VectorStoreResource
 
 
 @asset(group_name="methodology")
-def methodology_figures(context: AssetExecutionContext) -> Output[int]:
+def methodology_figures(
+    context: AssetExecutionContext, vector_store: VectorStoreResource
+) -> Output[int]:
     """Refresh both real-data figures without erasing a usable old sample."""
     window_start = datetime.now(UTC) - timedelta(days=WINDOW_DAYS)
-    points = export_embedding_map(window_start)
-    pairs = export_pair_relationships(window_start)
+    # Both figures read the same vectors; one store is one connection.
+    store = vector_store.store()
+    points = export_embedding_map(window_start, store)
+    pairs = export_pair_relationships(window_start, store)
     if not points or not pairs:
         raise Failure(
             f"methodology figures incomplete: embedding points={points}, relationship pairs={pairs}"

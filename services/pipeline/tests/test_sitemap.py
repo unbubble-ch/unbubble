@@ -141,8 +141,9 @@ def test_excluded_paths_are_dropped_even_though_the_feed_declares_one_publisher(
     on every entry including the ones under ``/nzz-am-sonntag/``, so the feed
     itself cannot tell the two titles apart. NZZ am Sonntag is measured
     separately by fög, so ingesting it under the ``nzz`` outlet would attach
-    ``nzz.ch``'s score to a different measured title -- the transfer CLAUDE.md
-    3.1 forbids. The URL path is the only discriminator available.
+    ``nzz.ch``'s score to a different measured title -- the transfer
+    ``docs/sources.md`` 3.1 forbids. The URL path is the only discriminator
+    available.
     """
     from unbubble_pipeline.crawl.sitemap import collect
 
@@ -208,8 +209,11 @@ def test_a_zone_name_after_a_space_still_parses() -> None:
 
     parsed = _datetime("2023-06-10 19:52:44 UTC")
     assert parsed is not None
-    assert parsed.year == 2023 and parsed.hour == 19
-    assert parsed.utcoffset() is not None and parsed.utcoffset().total_seconds() == 0
+    assert parsed.year == 2023
+    assert parsed.hour == 19
+    offset = parsed.utcoffset()
+    assert offset is not None
+    assert offset.total_seconds() == 0
 
     assert _datetime("2023-06-10 19:52:44 GMT") is not None
     # Still nothing for genuine rubbish -- the point is to widen the parser, not

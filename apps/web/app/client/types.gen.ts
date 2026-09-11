@@ -5,21 +5,6 @@ export type ClientOptions = {
 };
 
 /**
- * AlphaFeedback
- */
-export type AlphaFeedback = {
-    language: Language;
-    /**
-     * Note
-     */
-    note: string;
-    /**
-     * Version
-     */
-    version: number;
-};
-
-/**
  * AnalysisBreakdown
  *
  * How much source material supports the within-article bias checks.
@@ -211,7 +196,7 @@ export type BalanceScope = {
  *
  * How often an outlet publishes.
  *
- * WOZ and Weltwoche are weeklies: CLAUDE.md 3.2 notes they "enrich stories
+ * WOZ and Weltwoche are weeklies: docs/sources.md 3.2 notes they "enrich stories
  * rather than trigger them". Monitoring has to expect their silence, and
  * Phase 2 clustering will need the same distinction.
  */
@@ -552,6 +537,24 @@ export type EmbeddingPoint = {
      * Y
      */
     y: number;
+};
+
+/**
+ * ErrorDetail
+ *
+ * FastAPI's own error shape, declared so the client can see it.
+ *
+ * Deliberately not a `DisplaySchema`: that base exists to mark what may be
+ * served *from the stores*, and inheriting it here would put an error message
+ * under a guarantee that has nothing to say about it.
+ */
+export type ErrorDetail = {
+    /**
+     * Detail
+     *
+     * What was not found, in one sentence.
+     */
+    detail: string;
 };
 
 /**
@@ -935,10 +938,6 @@ export type NewsroomRead = {
  * OutletDetail
  */
 export type OutletDetail = {
-    /**
-     * Article Count 30D
-     */
-    article_count_30d?: number;
     cadence: Cadence;
     description_md?: I18nString | null;
     /**
@@ -965,11 +964,11 @@ export type OutletDetail = {
     /**
      * Lean Left Max
      */
-    lean_left_max?: number;
+    lean_left_max: number;
     /**
      * Lean Right Min
      */
-    lean_right_min?: number;
+    lean_right_min: number;
     /**
      * Logo
      */
@@ -1046,11 +1045,11 @@ export type OutletRead = {
     /**
      * Lean Left Max
      */
-    lean_left_max?: number;
+    lean_left_max: number;
     /**
      * Lean Right Min
      */
-    lean_right_min?: number;
+    lean_right_min: number;
     /**
      * Logo
      */
@@ -1268,7 +1267,7 @@ export type Perspective = {
  * Separate from `OwnerRead`, which rides along on every outlet and must stay
  * small. This is the profile page: who controls the house, in what legal form,
  * and which newsrooms and mastheads answer to it -- the ownership-concentration
- * picture CLAUDE.md 1.2 calls a media-literacy feature in its own right, since
+ * picture docs/product.md 1.2 calls a media-literacy feature in its own right, since
  * the same article appearing under seven titles is one newsroom's work.
  */
 export type PublisherDetail = {
@@ -1368,7 +1367,7 @@ export type PublisherNewsroom = {
  *
  * Every value here must be backed by research with a citation: unbubble never
  * says an outlet is accurate or biased in its own voice, the study does
- * (CLAUDE.md 1.3).
+ * (docs/product.md 1.3).
  */
 export type RatingDimension = 'left_right' | 'factuality' | 'quality';
 
@@ -1405,7 +1404,7 @@ export type RatingRead = {
  * article has a language. Shares are reported against `newsrooms_tracked`
  * because unbubble follows seven German-language newsrooms against two French
  * and two Italian -- an absolute count would read our own source list as
- * indifference in the Romandie (CLAUDE.md 8.2).
+ * indifference in the Romandie (docs/product.md 8.2).
  */
 export type RegionBreakdown = {
     /**
@@ -1544,10 +1543,10 @@ export type SourceStats = {
  * A **separate field from `sources`**, and the separation is the whole point:
  * the gate counts newsrooms through `sources` and the page prints both counts as
  * its transparency feature, so nothing here may touch either number
- * (CLAUDE.md 6). It renders in the same list as the other articles, marked,
+ * (docs/ARCHITECTURE.md 6). It renders in the same list as the other articles, marked,
  * because the reader should be able to see that this particular choice is less
  * about getting informed and more about getting a perspective on the wider
- * subject (CLAUDE.md 1.4).
+ * subject (docs/product.md 1.4).
  *
  * It carries a newsroom already counted under `sources` as readily as one that
  * is not, because a newsroom that reported the event *and* argued about it has
@@ -1634,6 +1633,30 @@ export type StoryDetail = {
      * Unique Perspective
      */
     unique_perspective?: boolean;
+};
+
+/**
+ * StoryFeedback
+ *
+ * A tester's note, pinned to the version they actually read.
+ *
+ * The version matters: syntheses are append-only and a story can be
+ * re-synthesised between someone reading it and writing about it, so a note
+ * that did not name a version would be filed against text nobody complained
+ * about.
+ */
+export type StoryFeedback = {
+    language: Language;
+    /**
+     * Note
+     */
+    note: string;
+    /**
+     * Version
+     *
+     * The synthesis version the reader saw.
+     */
+    version: number;
 };
 
 /**
@@ -1976,63 +1999,105 @@ export type ValidationError = {
     type: string;
 };
 
-export type BalanceData = {
-    body?: never;
-    headers?: {
-        /**
-         * Accept-Language
-         */
-        'accept-language'?: string | null;
-    };
-    path?: never;
-    query?: {
-        /**
-         * Per Section
-         */
-        per_section?: number;
-        /**
-         * Lang
-         */
-        lang?: string | null;
-    };
-    url: '/balance';
-};
-
-export type BalanceErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type BalanceError = BalanceErrors[keyof BalanceErrors];
-
-export type BalanceResponses = {
-    /**
-     * Successful Response
-     */
-    200: BalanceReport;
-};
-
-export type BalanceResponse = BalanceResponses[keyof BalanceResponses];
-
-export type HealthData = {
+export type GetHealthData = {
     body?: never;
     path?: never;
     query?: never;
     url: '/health';
 };
 
-export type HealthResponses = {
+export type GetHealthErrors = {
+    /**
+     * The database did not answer.
+     */
+    503: ErrorDetail;
+};
+
+export type GetHealthError = GetHealthErrors[keyof GetHealthErrors];
+
+export type GetHealthResponses = {
     /**
      * Successful Response
      */
     200: Health;
 };
 
-export type HealthResponse = HealthResponses[keyof HealthResponses];
+export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
 
-export type HomeData = {
+export type GetReadinessData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/ready';
+};
+
+export type GetReadinessErrors = {
+    /**
+     * Cannot serve current data: see the reason in the detail.
+     */
+    503: ErrorDetail;
+};
+
+export type GetReadinessError = GetReadinessErrors[keyof GetReadinessErrors];
+
+export type GetReadinessResponses = {
+    /**
+     * Response Get Readiness
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: string;
+    };
+};
+
+export type GetReadinessResponse = GetReadinessResponses[keyof GetReadinessResponses];
+
+export type SubmitStoryFeedbackData = {
+    body: StoryFeedback;
+    headers?: {
+        /**
+         * X-Alpha-Feedback
+         */
+        'x-alpha-feedback'?: string | null;
+    };
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/v1/feedback/stories/{slug}';
+};
+
+export type SubmitStoryFeedbackErrors = {
+    /**
+     * No such resource, or it is not published.
+     */
+    404: ErrorDetail;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SubmitStoryFeedbackError = SubmitStoryFeedbackErrors[keyof SubmitStoryFeedbackErrors];
+
+export type SubmitStoryFeedbackResponses = {
+    /**
+     * Response Submit Story Feedback
+     *
+     * Successful Response
+     */
+    201: {
+        [key: string]: string;
+    };
+};
+
+export type SubmitStoryFeedbackResponse = SubmitStoryFeedbackResponses[keyof SubmitStoryFeedbackResponses];
+
+export type GetFrontPageData = {
     body?: never;
     headers?: {
         /**
@@ -2051,28 +2116,68 @@ export type HomeData = {
          */
         lang?: string | null;
     };
-    url: '/home';
+    url: '/v1/frontpage';
 };
 
-export type HomeErrors = {
+export type GetFrontPageErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type HomeError = HomeErrors[keyof HomeErrors];
+export type GetFrontPageError = GetFrontPageErrors[keyof GetFrontPageErrors];
 
-export type HomeResponses = {
+export type GetFrontPageResponses = {
     /**
      * Successful Response
      */
     200: HomePage;
 };
 
-export type HomeResponse = HomeResponses[keyof HomeResponses];
+export type GetFrontPageResponse = GetFrontPageResponses[keyof GetFrontPageResponses];
 
-export type MethodologyData = {
+export type GetBalanceReportData = {
+    body?: never;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Per Section
+         */
+        per_section?: number;
+        /**
+         * Lang
+         */
+        lang?: string | null;
+    };
+    url: '/v1/frontpage/balance';
+};
+
+export type GetBalanceReportErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetBalanceReportError = GetBalanceReportErrors[keyof GetBalanceReportErrors];
+
+export type GetBalanceReportResponses = {
+    /**
+     * Successful Response
+     */
+    200: BalanceReport;
+};
+
+export type GetBalanceReportResponse = GetBalanceReportResponses[keyof GetBalanceReportResponses];
+
+export type GetMethodologyReportData = {
     body?: never;
     path?: never;
     query?: {
@@ -2081,64 +2186,64 @@ export type MethodologyData = {
          */
         window_days?: number;
     };
-    url: '/methodology';
+    url: '/v1/methodology';
 };
 
-export type MethodologyErrors = {
+export type GetMethodologyReportErrors = {
     /**
      * Validation Error
      */
     422: HttpValidationError;
 };
 
-export type MethodologyError = MethodologyErrors[keyof MethodologyErrors];
+export type GetMethodologyReportError = GetMethodologyReportErrors[keyof GetMethodologyReportErrors];
 
-export type MethodologyResponses = {
+export type GetMethodologyReportResponses = {
     /**
      * Successful Response
      */
     200: MethodologyReport;
 };
 
-export type MethodologyResponse = MethodologyResponses[keyof MethodologyResponses];
+export type GetMethodologyReportResponse = GetMethodologyReportResponses[keyof GetMethodologyReportResponses];
 
-export type EmbeddingMapData = {
+export type GetEmbeddingMapData = {
     body?: never;
     path?: never;
     query?: never;
-    url: '/methodology/embedding-map';
+    url: '/v1/methodology/embedding-map';
 };
 
-export type EmbeddingMapResponses = {
+export type GetEmbeddingMapResponses = {
     /**
      * Successful Response
      */
     200: EmbeddingMap;
 };
 
-export type EmbeddingMapResponse = EmbeddingMapResponses[keyof EmbeddingMapResponses];
+export type GetEmbeddingMapResponse = GetEmbeddingMapResponses[keyof GetEmbeddingMapResponses];
 
-export type PairRelationshipsData = {
+export type GetPairRelationshipsData = {
     body?: never;
     path?: never;
     query?: never;
-    url: '/methodology/pair-relationships';
+    url: '/v1/methodology/pair-relationships';
 };
 
-export type PairRelationshipsResponses = {
+export type GetPairRelationshipsResponses = {
     /**
      * Successful Response
      */
     200: RelationshipSample;
 };
 
-export type PairRelationshipsResponse = PairRelationshipsResponses[keyof PairRelationshipsResponses];
+export type GetPairRelationshipsResponse = GetPairRelationshipsResponses[keyof GetPairRelationshipsResponses];
 
 export type ListOutletsData = {
     body?: never;
     path?: never;
     query?: never;
-    url: '/outlets';
+    url: '/v1/outlets';
 };
 
 export type ListOutletsResponses = {
@@ -2161,10 +2266,14 @@ export type GetOutletData = {
         slug: string;
     };
     query?: never;
-    url: '/outlets/{slug}';
+    url: '/v1/outlets/{slug}';
 };
 
 export type GetOutletErrors = {
+    /**
+     * No such resource, or it is not published.
+     */
+    404: ErrorDetail;
     /**
      * Validation Error
      */
@@ -2186,7 +2295,7 @@ export type ListPublishersData = {
     body?: never;
     path?: never;
     query?: never;
-    url: '/publishers';
+    url: '/v1/publishers';
 };
 
 export type ListPublishersResponses = {
@@ -2209,10 +2318,14 @@ export type GetPublisherData = {
         slug: string;
     };
     query?: never;
-    url: '/publishers/{slug}';
+    url: '/v1/publishers/{slug}';
 };
 
 export type GetPublisherErrors = {
+    /**
+     * No such resource, or it is not published.
+     */
+    404: ErrorDetail;
     /**
      * Validation Error
      */
@@ -2229,26 +2342,6 @@ export type GetPublisherResponses = {
 };
 
 export type GetPublisherResponse = GetPublisherResponses[keyof GetPublisherResponses];
-
-export type ReadyData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/ready';
-};
-
-export type ReadyResponses = {
-    /**
-     * Response Ready
-     *
-     * Successful Response
-     */
-    200: {
-        [key: string]: string;
-    };
-};
-
-export type ReadyResponse = ReadyResponses[keyof ReadyResponses];
 
 export type ListStoriesData = {
     body?: never;
@@ -2281,7 +2374,7 @@ export type ListStoriesData = {
          */
         lang?: string | null;
     };
-    url: '/stories';
+    url: '/v1/stories';
 };
 
 export type ListStoriesErrors = {
@@ -2322,10 +2415,14 @@ export type GetStoryData = {
          */
         lang?: string | null;
     };
-    url: '/stories/{slug}';
+    url: '/v1/stories/{slug}';
 };
 
 export type GetStoryErrors = {
+    /**
+     * No such resource, or it is not published.
+     */
+    404: ErrorDetail;
     /**
      * Validation Error
      */
@@ -2342,43 +2439,3 @@ export type GetStoryResponses = {
 };
 
 export type GetStoryResponse = GetStoryResponses[keyof GetStoryResponses];
-
-export type FlagStoryData = {
-    body: AlphaFeedback;
-    headers?: {
-        /**
-         * X-Alpha-Feedback
-         */
-        'x-alpha-feedback'?: string | null;
-    };
-    path: {
-        /**
-         * Slug
-         */
-        slug: string;
-    };
-    query?: never;
-    url: '/stories/{slug}/feedback';
-};
-
-export type FlagStoryErrors = {
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type FlagStoryError = FlagStoryErrors[keyof FlagStoryErrors];
-
-export type FlagStoryResponses = {
-    /**
-     * Response Flag Story
-     *
-     * Successful Response
-     */
-    201: {
-        [key: string]: string;
-    };
-};
-
-export type FlagStoryResponse = FlagStoryResponses[keyof FlagStoryResponses];

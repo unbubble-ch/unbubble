@@ -1,7 +1,7 @@
 """Full-text extraction with trafilatura.
 
 What comes out of here goes into the analysis store only. It has no schema, no
-API path, and a purge date (CLAUDE.md 2.2).
+API path, and a purge date (docs/legal.md 2.2).
 """
 
 from dataclasses import dataclass

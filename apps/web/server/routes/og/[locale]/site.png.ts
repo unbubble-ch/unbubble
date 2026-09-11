@@ -2,9 +2,11 @@
  * The default social card, for every page that is not a story: the wordmark,
  * the tagline in the page's language, and the three languages the site speaks.
  */
+import { isLocale } from '#shared/domain/locales'
+
 export default defineEventHandler(async (event) => {
-  const locale = asOgLocale(getRouterParam(event, 'locale'))
-  if (!locale) throw createError({ statusCode: 404 })
+  const locale = getRouterParam(event, 'locale')
+  if (!isLocale(locale)) throw createError({ statusCode: 404 })
 
   ogHeaders(event)
   return cachedOgPng(`site:${locale}`, async () => sheet([

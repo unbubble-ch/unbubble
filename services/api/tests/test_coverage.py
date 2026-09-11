@@ -9,7 +9,8 @@ no source for.
 
 import uuid
 
-from unbubble_api.coverage import bucket_of, describe, outlet_read
+from unbubble_api.coverage import bucket_of, describe
+from unbubble_api.mappers import outlet_read
 from unbubble_core.config import Settings
 from unbubble_core.enums import Cadence, Language, PaywallModel, RatingDimension
 from unbubble_core.models import Article, Newsroom, Outlet, OutletRating, Owner
@@ -120,7 +121,7 @@ def test_bucket_of_agrees_with_the_buckets_describe_builds() -> None:
 
 def test_syndicated_copies_count_as_one_newsroom() -> None:
     """Several mastheads carrying one text is the illusion of plural coverage
-    this product exists to expose (CLAUDE.md 1.2)."""
+    this product exists to expose (docs/product.md 1.2)."""
     group = uuid.uuid4()
     articles = [
         make_article(make_outlet(f"masthead-{i}", lean=5.0), syndication_group=group)
@@ -214,7 +215,7 @@ def test_commentary_is_a_separate_field_from_the_counted_sources() -> None:
     """A commentary must not move either number the story page prints.
 
     The gate counts newsrooms through `sources` and the page shows "X Artikel,
-    Y Redaktionen" as its syndication-transparency feature (CLAUDE.md 3.3), so
+    Y Redaktionen" as its syndication-transparency feature (docs/sources.md 3.3), so
     folding commentary into that list would quietly inflate both. It is a
     separate field for that reason, and the schema is the place to assert it --
     the browser renders the two lists together, marked, and only the structure

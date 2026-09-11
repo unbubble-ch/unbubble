@@ -1,4 +1,4 @@
-"""Cost and latency logging for every model call (CLAUDE.md 7.4).
+"""Cost and latency logging for every model call (docs/ARCHITECTURE.md 7.4).
 
 Every call lands in ``llm_call``, successes and failures alike. Two reasons:
 inference spend has to be visible before it surprises anyone, and a rising

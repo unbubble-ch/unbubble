@@ -18,8 +18,8 @@ from pydantic import BaseModel, ConfigDict
 
 from unbubble_core.enums import Language
 from unbubble_core.llm.client import CallResult, LlmClient
-from unbubble_core.llm.langid import detect
 from unbubble_core.llm.prompts import load_prompt, render
+from unbubble_core.text import detect
 
 PROMPT = "translate_headline_v2"
 SYSTEM = (
@@ -55,7 +55,7 @@ def translate_headline(
     The `CallResult` comes back so the caller can write it to `llm_call`. This
     function cannot: it lives in core and has no database session. Without it a
     few hundred calls a day were absent from cost and latency reporting
-    entirely, which is the same gap CLAUDE.md 7.4 exists to close.
+    entirely, which is the same gap docs/ARCHITECTURE.md 7.4 exists to close.
     """
     template, _version = load_prompt(PROMPT)
     user = render(

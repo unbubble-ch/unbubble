@@ -18,9 +18,10 @@ Italian-language title. So the region and ownership sections are always sound,
 and the political ones say how many newsrooms they rest on.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated
 
 import structlog
 from fastapi import APIRouter, Query
@@ -28,12 +29,9 @@ from sqlalchemy.orm import Session
 
 from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
-from unbubble_api.routers.stories import (
-    _headlines,
-    _published_stories,
-    _release_loads,
-    _summary,
-)
+from unbubble_api.mappers import story_summary
+from unbubble_api.queries import published_headlines, published_stories, release_loads
+from unbubble_api.schemas import HomePage, Section
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language
 from unbubble_core.frontpage import (
@@ -51,58 +49,15 @@ from unbubble_core.frontpage import (
     fresh_pool,
     relevance,
     select,
+    spec_of,
     unplaced,
 )
-from unbubble_core.schemas import DisplaySchema, StorySummary
+from unbubble_core.models import Story
+from unbubble_core.schemas import StorySummary
 
 log = structlog.get_logger(__name__)
 
-router = APIRouter(prefix="/home", tags=["home"])
-
-
-class Section(DisplaySchema):
-    """A titled list of stories, plus why these stories are in it."""
-
-    key: str
-    stories: list[StorySummary] = []
-    #: Populated only for sections that depend on fög ratings, so the UI can say
-    #: what the claim rests on instead of implying completeness.
-    rated_newsrooms: int | None = None
-    #: How many stories were placed here before the display cap. The UI shows
-    #: it beside "alle anzeigen", so a capped row says so rather than looking
-    #: like the whole answer.
-    total: int = 0
-    #: How the row is rendered. Horizontal rows scroll with arrows; the vertical
-    #: one paginates. A layout hint rather than a component name, because the
-    #: decision is editorial -- a blind-spot row is meant to be scanned, the
-    #: newest list to be read down.
-    layout: Literal["carousel", "list"] = "carousel"
-
-
-class HomePage(DisplaySchema):
-    """The front page as a uniform list, not a fixed set of named slots.
-
-    It used to be one field per section, each a different shape -- `Section` here,
-    a bare list there, a dict of lists for the regions. That forced the frontend
-    to know every section by name and hard-code its own copy of the ordering, and
-    it made "add a section" a change in three files. A list the page loops over
-    also means every row gets the same carousel, cap and "show all" behaviour for
-    free.
-    """
-
-    #: The single most relevant story, rendered as the hero and excluded from
-    #: every section below so it is never shown twice.
-    lead: StorySummary | None = None
-    sections: list[Section] = []
-    #: How many of each balance class the page is showing. Surfaced rather than
-    #: kept internal: the whole reason `select` round-robins is that publication
-    #: volume must not become editorial weighting, and a number the reader can
-    #: see is a stronger claim than a promise in a methodology page.
-    balance: dict[str, int] = {}
-
-
-#: Which rows read vertically. Everything else is a horizontal carousel.
-_VERTICAL: frozenset[str] = frozenset({"for_the_left", "for_the_right", "latest"})
+router = APIRouter(prefix="/frontpage", tags=["frontpage"])
 
 
 @dataclass(slots=True)
@@ -113,7 +68,7 @@ class Assembled:
     reads the same object the page was rendered from. Recomputing the selection
     beside it would be a second implementation of the ranking, and a second
     implementation is how the newsroom count came to disagree with itself in
-    three places (CLAUDE.md 9, Phase 4).
+    three places (docs/project-status.md 9, Phase 4).
     """
 
     summaries: list[StorySummary]
@@ -128,16 +83,29 @@ def assemble(
     language: Language,
     settings: Settings,
     cap: int,
+    *,
+    stories: list[Story] | None = None,
+    tracked: Mapping[str, int] | None = None,
 ) -> Assembled | None:
-    """Select, rank and place every published story. None when there are none."""
-    stories = list(db.scalars(_published_stories().options(*_release_loads())))
+    """Select, rank and place every published story. None when there are none.
+
+    `stories` and `tracked` let a caller that has already loaded the corpus hand
+    it over. The balance dashboard is the case that matters: it reads every
+    published story for its own per-article analysis and then asks for the page,
+    so without this it loaded the whole corpus, with its release snapshot and
+    outlet graph, twice per request.
+    """
+    if stories is None:
+        stories = list(db.scalars(published_stories().options(*release_loads())))
     if not stories:
         return None
 
-    headlines = _headlines(db, [story.id for story in stories], language)
-    tracked = tracked_newsrooms(db)
+    headlines = published_headlines(db, [story.id for story in stories], language)
+    if tracked is None:
+        tracked = tracked_newsrooms(db)
     summaries = [
-        _summary(story, headlines.get(story.id), language, settings, tracked) for story in stories
+        story_summary(story, headlines.get(story.id), language, settings, tracked)
+        for story in stories
     ]
 
     now = datetime.now(UTC)
@@ -267,14 +235,14 @@ def assemble(
             key=key,
             stories=[by_id[row.story_id] for row in rows[: section_cap(key)]],
             total=len(rows),
-            layout="list" if key in _VERTICAL else "carousel",
+            layout=spec_of(key).layout,
             rated_newsrooms=(
                 sum(
                     1
                     for summary in (by_id[row.story_id] for row in rows[: section_cap(key)])
                     if summary.coverage.lean_spread is not None
                 )
-                if key in _RATED_SECTIONS
+                if spec_of(key).rated_claim
                 else None
             ),
         )
@@ -301,7 +269,7 @@ def assemble(
 
 
 @router.get("", summary="Front page")
-def home(
+def get_front_page(
     db: DbSession,
     language: CurrentLanguage,
     settings: AppSettings,
@@ -313,8 +281,3 @@ def home(
     if built is None:
         return HomePage()
     return HomePage(lead=built.lead, sections=built.sections, balance=built.counts)
-
-
-#: Sections whose heading rests on a fög rating, so the UI can say how many
-#: rated newsrooms the claim covers rather than implying completeness.
-_RATED_SECTIONS: frozenset[str] = frozenset({"for_the_left", "for_the_right", "most_contested"})

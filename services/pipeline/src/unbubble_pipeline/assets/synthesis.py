@@ -3,7 +3,7 @@
 Extract once per article, then synthesise once per output language. Never
 generate one language and translate: Apertus reads DE/FR/IT natively, and
 feeding it the extracts in their original wording is what preserves the nuance
-the whole product is about (CLAUDE.md 7.1).
+the whole product is about (docs/ARCHITECTURE.md 7.1).
 """
 
 import uuid
@@ -19,56 +19,23 @@ from dagster import (
     asset,
 )
 from sqlalchemy import func, select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import Session, selectinload
 
-from unbubble_core.config import get_settings
+from unbubble_core.config import Settings, get_settings
 from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
-from unbubble_core.llm.budget import over_cap, spend_today, unpriced_today
+from unbubble_core.llm.client import LlmClient
 from unbubble_core.models import Article, Story, Synthesis
 from unbubble_core.releases import ReleaseNotReadyError, release_story
+from unbubble_core.spend import over_cap, spend_today, unpriced_today
+from unbubble_pipeline.assets._common import fail_if_nothing_worked
 from unbubble_pipeline.assets.clustering import link_commentary, story_gate
 from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 from unbubble_pipeline.resources import LlmResource, PostgresResource
-from unbubble_pipeline.synthesis import stage1, stage2, triage
+from unbubble_pipeline.review import newest_drafts, review_queue
+from unbubble_pipeline.synthesis import selection, stage1, stage2, triage
 
 GROUP = "synthesis"
 RETRY = RetryPolicy(max_retries=1, delay=60)
-
-
-MIN_FAILED_FOR_OUTAGE = 3
-
-
-def _fail_if_nothing_worked(
-    *, asset: str, done: int, failed: int, min_failed: int = MIN_FAILED_FOR_OUTAGE
-) -> None:
-    """Raise when a batch was attempted and every single call failed.
-
-    This is the lesson of 2026-08-21/22, when an absent credential made every
-    call fail for over a day while the asset reported success: it had genuinely
-    processed its batch, and `done == 0` was just a number in the metadata that
-    nobody was reading. A run that achieves nothing must be red, because the
-    Dagster UI is the only thing watching until error tracking is wired up.
-
-    Deliberately not a failure rate. Some failures are normal -- a model that
-    will not produce valid JSON for one article is a dead letter, not an
-    outage -- so only "attempted work, achieved none" is treated as broken.
-
-    And not on a sample of one. On 2026-08-28 a run with exactly one pending
-    article met a model that returned an empty body twice for it; "all 1 calls
-    failed" read as an outage, the step retried, failed again, and the whole
-    lane went red over one dead letter. Below `min_failed` attempts a total
-    loss is still reported in the metadata and the per-item logs, but it is a
-    bad item, not a broken provider.
-    """
-    if done == 0 and failed >= min_failed:
-        raise Failure(
-            description=(
-                f"{asset}: all {failed} calls failed and nothing was produced. "
-                "This is an outage, not a bad batch -- check the credential, the "
-                "provider and the rate limit before re-running."
-            ),
-            metadata={"attempted": failed, "succeeded": 0},
-        )
 
 
 class SynthesizeConfig(Config):
@@ -77,11 +44,17 @@ class SynthesizeConfig(Config):
     Both default to the settings, so the hourly schedule needs no config. A
     backfill sets `limit` to scope the work and `max_usd` to put a ceiling under
     the daily cap -- "twenty stories, at most two dollars" is a statement someone
-    can make before a prompt change goes to the whole corpus (CLAUDE.md 7.4).
+    can make before a prompt change goes to the whole corpus (docs/ARCHITECTURE.md 7.4).
     """
 
     limit: int | None = None
     max_usd: float | None = None
+
+
+#: One spelling of the reason across all three LLM assets. An operator reading
+#: a run's metadata after a quiet hour should see the same phrase whichever
+#: asset stopped, not three that have to be recognised separately.
+_CAP_REACHED = "daily spend cap reached"
 
 
 def _budget_left(
@@ -128,7 +101,7 @@ def extract_article(
     """
     settings = get_settings()
     if not _budget_left(context, db, None):
-        return Output(0, metadata={"skipped": "daily spend cap reached"})
+        return Output(0, metadata={"skipped": _CAP_REACHED})
     client = llm.client()
     done = failed = vanished = 0
 
@@ -163,7 +136,7 @@ def extract_article(
                 # Keeps the run's event log warm for the zombie check; see synthesize.
                 context.log.info("extracted %d/%d (%d failed)", index, len(article_ids), failed)
 
-    _fail_if_nothing_worked(asset="extract_article", done=done, failed=failed)
+    fail_if_nothing_worked(asset="extract_article", done=done, failed=failed)
 
     with db.session() as session:
         total = session.scalar(
@@ -175,6 +148,11 @@ def extract_article(
         metadata={
             "extracted": done,
             "failed": failed,
+            # Articles that disappeared between the query and the fetch, which
+            # retention does routinely. Counted and then dropped before, so the
+            # three outcomes did not add up to the batch and this asset said
+            # less than the headline backfill beside it.
+            "vanished": vanished,
             "extractions_total": total or 0,
             "model": settings.model_extraction,
         },
@@ -230,7 +208,7 @@ def translate_headlines(
     # Outage, not quality: raise only when every call to the provider failed.
     # Twenty successful calls whose answers were all rejected as unusable is a
     # real finding, and it is reported below -- but it once failed the whole run.
-    _fail_if_nothing_worked(
+    fail_if_nothing_worked(
         asset="translate_headlines",
         done=attempted - provider_failures,
         failed=provider_failures,
@@ -276,21 +254,21 @@ def synthesize(
     ``rejected`` rather than dropped -- the review UI needs to see what was
     wrong -- and the story still publishes from extracts with "Zusammenfassung
     folgt". A story page never depends on the hardest model call succeeding
-    (CLAUDE.md 7.3).
+    (docs/ARCHITECTURE.md 7.3).
 
     Nothing is marked published here. Launch runs in "a human approves
-    everything" mode (CLAUDE.md 7.4).
+    everything" mode (docs/ARCHITECTURE.md 7.4).
     """
     settings = get_settings()
     if not _budget_left(context, db, config.max_usd):
-        return Output(0, metadata={"skipped": "daily spend cap reached"})
+        return Output(0, metadata={"skipped": _CAP_REACHED})
     client = llm.client()
     prompt_version = stage2.current_prompt_version()
     totals = {"published": 0, "rejected": 0, "failed": 0, "skipped": 0}
     limit = config.limit if config.limit is not None else settings.synthesis_batch_size
 
     with db.session() as session:
-        stories = stage2.stories_needing_synthesis(session, prompt_version, limit)
+        stories = selection.stories_needing_synthesis(session, prompt_version, limit)
         story_ids = [story.id for story in stories]
         context.log.info("synthesising %d stories at prompt %s", len(story_ids), prompt_version)
 
@@ -318,7 +296,7 @@ def synthesize(
             # like a zombie.
             context.log.info("synthesised %d/%d: %s", index, len(story_ids), slug)
 
-    _fail_if_nothing_worked(
+    fail_if_nothing_worked(
         asset="synthesize",
         done=totals["published"] + totals["rejected"],
         failed=totals["failed"],
@@ -354,6 +332,66 @@ def synthesize(
     )
 
 
+def _awaiting_review(session: Session) -> list[str]:
+    """The slugs to review next, most useful first.
+
+    Candidates included. The gate creates every promoted story as CANDIDATE and
+    approval is what publishes it -- so a triage that only looked at PUBLISHED
+    stories could never publish anything new. Found 2026-08-28 16:53: 30 stories
+    promoted that day, 25 synthesised, none triaged, newest published story from
+    11:18. HELD stays out: a human held it, and only a human lets it go.
+
+    Candidates first -- they have nothing on the page until triaged -- and
+    stories whose current drafts already carry a verdict are dropped *here*,
+    before the batch is cut. Skipping them inside the batch let ~150
+    already-raised stories fill all 100 slots every run while the day's new
+    stories sat at the tail (2026-08-28, 17:13).
+    """
+    entries = [
+        e
+        for e in review_queue(session)
+        if e.status in (StoryStatus.PUBLISHED, StoryStatus.CANDIDATE) and e.verdict is None
+    ]
+    entries.sort(key=lambda e: (e.status != StoryStatus.CANDIDATE, -e.newsrooms, e.slug))
+    return [e.slug for e in entries]
+
+
+def _triage_slug(
+    session: Session,
+    slug: str,
+    client: LlmClient,
+    settings: Settings,
+    *,
+    advisory_enabled: bool,
+) -> tuple[str, str]:
+    """Review one story inside its own locked transaction, and release it if approved.
+
+    The outcome word is what the caller tallies; an empty summary means there
+    was nothing for a human to read.
+    """
+    story = session.scalar(
+        select(Story)
+        .options(selectinload(Story.syntheses).selectinload(Synthesis.reviews))
+        .where(Story.slug == slug)
+        .with_for_update()
+    )
+    if story is None:
+        return "vanished", ""
+    drafts = newest_drafts(story)
+    if set(drafts) != {language.value for language in ALL_LANGUAGES}:
+        return "skipped", ""
+    if triage.already_triaged(drafts):
+        return "skipped", ""
+    outcome = triage.triage_story(
+        session, story, drafts, client, settings, advisory_enabled=advisory_enabled
+    )
+    if outcome is None:
+        return "failed", ""
+    if outcome.published:
+        release_story(session, story, drafts)
+    return outcome.verdict, outcome.summary
+
+
 @asset(
     group_name=GROUP,
     compute_kind="apertus",
@@ -372,59 +410,22 @@ def triage_syntheses(
     un-triaged and is retried next run, and if *every* call failed the asset
     fails, because that is an outage and not a batch of hard cases.
     """
-    from unbubble_pipeline.review import newest_drafts, review_queue
-
     settings = get_settings()
     advisory_enabled = _budget_left(context, db, None)
     if not advisory_enabled and settings.release_policy != "private_alpha":
-        return Output(0, metadata={"skipped": "daily spend cap reached"})
+        return Output(0, metadata={"skipped": _CAP_REACHED})
     client = llm.client()
     approved = raised = failed = skipped = 0
     with db.session() as session:
-        # Candidates included. The gate creates every promoted story as
-        # CANDIDATE and approval is what publishes it -- so a triage that only
-        # looked at PUBLISHED stories could never publish anything new. Found
-        # 2026-08-28 16:53: 30 stories promoted that day, 25 synthesised, none
-        # triaged, newest published story from 11:18. HELD stays out: a human
-        # held it, and only a human lets it go.
-        # Candidates first -- they have nothing on the page until triaged --
-        # and stories whose current drafts already carry a verdict are dropped
-        # *here*, before the batch is cut. Skipping them inside the batch let
-        # ~150 already-raised stories fill all 100 slots every run while the
-        # day's new stories sat at the tail (2026-08-28, 17:13).
-        entries = [
-            e
-            for e in review_queue(session)
-            if e.status in (StoryStatus.PUBLISHED, StoryStatus.CANDIDATE) and e.verdict is None
-        ]
-        entries.sort(key=lambda e: (e.status != StoryStatus.CANDIDATE, -e.newsrooms, e.slug))
-        queue = [e.slug for e in entries]
+        queue = _awaiting_review(session)
     context.log.info("%d stories awaiting review", len(queue))
 
     def one(slug: str) -> tuple[str, str]:
         try:
             with db.session() as session:
-                story = session.scalar(
-                    select(Story)
-                    .options(selectinload(Story.syntheses).selectinload(Synthesis.reviews))
-                    .where(Story.slug == slug)
-                    .with_for_update()
+                return _triage_slug(
+                    session, slug, client, settings, advisory_enabled=advisory_enabled
                 )
-                if story is None:
-                    return "vanished", ""
-                drafts = newest_drafts(story)
-                if set(drafts) != {language.value for language in ALL_LANGUAGES}:
-                    return "skipped", ""
-                if triage.already_triaged(drafts):
-                    return "skipped", ""
-                outcome = triage.triage_story(
-                    session, story, drafts, client, settings, advisory_enabled=advisory_enabled
-                )
-                if outcome is None:
-                    return "failed", ""
-                if outcome.published:
-                    release_story(session, story, drafts)
-                return outcome.verdict, outcome.summary
         except ReleaseNotReadyError as exc:
             # One stale or incomplete story must not roll back the other
             # independent story transactions in this batch. The session
@@ -457,7 +458,7 @@ def triage_syntheses(
                     raised,
                     failed,
                 )
-    _fail_if_nothing_worked(asset="triage_syntheses", done=approved + raised, failed=failed)
+    fail_if_nothing_worked(asset="triage_syntheses", done=approved + raised, failed=failed)
     return Output(
         approved + raised,
         metadata={

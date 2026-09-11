@@ -1,7 +1,7 @@
 """``python -m unbubble_pipeline.telegram_bot`` -- approve syntheses from a phone.
 
-Launch policy is "a human approves everything" (CLAUDE.md 7.4), and human review
-time is the scarce resource in the whole plan (CLAUDE.md 9). A queue that can
+Launch policy is "a human approves everything" (docs/ARCHITECTURE.md 7.4), and human review
+time is the scarce resource in the whole plan (docs/project-status.md 9). A queue that can
 only be worked from a terminal is a queue worked once a day; one that can be
 worked from a phone in a tram is worked continuously. That is the entire
 rationale for this file.
@@ -40,6 +40,7 @@ from sqlalchemy.orm import Session, selectinload
 from unbubble_core.config import Settings, get_settings
 from unbubble_core.db import session_scope
 from unbubble_core.models import Story
+from unbubble_pipeline.notify.telegram import Telegram
 from unbubble_pipeline.review import (
     approve_story,
     draft_fingerprint,
@@ -49,8 +50,6 @@ from unbubble_pipeline.review import (
 )
 
 log = structlog.get_logger(__name__)
-
-API = "https://api.telegram.org"
 
 #: Telegram rejects messages over 4096 characters. Leave room for the header
 #: and the truncation notice.
@@ -64,7 +63,7 @@ CALLBACK_LIMIT = 64
 #: No score is asked for, and none is recorded. The judgement is already binary:
 #: a reviewer who does not think a synthesis is good enough does not approve it,
 #: so a 1-to-5 scale on top asks the same question twice and slows the queue --
-#: which matters, because review time is the scarce resource (CLAUDE.md 9). The
+#: which matters, because review time is the scarce resource (docs/project-status.md 9). The
 #: signal that governs auto-publish is the rolling *approval rate*, which is what
 #: a yes-or-no decision actually produces.
 
@@ -99,7 +98,12 @@ def build_card(session: Session, slug: str, language: str | None = None) -> Card
     drafts = newest_drafts(story)
     if not drafts:
         return None
-    shown = language if language in drafts else ("de" if "de" in drafts else sorted(drafts)[0])
+    if language in drafts:
+        shown = language
+    elif "de" in drafts:
+        shown = "de"
+    else:
+        shown = min(drafts)
     draft = drafts[shown]
     fingerprint = draft_fingerprint(drafts)
 
@@ -208,30 +212,10 @@ class Bot:
                 "refusing to start rather than answering everyone."
             )
         self.settings = settings
-        self.base = f"{API}/bot{token.get_secret_value()}"
-        self.client = httpx.Client(timeout=40.0)
+        # The connection is held open across the loop: `getUpdates` is a long
+        # poll, so a client per call would reconnect every twenty-five seconds.
+        self.telegram = Telegram(token)
         self.offset: int | None = None
-
-    # -- transport ---------------------------------------------------------
-
-    def _call(self, method: str, **payload: Any) -> Any:
-        response = self.client.post(f"{self.base}/{method}", json=payload)
-        response.raise_for_status()
-        data = response.json()
-        if not data.get("ok"):
-            # A card Telegram refused was treated as delivered and the review
-            # flow moved on; the reviewer never saw the story.
-            raise RuntimeError(f"telegram {method}: {data.get('description')}")
-        return data.get("result")
-
-    def send(self, chat_id: int, text: str, keyboard: dict[str, Any] | None = None) -> None:
-        # No parse_mode on purpose. The syntheses contain markdown the model
-        # wrote; Telegram's MarkdownV2 would need every stray underscore and
-        # bracket escaped, and one missed character rejects the whole message.
-        payload: dict[str, Any] = {"chat_id": chat_id, "text": text}
-        if keyboard:
-            payload["reply_markup"] = keyboard
-        self._call("sendMessage", **payload)
 
     # -- review flow -------------------------------------------------------
 
@@ -264,12 +248,12 @@ class Bot:
     def show_next(self, chat_id: int, skip: set[str], lead: str | None = None) -> None:
         card = self.next_card(skip)
         if card is None:
-            self.send(chat_id, "Nichts mehr zu pruefen.")
+            self.telegram.send(chat_id, "Nichts mehr zu pruefen.")
             return
         # One message, not two. A nudge that arrives as a count followed by a
         # card is two notifications on a phone for one piece of work.
         text = f"{lead}\n\n{card.text}" if lead else card.text
-        self.send(chat_id, text, _keyboard(card))
+        self.telegram.send(chat_id, text, _keyboard(card))
 
     def _slug_of(self, story_id: str) -> str | None:
         try:
@@ -288,7 +272,7 @@ class Bot:
         data = str(callback.get("data", ""))
         # Answer first, always: an unanswered callback leaves the button
         # spinning on the phone whatever happens next.
-        self._call("answerCallbackQuery", callback_query_id=callback["id"])
+        self.telegram.call("answerCallbackQuery", callback_query_id=callback["id"])
 
         if data.startswith("s:"):
             slug = self._slug_of(data[2:]) if len(data) > 2 else None
@@ -301,21 +285,21 @@ class Bot:
             _prefix, code, story_id = data.split(":", 2)
             slug = self._slug_of(story_id)
             if slug is None:
-                self.send(chat_id, "Story nicht gefunden.")
+                self.telegram.send(chat_id, "Story nicht gefunden.")
                 return
             with session_scope() as session:
                 card = build_card(session, slug, language=code)
             if card is None:
-                self.send(chat_id, "Story nicht mehr in der Warteschlange.")
+                self.telegram.send(chat_id, "Story nicht mehr in der Warteschlange.")
                 return
-            self.send(chat_id, card.text, _keyboard(card))
+            self.telegram.send(chat_id, card.text, _keyboard(card))
             return
 
         action, _, rest = data.partition(":")
         story_id, _, stamped = rest.partition(":")
         slug = self._slug_of(story_id)
         if slug is None:
-            self.send(chat_id, "Story nicht gefunden.")
+            self.telegram.send(chat_id, "Story nicht gefunden.")
             return
 
         # Refuse to act on a card whose text has been superseded.
@@ -338,7 +322,7 @@ class Bot:
                 )
                 current = draft_fingerprint(newest_drafts(story)) if story else ""
             if current != stamped:
-                self.send(
+                self.telegram.send(
                     chat_id,
                     "Diese Karte ist nicht mehr aktuell -- die Story wurde seither neu "
                     "geschrieben. Hier ist die aktuelle Fassung:",
@@ -353,7 +337,7 @@ class Bot:
         else:
             return
         skip.discard(slug)
-        self.send(chat_id, result)
+        self.telegram.send(chat_id, result)
         self.show_next(chat_id, skip)
 
     def handle_message(self, message: dict[str, Any], skip: set[str]) -> None:
@@ -371,9 +355,9 @@ class Bot:
                 f"{entry.newsrooms} Red. - {'/'.join(entry.languages)} - {entry.slug}"
                 for entry in ready[:15]
             ]
-            self.send(chat_id, "\n".join(lines))
+            self.telegram.send(chat_id, "\n".join(lines))
         else:
-            self.send(chat_id, "/next zeigt die naechste Story, /queue die Warteschlange.")
+            self.telegram.send(chat_id, "/next zeigt die naechste Story, /queue die Warteschlange.")
 
     # -- loop --------------------------------------------------------------
 
@@ -437,7 +421,7 @@ class Bot:
 
             try:
                 updates = (
-                    self._call(
+                    self.telegram.call(
                         "getUpdates",
                         offset=self.offset,
                         timeout=25,
@@ -457,13 +441,8 @@ class Bot:
 
             for update in updates:
                 self.offset = int(update["update_id"]) + 1
-                chat = (
-                    update.get("message", {}).get("chat")
-                    or update.get("callback_query", {}).get("message", {}).get("chat")
-                    or {}
-                )
-                chat_id = chat.get("id")
-                if chat_id is None or int(chat_id) not in self.allowed:
+                chat_id = _chat_id_of(update)
+                if chat_id is None or chat_id not in self.allowed:
                     # Not an error and not answered: an unknown chat gets
                     # silence, so the bot cannot be probed for what it is.
                     log.warning("telegram.rejected_chat", chat_id=chat_id)
@@ -473,15 +452,34 @@ class Bot:
                 # next one lands an interval after they stop rather than an
                 # interval after the last nudge.
                 last_contact = time.monotonic()
-                try:
-                    if "callback_query" in update:
-                        self.handle_callback(update["callback_query"], skip)
-                    elif "message" in update:
-                        self.handle_message(update["message"], skip)
-                # One bad update must not end the review channel for the day.
-                except Exception as exc:
-                    log.exception("telegram.handler_failed", error=str(exc))
-                    self.send(int(chat_id), f"Fehler: {type(exc).__name__}")
+                self._dispatch(update, chat_id, skip)
+
+    def _dispatch(self, update: dict[str, Any], chat_id: int, skip: set[str]) -> None:
+        """Route one update from a known chat to the handler that answers it."""
+        try:
+            if "callback_query" in update:
+                self.handle_callback(update["callback_query"], skip)
+            elif "message" in update:
+                self.handle_message(update["message"], skip)
+        # One bad update must not end the review channel for the day.
+        except Exception as exc:
+            log.exception("telegram.handler_failed", error=str(exc))
+            self.telegram.send(chat_id, f"Fehler: {type(exc).__name__}")
+
+
+def _chat_id_of(update: dict[str, Any]) -> int | None:
+    """The chat an update came from, whichever kind of update it is.
+
+    A button press arrives as a `callback_query` wrapping the message it was
+    attached to, so the chat sits one level deeper than on a plain message.
+    """
+    chat = (
+        update.get("message", {}).get("chat")
+        or update.get("callback_query", {}).get("message", {}).get("chat")
+        or {}
+    )
+    chat_id = chat.get("id")
+    return None if chat_id is None else int(chat_id)
 
 
 def main() -> int:

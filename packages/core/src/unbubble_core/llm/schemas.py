@@ -2,7 +2,7 @@
 
 Every model output is validated against these. On failure the caller retries
 once with the validation error injected into the prompt, then dead-letters.
-Unvalidated output is never published (CLAUDE.md 5, 7.1).
+Unvalidated output is never published (docs/ARCHITECTURE.md 5, 7.1).
 """
 
 from __future__ import annotations
@@ -165,7 +165,7 @@ class SynthesisClaim(BaseModel):
 class StorySynthesis(BaseModel):
     """Stage 2 output, produced once per target language.
 
-    The section fields mirror the fixed structure in CLAUDE.md 7.2. There is no
+    The section fields mirror the fixed structure in docs/ARCHITECTURE.md 7.2. There is no
     conclusion field, on purpose: the prompt forbids rendering a verdict.
     """
 
@@ -182,7 +182,7 @@ class StorySynthesis(BaseModel):
     #: unsaid -- naming newsrooms as it goes. Longer and more concrete than
     #: ``shared_facts``, which is only the agreed skeleton. Capped because a
     #: retelling long enough to replace the article is a product failure, not
-    #: a thorough summary (CLAUDE.md 1.3).
+    #: a thorough summary (docs/product.md 1.3).
     insight: str = Field(default="", max_length=1800)
     #: "Worum es geht" -- 2-3 sentences of facts all outlets agree on.
     shared_facts: str

@@ -13,7 +13,7 @@ export default defineNuxtConfig({
   ],
 
   // Feed and story pages are the SEO-critical routes: rendered on the server
-  // and revalidated at roughly the pipeline's cadence (CLAUDE.md 5).
+  // and revalidated at roughly the pipeline's cadence (docs/ARCHITECTURE.md 5).
   // The bare `/` redirect is handled by @nuxtjs/i18n's prefix strategy.
   //
   // Production only. In `nuxt dev` the SWR cache lives in `.nuxt/cache/nitro`
@@ -32,6 +32,16 @@ export default defineNuxtConfig({
       '/it/outlet/**': { swr: 3600 }
     }
   },
+
+  /*
+   * Components are grouped by the part of the product they belong to -- story,
+   * home, methodology, balance, outlet, instruments, ui -- while keeping the
+   * flat names they are used by. Without `pathPrefix: false` Nuxt would derive
+   * `<StoryStoryInsight>` and `<InstrumentsLeanDots>` from the folder, which
+   * makes the directory a naming decision rather than a filing one; the folder
+   * says where a component is maintained, and the tag says what it is.
+   */
+  components: [{ path: '~/components', pathPrefix: false }],
 
   devtools: { enabled: true },
 
@@ -144,7 +154,7 @@ export default defineNuxtConfig({
     }
   },
 
-  // Trilingual by construction (CLAUDE.md 8.1). Prefix routing means every
+  // Trilingual by construction (docs/product.md 8.1). Prefix routing means every
   // story has three canonical URLs, and hreflang links them together.
   icon: {
     // Off `/api`, which Caddy owns: `handle_path /api/*` strips the prefix and

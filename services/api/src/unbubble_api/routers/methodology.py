@@ -1,7 +1,8 @@
 """The methodology page's data: parameters, corpus, guardrails, triage, cost.
 
-CLAUDE.md's whole legitimacy argument against Ground News-style rating panels
-is provenance: unbubble cites a study instead of judging in its own voice. The
+This product's whole legitimacy argument against Ground News-style rating
+panels is provenance (docs/product.md 1.3): unbubble cites a study instead
+of judging in its own voice. The
 same standard applies to the method itself -- a page that *claims* to be
 transparent but hand-types its thresholds into prose is not transparent, it is
 describing a snapshot that silently drifts from the running code. Every number
@@ -22,24 +23,8 @@ from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
 from unbubble_api.deps import AppSettings, DbSession
-from unbubble_api.routers.stories import _published_stories
-from unbubble_core.config import Settings
-from unbubble_core.enums import StoryStatus, SynthesisStatus
-from unbubble_core.frontpage import PAGE_BLOCKS, SECTION_FLOORS
-from unbubble_core.llm.budget import spend_today
-from unbubble_core.llm.validation import BUCKETS, shape_of
-from unbubble_core.models import (
-    Article,
-    EmbeddingMapPoint,
-    LlmCall,
-    Newsroom,
-    Outlet,
-    PairRelationshipSample,
-    Story,
-    Synthesis,
-    SynthesisReview,
-)
-from unbubble_core.schemas import (
+from unbubble_api.queries import published_stories
+from unbubble_api.schemas import (
     ClusteringParameters,
     CommentaryParameters,
     CorpusStats,
@@ -64,6 +49,22 @@ from unbubble_core.schemas import (
     SynthesisStats,
     TriageStats,
 )
+from unbubble_core.config import Settings
+from unbubble_core.enums import StoryStatus, SynthesisStatus
+from unbubble_core.frontpage import PAGE_BLOCKS, SECTION_FLOORS
+from unbubble_core.llm.validation import BUCKETS, shape_of
+from unbubble_core.models import (
+    Article,
+    EmbeddingMapPoint,
+    LlmCall,
+    Newsroom,
+    Outlet,
+    PairRelationshipSample,
+    Story,
+    Synthesis,
+    SynthesisReview,
+)
+from unbubble_core.spend import spend_today
 
 router = APIRouter(prefix="/methodology", tags=["methodology"])
 
@@ -263,7 +264,7 @@ def build_cost_stats(
 
 
 @router.get("", summary="Live numbers behind the methodology page")
-def methodology(
+def get_methodology_report(
     db: DbSession,
     settings: AppSettings,
     window_days: Annotated[int, Query(ge=1, le=90)] = 30,
@@ -294,7 +295,7 @@ def methodology(
     story_rows: dict[StoryStatus, int] = {}
     for status, count in db.execute(select(Story.status, func.count()).group_by(Story.status)):
         story_rows[status] = count
-    served = db.scalar(select(func.count()).select_from(_published_stories().subquery())) or 0
+    served = db.scalar(select(func.count()).select_from(published_stories().subquery())) or 0
 
     synthesis_rows: dict[SynthesisStatus, int] = {}
     for status, count in db.execute(
@@ -372,7 +373,7 @@ def methodology(
 
 
 @router.get("/embedding-map", summary="A dated sample of the embedding space")
-def embedding_map(db: DbSession) -> EmbeddingMap:
+def get_embedding_map(db: DbSession) -> EmbeddingMap:
     """The figure behind §3.3: where a real week of articles actually sits.
 
     Read straight from `embedding_map_point`, written by the pipeline-side
@@ -399,7 +400,7 @@ def embedding_map(db: DbSession) -> EmbeddingMap:
 
 
 @router.get("/pair-relationships", summary="A dated sample of cosine vs. reranker scores")
-def pair_relationships(db: DbSession) -> RelationshipSample:
+def get_pair_relationships(db: DbSession) -> RelationshipSample:
     """The figure behind §3.4: what cosine says against what the reranker says.
 
     Same source as `embedding_map`: written by `export_relationships`, read

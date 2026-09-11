@@ -74,7 +74,7 @@ def test_a_lean_claim_is_checked_against_what_was_measured() -> None:
     Redaktionen wie SRF und RTS sowie die Romandie-Le Temps", about three
     newsrooms fög measures at 0, -2 and -6 -- every one of them centre, and every
     one carrying a "Mitte" badge on the same page. unbubble never states an
-    outlet's political position in its own voice (CLAUDE.md 1.3), so a synthesis
+    outlet's political position in its own voice (docs/product.md 1.3), so a synthesis
     that misreports the measurement asserts the one thing the product refuses to.
     """
     from unbubble_core.enums import Language

@@ -2,7 +2,7 @@
 
 Syntheses are versioned and append-only: a prompt improvement ships as a
 backfill that creates version n+1, and version n keeps its reviews so the two
-can be compared on numbers rather than vibes (CLAUDE.md 7.4).
+can be compared on numbers rather than vibes (docs/ARCHITECTURE.md 7.4).
 """
 
 from __future__ import annotations
@@ -86,7 +86,7 @@ class Synthesis(Base):
     status: Mapped[SynthesisStatus] = mapped_column(
         enum_column(SynthesisStatus, "synthesis_status"), default=SynthesisStatus.DRAFT
     )
-    #: Mechanical guardrail results (CLAUDE.md 7.3), not an LLM judgement.
+    #: Mechanical guardrail results (docs/ARCHITECTURE.md 7.3), not an LLM judgement.
     validation_report: Mapped[dict[str, Any] | None]
 
     created_at: Mapped[datetime] = mapped_column(
@@ -108,7 +108,7 @@ class SynthesisReview(Base):
     score on top of the approve/reject they already gave is asking the same
     question twice. `faithfulness` is therefore optional -- present only when
     someone deliberately graded a synthesis in a deeper review pass -- and the
-    signal that governs auto-publish (CLAUDE.md 7.4) is the rolling *approval
+    signal that governs auto-publish (docs/ARCHITECTURE.md 7.4) is the rolling *approval
     rate*, which is what a binary judgement actually produces.
     """
 
@@ -143,7 +143,7 @@ class SynthesisReview(Base):
 
 
 class LlmCall(Base):
-    """Cost and latency ledger. Every model call lands here (CLAUDE.md 7.4)."""
+    """Cost and latency ledger. Every model call lands here (docs/ARCHITECTURE.md 7.4)."""
 
     __tablename__ = "llm_call"
     __table_args__ = (Index("ix_llm_call_created", text("created_at DESC")),)

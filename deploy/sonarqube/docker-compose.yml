@@ -1,0 +1,97 @@
+# A SonarQube Community Build instance for this laptop, and nothing else.
+#
+#   make sonar-up      start it (first run bootstraps a token)
+#   make sonar         analyse the working tree
+#   make sonar-down    stop it
+#
+# Deliberately its own compose project, not a service in docker-compose.yml:
+# `make down` runs `docker compose down` on the unbubble project and would
+# otherwise take the analysis history with it, and nothing in the application
+# stack depends on this or should wait for it to boot.
+#
+# Nothing here talks to the internet. The analysers for Python, TypeScript,
+# Vue, CSS, HTML, Docker, YAML and shell ship inside the server image, the
+# scanner downloads them from the server rather than from Sonar, and the two
+# phone-home paths (telemetry, the marketplace update centre) are switched off
+# below. `make sonar-pull` is the only target that needs a network.
+name: unbubble-sonar
+
+services:
+  sonarqube:
+    # Docker Hub publishes no version tags for the Community Build, only this
+    # rolling one, so the pinning that exists is Docker's: compose uses the
+    # local image whenever one is present and `make sonar-pull` is the only
+    # thing that ever fetches a new one. Verified on 26.9.0.129388.
+    image: sonarqube:community
+    depends_on:
+      sonar-db:
+        condition: service_healthy
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/sonar
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: sonar
+      # The two outbound calls SonarQube makes on its own. Neither is needed to
+      # analyse anything, and leaving them on means a machine with no network
+      # waits on a timeout at every startup and every plugin screen.
+      SONAR_TELEMETRY_ENABLE: "false"
+      SONAR_UPDATECENTER_ACTIVATE: "false"
+      # Embedded Elasticsearch and the web/compute engines, sized for one
+      # developer analysing one repo rather than for the 4 GB default heap.
+      # The search pair must be equal: a differing -Xms/-Xmx is one of
+      # Elasticsearch's bootstrap checks and it refuses to start, not warn.
+      SONAR_SEARCH_JAVAOPTS: -Xms1g -Xmx1g
+      SONAR_WEB_JAVAOPTS: -Xms512m -Xmx1g
+      SONAR_CE_JAVAOPTS: -Xms512m -Xmx2g
+    ports:
+      # Loopback only. This UI holds an admin session that can read every line
+      # of source in the project and mint analysis tokens.
+      #
+      # 9001 rather than Sonar's conventional 9000, which is already taken on
+      # this machine by another project's container. Only the browser uses this
+      # port at all -- the scanner joins the network above and talks to
+      # sonarqube:9000 directly -- so a clash costs nothing but the bookmark.
+      # Override with SONAR_PORT if 9001 also goes.
+      - "127.0.0.1:${SONAR_PORT:-9001}:9000"
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_logs:/opt/sonarqube/logs
+      - sonarqube_extensions:/opt/sonarqube/extensions
+    healthcheck:
+      # /api/system/status is UP only once Elasticsearch, the web server and
+      # the compute engine are all ready; the port opens well before that.
+      test: ["CMD-SHELL", "curl -sf http://localhost:9000/api/system/status | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+    stop_grace_period: 1m
+
+  sonar-db:
+    # Matches the application stack's Postgres major so one server binary is
+    # cached on this machine, not two.
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: sonar
+      POSTGRES_DB: sonar
+    volumes:
+      - sonar_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sonar -d sonar"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # No published port: only the sonarqube container has any business here,
+    # and the application stack's Postgres already owns 5432 on this laptop.
+
+volumes:
+  sonarqube_data:
+  sonarqube_logs:
+  sonarqube_extensions:
+  sonar_db:
+
+networks:
+  default:
+    # Named, because the scanner container joins it by name from the Makefile
+    # rather than going back out through the published port.
+    name: unbubble-sonar

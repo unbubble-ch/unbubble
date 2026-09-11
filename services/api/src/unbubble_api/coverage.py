@@ -12,47 +12,18 @@ displayed is traceable to a citation or to ownership research.
 from collections import defaultdict
 from collections.abc import Mapping
 
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
-
 from unbubble_core.config import Settings
-from unbubble_core.models import Article, Outlet
+from unbubble_core.models import Article
 from unbubble_core.ratings import bucket_of, is_blind_spot, lean_of
-from unbubble_core.schemas import Coverage, LeanBucket, OutletRead
-from unbubble_core.sources import group_sources
+from unbubble_core.schemas import Coverage, LeanBucket
+from unbubble_core.sources import group_sources, tracked_newsrooms
+
+#: Re-exported: the API's callers ask `coverage` for it, and the rule
+#: itself belongs beside the grouping it shares a denominator with.
+__all__ = ["describe", "tracked_newsrooms"]
 
 #: The public broadcaster. Its owner slug is stable reference data.
 PUBLIC_OWNER_SLUG = "srg-ssr"
-
-
-def outlet_read(outlet: Outlet, settings: Settings) -> OutletRead:
-    """An outlet as served, with its lean bucket filled in."""
-    return OutletRead.model_validate(outlet).model_copy(
-        update={
-            "lean": bucket_of(outlet, settings),
-            "lean_left_max": settings.lean_left_max,
-            "lean_right_min": settings.lean_right_min,
-        }
-    )
-
-
-def tracked_newsrooms(db: Session) -> dict[str, int]:
-    """How many newsrooms unbubble follows per language region.
-
-    Reference data, queried once per request rather than cached, because it
-    changes only when the seed set does and the read API is not hot.
-    """
-    rows = db.execute(
-        select(Outlet.language, func.count(func.distinct(Outlet.newsroom_id)))
-        .where(Outlet.active.is_(True))
-        .group_by(Outlet.language)
-    ).all()
-    tracked = {language.value: count for language, count in rows}
-    if not tracked:
-        # The denominator of every region map. Zero tracked newsrooms is an
-        # unseeded database, not a fact about Swiss media.
-        raise RuntimeError("no active outlets: reference data has not been seeded")
-    return tracked
 
 
 def describe(

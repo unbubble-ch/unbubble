@@ -1,6 +1,6 @@
 """Collapsing a story's articles to the newsrooms that actually covered it.
 
-This is the story gate's counting rule (CLAUDE.md 3.3) and it lives here, in
+This is the story gate's counting rule (docs/sources.md 3.3) and it lives here, in
 the shared package, because three different places need the same answer: the
 pipeline decides whether a cluster clears the gate, it denormalises
 ``newsroom_count`` onto the story, and the API renders one row per source on
@@ -18,7 +18,18 @@ gives the representative article a meaning: whoever published first.
 import uuid
 from dataclasses import dataclass, field
 
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
 from unbubble_core.models import Article, Outlet
+
+__all__ = [
+    "SourceGroup",
+    "distinct_newsrooms",
+    "group_sources",
+    "is_confirmed_commentary",
+    "tracked_newsrooms",
+]
 
 
 @dataclass
@@ -133,3 +144,33 @@ def is_confirmed_commentary(article: Article) -> bool:
     are real commentary.
     """
     return article.is_opinion is True
+
+
+def tracked_newsrooms(session: Session) -> dict[str, int]:
+    """How many newsrooms unbubble follows in each language region.
+
+    One denominator, two questions that must not disagree. The story gate uses
+    it for the language floor -- a French-only story promotes at two newsrooms
+    because three is more than we track there -- and the region map uses it to
+    shade a region by share rather than count, so that "both Romandie newsrooms
+    covered this" does not read as indifference the way "2" beside a German 7
+    would.
+
+    Counted as distinct newsrooms rather than outlets, because Blick publishes
+    in two languages from one newsroom. **Active outlets only**: a deactivated
+    outlet is not polled, so it can never contribute an article, and counting it
+    raises a floor nothing can reach. The two copies of this query disagreed on
+    exactly that point, which cost nothing while every outlet was active and
+    would have silently raised the gate for a region the moment one was not.
+    """
+    rows = session.execute(
+        select(Outlet.language, func.count(func.distinct(Outlet.newsroom_id)))
+        .where(Outlet.active.is_(True))
+        .group_by(Outlet.language)
+    ).all()
+    tracked = {language.value: count for language, count in rows}
+    if not tracked:
+        # Zero tracked newsrooms is an unseeded database, not a fact about
+        # Swiss media, and it would read as one in every denominator above.
+        raise RuntimeError("no active outlets: reference data has not been seeded")
+    return tracked

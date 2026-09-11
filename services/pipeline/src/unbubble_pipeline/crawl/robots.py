@@ -1,6 +1,6 @@
 """robots.txt compliance.
 
-Lawful access is a hard requirement, not a nicety (CLAUDE.md 2.1). Every
+Lawful access is a hard requirement, not a nicety (docs/legal.md 2.1). Every
 outbound request for article content passes through here first. Protego is used
 rather than ``urllib.robotparser`` because it handles wildcards, ``$`` anchors
 and ``Crawl-delay`` the way real-world robots.txt files expect.
@@ -109,7 +109,7 @@ class RobotsPolicy:
         record = self._record(url)
         if not record.usable:
             # Unreadable is not forbidden. Both mean "do not fetch now"
-            # (fail-closed, CLAUDE.md 2.1), but a transient robots.txt failure
+            # (fail-closed, docs/legal.md 2.1), but a transient robots.txt failure
             # must not be recorded as a permanent publisher refusal.
             raise RobotsUnreadableError(f"robots.txt for {url} could not be read")
         if record.parser is None:

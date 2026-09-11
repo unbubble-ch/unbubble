@@ -1,21 +1,21 @@
-"""Liveness and readiness. Monitored externally (CLAUDE.md 5)."""
+"""Liveness and readiness. Monitored externally (docs/ARCHITECTURE.md 5)."""
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
 from sqlalchemy import text
 
 from unbubble_api.deps import DbSession
+from unbubble_api.errors import ErrorDetail
+from unbubble_api.schemas import Health
 
 router = APIRouter(tags=["meta"])
 
 
-class Health(BaseModel):
-    status: str
-    database: str
-
-
-@router.get("/health", summary="Health check")
-def health(db: DbSession) -> Health:
+@router.get(
+    "/health",
+    summary="Health check",
+    responses={503: {"model": ErrorDetail, "description": "The database did not answer."}},
+)
+def get_health(db: DbSession) -> Health:
     try:
         db.execute(text("SELECT 1"))
         database = "ok"
@@ -29,8 +29,16 @@ def health(db: DbSession) -> Health:
     return Health(status="ok", database=database)
 
 
-@router.get("/ready", response_model=dict[str, str])
-def ready(db: DbSession) -> dict[str, str]:
+@router.get(
+    "/ready",
+    responses={
+        503: {
+            "model": ErrorDetail,
+            "description": "Cannot serve current data: see the reason in the detail.",
+        }
+    },
+)
+def get_readiness(db: DbSession) -> dict[str, str]:
     """Readiness: can this process serve *current* data right now.
 
     503 on any failure, with the reason. `/health` stays a cheap liveness probe;

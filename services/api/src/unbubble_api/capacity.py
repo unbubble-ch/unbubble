@@ -21,7 +21,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from unbubble_api.coverage import tracked_newsrooms
-from unbubble_api.routers.stories import _headlines, _release_loads, _summary
+from unbubble_api.mappers import story_summary
+from unbubble_api.queries import published_headlines, release_loads
 from unbubble_core.config import get_settings
 from unbubble_core.db import session_scope
 from unbubble_core.enums import Language, StoryStatus
@@ -76,7 +77,7 @@ def report(statuses: list[StoryStatus], label: str) -> None:
                 select(Story)
                 .where(Story.status.in_(statuses))
                 .options(
-                    *_release_loads(),
+                    *release_loads(),
                     selectinload(Story.story_articles)
                     .selectinload(StoryArticle.article)
                     .selectinload(Article.outlet)
@@ -93,10 +94,10 @@ def report(statuses: list[StoryStatus], label: str) -> None:
             print(f"\n{label}: no stories")
             return
 
-        heads = _headlines(db, [s.id for s in stories], Language.DE)
+        heads = published_headlines(db, [s.id for s in stories], Language.DE)
         tracked = tracked_newsrooms(db)
         summaries = [
-            _summary(
+            story_summary(
                 _working_view(story),
                 heads.get(story.id),
                 Language.DE,
@@ -116,7 +117,12 @@ def report(statuses: list[StoryStatus], label: str) -> None:
     empty = []
     for name in SECTIONS:
         n = len(placed.get(name, []))
-        flag = "  <-- EMPTY" if n == 0 else ("  (capped)" if n >= cap else "")
+        if n == 0:
+            flag = "  <-- EMPTY"
+        elif n >= cap:
+            flag = "  (capped)"
+        else:
+            flag = ""
         print(f"    {name:22s} {n:3d} {'#' * min(n, cap)}{flag}")
         if n == 0:
             empty.append(name)

@@ -40,11 +40,17 @@ import httpx
 import structlog
 import yaml
 
+from unbubble_core.config import get_settings
 from unbubble_core.paths import find_repo_data_root
 
 WIKIDATA = "https://www.wikidata.org/w/api.php"
 COMMONS = "https://commons.wikimedia.org/w/api.php"
-USER_AGENT = "UnbubbleBot/1.0 (https://unbubble.ch; kontakt@souverana.ch)"
+
+#: Reference lookups are not article crawling, but they go out under the same
+#: name as everything else: one honestly-identified agent, configured in one
+#: place, is what makes the claim in docs/legal.md 2.1 checkable rather than a
+#: promise repeated per module. Wikimedia's own policy wants a contact in it,
+#: which `user_agent` carries as a URL.
 
 log = structlog.get_logger(__name__)
 
@@ -123,7 +129,7 @@ def _any_label(record: dict[str, Any]) -> str:
 
 def fetch(qids: list[str]) -> dict[str, Any]:
     out: dict[str, Any] = {}
-    headers = {"User-Agent": USER_AGENT}
+    headers = {"User-Agent": get_settings().user_agent}
     with httpx.Client(headers=headers, timeout=30.0, follow_redirects=True) as client:
         for qid in qids:
             data = _get(
@@ -361,7 +367,9 @@ def seeded_qids() -> dict[str, list[str]]:
 
 def fetch_organisations(qids: list[str]) -> dict[str, Any]:
     out: dict[str, Any] = {}
-    with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30.0, follow_redirects=True) as c:
+    with httpx.Client(
+        headers={"User-Agent": get_settings().user_agent}, timeout=30.0, follow_redirects=True
+    ) as c:
         for qid in qids:
             record = organisation(c, qid)
             if record is None:

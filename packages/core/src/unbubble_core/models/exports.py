@@ -3,7 +3,7 @@
 Both tables here answer a question the API can otherwise never answer: what
 does the embedding space actually look like, and what does a cross-encoder
 rerank decision actually look like against the cosine score that could not
-make it (CLAUDE.md 4.4 -- "cosine similarity cannot make the second decision
+make it (docs/ARCHITECTURE.md 4.4 -- "cosine similarity cannot make the second decision
 at all"). Neither Postgres nor the API touches Qdrant directly, so a pipeline
 script computes these on a real, recent sample and writes only the derived,
 non-text result here: a 2D position, a language, a story id, two scores. No
@@ -11,7 +11,7 @@ vector, no article text, ever lands in either table.
 
 Full-replace snapshots, not an append-only log: `unbubble_pipeline.export_relationships`
 deletes and rewrites the whole table each run, exactly like the singleton and
-cluster tables are disposable and rebuildable (CLAUDE.md 4). `generated_at` is
+cluster tables are disposable and rebuildable (docs/ARCHITECTURE.md 4). `generated_at` is
 what lets the methodology page say "Stichprobe vom ..." truthfully.
 """
 
@@ -32,7 +32,7 @@ class EmbeddingMapPoint(Base):
 
     The projection (UMAP, computed in `unbubble_pipeline.export_relationships`)
     is descriptive, not the clustering decision itself -- the real pipeline
-    reranks in the full-dimensional space (CLAUDE.md 4.4). This table exists so
+    reranks in the full-dimensional space (docs/ARCHITECTURE.md 4.4). This table exists so
     a reader can see the shape of the space the reranker works in, not so
     unbubble can cluster from it.
     """

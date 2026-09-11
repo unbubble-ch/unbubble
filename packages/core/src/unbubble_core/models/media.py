@@ -1,6 +1,6 @@
 """The media landscape: owners, newsrooms, mastheads, ratings and feeds.
 
-The newsroom/masthead separation is load-bearing (CLAUDE.md 3.3 and 6): the
+The newsroom/masthead separation is load-bearing (docs/sources.md 3.3 and 6): the
 story gate counts *newsrooms*, while the UI shows *outlets*. The three SRG
 portals share an owner but are distinct newsrooms.
 """
@@ -83,11 +83,11 @@ class Owner(TimestampMixin, Base):
     #: ``[{"publisher": "<owner slug>", "via": "ZT Medien, Radio 32"}]``.
     #: Swiss media concentration is not only about what a house owns outright
     #: but about who it owns things *with*, and that is a graph rather than a
-    #: list (CLAUDE.md 1.2).
+    #: list (docs/product.md 1.2).
     ties: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     #: Where the ownership claims on this row come from. Ownership is an
     #: assertion about real companies and real people, and it travels with its
-    #: source for the same reason every rating does (CLAUDE.md 1.3).
+    #: source for the same reason every rating does (docs/product.md 1.3).
     source_url: Mapped[str | None] = mapped_column(String(400))
     notes_md: Mapped[str | None] = mapped_column(Text)
     wikidata_qid: Mapped[str | None] = mapped_column(String(24))
@@ -144,7 +144,7 @@ class Outlet(TimestampMixin, Base):
     description_md: Mapped[dict[str, str] | None]
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     #: The publisher's own icon, hotlinked like the article preview images
-    #: (CLAUDE.md 8.2): the reader's browser fetches it from the publisher, we
+    #: (docs/product.md 8.2): the reader's browser fetches it from the publisher, we
     #: never copy or resize it. Discovered by hand from each site's own
     #: `<link rel="icon">` (or its domain-root `/favicon.ico` fallback) and
     #: recorded in seeds/outlets.yaml -- eleven static rows do not need a
@@ -190,7 +190,7 @@ class OutletRating(TimestampMixin, Base):
     """Never a bare number: a rating always carries its provenance.
 
     ``source_citation`` records the *exact measured title* -- nzz.ch's fög score
-    must never be transferred to NZZ am Sonntag (CLAUDE.md 3.1).
+    must never be transferred to NZZ am Sonntag (docs/sources.md 3.1).
     """
 
     __tablename__ = "outlet_rating"

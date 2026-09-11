@@ -5,7 +5,7 @@ failed on an absent credential for over a day, and nothing showed it: the assets
 reported success, the site kept serving the syntheses it already had, and
 "stories stopped updating" is indistinguishable from a quiet news day. The
 credential bug is fixed and an asset that achieves nothing now fails loudly, but
-until error tracking is wired up (CLAUDE.md open item 6) there is still no
+until error tracking is wired up (docs/project-status.md 10 (open item 6)) there is still no
 standing answer to "is inference healthy right now".
 
 So: one command, no infrastructure, reading the ledger we already write. It
@@ -16,6 +16,7 @@ when something is wrong so a cron job or a human can act on it.
 from __future__ import annotations
 
 import shutil
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -26,7 +27,6 @@ from sqlalchemy.orm import Session
 from unbubble_core.config import get_settings
 from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus
-from unbubble_core.llm.budget import over_cap, spend_today
 from unbubble_core.models import (
     Article,
     Feed,
@@ -36,6 +36,7 @@ from unbubble_core.models import (
     StoryRelease,
     Synthesis,
 )
+from unbubble_core.spend import over_cap, spend_today
 
 #: A window long enough to span several hourly runs, short enough that a
 #: problem that started this morning is still the dominant signal.
@@ -239,7 +240,219 @@ def _triage(session: Session, since: datetime) -> None:
     print(f"\ntriage, last 24h: approved {approved}   raised {raised}{share}")
 
 
-def main() -> int:
+@dataclass(slots=True)
+class Report:
+    """What the checks found, before anyone renders it.
+
+    The verdict exists twice over -- once as printed text for a human at a
+    terminal, once as this. The alerter used to reconstruct the second from the
+    first by looking for a line beginning "PROBLEMS", which made the exact
+    wording of a console message load-bearing for whether anyone got told.
+    """
+
+    problems: list[str] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not self.problems
+
+    @property
+    def exit_code(self) -> int:
+        return 1 if self.problems else 0
+
+
+def _publication(session: Session, now: datetime) -> list[str]:
+    """Is anything actually reaching readers?"""
+    published = (
+        session.scalar(
+            select(func.count())
+            .select_from(Story)
+            .where(
+                Story.status == StoryStatus.PUBLISHED,
+                Story.published_release_id.is_not(None),
+            )
+        )
+        or 0
+    )
+    newest = session.scalar(select(func.max(Story.first_published_at)))
+    when = f"{newest:%Y-%m-%d %H:%M}" if newest else "none"
+    print(f"\npublished stories: {published}   newest: {when}")
+    if published == 0:
+        return ["zero published stories: the site is serving an empty front page"]
+    if newest is not None and now - newest > timedelta(hours=12):
+        age = (now - newest).total_seconds() / 3600
+        return [f"newest published story is {age:.0f}h old"]
+    return []
+
+
+def _spend(session: Session) -> list[str]:
+    """How much of today's cap is gone, and whether the LLM assets are skipping."""
+    settings = get_settings()
+    spent = spend_today(session)
+    cap = settings.llm_daily_spend_cap_usd
+    capped = over_cap(spent, cap)
+    flag = "   <-- CAP REACHED" if capped else ""
+    print(f"\nspend today: USD {spent:.2f} of {cap:.2f} cap{flag}")
+    if not capped:
+        return []
+    return [
+        f"daily spend cap reached (USD {spent:.2f} >= {cap:.2f}); LLM assets are skipping batches"
+    ]
+
+
+def _call_rates(session: Session, since: datetime) -> tuple[list[str], float]:
+    """Success rate per purpose, and what the window cost.
+
+    Zero successes with attempts is the outage shape; a low rate is a prompt or
+    provider drifting. Both want a human, at different urgencies, so both are
+    reported and only the first is fatal.
+    """
+    rows = session.execute(
+        select(
+            LlmCall.purpose,
+            func.count(),
+            func.count().filter(LlmCall.ok.is_(True)),
+            func.sum(cast(LlmCall.cost_usd, Float)),
+            func.avg(LlmCall.latency_ms).filter(LlmCall.ok.is_(True)),
+        )
+        .where(LlmCall.created_at >= since)
+        .group_by(LlmCall.purpose)
+        .order_by(LlmCall.purpose)
+    ).all()
+
+    problems: list[str] = []
+    if not rows:
+        problems.append("no model calls at all in the window -- is the schedule running?")
+        print("  (none)")
+
+    total_cost = 0.0
+    for purpose, calls, ok, cost, latency in rows:
+        cost = float(cost or 0.0)
+        total_cost += cost
+        rate = (ok or 0) / calls if calls else 0.0
+        flag = "" if rate >= 0.5 else "   <-- FAILING"
+        print(
+            f"  {purpose:20} {ok or 0:>4}/{calls:<4} ok  "
+            f"{rate * 100:5.1f}%  USD {cost:6.3f}  "
+            f"{int(latency or 0):>6}ms{flag}"
+        )
+        if calls and not ok:
+            problems.append(f"{purpose}: {calls} calls, none succeeded")
+        elif rate < 0.5:
+            problems.append(f"{purpose}: only {rate * 100:.0f}% of calls succeeded")
+    return problems, total_cost
+
+
+def _model_calls(session: Session, since: datetime) -> list[str]:
+    """The model ledger over the window: success rates, cost and cache hits."""
+    print(f"\nmodel calls, last {int(WINDOW.total_seconds() // 3600)}h")
+    problems, total_cost = _call_rates(session, since)
+
+    # A null cost is not a free call. It meant the model was unpriced, which
+    # is how the cost column stayed empty for 2333 calls.
+    unpriced = session.scalar(
+        select(func.count())
+        .select_from(LlmCall)
+        .where(LlmCall.created_at >= since, LlmCall.ok.is_(True), LlmCall.cost_usd.is_(None))
+    )
+    cached, prompted = session.execute(
+        select(
+            func.coalesce(func.sum(LlmCall.cached_prompt_tokens), 0),
+            func.coalesce(func.sum(LlmCall.prompt_tokens), 0),
+        ).where(LlmCall.created_at >= since, LlmCall.ok.is_(True))
+    ).one()
+    if prompted:
+        print(f"\n  prompt cache hits: {cached / prompted:.0%} of {prompted} prompt tokens")
+    print(f"\n  spend in window: USD {total_cost:.2f}", end="")
+    print(f"   (projected USD {total_cost * 30.4:.0f}/month)" if total_cost else "")
+    if unpriced:
+        problems.append(f"{unpriced} successful calls have no cost recorded")
+    return problems
+
+
+def _backlog(session: Session) -> list[str]:
+    """What the pipeline still owes, and the one part of it that is a fault."""
+    print("\nbacklog")
+    unextracted = (
+        session.scalar(
+            select(func.count())
+            .select_from(Article)
+            .join(StoryArticle, StoryArticle.article_id == Article.id)
+            .where(Article.extraction.is_(None))
+        )
+        or 0
+    )
+    published = (
+        session.scalar(
+            select(func.count()).select_from(Story).where(Story.status == StoryStatus.PUBLISHED)
+        )
+        or 0
+    )
+    print(f"  story members unextracted : {unextracted}")
+    print(f"  published stories         : {published}")
+
+    # A live story must always point at a complete release. Working source
+    # changes are a separate backlog: the previous release remains valid
+    # while its successor is built.
+    broken_release = (
+        session.scalar(
+            select(func.count())
+            .select_from(Story)
+            .where(
+                Story.status == StoryStatus.PUBLISHED,
+                Story.published_release_id.is_(None),
+            )
+        )
+        or 0
+    )
+    awaiting_release = (
+        session.scalar(
+            select(func.count())
+            .select_from(Story)
+            .where(
+                Story.status == StoryStatus.PUBLISHED,
+                Story.published_release_id.is_not(None),
+                Story.source_revision
+                > select(StoryRelease.source_revision)
+                .where(StoryRelease.id == Story.published_release_id)
+                .scalar_subquery(),
+            )
+        )
+        or 0
+    )
+    print(f"  published without a release : {broken_release}")
+    print(f"  newer working revision      : {awaiting_release}")
+    if broken_release:
+        return [f"{broken_release} published stories have no atomic release"]
+    return []
+
+
+def _feeds(session: Session) -> list[str]:
+    """Which sources are failing, and how hard."""
+    print("\nfeeds")
+    broken = session.execute(
+        select(Feed.url, Feed.consecutive_failures, Feed.last_error)
+        .where(Feed.active.is_(True), Feed.consecutive_failures > 0)
+        .order_by(Feed.consecutive_failures.desc())
+    ).all()
+    if not broken:
+        print("  all active feeds healthy")
+    problems: list[str] = []
+    for url, failures, error in broken:
+        print(f"  {failures:>3} failures  {url}")
+        if error:
+            print(f"              {error[:100]}")
+        if failures >= 3:
+            problems.append(f"feed failing {failures}x: {url}")
+    return problems
+
+
+def check() -> Report:
+    """Run every check, printing the human report as it goes.
+
+    Each section prints its own part of the report and answers with the problems
+    it found, so the order the reader sees is the order written here.
+    """
     now = datetime.now(UTC)
     since = now - WINDOW
     problems: list[str] = []
@@ -250,176 +463,33 @@ def main() -> int:
 
     with session_scope() as session:
         problems.extend(_staleness(session, now))
-
-        published = (
-            session.scalar(
-                select(func.count())
-                .select_from(Story)
-                .where(
-                    Story.status == StoryStatus.PUBLISHED,
-                    Story.published_release_id.is_not(None),
-                )
-            )
-            or 0
-        )
-        newest = session.scalar(select(func.max(Story.first_published_at)))
-        when = f"{newest:%Y-%m-%d %H:%M}" if newest else "none"
-        print(f"\npublished stories: {published}   newest: {when}")
-        if published == 0:
-            problems.append("zero published stories: the site is serving an empty front page")
-        elif newest is not None and now - newest > timedelta(hours=12):
-            age = (now - newest).total_seconds() / 3600
-            problems.append(f"newest published story is {age:.0f}h old")
-
-        settings = get_settings()
-        spent = spend_today(session)
-        cap = settings.llm_daily_spend_cap_usd
-        capped = over_cap(spent, cap)
-        flag = "   <-- CAP REACHED" if capped else ""
-        print(f"\nspend today: USD {spent:.2f} of {cap:.2f} cap{flag}")
-        if capped:
-            problems.append(
-                f"daily spend cap reached (USD {spent:.2f} >= {cap:.2f}); "
-                "LLM assets are skipping batches"
-            )
-
-        print(f"\nmodel calls, last {int(WINDOW.total_seconds() // 3600)}h")
-        rows = session.execute(
-            select(
-                LlmCall.purpose,
-                func.count(),
-                func.count().filter(LlmCall.ok.is_(True)),
-                func.sum(cast(LlmCall.cost_usd, Float)),
-                func.avg(LlmCall.latency_ms).filter(LlmCall.ok.is_(True)),
-            )
-            .where(LlmCall.created_at >= since)
-            .group_by(LlmCall.purpose)
-            .order_by(LlmCall.purpose)
-        ).all()
-
-        if not rows:
-            problems.append("no model calls at all in the window -- is the schedule running?")
-            print("  (none)")
-
-        total_cost = 0.0
-        for purpose, calls, ok, cost, latency in rows:
-            cost = float(cost or 0.0)
-            total_cost += cost
-            rate = (ok or 0) / calls if calls else 0.0
-            flag = "" if rate >= 0.5 else "   <-- FAILING"
-            print(
-                f"  {purpose:20} {ok or 0:>4}/{calls:<4} ok  "
-                f"{rate * 100:5.1f}%  USD {cost:6.3f}  "
-                f"{int(latency or 0):>6}ms{flag}"
-            )
-            # Zero successes with attempts is the outage shape; a low rate is a
-            # prompt or provider drifting. Both want a human, at different
-            # urgencies, so both are reported and only the first is fatal.
-            if calls and not ok:
-                problems.append(f"{purpose}: {calls} calls, none succeeded")
-            elif rate < 0.5:
-                problems.append(f"{purpose}: only {rate * 100:.0f}% of calls succeeded")
-
-        # A null cost is not a free call. It meant the model was unpriced, which
-        # is how the cost column stayed empty for 2333 calls.
-        unpriced = session.scalar(
-            select(func.count())
-            .select_from(LlmCall)
-            .where(LlmCall.created_at >= since, LlmCall.ok.is_(True), LlmCall.cost_usd.is_(None))
-        )
-        cached, prompted = session.execute(
-            select(
-                func.coalesce(func.sum(LlmCall.cached_prompt_tokens), 0),
-                func.coalesce(func.sum(LlmCall.prompt_tokens), 0),
-            ).where(LlmCall.created_at >= since, LlmCall.ok.is_(True))
-        ).one()
-        if prompted:
-            print(f"\n  prompt cache hits: {cached / prompted:.0%} of {prompted} prompt tokens")
-        print(f"\n  spend in window: USD {total_cost:.2f}", end="")
-        print(f"   (projected USD {total_cost * 30.4:.0f}/month)" if total_cost else "")
-        if unpriced:
-            problems.append(f"{unpriced} successful calls have no cost recorded")
-
-        print("\nbacklog")
-        unextracted = (
-            session.scalar(
-                select(func.count())
-                .select_from(Article)
-                .join(StoryArticle, StoryArticle.article_id == Article.id)
-                .where(Article.extraction.is_(None))
-            )
-            or 0
-        )
-        published = (
-            session.scalar(
-                select(func.count()).select_from(Story).where(Story.status == StoryStatus.PUBLISHED)
-            )
-            or 0
-        )
-        print(f"  story members unextracted : {unextracted}")
-        print(f"  published stories         : {published}")
-
-        # A live story must always point at a complete release. Working source
-        # changes are a separate backlog: the previous release remains valid
-        # while its successor is built.
-        broken_release = (
-            session.scalar(
-                select(func.count())
-                .select_from(Story)
-                .where(
-                    Story.status == StoryStatus.PUBLISHED,
-                    Story.published_release_id.is_(None),
-                )
-            )
-            or 0
-        )
-        awaiting_release = (
-            session.scalar(
-                select(func.count())
-                .select_from(Story)
-                .where(
-                    Story.status == StoryStatus.PUBLISHED,
-                    Story.published_release_id.is_not(None),
-                    Story.source_revision
-                    > select(StoryRelease.source_revision)
-                    .where(StoryRelease.id == Story.published_release_id)
-                    .scalar_subquery(),
-                )
-            )
-            or 0
-        )
-        print(f"  published without a release : {broken_release}")
-        print(f"  newer working revision      : {awaiting_release}")
-        if broken_release:
-            problems.append(f"{broken_release} published stories have no atomic release")
-
-        print("\nfeeds")
-        broken = session.execute(
-            select(Feed.url, Feed.consecutive_failures, Feed.last_error)
-            .where(Feed.active.is_(True), Feed.consecutive_failures > 0)
-            .order_by(Feed.consecutive_failures.desc())
-        ).all()
-        if not broken:
-            print("  all active feeds healthy")
-        for url, failures, error in broken:
-            print(f"  {failures:>3} failures  {url}")
-            if error:
-                print(f"              {error[:100]}")
-            if failures >= 3:
-                problems.append(f"feed failing {failures}x: {url}")
+        problems.extend(_publication(session, now))
+        problems.extend(_spend(session))
+        problems.extend(_model_calls(session, since))
+        problems.extend(_backlog(session))
+        problems.extend(_feeds(session))
 
     with session_scope() as session:
         _triage(session, since)
 
+    return Report(problems)
+
+
+def main() -> int:
+    report = check()
     print()
-    if problems:
-        print(f"PROBLEMS ({len(problems)}):")
-        for problem in problems:
+    if report.problems:
+        print(f"PROBLEMS ({len(report.problems)}):")
+        for problem in report.problems:
             print(f"  - {problem}")
-        return 1
-    print("healthy")
-    return 0
+    else:
+        print("healthy")
+    return report.exit_code
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Kept because the Makefile, docker-compose and the deploy scripts invoke
+    # this path; the parsing lives in one place (`unbubble_pipeline.cli`).
+    from unbubble_pipeline.cli import main as cli
+
+    raise SystemExit(cli(["health"]))

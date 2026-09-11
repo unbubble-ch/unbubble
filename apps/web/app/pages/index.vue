@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { homeQuery } from '~/client/@pinia/colada.gen'
+import type { Locale } from '#shared/domain/locales'
+import { talliedNewsrooms } from '#shared/domain/spectrum'
+import { getFrontPageQuery } from '~/client/@pinia/colada.gen'
 
 /**
  * The front page. Structured like a newspaper, but ranked by *coverage* rather
@@ -21,7 +23,7 @@ const { isStorySeen } = useReadMarks()
 // size the page to ~25-30 stories. The parameter remains an override ceiling
 // for tools like /balance, not something the reader-facing page tunes.
 const { data, isPending, error, refresh } = useQuery(
-  () => transportIndependentQuery(homeQuery({ query: { lang: locale.value } }))
+  () => transportIndependentQuery(getFrontPageQuery({ query: { lang: locale.value } }))
 )
 
 useSeoMeta({
@@ -85,7 +87,7 @@ const LAYOUT: Record<string, 'feature' | 'spread' | 'trilingual' | 'voices' | 'c
  */
 const IMAGES: Record<string, boolean> = { top: true, latest: true }
 
-const REGION_OF: Record<string, 'de' | 'fr' | 'it'> = { region_de: 'de', region_fr: 'fr', region_it: 'it' }
+const REGION_OF: Record<string, Locale> = { region_de: 'de', region_fr: 'fr', region_it: 'it' }
 
 /**
  * The page's own order, independent of the order the API happened to send.
@@ -109,25 +111,41 @@ const REGIONS = ['region_de', 'region_fr', 'region_it'] as const
 type Section = NonNullable<NonNullable<typeof data.value>['sections']>[number]
 interface Row { key: string, kind: 'single' | 'pair' | 'languages', sections: Section[], trilingual?: Section }
 
+type SectionsByKey = Map<string, Section>
+
+/** The two blind spots as one row. One column alone is not a comparison; it renders full width. */
+function blindSpotRow(byKey: SectionsByKey): Row | null {
+  const both = PAIRED.map(k => byKey.get(k)).filter((s): s is Section => Boolean(s))
+  if (!both.length) return null
+  return { key: 'blind-spots', kind: both.length === 2 ? 'pair' : 'single', sections: both }
+}
+
+/**
+ * The language axis as one block: the stories that crossed all three borders,
+ * then the three regions side by side, on one tinted ground.
+ */
+function languageRow(byKey: SectionsByKey): Row | null {
+  const regions = REGIONS.map(k => byKey.get(k)).filter((s): s is Section => Boolean(s))
+  const trilingual = byKey.get('all_three_languages')
+  if (!regions.length && !trilingual) return null
+  return { key: 'languages', kind: 'languages', sections: regions, trilingual }
+}
+
+/** The row a named block renders as, or nothing when the API sent no stories for it. */
+function rowFor(key: (typeof ORDER)[number], byKey: SectionsByKey): Row | null {
+  if (key === 'blind-spots') return blindSpotRow(byKey)
+  if (key === 'languages') return languageRow(byKey)
+  const section = byKey.get(key)
+  return section ? { key, kind: 'single', sections: [section] } : null
+}
+
 const sectionRows = computed<Row[]>(() => {
   const sections = data.value?.sections ?? []
   const byKey = new Map(sections.map(s => [s.key, s]))
   const rows: Row[] = []
   for (const key of ORDER) {
-    if (key === 'blind-spots') {
-      const both = PAIRED.map(k => byKey.get(k)).filter((s): s is Section => Boolean(s))
-      // One blind-spot column alone is not a comparison; it renders full width.
-      if (both.length) rows.push({ key, kind: both.length === 2 ? 'pair' : 'single', sections: both })
-    } else if (key === 'languages') {
-      // The language axis as one block: the stories that crossed all three
-      // borders, then the three regions side by side, on one tinted ground.
-      const regions = REGIONS.map(k => byKey.get(k)).filter((s): s is Section => Boolean(s))
-      const trilingual = byKey.get('all_three_languages')
-      if (regions.length || trilingual) rows.push({ key, kind: 'languages', sections: regions, trilingual })
-    } else {
-      const section = byKey.get(key)
-      if (section) rows.push({ key, kind: 'single', sections: [section] })
-    }
+    const row = rowFor(key, byKey)
+    if (row) rows.push(row)
   }
   // Anything the API adds later still appears, after the known blocks.
   const known = new Set<string>([...ORDER, ...PAIRED, ...REGIONS, 'all_three_languages'])
@@ -244,7 +262,7 @@ const balanceRows = computed(() =>
         >
           <p class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span class="section-tag">{{ $t('home.lead') }}</span>
-            <span class="text-[13.5px] text-muted">{{ $t('story.newsroomCount', { n: talliedNewsrooms(data.lead.outlets) }, talliedNewsrooms(data.lead.outlets)) }}</span>
+            <span class="text-note text-muted">{{ $t('story.newsroomCount', { n: talliedNewsrooms(data.lead.outlets) }, talliedNewsrooms(data.lead.outlets)) }}</span>
           </p>
           <NuxtLink
             :to="localePath(`/story/${data.lead.slug}`)"
@@ -311,7 +329,7 @@ const balanceRows = computed(() =>
             <h2 class="section-tag">
               {{ $t('home.blindSpots') }}
             </h2>
-            <p class="text-[13.5px] text-muted">
+            <p class="text-note text-muted">
               {{ $t('home.blindSpotsHint') }}
             </p>
           </header>
@@ -323,7 +341,7 @@ const balanceRows = computed(() =>
               v-for="section in row.sections"
               :key="`stack-${section.key}`"
             >
-              <h3 class="border-b border-default pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+              <h3 class="border-b border-default pb-2 text-micro font-semibold uppercase tracking-[0.08em] text-muted">
                 {{ $t(`home.${sectionKey(section.key)}`) }}<span class="font-normal normal-case tracking-normal"> · {{ $t('home.storyCount', { n: pairCount(row.sections) }, pairCount(row.sections)) }}</span>
               </h3>
               <div class="divide-y divide-default">
@@ -349,7 +367,7 @@ const balanceRows = computed(() =>
             <h3
               v-for="(section, index) in row.sections"
               :key="`head-${section.key}`"
-              class="border-b border-default pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted"
+              class="border-b border-default pb-2 text-micro font-semibold uppercase tracking-[0.08em] text-muted"
               :class="index ? 'border-l pl-12' : 'pr-12'"
             >
               {{ $t(`home.${sectionKey(section.key)}`) }}<span class="font-normal normal-case tracking-normal"> · {{ $t('home.storyCount', { n: pairCount(row.sections) }, pairCount(row.sections)) }}</span>
@@ -381,7 +399,7 @@ const balanceRows = computed(() =>
              grid -- the border a story did or did not cross, read across. -->
         <div
           v-else-if="row.kind === 'languages'"
-          class="-mx-5 space-y-14 bg-[var(--color-paper-2)] px-5 py-12 sm:-mx-8 sm:px-8"
+          class="-mx-5 space-y-14 bg-paper-2 px-5 py-12 sm:-mx-8 sm:px-8"
         >
           <HomeSection
             v-if="row.trilingual"
@@ -399,7 +417,7 @@ const balanceRows = computed(() =>
               <h2 class="section-tag">
                 {{ $t('home.languageBorders') }}
               </h2>
-              <p class="text-[13.5px] text-muted">
+              <p class="text-note text-muted">
                 {{ $t('home.languageBordersHint') }}
               </p>
             </header>
@@ -415,7 +433,7 @@ const balanceRows = computed(() =>
                     :tracked="{ [REGION_OF[section.key]!]: 1 }"
                     :size="40"
                   />
-                  <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                  <h3 class="text-micro font-semibold uppercase tracking-[0.08em] text-muted">
                     {{ $t(`home.${sectionKey(section.key)}`) }}
                   </h3>
                 </div>
@@ -447,7 +465,7 @@ const balanceRows = computed(() =>
                   :tracked="{ [REGION_OF[section.key]!]: 1 }"
                   :size="40"
                 />
-                <h3 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                <h3 class="text-micro font-semibold uppercase tracking-[0.08em] text-muted">
                   {{ $t(`home.${sectionKey(section.key)}`) }}
                 </h3>
               </div>
@@ -485,7 +503,7 @@ const balanceRows = computed(() =>
            can check is worth more than a promise on the methodology page. -->
       <footer
         v-if="balanceRows.length"
-        class="section-rule flex flex-wrap items-baseline gap-x-6 gap-y-2 pt-4 text-[13px]"
+        class="section-rule flex flex-wrap items-baseline gap-x-6 gap-y-2 pt-4 text-meta"
       >
         <span class="font-semibold">{{ $t('home.balance') }}</span>
         <span
@@ -497,7 +515,7 @@ const balanceRows = computed(() =>
         </span>
         <NuxtLink
           :to="localePath('/balance')"
-          class="ml-auto text-muted underline decoration-[var(--color-hairline)] underline-offset-3 hover:text-default"
+          class="ml-auto text-muted underline decoration-hairline underline-offset-3 hover:text-default"
         >
           {{ $t('nav.balance') }} →
         </NuxtLink>

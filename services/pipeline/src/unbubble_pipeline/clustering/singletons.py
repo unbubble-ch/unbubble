@@ -15,7 +15,7 @@ cluster at all:
 The gap between 4.6% and 19.5% is the whole rule. It is a fact about genre, not
 about politics, and keying on it rather than on a fög bucket has three
 consequences worth having: Republik qualifies without unbubble inventing a
-political rating for it (CLAUDE.md 1.3), the news outlets never qualify because
+political rating for it (docs/product.md 1.3), the news outlets never qualify because
 they cluster normally, and moving the left/right cut can no longer switch
 clustering behaviour on or off as a side effect.
 
@@ -136,6 +136,31 @@ def connectedness(
     return {article_id: float(score) for article_id, score in zip(wanted, best, strict=True)}
 
 
+def _eligible(
+    articles: Mapping[uuid.UUID, Article],
+    clustered: set[uuid.UUID],
+    essayists: set[uuid.UUID],
+    recurring: Mapping[tuple[uuid.UUID, str], int],
+) -> list[uuid.UUID]:
+    """Articles worth scoring at all, before anything expensive is paid for.
+
+    An article already in a story is not standing alone; one without a body
+    cannot be synthesised from; and a title head the same outlet has used more
+    than once is a standing column, which is furniture rather than a
+    perspective nobody else offered.
+    """
+    eligible: list[uuid.UUID] = []
+    for article_id, article in articles.items():
+        if article_id in clustered or article.outlet_id not in essayists:
+            continue
+        if article.fulltext_status != FulltextStatus.FETCHED:
+            continue
+        if recurring.get((article.outlet_id, title_head(article.title)), 0) > 1:
+            continue
+        eligible.append(article_id)
+    return eligible
+
+
 def choose(
     articles: Mapping[uuid.UUID, Article],
     clustered: set[uuid.UUID],
@@ -172,15 +197,7 @@ def choose(
     if not essayists:
         return []
 
-    eligible: list[uuid.UUID] = []
-    for article_id, article in articles.items():
-        if article_id in clustered or article.outlet_id not in essayists:
-            continue
-        if article.fulltext_status != FulltextStatus.FETCHED:
-            continue
-        if recurring.get((article.outlet_id, title_head(article.title)), 0) > 1:
-            continue
-        eligible.append(article_id)
+    eligible = _eligible(articles, clustered, essayists, recurring)
 
     reference = [a for a, art in articles.items() if art.outlet_id not in essayists]
     scores = connectedness(eligible, vectors, reference)

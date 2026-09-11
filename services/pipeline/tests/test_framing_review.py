@@ -1,8 +1,8 @@
 import pytest
 
 from unbubble_core.llm.schemas import ArticlePerspective
-from unbubble_pipeline.framing_eval import Evidence, review_and_repair
-from unbubble_pipeline.framing_review import (
+from unbubble_pipeline.experiments.framing_eval import Evidence, review_and_repair
+from unbubble_pipeline.synthesis.framing_review import (
     CardReview,
     ReviewIssue,
     candidate,
@@ -48,8 +48,9 @@ def test_missing_evidence_or_incomplete_check_cannot_be_repaired():
 
 def test_corrections_need_valid_references():
     for refs in [[], [3]]:
+        checked = review("factual_error", refs=refs)
         with pytest.raises(ValueError):
-            repairable(review("factual_error", refs=refs), 2)
+            repairable(checked, 2)
 
 
 def test_only_a_standalone_excerpt_marker_signals_a_page_cut():
@@ -115,5 +116,6 @@ def test_advisory_only_does_not_invoke_writer():
         False,
         2,
     )
-    assert not repaired and candidate(checked, 2)
+    assert not repaired
+    assert candidate(checked, 2)
     assert experiment.calls == 1

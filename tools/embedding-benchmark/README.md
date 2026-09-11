@@ -1,6 +1,6 @@
 # Embedding benchmark
 
-Answers the question CLAUDE.md 4.3 says must be answered before any clustering
+Answers the question docs/ARCHITECTURE.md 4.3 says must be answered before any clustering
 code is written: **which embedding model puts a German and a French article
 about the same event close together?**
 
@@ -31,6 +31,18 @@ recall@1 = 1.00 across the board, which measured nothing.
 
 `benchmark.json` (the hand-labelled ground truth) and `results.json` (the
 evidence behind the decision) *are* committed.
+
+`corpus_bodies.json` is the same kind of thing one step further: article
+**bodies**, used by the four scripts that re-ran the question with body text
+(`body_benchmark.py`, `junk_ranking.py`, `retrieval_recall.py`,
+`f2llm_benchmark.py`, the 2026-08-24 addendum to decision 0002). It was
+committed by accident on 2026-08-24 and is now git-ignored. Unlike `pool.json`
+**nothing in this repository writes it**, so those four scripts do not run from
+a fresh clone; their findings are recorded in `docs/decisions/0002` instead.
+Re-running them needs a dump in the same shape — a JSON list of
+`{title, teaser, body, outlet_id}` objects, one per article — and note that
+bodies older than `fulltext_retention_days` have been purged from the database
+by now, so the dump will cover a different window than the original.
 
 ## Running it
 

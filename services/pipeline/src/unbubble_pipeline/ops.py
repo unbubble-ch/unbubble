@@ -4,7 +4,7 @@ Three verbs, all of which were done by hand through the instance API on
 2026-08-27 while un-jamming four days of stalled schedule. They exist as a
 module so the next person does not have to rediscover them, and so `deploy.sh`
 can cancel in-flight runs before it recreates the code server -- which is the
-step that orphans them (CLAUDE.md 5, Deployment).
+step that orphans them (docs/ARCHITECTURE.md 5, Deployment).
 
     ops queue                          what is queued or running
     ops cancel-in-flight [--reason R]  cancel every QUEUED/STARTING/STARTED run
@@ -28,17 +28,11 @@ from datetime import UTC, datetime, timedelta
 
 from dagster import DagsterInstance, DagsterRunStatus, RunsFilter
 
-IN_FLIGHT = [
-    DagsterRunStatus.QUEUED,
-    DagsterRunStatus.NOT_STARTED,
-    DagsterRunStatus.STARTING,
-    DagsterRunStatus.STARTED,
-    DagsterRunStatus.CANCELING,
-]
+from unbubble_pipeline.run_queue import IN_FLIGHT
 
 
 def queue(instance: DagsterInstance) -> int:
-    runs = instance.get_runs(filters=RunsFilter(statuses=IN_FLIGHT), limit=200)
+    runs = instance.get_runs(filters=RunsFilter(statuses=list(IN_FLIGHT)), limit=200)
     if not runs:
         print("queue empty")
         return 0
@@ -57,7 +51,7 @@ def cancel_in_flight(instance: DagsterInstance, reason: str) -> int:
     stops the container; only a run that never got one (QUEUED) is merely
     marked. A launcher that cannot find the worker is reported, not ignored.
     """
-    runs = instance.get_runs(filters=RunsFilter(statuses=IN_FLIGHT), limit=200)
+    runs = instance.get_runs(filters=RunsFilter(statuses=list(IN_FLIGHT)), limit=200)
     for run in runs:
         if run.status in (DagsterRunStatus.QUEUED, DagsterRunStatus.NOT_STARTED):
             instance.report_run_canceled(run, reason)
@@ -276,7 +270,7 @@ def backfill(limit: int, max_usd: float | None) -> int:
         run_config,
     ]
     print(" ".join(cmd))
-    return subprocess.call(cmd)  # noqa: S603 -- fixed argv, no shell
+    return subprocess.call(cmd)  # noqa: S603  # fixed argv, no shell
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -313,4 +307,10 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Kept because the Makefile, docker-compose and the deploy scripts invoke
+    # this path; the parsing lives in one place (`unbubble_pipeline.cli`).
+    import sys
+
+    from unbubble_pipeline.cli import main as cli
+
+    raise SystemExit(cli(["ops", *sys.argv[1:]]))

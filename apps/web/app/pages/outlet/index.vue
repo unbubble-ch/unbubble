@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { outletZone, type OutletZone } from '#shared/domain/spectrum'
 import { listOutletsQuery } from '~/client/@pinia/colada.gen'
 
 /**
@@ -52,7 +53,7 @@ const ownerCount = computed(() => new Set((outlets.value ?? []).map(o => o.newsr
       </h1>
       <p
         v-if="outlets"
-        class="text-[15px] text-muted"
+        class="text-read text-muted"
       >
         {{ $t('outlets.lede', { outlets: outlets.length, newsrooms: newsroomCount, owners: ownerCount }) }}
       </p>
@@ -89,9 +90,9 @@ const ownerCount = computed(() => new Set((outlets.value ?? []).map(o => o.newsr
       </section>
 
       <div class="section-rule mt-10 overflow-x-auto pt-2">
-        <table class="w-full min-w-[640px] text-[14px]">
+        <table class="w-full min-w-[640px] text-note">
           <thead>
-            <tr class="text-left text-[11px] uppercase tracking-[0.08em] text-muted">
+            <tr class="text-left text-micro uppercase tracking-[0.08em] text-muted">
               <th class="py-2.5 pr-4 font-semibold">
                 {{ $t('outlets.col_title') }}
               </th>
@@ -128,7 +129,7 @@ const ownerCount = computed(() => new Set((outlets.value ?? []).map(o => o.newsr
                 </ULink>
                 <span
                   v-if="outlet.paywall_model !== 'free'"
-                  class="ml-2 border border-default px-1 text-[10px] uppercase tracking-[0.06em] text-muted"
+                  class="ml-2 border border-default px-1 text-micro uppercase tracking-[0.06em] text-muted"
                 >{{ $t('story.paywalled') }}</span>
               </td>
               <td class="py-2.5 pr-4 uppercase text-muted">

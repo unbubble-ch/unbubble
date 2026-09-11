@@ -30,7 +30,7 @@ SYNTHESIS_GRACE = timedelta(hours=3)
 def nzz_am_sonntag_excluded(
     context: AssetCheckExecutionContext, db: PostgresResource
 ) -> AssetCheckResult:
-    """NZZ am Sonntag is a separately measured title (CLAUDE.md 3.1).
+    """NZZ am Sonntag is a separately measured title (docs/sources.md 3.1).
 
     The exclusion lives in a feed's `config.exclude_pattern`; an image built
     before that option existed ignored it and ingested 25 such URLs on

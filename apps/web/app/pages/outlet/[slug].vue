@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { Locale } from '#shared/domain/locales'
+import { formatLean, leanRating } from '#shared/domain/spectrum'
+import { qualityRating, scaleMax } from '#shared/domain/quality'
 import { getOutletQuery, listOutletsQuery } from '~/client/@pinia/colada.gen'
 
 /**
@@ -7,7 +10,7 @@ import { getOutletQuery, listOutletsQuery } from '~/client/@pinia/colada.gen'
  * every measured title faint and this one in ink, so the answer is a position
  * among others, not a number on its own -- and the study that measured it is
  * named beneath. This is the page that answers "who are you to call the NZZ
- * right-leaning": we do not, the study does (CLAUDE.md 1.3, 8.3).
+ * right-leaning": we do not, the study does (docs/product.md 1.3, 8.3).
  */
 const route = useRoute()
 const { t, locale } = useI18n()
@@ -32,7 +35,7 @@ const summary = computed(() => {
 
 const description = computed(() => {
   const value = outlet.value?.description_md
-  return value ? value[locale.value as 'de' | 'fr' | 'it'] : null
+  return value ? value[locale.value as Locale] : null
 })
 
 const lean = computed(() => (outlet.value ? leanRating(outlet.value) : undefined))
@@ -82,7 +85,7 @@ const qualityLabel = computed(() => {
               {{ outlet.name }}
             </h1>
           </div>
-          <p class="text-[13.5px] leading-relaxed text-muted">
+          <p class="text-note leading-relaxed text-muted">
             <span v-if="outlet.founded_year">{{ $t('outlet.founded', { year: outlet.founded_year }) }} · </span>
             <span v-if="outlet.newsroom.city || outlet.headquarters">{{ outlet.newsroom.city ?? outlet.headquarters }} · </span>
             <span v-if="outlet.newsroom.editor_in_chief">{{ $t('outlet.editorInChief') }} <b class="font-semibold text-default">{{ outlet.newsroom.editor_in_chief }}</b> · </span>
@@ -91,14 +94,14 @@ const qualityLabel = computed(() => {
               →
               <ULink
                 :to="localePath(`/publisher/${outlet.publisher.slug}`)"
-                class="font-semibold text-default underline decoration-[var(--color-hairline)] underline-offset-2 hover:decoration-current"
+                class="font-semibold text-default underline decoration-hairline underline-offset-2 hover:decoration-current"
               >{{ outlet.publisher.name }}</ULink>
               <span v-if="outlet.publisher.ownership_type"> ({{ $t(`ownership.${outlet.publisher.ownership_type}`) }})</span>
             </template>
           </p>
           <p
             v-if="description"
-            class="prose-serif text-[17px] text-default"
+            class="prose-serif text-lede text-default"
           >
             {{ description }}
           </p>
@@ -106,7 +109,7 @@ const qualityLabel = computed(() => {
                attribution CC BY-SA requires. -->
           <p
             v-if="summary"
-            class="text-[15px] leading-relaxed text-default"
+            class="text-read leading-relaxed text-default"
           >
             {{ summary.text }}
             <span class="text-muted">
@@ -114,7 +117,7 @@ const qualityLabel = computed(() => {
                 :href="summary.url"
                 target="_blank"
                 rel="noopener"
-                class="underline decoration-[var(--color-hairline)] underline-offset-2 hover:decoration-current"
+                class="underline decoration-hairline underline-offset-2 hover:decoration-current"
               >Wikipedia</a>, CC BY-SA
             </span>
           </p>
@@ -135,7 +138,7 @@ const qualityLabel = computed(() => {
                 labels
               />
             </div>
-            <p class="mt-3 text-[12.5px] leading-relaxed text-muted">
+            <p class="mt-3 text-meta leading-relaxed text-muted">
               <template v-if="lean && lean.value != null">
                 <b class="font-semibold text-default tabular-nums">{{ formatLean(lean.value) }}</b> ·
                 {{ $t('outlet.accordingTo', { study: lean.citation.study, year: lean.citation.year }) }} ·
@@ -224,7 +227,7 @@ const qualityLabel = computed(() => {
           </ol>
           <ULink
             :to="localePath(`/publisher/${outlet.publisher.slug}`)"
-            class="mt-3 inline-block text-xs text-muted underline decoration-[var(--color-hairline)] underline-offset-2 hover:text-default"
+            class="mt-3 inline-block text-xs text-muted underline decoration-hairline underline-offset-2 hover:text-default"
           >{{ $t('outlet.moreOnPublisher', { name: outlet.publisher.name }) }}</ULink>
         </div>
         <div v-if="outlet.publisher.shareholders?.length">

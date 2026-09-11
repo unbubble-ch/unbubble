@@ -1,6 +1,6 @@
 """Topic classification from the publisher's own section, not from our reading.
 
-Sport is the one topic the product excludes (CLAUDE.md open item 11, decided
+Sport is the one topic the product excludes (docs/project-status.md 10 (open item 11), decided
 2026-08-28): football transfers carried by Blick and watson clear the
 three-newsroom gate legitimately and are not what a perspective product is for.
 Measured before the rule was written: 14.7 % of all articles sit in a sport
@@ -19,6 +19,11 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from urllib.parse import urlsplit
+
+__all__ = [
+    "is_sport_url",
+    "sport_share",
+]
 
 #: Section segments that mean sport, matched against path segments only -- a
 #: query string or a hostname never decides.

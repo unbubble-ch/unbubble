@@ -62,7 +62,7 @@ def pending_articles(session: Session, limit: int) -> list[Article]:
     latter meant a commentary could never carry an extraction -- so Stage 2
     could not discuss it even once it was allowed to, and the reader saw a card
     on the page that the synthesis above it was blind to. It is the same
-    oversight recorded in CLAUDE.md 4.4 for `article.is_opinion`, which is
+    oversight recorded in docs/ARCHITECTURE.md 4.4 for `article.is_opinion`, which is
     written by Stage 1 and therefore never reaches the non-members that the
     opinion gate was meant to classify.
     """

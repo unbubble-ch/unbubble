@@ -40,7 +40,8 @@ def test_lanes_do_not_overlap_in_assets() -> None:
     ingest = {str(k) for k in ingest_job.selection.resolve(_repo().asset_graph)}
     synth = {str(k) for k in synthesis_job.selection.resolve(_repo().asset_graph)}
     assert not (ingest & synth), ingest & synth
-    assert "AssetKey(['synthesize'])" in synth and "AssetKey(['story_gate'])" in ingest
+    assert "AssetKey(['synthesize'])" in synth
+    assert "AssetKey(['story_gate'])" in ingest
 
 
 def _repo():  # type: ignore[no-untyped-def]

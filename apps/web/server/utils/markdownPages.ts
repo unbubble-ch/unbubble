@@ -1,5 +1,6 @@
-import type { BalanceReport, MethodologyReport, OutletDetail, OutletRead, PublisherDetail } from '~/client'
-import { formatLean } from '~/utils/spectrum'
+import type { BalanceReport, MethodologyReport, OutletDetail, OutletRead, PublisherDetail, RatingRead } from '~/client'
+import { formatLean, outletZone } from '#shared/domain/spectrum'
+import { LANGUAGES, type Locale } from '#shared/domain/locales'
 import de from '../../i18n/locales/de.json'
 import fr from '../../i18n/locales/fr.json'
 import it from '../../i18n/locales/it.json'
@@ -16,7 +17,6 @@ import it from '../../i18n/locales/it.json'
  * change here.
  */
 
-type Locale = 'de' | 'fr' | 'it'
 type Messages = Record<string, unknown>
 const MESSAGES: Record<Locale, Messages> = { de, fr, it }
 
@@ -37,42 +37,44 @@ function fill(text: string, params: Record<string, string | number> = {}, n?: nu
   let out = text
   if (n !== undefined && out.includes('|')) {
     const forms = out.split('|').map(s => s.trim())
-    out = (n === 1 ? forms[0] : forms[forms.length - 1]) ?? out
+    out = (n === 1 ? forms[0] : forms.at(-1)) ?? out
   }
   return out.replace(/\{(\w+)\}/g, (_, key: string) => (key in params ? String(params[key]) : `{${key}}`))
 }
 
 const SIDE_KEY: Record<string, string> = { left: 'coverage.left', centre: 'coverage.centre', right: 'coverage.right' }
 
-function sideOf(outlet: OutletRead): 'left' | 'centre' | 'right' | 'unmeasured' {
-  const rating = outlet.ratings?.find(r => r.dimension === 'left_right')
-  if (rating?.value != null) {
-    if (rating.value <= (outlet.lean_left_max ?? -15)) return 'left'
-    if (rating.value >= (outlet.lean_right_min ?? 15)) return 'right'
-    return 'centre'
-  }
-  if (rating?.side === 'left' || rating?.side === 'right' || rating?.side === 'centre') return rating.side
-  return 'unmeasured'
+function sideLabel(locale: Locale, outlet: OutletRead): string {
+  const side = outletZone(outlet)
+  return side === 'unmeasured' ? msg(locale, 'spectrum.unmeasured') : msg(locale, SIDE_KEY[side]!)
 }
 
-function sideLabel(locale: Locale, outlet: OutletRead): string {
-  const side = sideOf(outlet)
-  return side === 'unmeasured' ? msg(locale, 'spectrum.unmeasured') : msg(locale, SIDE_KEY[side]!)
+/** The measured number, or the side unbubble classified when no study put a value on it. */
+function ratingValue(locale: Locale, rating: RatingRead): string {
+  if (rating.value != null) {
+    return rating.dimension === 'left_right' ? formatLean(rating.value) : String(rating.value)
+  }
+  if (!rating.side) return '—'
+  const side = msg(locale, SIDE_KEY[rating.side] ?? 'spectrum.unmeasured')
+  return `${side} · ${msg(locale, 'spectrum.editorial')}`
+}
+
+/** «— fög, 2023, gemessener Titel: woz.ch (url)»: a rating never travels without it. */
+function ratingCitation(locale: Locale, citation: RatingRead['citation'] | null): string {
+  if (!citation) return ''
+  const title = citation.measured_title
+    ? `, ${fill(msg(locale, 'outlet.measuredTitle'), { title: citation.measured_title })}`
+    : ''
+  const url = citation.url ? ` (${citation.url})` : ''
+  return ` — ${citation.study}, ${citation.year}${title}${url}`
 }
 
 /** One rating with its provenance: «−80 (fög, Politische Positionierung…, 2023, gemessener Titel: woz.ch)». */
 function ratingLine(locale: Locale, outlet: OutletRead): string[] {
-  const lines: string[] = []
-  for (const rating of outlet.ratings ?? []) {
+  return (outlet.ratings ?? []).map((rating) => {
     const dim = msg(locale, `dimension.${rating.dimension}`)
-    const value = rating.value != null
-      ? (rating.dimension === 'left_right' ? formatLean(rating.value) : String(rating.value))
-      : (rating.side ? `${msg(locale, SIDE_KEY[rating.side] ?? 'spectrum.unmeasured')} · ${msg(locale, 'spectrum.editorial')}` : '—')
-    const c = rating.citation
-    const cite = c ? ` — ${c.study}, ${c.year}${c.measured_title ? `, ${fill(msg(locale, 'outlet.measuredTitle'), { title: c.measured_title })}` : ''}${c.url ? ` (${c.url})` : ''}` : ''
-    lines.push(`- ${dim}: **${value}** (${rating.scale})${cite}`)
-  }
-  return lines
+    return `- ${dim}: **${ratingValue(locale, rating)}** (${rating.scale})${ratingCitation(locale, rating.citation)}`
+  })
 }
 
 function footer(locale: Locale): string[] {
@@ -82,11 +84,16 @@ function footer(locale: Locale): string[] {
 export function outletsMarkdown(outlets: OutletRead[], locale: Locale, site: string): string {
   const newsrooms = new Set(outlets.map(o => o.newsroom.id)).size
   const owners = new Set(outlets.map(o => o.newsroom.owner.id)).size
-  const out = [`# ${msg(locale, 'outlets.title')}`, '', `> ${fill(msg(locale, 'outlets.lede'), { outlets: outlets.length, newsrooms, owners })}`, '']
-  out.push(`| ${msg(locale, 'outlets.col_title')} | ${msg(locale, 'outlets.col_language')} | ${msg(locale, 'outlet.newsroom')} | ${msg(locale, 'outlet.owner')} | ${msg(locale, 'outlets.col_position')} |`)
-  out.push('|---|---|---|---|---|')
+  const out = [
+    `# ${msg(locale, 'outlets.title')}`,
+    '',
+    `> ${fill(msg(locale, 'outlets.lede'), { outlets: outlets.length, newsrooms, owners })}`,
+    '',
+    `| ${msg(locale, 'outlets.col_title')} | ${msg(locale, 'outlets.col_language')} | ${msg(locale, 'outlet.newsroom')} | ${msg(locale, 'outlet.owner')} | ${msg(locale, 'outlets.col_position')} |`,
+    '|---|---|---|---|---|'
+  ]
   const order: Record<string, number> = { left: 0, centre: 1, right: 2, unmeasured: 3 }
-  const sorted = [...outlets].sort((a, b) => (order[sideOf(a)]! - order[sideOf(b)]!) || a.name.localeCompare(b.name))
+  const sorted = [...outlets].sort((a, b) => (order[outletZone(a)]! - order[outletZone(b)]!) || a.name.localeCompare(b.name))
   for (const o of sorted) {
     out.push(`| [${o.name}](${site}/${locale}/outlet/${o.slug}.md) | ${o.language.toUpperCase()} | ${o.newsroom.name} | [${o.newsroom.owner.name}](${site}/${locale}/publisher/${o.newsroom.owner.slug}.md) | ${sideLabel(locale, o)} |`)
   }
@@ -95,10 +102,20 @@ export function outletsMarkdown(outlets: OutletRead[], locale: Locale, site: str
 }
 
 export function outletMarkdown(outlet: OutletDetail, locale: Locale, site: string): string {
-  const out = [`# ${outlet.name}`, '', `> ${outlet.url} · ${msg(locale, 'coverage.region_' + outlet.language)} · ${site}/${locale}/outlet/${outlet.slug}`, '']
-  out.push(`- ${msg(locale, 'outlet.newsroom')}: ${outlet.newsroom.name}`)
-  out.push(`- ${msg(locale, 'outlet.owner')}: [${outlet.newsroom.owner.name}](${site}/${locale}/publisher/${outlet.newsroom.owner.slug}.md)${outlet.newsroom.owner.legal_form ? ` (${outlet.newsroom.owner.legal_form})` : ''}`)
-  if (outlet.paywall_model !== 'free') out.push(`- ${msg(locale, `outlet.paywall_${outlet.paywall_model}`)}`)
+  const owner = outlet.newsroom.owner
+  const legalForm = owner.legal_form ? ` (${owner.legal_form})` : ''
+  const out = [
+    `# ${outlet.name}`,
+    '',
+    `> ${outlet.url} · ${msg(locale, 'coverage.region_' + outlet.language)} · ${site}/${locale}/outlet/${outlet.slug}`,
+    '',
+    `- ${msg(locale, 'outlet.newsroom')}: ${outlet.newsroom.name}`,
+    `- ${msg(locale, 'outlet.owner')}: [${owner.name}](${site}/${locale}/publisher/${owner.slug}.md)${legalForm}`
+  ]
+  if (outlet.paywall_model !== 'free') {
+    const paywall = msg(locale, `outlet.paywall_${outlet.paywall_model}`)
+    out.push(`- ${paywall}`)
+  }
   out.push('', `## ${msg(locale, 'outlet.ratings')}`, '')
   const ratings = ratingLine(locale, outlet)
   out.push(...(ratings.length ? ratings : [`- ${msg(locale, 'outlet.noRating')} — ${msg(locale, 'outlet.noRatingHint')}`]))
@@ -107,35 +124,79 @@ export function outletMarkdown(outlet: OutletDetail, locale: Locale, site: strin
   return [...out, ...footer(locale)].join('\n')
 }
 
+interface Shareholder { name?: string, percent?: number, note?: string }
+interface KeyPerson { name?: string, role?: string }
+interface PublisherNewsroom { name: string, outlets?: OutletRead[] }
+interface Tie { name?: string, note?: string, via?: string }
+
+/** A holder with no published percentage still appears: «not disclosed» is the commonest honest answer. */
+function shareholderLine(locale: Locale, holder: Shareholder): string {
+  const share = holder.percent != null ? `: ${holder.percent} %` : ` (${msg(locale, 'ownership.undisclosed')})`
+  const note = holder.note ? ` — ${holder.note}` : ''
+  return `- ${holder.name ?? '?'}${share}${note}`
+}
+
+/** A named person from the public record, with the role they hold. */
+function personLine(person: KeyPerson): string {
+  const role = person.role ? `, ${person.role}` : ''
+  return `- ${person.name ?? '?'}${role}`
+}
+
+/** A newsroom with the mastheads that answer to it, each linked to its own page. */
+function newsroomLine(locale: Locale, site: string, newsroom: PublisherNewsroom): string {
+  const titles = (newsroom.outlets ?? []).map(o => `[${o.name}](${site}/${locale}/outlet/${o.slug}.md)`).join(', ')
+  const mastheads = titles ? `: ${titles}` : ''
+  return `- ${newsroom.name}${mastheads}`
+}
+
+/** A co-holding, with the vehicle it runs through where one is known. */
+function tieLine(locale: Locale, tie: Tie): string {
+  const via = tie.via ? ` (${msg(locale, 'ownership.via')} ${tie.via})` : ''
+  const note = tie.note ? ` — ${tie.note}` : ''
+  return `- ${tie.name ?? '?'}${via}${note}`
+}
+
 export function publisherMarkdown(publisher: PublisherDetail, locale: Locale, site: string): string {
   const out = [`# ${publisher.name}`, '', `> ${site}/${locale}/publisher/${publisher.slug}`, '']
   if (publisher.legal_form) out.push(`- ${publisher.legal_form}`)
-  if (publisher.ownership_type) out.push(`- ${msg(locale, `ownership.${publisher.ownership_type}`)}`)
+  if (publisher.ownership_type) {
+    const type = msg(locale, `ownership.${publisher.ownership_type}`)
+    out.push(`- ${type}`)
+  }
   if (publisher.controlled_by) out.push(`- ${msg(locale, 'ownership.controlledBy')}: ${publisher.controlled_by}`)
   if (publisher.shareholders?.length) {
-    out.push('', `## ${msg(locale, 'outlet.owner')}`, '')
-    for (const s of publisher.shareholders as { name?: string, percent?: number, note?: string }[]) {
-      out.push(`- ${s.name ?? '?'}${s.percent != null ? `: ${s.percent} %` : ` (${msg(locale, 'ownership.undisclosed')})`}${s.note ? ` — ${s.note}` : ''}`)
-    }
+    const holders = publisher.shareholders as Shareholder[]
+    out.push('', `## ${msg(locale, 'outlet.owner')}`, '', ...holders.map(holder => shareholderLine(locale, holder)))
   }
   if (publisher.key_people?.length) {
-    out.push('', `## ${msg(locale, 'ownership.people')}`, '')
-    for (const p of publisher.key_people as { name?: string, role?: string }[]) out.push(`- ${p.name ?? '?'}${p.role ? `, ${p.role}` : ''}`)
+    const people = publisher.key_people as KeyPerson[]
+    out.push('', `## ${msg(locale, 'ownership.people')}`, '', ...people.map(personLine))
   }
   if (publisher.newsrooms?.length) {
-    out.push('', `## ${msg(locale, 'outlet.newsroom')}`, '')
-    for (const n of publisher.newsrooms as { name: string, outlets?: OutletRead[] }[]) {
-      const titles = (n.outlets ?? []).map(o => `[${o.name}](${site}/${locale}/outlet/${o.slug}.md)`).join(', ')
-      out.push(`- ${n.name}${titles ? `: ${titles}` : ''}`)
-    }
+    const newsrooms = publisher.newsrooms as PublisherNewsroom[]
+    out.push('', `## ${msg(locale, 'outlet.newsroom')}`, '', ...newsrooms.map(n => newsroomLine(locale, site, n)))
   }
   if (publisher.ties?.length) {
-    out.push('', `## ${msg(locale, 'ownership.entangledWith')}`, '')
-    for (const t of publisher.ties as { name?: string, note?: string, via?: string }[]) out.push(`- ${t.name ?? '?'}${t.via ? ` (${msg(locale, 'ownership.via')} ${t.via})` : ''}${t.note ? ` — ${t.note}` : ''}`)
+    const ties = publisher.ties as Tie[]
+    out.push('', `## ${msg(locale, 'ownership.entangledWith')}`, '', ...ties.map(tie => tieLine(locale, tie)))
   }
   if (publisher.notes_md) out.push('', publisher.notes_md)
   if (publisher.source_url) out.push('', `${msg(locale, 'ownership.source')} ${publisher.source_url}`)
   return [...out, ...footer(locale)].join('\n')
+}
+
+/** A figure block: the heading, the unit the numbers are counted in, the line
+ * that explains them, then the numbers themselves. Every block on the balance
+ * page states its unit, because stories and articles answer different questions
+ * and a reader comparing two blocks has to know which one is in front of them. */
+function figures(locale: Locale, heading: string, unit: string, hint: string, rows: string[]): string[] {
+  const unitLine = `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, unit)}_`
+  return [`### ${msg(locale, heading)}`, '', unitLine, '', msg(locale, hint), '', ...rows]
+}
+
+/** A numbered chapter of the balance page, with its introduction. */
+function chapter(locale: Locale, n: number, heading: string, intro: string): string[] {
+  return ['', `## ${n}. ${msg(locale, heading)}`, '', msg(locale, intro), '']
 }
 
 export function balanceMarkdown(report: BalanceReport, locale: Locale, site: string): string {
@@ -143,50 +204,141 @@ export function balanceMarkdown(report: BalanceReport, locale: Locale, site: str
   const lean = page.lean
   const regions = page.regions
   const analysis = page.analysis
-  const out = [`# ${msg(locale, 'balance.title')}`, '', `> ${msg(locale, 'balance.lede')}`, '', msg(locale, 'balance.method'), '']
-  out.push(`- ${msg(locale, 'balance.stat_stories')}: ${page.stories}`, `- ${msg(locale, 'balance.stat_articles')}: ${page.articles}`, `- ${msg(locale, 'balance.stat_newsrooms')}: ${page.newsrooms}`, `- ${msg(locale, 'balance.stat_outlets')}: ${page.outlets?.length ?? 0}`)
-  out.push('', msg(locale, 'balance.countNote'))
-  out.push('', `## 1. ${msg(locale, 'balance.agendaTitle')}`, '', msg(locale, 'balance.agendaIntro'), '')
-  out.push(`### ${msg(locale, 'balance.presenceTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitStories')}_`, '', msg(locale, 'balance.presenceHint'), '')
-  out.push(`- ${msg(locale, 'coverage.left')}: ${lean?.with_left ?? 0}`, `- ${msg(locale, 'coverage.centre')}: ${lean?.with_centre ?? 0}`, `- ${msg(locale, 'coverage.right')}: ${lean?.with_right ?? 0}`)
-  out.push('', `### ${msg(locale, 'balance.regionTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitArticles')}_`, '', msg(locale, 'balance.regionHint'), '')
-  for (const code of ['de', 'fr', 'it'] as const) {
+  const bullet = (key: string, value: string | number | undefined) => `- ${msg(locale, key)}: ${value}`
+  const block = (heading: string, unit: string, hint: string, rows: string[]) => figures(locale, heading, unit, hint, rows)
+
+  const regionRows = LANGUAGES.map((code) => {
     const articles = (regions?.articles as Record<string, number> | undefined)?.[code] ?? 0
     const tracked = (regions?.newsrooms_tracked as Record<string, number> | undefined)?.[code] ?? 0
-    out.push(`- ${msg(locale, 'coverage.region_' + code)}: ${articles} (${msg(locale, 'balance.perNewsroom')}: ${tracked ? Math.round(articles / tracked) : 0})`)
-  }
-  if (page.outlets?.length) {
-    out.push('', `### ${msg(locale, 'balance.outletTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitArticles')}_`, '', msg(locale, 'balance.outletHint'), '')
-    for (const o of page.outlets) out.push(`- ${o.name} (${o.language.toUpperCase()}, ${o.lean ? msg(locale, SIDE_KEY[o.lean] ?? 'spectrum.unmeasured') : msg(locale, 'spectrum.unmeasured')}): ${o.articles ?? 0}`)
-  }
-  out.push('', `## 2. ${msg(locale, 'balance.omissionsTitle')}`, '', msg(locale, 'balance.omissionsIntro'), '')
-  out.push(`### ${msg(locale, 'balance.omissionBasisTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitArticles')}_`, '', msg(locale, 'balance.omissionBasisHint'), '')
-  out.push(`- ${msg(locale, 'balance.retrievedText')}: ${analysis?.retrieved_text_articles ?? 0}`, `- ${msg(locale, 'balance.limitedInput')}: ${analysis?.limited_input_articles ?? 0}`, `- ${msg(locale, 'balance.notAnalysed')}: ${analysis?.unanalysed_articles ?? 0}`, '', msg(locale, 'balance.noOmissionScore'))
-  out.push('', `## 3. ${msg(locale, 'balance.languageTitle')}`, '', msg(locale, 'balance.languageIntro'), '')
-  out.push(`### ${msg(locale, 'balance.framingTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitArticles')}_`, '', msg(locale, 'balance.framingHint'), '')
-  out.push(`- ${msg(locale, 'balance.framingEvidence')}: ${analysis?.framing_evidence_articles ?? 0}`, `- ${msg(locale, 'balance.basicFraming')}: ${analysis?.basic_framing_articles ?? 0}`, `- ${msg(locale, 'balance.notAnalysed')}: ${analysis?.unanalysed_articles ?? 0}`, '', msg(locale, 'balance.noFramingScore'))
-  out.push('', `## 4. ${msg(locale, 'balance.absenceTitle')}`, '', msg(locale, 'balance.absenceIntro'), '')
-  out.push(`### ${msg(locale, 'balance.asymmetryTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitStories')}_`, '', msg(locale, 'balance.asymmetryHint'), '')
-  out.push(`- ${msg(locale, 'balance.noLeft')}: ${lean?.right_not_left ?? 0}`, `- ${msg(locale, 'balance.noRight')}: ${lean?.left_not_right ?? 0}`, `- ${msg(locale, 'balance.bothSides')}: ${lean?.both_sides ?? 0}`, `- ${msg(locale, 'balance.neitherSide')}: ${lean?.neither_side ?? 0}`)
-  out.push('', `### ${msg(locale, 'balance.onlyRegionTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitStories')}_`, '', msg(locale, 'balance.onlyRegionHint'), '')
-  for (const code of ['de', 'fr', 'it'] as const) {
+    const perNewsroom = tracked ? Math.round(articles / tracked) : 0
+    return `- ${msg(locale, 'coverage.region_' + code)}: ${articles} (${msg(locale, 'balance.perNewsroom')}: ${perNewsroom})`
+  })
+  const outletRows = (page.outlets ?? []).map((outlet) => {
+    const side = outlet.lean ? msg(locale, SIDE_KEY[outlet.lean] ?? 'spectrum.unmeasured') : msg(locale, 'spectrum.unmeasured')
+    return `- ${outlet.name} (${outlet.language.toUpperCase()}, ${side}): ${outlet.articles ?? 0}`
+  })
+  const onlyRows = LANGUAGES.map((code) => {
     const only = (regions?.only as Record<string, number> | undefined)?.[code] ?? 0
-    out.push(`- ${msg(locale, 'coverage.region_' + code)}: ${only}`)
-  }
-  out.push('', `### ${msg(locale, 'balance.perspectiveTitle')}`, '', `_${msg(locale, 'balance.unitLabel')}: ${msg(locale, 'balance.unitStories')}_`, '', msg(locale, 'balance.perspectiveHint'), '')
-  out.push(`- ${msg(locale, 'balance.uniqueStories')}: ${page.unique_perspective_stories ?? 0}`, `- ${msg(locale, 'balance.multipleStories')}: ${page.multiple_perspective_stories ?? 0}`)
-  out.push('', `## ${msg(locale, 'balance.provenanceTitle')}`, '', msg(locale, 'balance.provenanceHint'), '')
-  out.push(`- ${msg(locale, 'balance.measuredArticles')}: ${page.measured_articles ?? 0}`, `- ${msg(locale, 'balance.editorialArticles')}: ${page.editorial_articles ?? 0}`)
-  out.push('', `[${msg(locale, 'nav.balance')}](${site}/${locale}/balance)`)
+    return `- ${msg(locale, 'coverage.region_' + code)}: ${only}`
+  })
+
+  const out = [
+    `# ${msg(locale, 'balance.title')}`, '', `> ${msg(locale, 'balance.lede')}`, '', msg(locale, 'balance.method'), '',
+    bullet('balance.stat_stories', page.stories),
+    bullet('balance.stat_articles', page.articles),
+    bullet('balance.stat_newsrooms', page.newsrooms),
+    bullet('balance.stat_outlets', page.outlets?.length ?? 0),
+    '', msg(locale, 'balance.countNote'),
+    ...chapter(locale, 1, 'balance.agendaTitle', 'balance.agendaIntro'),
+    ...block('balance.presenceTitle', 'balance.unitStories', 'balance.presenceHint', [
+      bullet('coverage.left', lean?.with_left ?? 0),
+      bullet('coverage.centre', lean?.with_centre ?? 0),
+      bullet('coverage.right', lean?.with_right ?? 0)
+    ]),
+    '',
+    ...block('balance.regionTitle', 'balance.unitArticles', 'balance.regionHint', regionRows),
+    ...(outletRows.length ? ['', ...block('balance.outletTitle', 'balance.unitArticles', 'balance.outletHint', outletRows)] : []),
+    ...chapter(locale, 2, 'balance.omissionsTitle', 'balance.omissionsIntro'),
+    ...block('balance.omissionBasisTitle', 'balance.unitArticles', 'balance.omissionBasisHint', [
+      bullet('balance.retrievedText', analysis?.retrieved_text_articles ?? 0),
+      bullet('balance.limitedInput', analysis?.limited_input_articles ?? 0),
+      bullet('balance.notAnalysed', analysis?.unanalysed_articles ?? 0),
+      '', msg(locale, 'balance.noOmissionScore')
+    ]),
+    ...chapter(locale, 3, 'balance.languageTitle', 'balance.languageIntro'),
+    ...block('balance.framingTitle', 'balance.unitArticles', 'balance.framingHint', [
+      bullet('balance.framingEvidence', analysis?.framing_evidence_articles ?? 0),
+      bullet('balance.basicFraming', analysis?.basic_framing_articles ?? 0),
+      bullet('balance.notAnalysed', analysis?.unanalysed_articles ?? 0),
+      '', msg(locale, 'balance.noFramingScore')
+    ]),
+    ...chapter(locale, 4, 'balance.absenceTitle', 'balance.absenceIntro'),
+    ...block('balance.asymmetryTitle', 'balance.unitStories', 'balance.asymmetryHint', [
+      bullet('balance.noLeft', lean?.right_not_left ?? 0),
+      bullet('balance.noRight', lean?.left_not_right ?? 0),
+      bullet('balance.bothSides', lean?.both_sides ?? 0),
+      bullet('balance.neitherSide', lean?.neither_side ?? 0)
+    ]),
+    '',
+    ...block('balance.onlyRegionTitle', 'balance.unitStories', 'balance.onlyRegionHint', onlyRows),
+    '',
+    ...block('balance.perspectiveTitle', 'balance.unitStories', 'balance.perspectiveHint', [
+      bullet('balance.uniqueStories', page.unique_perspective_stories ?? 0),
+      bullet('balance.multipleStories', page.multiple_perspective_stories ?? 0)
+    ]),
+    '', `## ${msg(locale, 'balance.provenanceTitle')}`, '', msg(locale, 'balance.provenanceHint'), '',
+    bullet('balance.measuredArticles', page.measured_articles ?? 0),
+    bullet('balance.editorialArticles', page.editorial_articles ?? 0),
+    '', `[${msg(locale, 'nav.balance')}](${site}/${locale}/balance)`
+  ]
   return [...out, ...footer(locale)].join('\n')
 }
 
 interface PaperSection { title: string, p: string[], steps?: { title: string, detail: string, note?: string }[], reviewHuman?: string, reviewTriage?: string, sport?: string }
 
+type Params = Record<string, string | number>
+
+/**
+ * One chapter: its paragraphs, the review sentence the publication mode in
+ * force makes true, and any list of steps. `{review}` stands in the prose for
+ * whichever of the two sentences applies, so the locale file carries both and
+ * the running system decides.
+ */
+function paperSection(section: Partial<PaperSection>, params: Params, mode: { triage: boolean, sport: boolean }): string[] {
+  const out: string[] = [`## ${section.title}`, '']
+  for (const paragraph of section.p ?? []) {
+    if (paragraph !== '{review}') {
+      out.push(fill(paragraph, params), '')
+      continue
+    }
+    const sentence = mode.triage ? section.reviewTriage : section.reviewHuman
+    if (sentence) out.push(fill(sentence, params), '')
+  }
+  if (mode.sport && section.sport) out.push(fill(section.sport, params), '')
+  out.push(...stepLines(section.steps ?? [], params))
+  return out
+}
+
+/** A chapter's numbered steps, each with the aside the locale file gives it. */
+function stepLines(steps: NonNullable<PaperSection['steps']>, params: Params): string[] {
+  if (!steps.length) return []
+  const lines = steps.map((step) => {
+    const note = step.note ? ` _(${fill(step.note, params)})_` : ''
+    return `- **${step.title}** — ${fill(step.detail, params)}${note}`
+  })
+  return [...lines, '']
+}
+
+/** The compact parameter block, as label: value. */
+function technikLines(locale: Locale, params: Params): string[] {
+  const technik = node(locale, 'paper.technik') as { title?: string, intro?: string, rows?: Record<string, string> } | undefined
+  const rows = technik?.rows
+  if (!rows) return []
+  const out = [`## ${technik?.title ?? 'Technik'}`, '']
+  if (technik?.intro) out.push(fill(technik.intro, params), '')
+  // Naming the same model twice in one line reads like a mistake, so that row
+  // collapses to a single mention when extraction, synthesis and review share it.
+  const allSameModel = params.modelExtraction === params.modelSynthesis && params.modelSynthesis === params.modelReview
+  for (const [key, label] of Object.entries(rows)) {
+    if (key.endsWith('Value') || key.endsWith('ValueSame')) continue
+    const valueKey = key === 'llm' && allSameModel && rows[`${key}ValueSame`] ? `${key}ValueSame` : `${key}Value`
+    const value = rows[valueKey]
+    if (value) out.push(`- ${label}: ${fill(value, params)}`)
+  }
+  out.push('')
+  return out
+}
+
+function referenceLines(locale: Locale): string[] {
+  const refs = node(locale, 'paper.references') as { title?: string, items?: { label: string, url: string }[] } | undefined
+  if (!refs?.items?.length) return []
+  return [`## ${refs.title ?? 'Literatur'}`, '', ...refs.items.map(ref => `- [${ref.label}](${ref.url})`), '']
+}
+
 export function methodologyMarkdown(report: MethodologyReport | null, outlets: OutletRead[], locale: Locale, site: string): string {
   const params = methodologyFigures(report, outlets, msg(locale, 'methodology.noneOnSide'))
   const triage = triageInForce(report)
-  const out: string[] = []
+  const sport = report?.parameters.story_gate?.sport_filtered === true
 
   // The long text, walked in file order: every `paper` entry with a title and
   // paragraphs is a chapter. Renders in all three locales as of 2026-09-10,
@@ -195,46 +347,13 @@ export function methodologyMarkdown(report: MethodologyReport | null, outlets: O
   // figures and dated samples stay on the page; the prose is what an agent
   // needs.
   const paper = node(locale, 'paper') as Record<string, unknown>
-  out.push(`# ${msg(locale, 'paper.title')}`, '', `> ${fill(msg(locale, 'paper.subtitle'), params)} · ${site}/${locale}/methodik`, '')
-  const sport = report?.parameters.story_gate?.sport_filtered === true
+  const out: string[] = [`# ${msg(locale, 'paper.title')}`, '', `> ${fill(msg(locale, 'paper.subtitle'), params)} · ${site}/${locale}/methodik`, '']
   for (const [key, raw] of Object.entries(paper)) {
     const section = raw as Partial<PaperSection>
     if (!section || typeof section !== 'object' || typeof section.title !== 'string' || !Array.isArray(section.p)) continue
-    out.push(`## ${section.title}`, '')
-    for (const paragraph of section.p) {
-      if (paragraph === '{review}') {
-        const sentence = triage ? section.reviewTriage : section.reviewHuman
-        if (sentence) out.push(fill(sentence, params), '')
-        continue
-      }
-      out.push(fill(paragraph, params), '')
-    }
-    if (key === 'story' && sport && section.sport) out.push(fill(section.sport, params), '')
-    for (const step of section.steps ?? []) {
-      out.push(`- **${step.title}** — ${fill(step.detail, params)}${step.note ? ` _(${fill(step.note, params)})_` : ''}`)
-    }
-    if (section.steps?.length) out.push('')
+    out.push(...paperSection(section, params, { triage, sport: sport && key === 'story' }))
   }
-  // The compact parameter block, as label: value.
-  const technik = node(locale, 'paper.technik') as { title?: string, intro?: string, rows?: Record<string, string> } | undefined
-  if (technik?.rows) {
-    out.push(`## ${technik.title ?? 'Technik'}`, '')
-    if (technik.intro) out.push(fill(technik.intro, params), '')
-    const allSameModel = params.modelExtraction === params.modelSynthesis && params.modelSynthesis === params.modelReview
-    for (const [key, label] of Object.entries(technik.rows)) {
-      if (key.endsWith('Value') || key.endsWith('ValueSame')) continue
-      const valueKey = key === 'llm' && allSameModel && technik.rows[`${key}ValueSame`] ? `${key}ValueSame` : `${key}Value`
-      const value = technik.rows[valueKey]
-      if (value) out.push(`- ${label}: ${fill(value, params)}`)
-    }
-    out.push('')
-  }
-  const refs = node(locale, 'paper.references') as { title?: string, items?: { label: string, url: string }[] } | undefined
-  if (refs?.items?.length) {
-    out.push(`## ${refs.title ?? 'Literatur'}`, '')
-    for (const ref of refs.items) out.push(`- [${ref.label}](${ref.url})`)
-    out.push('')
-  }
+  out.push(...technikLines(locale, params), ...referenceLines(locale))
   return [...out, ...footer(locale)].join('\n')
 }
 

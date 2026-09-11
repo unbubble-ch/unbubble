@@ -7,29 +7,24 @@
 # so the stack is otherwise byte-identical to what runs on a server.
 name: unbubble
 
+# Everything here binds to loopback only, because a development stack holding a
+# real corpus should not be reachable from the coffee-shop Wi-Fi. To reach it
+# from a second device (a phone on a tailnet, say), add the extra bind in
+# `docker-compose.tailnet.yml`: `make stack` picks that file up when it exists
+# and it is untracked, so nobody's machine-specific address ends up in the repo.
 services:
   api:
     ports:
       - "127.0.0.1:8000:8000"
-      # TEMPORARY, uncommitted: bound to this laptop's Tailscale IP so it can
-      # be reached from another device on the tailnet (a phone). Not 0.0.0.0 --
-      # that would also expose it on the LAN/Wi-Fi interface. Revert to just
-      # the 127.0.0.1 line above when done.
-      - "100.64.0.1:8000:8000"
-    environment:
-      # The browser's Origin header is this Tailscale address when the page is
-      # loaded from a phone, and the default CORS allowlist is localhost:3000
-      # only -- without this the browser blocks every client-side API call.
-      UNBUBBLE_API_CORS_ORIGINS: '["http://localhost:3000", "http://100.64.0.1:3000"]'
 
   web:
     ports:
       - "127.0.0.1:3000:3000"
-      - "100.64.0.1:3000:3000"
     environment:
-      # The browser fetches this URL directly, so it must be an address the
-      # *phone* can reach -- localhost here would mean the phone itself.
-      NUXT_PUBLIC_API_BASE: http://100.64.0.1:8000
+      # The browser fetches this URL directly, and there is no Caddy here to
+      # serve the API under /api, so it has to be the published port. The base
+      # compose file defaults this to the production URL.
+      NUXT_PUBLIC_API_BASE: http://localhost:8000
 
   dagster-webserver:
     ports:

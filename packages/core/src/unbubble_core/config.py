@@ -2,9 +2,24 @@
 
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import AliasChoices, Field, PostgresDsn, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+#: The local development database, spelled once so the default below and the
+#: guard that refuses it in production cannot drift apart. The *password* is
+#: what the guard compares, because changing the host and keeping the
+#: password is the mistake that actually happens. It is committed on
+#: purpose: `make bootstrap` has to work from a fresh clone with no secrets,
+#: and a credential that is published is only dangerous where it is accepted.
+DEV_DATABASE_PASSWORD = "unbubble"  # noqa: S105  # the dev credential, by design
+DEV_DATABASE_URL = f"postgresql+psycopg://unbubble:{DEV_DATABASE_PASSWORD}@localhost:5432/unbubble"
+
+
+def _password_of(dsn: PostgresDsn) -> str | None:
+    """The password out of a DSN. `PostgresDsn` exposes hosts but not credentials."""
+    return urlsplit(dsn.unicode_string()).password
 
 
 class Settings(BaseSettings):
@@ -31,9 +46,10 @@ class Settings(BaseSettings):
     debug: bool = False
 
     # --- Storage -----------------------------------------------------------
-    database_url: PostgresDsn = Field(
-        default=PostgresDsn("postgresql+psycopg://unbubble:unbubble@localhost:5432/unbubble"),
-    )
+    #: The development database, and only that. A deployment that never sets
+    #: this is refused below rather than quietly running on a password printed
+    #: in a public repository.
+    database_url: PostgresDsn = Field(default=PostgresDsn(DEV_DATABASE_URL))
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: SecretStr | None = None
     qdrant_collection: str = "articles"
@@ -192,6 +208,13 @@ class Settings(BaseSettings):
     #: Zero falls back to title and teaser only, which is the mpnet-era input and
     #: the way to reproduce the old behaviour without a code change.
     embedding_body_chars: int = 4000
+    #: The most we will read from one response. A page is a few hundred
+    #: kilobytes; anything far past that is a mistake or a trap, and nothing we
+    #: extract from it would be an article. The cap bounds two things at once:
+    #: the memory one fetch can take, and the input to the HTML-scanning
+    #: regexes, several of which degrade quadratically on a long tag that never
+    #: closes.
+    max_response_bytes: int = 8 * 1024 * 1024
 
     # --- Crawling ----------------------------------------------------------
     user_agent: str = "UnbubbleBot/0.1 (+https://unbubble.ch/bot)"
@@ -202,12 +225,14 @@ class Settings(BaseSettings):
     crawl_delay_seconds: float = 2.0
     request_timeout_seconds: float = 20.0
 
-    # --- Legal / retention (CLAUDE.md 2.2, open item 4) --------------------
+    # --- Legal / retention (docs/legal.md 2.2, open item 4) --------------------
     #: How many times a `teaser_only` article from a free outlet is re-fetched
     #: before we accept the result. A wall does not open on retry, but a thin
     #: or interrupted fetch does, and that failure used to be permanent.
     fulltext_max_attempts: int = 3
     fulltext_retention_days: int = 30
+
+    # --- Throughput and rate limits ---------------------------------------------
     #: Articles fetched per run. Raising this does not make the crawl less
     #: polite -- the per-host rate limiter is unchanged, the run just takes
     #: longer -- but it does let a backlog clear in hours instead of days.
@@ -308,19 +333,32 @@ class Settings(BaseSettings):
         ids = (part.strip() for part in self.telegram_allowed_chat_ids.split(","))
         return frozenset(int(part) for part in ids if part)
 
+    # --- Synthesis --------------------------------------------------------------
+
     #: Stories synthesised per run. Was 10, which capped throughput at 240 a day
     #: and made a 97-story backlog a ten-hour drain; the daily spend cap below
     #: is what bounds cost now, so the batch can be sized for latency instead.
     synthesis_batch_size: int = 40
+    #: How long to leave a story alone before re-synthesising it because its
+    #: newsroom set grew. A breaking story can gain a newsroom every twenty
+    #: minutes; without this the same story would be re-synthesised all
+    #: afternoon and land back in the review queue each time. Three hours is
+    #: long enough that a burst settles into one re-run, short enough that a
+    #: false blind-spot claim is not served for a whole news cycle.
+    resynthesis_cooldown_hours: int = 3
+
+    # --- Disk and backups -------------------------------------------------------
     #: USD the models may spend in one UTC day before the LLM assets stop
     #: starting batches. Steady state is ~3/day; 25 Aug 2026 was 35.71. Zero
-    #: disables the guard. See unbubble_core.llm.budget.
+    #: disables the guard. See unbubble_core.spend.
     disk_path: str = "/"
     """Filesystem `make health` measures free space on. Inside `ops-monitor`
     the container's own root says nothing about the VPS, so compose mounts the
     host root read-only at /hostfs and points this at it."""
     backup_success_path: str | None = None
     backup_max_age_hours: float = 26.0
+
+    # --- Spend ------------------------------------------------------------------
     #: In USD since 2026-08-28 (owner's decision): OpenRouter bills in dollars
     #: and reports the exact figure per response, so the ledger keeps the
     #: provider's currency rather than converting it. Rows written before that
@@ -332,13 +370,8 @@ class Settings(BaseSettings):
             "UNBUBBLE_LLM_DAILY_SPEND_CAP_USD", "UNBUBBLE_LLM_DAILY_SPEND_CAP_CHF"
         ),
     )
-    #: How long to leave a story alone before re-synthesising it because its
-    #: newsroom set grew. A breaking story can gain a newsroom every twenty
-    #: minutes; without this the same story would be re-synthesised all
-    #: afternoon and land back in the review queue each time. Three hours is
-    #: long enough that a burst settles into one re-run, short enough that a
-    #: false blind-spot claim is not served for a whole news cycle.
-    resynthesis_cooldown_hours: int = 3
+
+    # --- Display ----------------------------------------------------------------
     #: Publisher-supplied public preview retained for display and explicitly
     #: limited-scope analysis. The database and API both enforce the same cap.
     teaser_max_chars: int = 400
@@ -346,11 +379,11 @@ class Settings(BaseSettings):
     #: always on -- a stored URL is not a reproduction -- but display is a
     #: separate decision, because a press photograph has none of the brevity
     #: protection that covers a headline. Must be confirmed with counsel before
-    #: launch (CLAUDE.md 2, Phase 6).
+    #: launch (docs/legal.md 2, Phase 6).
     display_preview_images: bool = True
     quote_max_words: int = 25
 
-    # --- Clustering & story gate ------------------------------------------
+    # --- Windows ----------------------------------------------------------------
     cluster_window_days: int = 7
     #: How far back to look for articles that still have no vector.
     #:
@@ -390,7 +423,7 @@ class Settings(BaseSettings):
     #: other runs a daily online operation under a weekly masthead.
     embed_window_days: int = 7
 
-    # --- commentary links ---------------------------------------------------
+    # --- Commentary links ---------------------------------------------------
     #: How far outside a story's own date span to look for commentary about it.
     #:
     #: Wider than the clustering window, and for a reason that took a measurement
@@ -430,6 +463,8 @@ class Settings(BaseSettings):
     #: commentary this whole feature exists for.
     commentary_neighbours: int = 20
     commentary_rerank_max: int = 12
+
+    # --- Clustering and the story gate ------------------------------------------
     #: Cosine above which a retrieved pair becomes an edge candidate.
     #:
     #: Retuned for bge-m3 on bodies by sweeping the 72 labelled pairs. F1 peaks at
@@ -451,7 +486,7 @@ class Settings(BaseSettings):
     #: two populations with room on both sides.
     syndication_similarity_threshold: float = 0.97
     #: Clusters whose members sit mostly in a sport section are not promoted
-    #: (CLAUDE.md open item 11, decided 2026-08-28). The share is of member
+    #: (docs/project-status.md 10 (open item 11), decided 2026-08-28). The share is of member
     #: URLs, judged by the publisher's own section path -- see `topics`.
     topic_filter_sport: bool = True
     sport_share_threshold: float = 0.5
@@ -471,7 +506,7 @@ class Settings(BaseSettings):
     #: about the story. Two independent newsrooms on the same side is a pattern.
     story_gate_one_sided_min_newsrooms: int = 2
 
-    # --- single-article stories --------------------------------------------
+    # --- Single-article stories --------------------------------------------
     #: How far back to look for an article that could stand alone.
     #:
     #: Its own window, because it is its own question. `cluster_window_days`
@@ -501,7 +536,7 @@ class Settings(BaseSettings):
     #:
     #: Keyed on clustering behaviour rather than on the fög bucket, which is what
     #: lets Republik qualify without unbubble inventing a political rating for it
-    #: (CLAUDE.md 1.3), keeps the news outlets out because they cluster normally,
+    #: (docs/product.md 1.3), keeps the news outlets out because they cluster normally,
     #: and stops the left/right cut from switching clustering behaviour on or off
     #: as a side effect.
     singleton_cluster_rate_max: float = 0.10
@@ -546,7 +581,7 @@ class Settings(BaseSettings):
     #: rates put the steady state at roughly five to seven a week.
     singleton_max_per_run: int = 30
 
-    # --- front page ---------------------------------------------------------
+    # --- Front page ---------------------------------------------------------
     #: Hard ceiling on stories per section; the request may ask for fewer. The
     #: per-section *defaults* live in `frontpage.SECTION_CAPS`, sized so the
     #: whole page holds roughly 25-30 stories (owner's decision, 2026-09-02):
@@ -669,6 +704,8 @@ class Settings(BaseSettings):
     #: measured around 31 (blick -14 to nzz +17), so 40 requires one of the
     #: actual poles -- WOZ at -79 or Weltwoche at +59 -- to be involved.
     lean_contested_spread: float = 40.0
+
+    # --- Clustering thresholds and the reranker ---------------------------------
     #: How far shared named entities may lift an embedding score. Measured to
     #: NOT help and disabled by default: hard negatives share entities by
     #: construction, so the boost lifts false pairs as much as true ones
@@ -707,7 +744,7 @@ class Settings(BaseSettings):
     sentry_dsn: SecretStr | None = None
     #: Outside `local`, a missing Sentry DSN fails settings validation unless
     #: this is set: no error tracking is a decision to make out loud, not a
-    #: default to fall into (CLAUDE.md open item 6).
+    #: default to fall into (docs/project-status.md 10 (open item 6)).
     allow_missing_sentry: bool = False
 
     @model_validator(mode="after")
@@ -726,6 +763,15 @@ class Settings(BaseSettings):
                     raise ValueError(
                         f"{name} points at localhost in environment={self.environment!r}"
                     )
+            # A published default credential is harmless in development and a
+            # real exposure anywhere else, and the failure mode without this is
+            # silence: the deployment works, so nobody discovers the password
+            # is the one in the repository until someone else does.
+            if _password_of(self.database_url) == DEV_DATABASE_PASSWORD:
+                raise ValueError(
+                    f"database_url still uses the development password in "
+                    f"environment={self.environment!r}; set UNBUBBLE_DATABASE_URL"
+                )
             if self.sentry_dsn is None and not self.allow_missing_sentry:
                 raise ValueError(
                     "no sentry_dsn outside local; set UNBUBBLE_SENTRY_DSN or "
@@ -738,6 +784,11 @@ class Settings(BaseSettings):
         return self
 
     # --- API ---------------------------------------------------------------
+    #: How long a read may be reused. Matched to the pipeline cadence rather
+    #: than guessed: between two runs every request produces the same page, and
+    #: the frontend's own stale-while-revalidate window is already 300s, so a
+    #: shorter value here would only make the two disagree.
+    api_cache_seconds: int = 300
     api_cors_origins: list[str] = ["http://localhost:3000"]
 
 

@@ -1,0 +1,53 @@
+# Evaluations
+
+A measurement that settled a question, written down on the day it was made.
+
+These exist because the writeups had no home and were landing in `CLAUDE.md` by
+default, where a dated one-off audit sat beside a standing rule and the reader
+could not tell which was which. The rule of thumb:
+
+| the writeup is… | where it goes |
+| --- | --- |
+| a number that justifies a live threshold, gate or schema choice | the prose in [`../ARCHITECTURE.md`](../ARCHITECTURE.md), [`../product.md`](../product.md) or [`../sources.md`](../sources.md), next to the thing it justifies |
+| a decision that was genuinely open, with alternatives | a numbered record in [`../decisions/`](../decisions/) |
+| an audit, a benchmark, an A/B, a before-and-after | here |
+| how to do something at 3am | [`../runbook.md`](../runbook.md) |
+
+An entry here is **append-only in spirit**. If a later measurement reverses it,
+write a new entry and add a line at the top of the old one pointing forward,
+the way the decision records do. Deleting an entry destroys the only evidence
+that a threshold was ever anything other than obvious.
+
+## What a good entry contains
+
+The corpus it ran against, and how big it was. What was labelled by hand versus
+derived from the system under test, because a benchmark graded by the thing it
+is grading measures nothing. The numbers before and after. And the part that is
+most often missing: what the measurement decided, in one sentence, so that the
+next person does not have to rank the rows themselves.
+
+Numbers without a corpus size are not evidence. Neither is a benchmark that
+only contains easy cases: the embedding benchmark in
+[`../decisions/0002`](../decisions/0002-embedding-model.md) turned entirely on
+its hard negatives, and every model scored perfectly until they were added.
+
+## Naming
+
+`YYYY-MM-DD-short-subject.md`, dated for the day the measurement was taken
+rather than the day it was written up. Supporting data files share the stem
+(`2026-09-06-verifier-models.json` beside `2026-09-06-verifier-models.md`).
+
+[`TEMPLATE.md`](TEMPLATE.md) is the starting point.
+
+## Index
+
+| Date | Entry | What it settled |
+| --- | --- | --- |
+| 2026-08-24 | [Ingestion completeness](2026-08-24-ingestion-completeness.md) | Eight of fifteen sources were losing articles; four rules for judging any feed |
+| 2026-08-24 | [Clustering recall](2026-08-24-clustering-recall.md) | Why the WOZ barely clusters, and how many newsrooms the clustering actually misses |
+| 2026-08-27 | [Operations audit](2026-08-27-operations-audit.md) | Four days of a wedged scheduler behind green health checks |
+| 2026-09-06 | [Framing verification](2026-09-06-framing-verification.md) | The lens-based framing checker stays experimental |
+| 2026-09-06 | [Verifier models](2026-09-06-verifier-models.md) | Which model to pilot as a verifier, and which not to |
+| 2026-09-06 | [Multilingual Qwen verifier](2026-09-06-multilingual-qwen-verifier.md) | The same screening across the three output languages |
+| 2026-09-06 | [Typed review repair](2026-09-06-typed-review-repair.md) | Structured-output repair for review calls |
+| 2026-09-10 | [Front-page sections](2026-09-10-frontpage-sections.md) | Rotation off, `public_only` removed, scarce sections stop ageing out |

@@ -1,4 +1,6 @@
 import satori from 'satori'
+import type { Locale } from '#shared/domain/locales'
+import { PALETTE } from '#shared/palette'
 import { Resvg } from '@resvg/resvg-js'
 import de from '../../i18n/locales/de.json'
 import fr from '../../i18n/locales/fr.json'
@@ -9,7 +11,7 @@ import it from '../../i18n/locales/it.json'
  *
  * The og:image used to be the lead article's own preview picture, hotlinked.
  * That put one newsroom's photograph on a card about *eight* newsrooms, under
- * our name -- the opposite of what the page says (CLAUDE.md 1.3), and a card
+ * our name -- the opposite of what the page says (docs/product.md 1.3), and a card
  * a publisher could reasonably object to. What a story page adds to the
  * articles it links to is the shape of the coverage: how many newsrooms, on
  * which sides, in which language regions. So that is what the card shows, in
@@ -24,21 +26,14 @@ import it from '../../i18n/locales/it.json'
 const OG_WIDTH = 1200
 const OG_HEIGHT = 630
 
-export type OgLocale = 'de' | 'fr' | 'it'
-const OG_LOCALES: readonly OgLocale[] = ['de', 'fr', 'it']
+const MESSAGES: Record<Locale, Record<string, unknown>> = { de, fr, it }
 
-export function asOgLocale(value: unknown): OgLocale | null {
-  return OG_LOCALES.includes(value as OgLocale) ? (value as OgLocale) : null
-}
-
-const MESSAGES: Record<OgLocale, Record<string, unknown>> = { de, fr, it }
-
-/** The ink/paper tokens from main.css, repeated here because satori sees no CSS. */
-export const INK = '#161513'
-export const INK_500 = '#7A776F'
-export const INK_300 = '#BDB9AE'
-const PAPER = '#FCFBF8'
-export const MARKER = '#F5E15A'
+/** The ink/paper tokens, from the one place they are written down. */
+export const INK = PALETTE.ink
+export const INK_500 = PALETTE.ink500
+export const INK_300 = PALETTE.ink300
+const PAPER = PALETTE.paper
+export const MARKER = PALETTE.marker
 
 export const SERIF = 'Newsreader'
 const GROTESK = 'Schibsted Grotesk'
@@ -51,7 +46,7 @@ export function el(type: string, style: Record<string, unknown>, children?: OgNo
 }
 
 /** Read a message like `story.articleCount` and pick the plural form for `n`. */
-export function msg(locale: OgLocale, path: string, params: Record<string, string | number> = {}, n?: number): string {
+export function msg(locale: Locale, path: string, params: Record<string, string | number> = {}, n?: number): string {
   let cursor: unknown = MESSAGES[locale]
   for (const key of path.split('.')) {
     cursor = (cursor as Record<string, unknown> | undefined)?.[key]
@@ -59,7 +54,7 @@ export function msg(locale: OgLocale, path: string, params: Record<string, strin
   let text = typeof cursor === 'string' ? cursor : path
   if (n !== undefined && text.includes('|')) {
     const forms = text.split('|').map(s => s.trim())
-    text = (n === 1 ? forms[0] : forms[forms.length - 1]) ?? text
+    text = (n === 1 ? forms[0] : forms.at(-1)) ?? text
   }
   return text.replace(/\{(\w+)\}/g, (_, key: string) => String(params[key] ?? `{${key}}`))
 }

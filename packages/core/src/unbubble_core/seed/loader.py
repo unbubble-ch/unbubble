@@ -17,19 +17,23 @@ from typing import Any
 
 import structlog
 import yaml
+from pydantic import BaseModel, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from unbubble_core.enums import (
-    Cadence,
-    FeedKind,
-    Language,
-    OwnershipType,
-    PaywallModel,
     RatingDimension,
 )
 from unbubble_core.models import Feed, Newsroom, Outlet, OutletRating, Owner
 from unbubble_core.paths import find_repo_data_root
+from unbubble_core.seed.schema import (
+    FeedSeed,
+    KeyPersonSeed,
+    NewsroomSeed,
+    OutletSeed,
+    OwnerSeed,
+    RatingSeed,
+)
 
 log = structlog.get_logger(__name__)
 
@@ -43,12 +47,44 @@ def seeds_dir() -> Path:
     return find_repo_data_root() / "seeds"
 
 
-def _load_yaml(name: str) -> list[dict[str, Any]]:
+def _load_rows[S: BaseModel](name: str, model: type[S]) -> list[S]:
+    """Parse one seed file into typed rows, or fail naming the offending row.
+
+    Validation happens here rather than at each use site so that a bad file is
+    rejected before a single row is written. A half-applied seed run is worse
+    than a refused one: the outlets that parsed are already in the database and
+    the next run has no way to tell them from the ones that were always there.
+    """
     path = seeds_dir() / name
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(data, list):
         raise ValueError(f"{path} must contain a YAML list")
-    return data
+    rows: list[S] = []
+    problems: list[str] = []
+    for index, raw in enumerate(data):
+        try:
+            rows.append(model.model_validate(raw))
+        except ValidationError as error:
+            identity = raw.get("slug", f"entry {index}") if isinstance(raw, dict) else index
+            for detail in error.errors():
+                where = ".".join(str(part) for part in detail["loc"])
+                problems.append(f"  {name}: {identity}: {where}: {detail['msg']}")
+    if problems:
+        raise ValueError(f"{path} has invalid rows:\n" + "\n".join(problems))
+    return rows
+
+
+def _as_json(rows: list[Any] | None) -> list[dict[str, Any]] | None:
+    """Seed models on their way into a jsonb column.
+
+    ``exclude_none`` so an optional a researcher left blank -- an undisclosed
+    share, a person with no Wikidata entry -- is absent from the stored document
+    rather than present as null. The renderer distinguishes the two: a hatched
+    bar segment says "not disclosed", and a null percent would draw a zero.
+    """
+    if rows is None:
+        return None
+    return [row.model_dump(exclude_none=True) for row in rows]
 
 
 def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, int]:
@@ -59,74 +95,73 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
     counts = {"owners": 0, "newsrooms": 0, "outlets": 0, "feeds": 0, "ratings": 0}
 
     owners_by_slug: dict[str, Owner] = {}
-    for row in _load_yaml("owners.yaml"):
-        owner = session.scalar(select(Owner).where(Owner.slug == row["slug"]))
+    for owner_row in _load_rows("owners.yaml", OwnerSeed):
+        owner = session.scalar(select(Owner).where(Owner.slug == owner_row.slug))
         if owner is None:
-            owner = Owner(slug=row["slug"])
+            owner = Owner(slug=owner_row.slug)
             session.add(owner)
-        owner.name = row["name"]
-        owner.legal_form = row.get("legal_form")
-        kind = row.get("ownership_type")
-        owner.ownership_type = OwnershipType(kind) if kind else None
-        owner.for_profit = row.get("for_profit")
-        owner.publicly_traded = row.get("publicly_traded")
-        owner.controlled_by = row.get("controlled_by")
-        owner.shareholders = row.get("shareholders")
-        owner.key_people = _with_wikidata(row.get("key_people"))
-        owner.ties = row.get("ties")
-        owner.source_url = row.get("source_url")
-        owner.notes_md = row.get("notes_md")
-        owner.wikidata_qid = row.get("wikidata_qid")
-        owner.logo = _wikidata_logo("wikidata-owners.json", row.get("wikidata_qid"))
-        owners_by_slug[row["slug"]] = owner
+        owner.name = owner_row.name
+        owner.legal_form = owner_row.legal_form
+        owner.ownership_type = owner_row.ownership_type
+        owner.for_profit = owner_row.for_profit
+        owner.publicly_traded = owner_row.publicly_traded
+        owner.controlled_by = owner_row.controlled_by
+        owner.shareholders = _as_json(owner_row.shareholders)
+        owner.key_people = _with_wikidata(owner_row.key_people)
+        owner.ties = _as_json(owner_row.ties)
+        owner.source_url = owner_row.source_url
+        owner.notes_md = owner_row.notes_md
+        owner.wikidata_qid = owner_row.wikidata_qid
+        owner.logo = _wikidata_logo("wikidata-owners.json", owner_row.wikidata_qid)
+        owners_by_slug[owner_row.slug] = owner
         counts["owners"] += 1
     session.flush()
 
     newsrooms_by_slug: dict[str, Newsroom] = {}
-    for row in _load_yaml("newsrooms.yaml"):
-        newsroom = session.scalar(select(Newsroom).where(Newsroom.slug == row["slug"]))
+    for newsroom_row in _load_rows("newsrooms.yaml", NewsroomSeed):
+        newsroom = session.scalar(select(Newsroom).where(Newsroom.slug == newsroom_row.slug))
         if newsroom is None:
-            newsroom = Newsroom(slug=row["slug"])
+            newsroom = Newsroom(slug=newsroom_row.slug)
             session.add(newsroom)
-        newsroom.name = row["name"]
-        newsroom.notes_md = row.get("notes_md")
-        newsroom.city = row.get("city")
-        newsroom.editor_in_chief = row.get("editor_in_chief")
-        newsroom.source_url = row.get("source_url")
-        newsroom.owner = owners_by_slug[row["owner"]]
-        newsrooms_by_slug[row["slug"]] = newsroom
+        newsroom.name = newsroom_row.name
+        newsroom.notes_md = newsroom_row.notes_md
+        newsroom.city = newsroom_row.city
+        newsroom.editor_in_chief = newsroom_row.editor_in_chief
+        newsroom.source_url = newsroom_row.source_url
+        newsroom.owner = owners_by_slug[newsroom_row.owner]
+        newsrooms_by_slug[newsroom_row.slug] = newsroom
         counts["newsrooms"] += 1
     session.flush()
 
-    for row in _load_yaml("outlets.yaml"):
-        outlet = session.scalar(select(Outlet).where(Outlet.slug == row["slug"]))
+    for outlet_row in _load_rows("outlets.yaml", OutletSeed):
+        outlet = session.scalar(select(Outlet).where(Outlet.slug == outlet_row.slug))
         if outlet is None:
-            outlet = Outlet(slug=row["slug"])
+            outlet = Outlet(slug=outlet_row.slug)
             session.add(outlet)
-        outlet.name = row["name"]
-        outlet.url = row["url"]
-        outlet.language = Language(row["language"])
-        outlet.region = row.get("region")
-        outlet.paywall_model = PaywallModel(row["paywall_model"])
-        outlet.cadence = Cadence(row["cadence"])
-        outlet.description_md = row.get("description_md")
-        outlet.newsroom = newsrooms_by_slug[row["newsroom"]]
-        outlet.active = bool(row["active"])
-        outlet.favicon_url = row.get("favicon_url")
-        outlet.wikidata_qid = row.get("wikidata_qid")
+        outlet.name = outlet_row.name
+        outlet.url = outlet_row.url
+        outlet.language = outlet_row.language
+        outlet.region = outlet_row.region
+        outlet.paywall_model = outlet_row.paywall_model
+        outlet.cadence = outlet_row.cadence
+        outlet.description_md = outlet_row.description_md
+        outlet.newsroom = newsrooms_by_slug[outlet_row.newsroom]
+        outlet.active = outlet_row.active
+        outlet.favicon_url = outlet_row.favicon_url
+        outlet.wikidata_qid = outlet_row.wikidata_qid
         # Imported, not diffed: neither figure exists in the register or an
         # Impressum, so there is no authoritative value to protect here.
-        derived = _wikidata_record("wikidata-outlets.json", row.get("wikidata_qid"))
+        derived = _wikidata_record("wikidata-outlets.json", outlet_row.wikidata_qid)
         outlet.founded_year = _year(derived)
         outlet.headquarters = _first(derived, "headquarters")
         outlet.logo = (derived or {}).get("logo")
         outlet.summary = (derived or {}).get("summary") or None
-        outlet.quality_detail = _mqr_detail(row.get("ratings"))
+        outlet.quality_detail = _mqr_detail(outlet_row.ratings)
         session.flush()
         counts["outlets"] += 1
 
-        counts["feeds"] += _sync_feeds(session, outlet, row.get("feeds", []))
-        counts["ratings"] += _sync_ratings(session, outlet, row.get("ratings", []))
+        counts["feeds"] += _sync_feeds(session, outlet, outlet_row.feeds)
+        counts["ratings"] += _sync_ratings(session, outlet, outlet_row.ratings)
 
     log.info("seed.loaded", **counts)
     return counts
@@ -136,7 +171,7 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
 _MQR_COLUMNS = ("brand", "rank", "reporting", "overall", "perception", "d_reporting", "d_overall")
 
 
-def _mqr_detail(ratings: list[dict[str, Any]] | None) -> dict[str, Any] | None:
+def _mqr_detail(ratings: list[RatingSeed]) -> dict[str, Any] | None:
     """Everything MQR published about this brand, read from the committed table.
 
     Keyed off the `measured_title` already recorded on the quality rating, so the
@@ -145,9 +180,9 @@ def _mqr_detail(ratings: list[dict[str, Any]] | None) -> dict[str, Any] | None:
     """
     title = next(
         (
-            (r.get("citation") or {}).get("measured_title")
-            for r in ratings or []
-            if r.get("dimension") == "quality" and r.get("scale") == "mqr_0_100"
+            r.citation.measured_title
+            for r in ratings
+            if r.dimension is RatingDimension.QUALITY and r.scale == "mqr_0_100"
         ),
         None,
     )
@@ -169,12 +204,12 @@ def _mqr_detail(ratings: list[dict[str, Any]] | None) -> dict[str, Any] | None:
         row = dict(zip(_MQR_COLUMNS, (f.strip() for f in fields[: len(_MQR_COLUMNS)]), strict=True))
         return {
             "measured_title": title,
-            "rank": _as_int(row.get("rank")),
-            "reporting": _as_float(row.get("reporting")),
-            "overall": _as_float(row.get("overall")),
-            "perception": _as_float(row.get("perception")),
-            "change_reporting": _as_float(row.get("d_reporting")),
-            "change_overall": _as_float(row.get("d_overall")),
+            "rank": _as_int(row["rank"]),
+            "reporting": _as_float(row["reporting"]),
+            "overall": _as_float(row["overall"]),
+            "perception": _as_float(row["perception"]),
+            "change_reporting": _as_float(row["d_reporting"]),
+            "change_overall": _as_float(row["d_overall"]),
         }
     raise ValueError(
         f"MQR table has no row for measured_title {title!r}; the seed and the table disagree"
@@ -243,7 +278,7 @@ def _wikidata_cache() -> dict[str, Any]:
     return loaded
 
 
-def _with_wikidata(people: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
+def _with_wikidata(people: list[KeyPersonSeed] | None) -> list[dict[str, Any]] | None:
     """Merge the fetched portrait and description onto each seeded person.
 
     The seed stays authoritative for name and role -- those are our research and
@@ -252,12 +287,12 @@ def _with_wikidata(people: list[dict[str, Any]] | None) -> list[dict[str, Any]] 
     licence, and a one-line description in three languages.
     """
     if not people:
-        return people
+        return None
     cache = _wikidata_cache()
     merged = []
     for person in people:
-        entry = dict(person)
-        record = cache.get(str(person.get("wikidata_qid")))
+        entry = person.model_dump(exclude_none=True)
+        record = cache.get(str(person.wikidata_qid))
         if record:
             entry["wikidata_url"] = record.get("url")
             entry["description"] = record.get("description")
@@ -267,23 +302,23 @@ def _with_wikidata(people: list[dict[str, Any]] | None) -> list[dict[str, Any]] 
     return merged
 
 
-def _sync_feeds(session: Session, outlet: Outlet, rows: list[dict[str, Any]]) -> int:
+def _sync_feeds(session: Session, outlet: Outlet, rows: list[FeedSeed]) -> int:
     count = 0
     seen_urls: set[str] = set()
     for row in rows:
-        feed = session.scalar(select(Feed).where(Feed.url == row["url"]))
+        feed = session.scalar(select(Feed).where(Feed.url == row.url))
         if feed is None:
-            feed = Feed(url=row["url"])
+            feed = Feed(url=row.url)
             session.add(feed)
         feed.outlet = outlet
-        feed.kind = FeedKind(row.get("kind", "rss"))
+        feed.kind = row.kind
         # `verified: false` marks a feed URL that has not been confirmed to
         # resolve *and* to be permitted by robots.txt. Unverified feeds are
         # seeded inactive, so an unattended run never depends on a guess.
-        feed.active = bool(row.get("verified", False)) and row.get("active", True)
-        feed.crawl_delay_seconds = float(row.get("crawl_delay_seconds", 2.0))
-        feed.config = row.get("config")
-        seen_urls.add(row["url"])
+        feed.active = row.should_poll
+        feed.crawl_delay_seconds = row.crawl_delay_seconds
+        feed.config = row.config
+        seen_urls.add(row.url)
         count += 1
 
     # A feed removed from the seed file is retired, not deleted: articles still
@@ -296,40 +331,40 @@ def _sync_feeds(session: Session, outlet: Outlet, rows: list[dict[str, Any]]) ->
     return count
 
 
-def _sync_ratings(session: Session, outlet: Outlet, rows: list[dict[str, Any]]) -> int:
+def _sync_ratings(session: Session, outlet: Outlet, rows: list[RatingSeed]) -> int:
     count = 0
     seen: set[tuple[RatingDimension, str, date]] = set()
     for row in rows:
-        dimension = RatingDimension(row["dimension"])
-        valid_from = _as_date(row["valid_from"])
+        dimension = row.dimension
+        valid_from = row.valid_from
         rating = session.scalar(
             select(OutletRating).where(
                 OutletRating.outlet_id == outlet.id,
                 OutletRating.dimension == dimension,
-                OutletRating.scale == row["scale"],
+                OutletRating.scale == row.scale,
                 OutletRating.valid_from == valid_from,
             )
         )
         if rating is None:
             rating = OutletRating(
-                outlet=outlet, dimension=dimension, scale=row["scale"], valid_from=valid_from
+                outlet=outlet, dimension=dimension, scale=row.scale, valid_from=valid_from
             )
             session.add(rating)
         # `value` or `side`, never both. A study measures a position and the side
         # is derived from it; unbubble's own classification states a side and no
         # number, because a number would be invented precision and would read as
-        # a measurement in every query that touches this table (CLAUDE.md 1.3).
-        if "value" in row and row["value"] is not None:
-            rating.value = float(row["value"])
+        # a measurement in every query that touches this table (docs/product.md 1.3).
+        if row.value is not None:
+            rating.value = row.value
             rating.side = None
         else:
             rating.value = None
-            rating.side = str(row["side"])
+            rating.side = row.side
         rating.source_citation = {
-            key: str(value) for key, value in row["citation"].items() if value is not None
+            key: str(value) for key, value in row.citation.model_dump(exclude_none=True).items()
         }
-        rating.valid_to = _as_date(row["valid_to"]) if row.get("valid_to") else None
-        seen.add((dimension, str(row["scale"]), valid_from))
+        rating.valid_to = row.valid_to
+        seen.add((dimension, row.scale, valid_from))
         count += 1
 
     # A rating removed from the seed file is deleted, not left behind.

@@ -24,8 +24,11 @@ from unbubble_pipeline.crawl.fetcher import PoliteFetcher
 
 log = structlog.get_logger(__name__)
 
-SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
-NEWS_NS = "http://www.google.com/schemas/sitemap-news/0.9"
+# XML namespace *identifiers*, not addresses. They are compared against what a
+# document declares and are never fetched, so the scheme is part of the name and
+# changing it to https would stop matching every sitemap in the world.
+SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"  # NOSONAR namespace, not a URL
+NEWS_NS = "http://www.google.com/schemas/sitemap-news/0.9"  # NOSONAR namespace, not a URL
 
 # Entity resolution and network access stay off: these are third-party
 # documents and an XML parser is a remote-code-execution surface.
@@ -168,7 +171,7 @@ def collect(
     ``<news:name>Neue Zürcher Zeitung</news:name>`` -- so the feed itself cannot
     tell the two apart, but the path can. NZZ am Sonntag is a *separately
     measured title* with its own fög value, and ingesting it under this outlet
-    would attach ``nzz.ch``'s score to it, which CLAUDE.md 3.1 forbids outright.
+    would attach ``nzz.ch``'s score to it, which docs/sources.md 3.1 forbids outright.
     Without this knob the sitemap path is unusable and the outlet stays stuck on
     a 15-item feed that refuses pagination.
     """

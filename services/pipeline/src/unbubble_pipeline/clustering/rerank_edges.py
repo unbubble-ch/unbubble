@@ -8,6 +8,7 @@ articles rather than to the size of the window.
 
 import uuid
 from collections import defaultdict
+from collections.abc import Iterator, Mapping
 
 import structlog
 from sqlalchemy import select
@@ -67,6 +68,83 @@ def store(session: Session, scores: dict[Pair, float], model: str) -> None:
         )
 
 
+class _Checkpoint:
+    """Buffers scores whose symmetry decision is final and flushes them in blocks.
+
+    A cold backfill can spend close to an hour behind a hosted request limit.
+    Checkpointing means a provider outage or deploy near the end loses at most
+    one small buffer rather than every paid request. Forward scores above
+    ``confirm_above`` are deliberately kept out until their reverse direction
+    has been scored, which is the caller's job.
+
+    This is the one place in the clustering code that commits, and it is a
+    deliberate exception rather than an oversight: the transaction boundary *is*
+    the decision here. Handing it to the caller as a callback would make "do not
+    lose an hour of paid requests" something a future caller could forget, which
+    is the opposite of what it is for.
+    """
+
+    def __init__(self, session: Session, model: str) -> None:
+        self.session = session
+        self.model = model
+        self.buffered: dict[Pair, float] = {}
+
+    def add(self, scores: dict[Pair, float], *, force: bool = False) -> None:
+        self.buffered.update(scores)
+        if not self.buffered:
+            return
+        if len(self.buffered) < CHECKPOINT_PAIRS and not force:
+            return
+        store(self.session, self.buffered, self.model)
+        self.session.commit()
+        self.buffered.clear()
+
+
+def _scored_batches(
+    by_query: Mapping[uuid.UUID, list[uuid.UUID]],
+    texts: dict[uuid.UUID, str],
+    reranker: Reranker,
+    batch: int,
+) -> Iterator[list[tuple[Pair, float]]]:
+    """Yield the results of one model call at a time, canonically keyed.
+
+    A call scores one query article against many candidates, which is the shape
+    the service is built for, so the pairs are grouped by their query article
+    before they get here. An article we hold no text for is skipped: there is
+    nothing to hand the model for it.
+
+    Both scoring directions have this same shape, and keeping it in one place is
+    what lets the reverse pass be read as "the same calls, the other way round".
+    """
+    for query_id, candidate_ids in by_query.items():
+        query_text = texts.get(query_id)
+        if query_text is None:
+            continue
+        usable = [c for c in candidate_ids if c in texts]
+        for start in range(0, len(usable), batch):
+            chunk = usable[start : start + batch]
+            results = reranker.score(query_text, [texts[c] for c in chunk])
+            yield [(ordered(query_id, chunk[r.index]), r.score) for r in results]
+
+
+def _reverse_queries(
+    fresh: dict[Pair, float], confirm_above: float
+) -> dict[uuid.UUID, list[uuid.UUID]]:
+    """Group the pairs worth re-scoring from the other side.
+
+    Only pairs that look like an edge are worth a second call: one the first
+    direction already rejects cannot be rescued by taking a minimum.
+    """
+    reverse: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+    for (a, b), score in fresh.items():
+        if score < confirm_above:
+            continue
+        # `ordered` normalised the key, so ask the side that was *not* the
+        # query. Both are tried when we cannot tell, which costs one call.
+        reverse[b].append(a)
+    return reverse
+
+
 def score_pairs(
     session: Session,
     pairs: set[Pair],
@@ -88,7 +166,7 @@ def score_pairs(
     were scored 0.025 in one direction and 0.983 in the other; the 0.983 became
     the cached value, union-find drew an edge, and the story page presented two
     unrelated fires -- plus a third in Spain -- as one event with "9 Redaktionen,
-    14 Artikel". CLAUDE.md 4.4 is explicit that a merged story is a credibility
+    14 Artikel". docs/ARCHITECTURE.md 4.4 is explicit that a merged story is a credibility
     failure and that the bias must be towards splitting.
 
     So a pair that looks like an edge is confirmed from the other side and keeps
@@ -110,71 +188,34 @@ def score_pairs(
         by_query[a].append(b)
 
     fresh: dict[Pair, float] = {}
-    checkpoint: dict[Pair, float] = {}
+    checkpoint = _Checkpoint(session, model)
     calls = 0
 
-    def persist_final(scores: dict[Pair, float], *, force: bool = False) -> None:
-        """Commit only scores whose symmetry decision is final.
-
-        A cold backfill can spend close to an hour behind a hosted request
-        limit. Checkpointing means a provider outage or deploy near the end
-        loses at most one small buffer rather than every paid request. Forward
-        scores above ``confirm_above`` are deliberately excluded until their
-        reverse direction has been scored.
-        """
-        checkpoint.update(scores)
-        if not checkpoint or (len(checkpoint) < CHECKPOINT_PAIRS and not force):
-            return
-        store(session, checkpoint, model)
-        session.commit()
-        checkpoint.clear()
-
-    for query_id, candidate_ids in by_query.items():
-        query_text = texts.get(query_id)
-        if query_text is None:
-            continue
-        usable = [c for c in candidate_ids if c in texts]
-        for start in range(0, len(usable), batch):
-            chunk = usable[start : start + batch]
-            results = reranker.score(query_text, [texts[c] for c in chunk])
-            calls += 1
-            final: dict[Pair, float] = {}
-            for result in results:
-                key = ordered(query_id, chunk[result.index])
-                fresh[key] = result.score
-                if confirm_above is None or result.score < confirm_above:
-                    final[key] = result.score
-            persist_final(final)
+    for scored in _scored_batches(by_query, texts, reranker, batch):
+        calls += 1
+        fresh.update(scored)
+        # A score above `confirm_above` is provisional until the other direction
+        # has spoken, so only the rest is safe to checkpoint.
+        checkpoint.add(
+            {key: score for key, score in scored if confirm_above is None or score < confirm_above}
+        )
 
     confirmed = 0
     if confirm_above is not None:
-        # Re-score from the other side, but only where it can change the answer.
-        reverse: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
-        for (a, b), score in fresh.items():
-            if score < confirm_above:
-                continue
-            # `ordered` normalised the key, so ask the side that was *not* the
-            # query. Both are tried when we cannot tell, which costs one call.
-            reverse[b].append(a)
-        for query_id, candidate_ids in reverse.items():
-            query_text = texts.get(query_id)
-            if query_text is None:
-                continue
-            usable = [c for c in candidate_ids if c in texts]
-            for start in range(0, len(usable), batch):
-                chunk = usable[start : start + batch]
-                results = reranker.score(query_text, [texts[c] for c in chunk])
-                calls += 1
-                final = {}
-                for result in results:
-                    key = ordered(query_id, chunk[result.index])
-                    if result.score < fresh[key]:
-                        fresh[key] = result.score
-                    final[key] = fresh[key]
-                    confirmed += 1
-                persist_final(final)
+        # Re-score from the other side, but only where it can change the answer,
+        # and keep the lower of the two: both directions must agree.
+        for scored in _scored_batches(
+            _reverse_queries(fresh, confirm_above), texts, reranker, batch
+        ):
+            calls += 1
+            final: dict[Pair, float] = {}
+            for key, score in scored:
+                fresh[key] = min(fresh[key], score)
+                final[key] = fresh[key]
+            confirmed += len(scored)
+            checkpoint.add(final)
 
-    persist_final({}, force=True)
+    checkpoint.add({}, force=True)
     log.info(
         "rerank.scored",
         pairs=len(pairs),

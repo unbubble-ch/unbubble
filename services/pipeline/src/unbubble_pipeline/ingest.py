@@ -78,7 +78,7 @@ def parse_rss(body: str) -> list[FeedItem]:
                 url=url,
                 title=clean_text(entry.get("title")) or "",
                 # Capped at the boundary: a teaser points at an article, it
-                # never substitutes for one (CLAUDE.md 2.2).
+                # never substitutes for one (docs/legal.md 2.2).
                 teaser=clean_text(entry.get("summary") or entry.get("description"), teaser_max),
                 published_at=_entry_datetime(entry),
             )

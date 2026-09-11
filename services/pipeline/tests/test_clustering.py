@@ -122,11 +122,22 @@ def test_pairs_that_were_never_candidates_get_maximum_distance() -> None:
 
 
 def test_params_hash_changes_with_the_threshold() -> None:
-    """A backfill must be distinguishable from the run that made the stories."""
-    base = ClusterParams(7, 0.52, 0.95, 0.0, 3, "m", 30)
-    other = ClusterParams(7, 0.60, 0.95, 0.0, 3, "m", 30)
+    """A backfill must be distinguishable from the run that made the stories.
+
+    Built from settings rather than positionally: a positional literal has to
+    be rewritten every time the parameter list grows, which is a standing
+    incentive not to grow it, and the list being incomplete is the failure this
+    hash has actually had.
+    """
+    from unbubble_core.config import Settings
+
+    settings = Settings(_env_file=None)
+    base = ClusterParams.from_settings(settings)
+    other = ClusterParams.from_settings(
+        settings.model_copy(update={"cluster_similarity_threshold": 0.60})
+    )
     assert base.hash() != other.hash()
-    assert base.hash() == ClusterParams(7, 0.52, 0.95, 0.0, 3, "m", 30).hash()
+    assert base.hash() == ClusterParams.from_settings(settings).hash()
 
 
 def test_entity_boost_is_additive_and_capped() -> None:
@@ -143,7 +154,7 @@ def test_digest_headlines_do_not_name_a_story() -> None:
     """Slugs are permanent public URLs. SRF publishes roundups that arrive
     first and mention several events; letting one anchor the slug produced
     "kulturnews-in-kurzform-zz-top-drummer-frank-beard"."""
-    from unbubble_pipeline.assets.clustering import _DIGEST_HEADLINE
+    from unbubble_pipeline.clustering.naming import DIGEST_HEADLINE
 
     for digest in (
         "Kulturnews in Kurzform – ZZ-Top-Drummer Frank Beard gestorben",
@@ -152,14 +163,14 @@ def test_digest_headlines_do_not_name_a_story() -> None:
         "LIVE-TICKER - Iran-Krieg",
         "Roglic bestätigt Vuelta-Start +++ Williams verlieren",
     ):
-        assert _DIGEST_HEADLINE.search(digest), digest
+        assert DIGEST_HEADLINE.search(digest), digest
 
     for real in (
         "ZZ-Top-Drummer Frank Beard mit 77 Jahren gestorben",
         "Serena und Venus Williams verlieren ihre Comeback-Partie",
         "Twint lanciert Direktlastschrift",
     ):
-        assert not _DIGEST_HEADLINE.search(real), real
+        assert not DIGEST_HEADLINE.search(real), real
 
 
 def test_an_oversized_neighbour_does_not_shred_a_coherent_story() -> None:
@@ -198,3 +209,63 @@ def test_an_oversized_neighbour_does_not_shred_a_coherent_story() -> None:
     assert sorted(story) in [sorted(part) for part in parts], (
         "the coherent story must survive its neighbour being oversized"
     )
+
+
+class TestClusterParamsCompleteness:
+    """The hash exists to tell two runs apart, which needs a complete list.
+
+    It was incomplete for a long time in the one place it mattered most: the
+    reranker's threshold. Cosine cannot decide whether two candidates are the
+    same event -- it scores genuine pairs 0.845 and junk pairs 0.843 -- so every
+    same-event decision rests on the reranker, and a run at 0.35 and a run at
+    0.15 produced 13 stories and 54 stories under the same hash.
+    """
+
+    @staticmethod
+    def _params(**overrides: object):
+        from unbubble_core.config import Settings
+        from unbubble_pipeline.clustering.similarity import ClusterParams
+
+        return ClusterParams.from_settings(Settings(_env_file=None).model_copy(update=overrides))
+
+    def test_every_setting_that_moves_articles_changes_the_hash(self) -> None:
+        baseline = self._params().hash()
+        # Each of these decides which articles end up in which cluster, or
+        # which clusters become stories.
+        decisive = {
+            "cluster_window_days": 14,
+            "cluster_similarity_threshold": 0.6,
+            "syndication_similarity_threshold": 0.9,
+            "cluster_entity_boost": 0.5,
+            "cluster_neighbours": 10,
+            "cluster_blob_threshold": 0.55,
+            "cluster_distance_cut": 0.5,
+            "cluster_max_size": 40,
+            "rerank_threshold": 0.35,
+            "model_reranker": "some-other-reranker",
+            "model_embedding": "some-other-embedder",
+            "story_gate_min_newsrooms": 4,
+            "story_gate_one_sided_min_newsrooms": 3,
+        }
+        unchanged = [
+            name
+            for name, value in decisive.items()
+            if self._params(**{name: value}).hash() == baseline
+        ]
+        assert not unchanged, (
+            "these change which articles cluster together but leave the hash "
+            f"identical, so a backfill would be indistinguishable: {unchanged}"
+        )
+
+    def test_settings_that_only_change_speed_leave_the_hash_alone(self) -> None:
+        """A batch size or a rate limit changes how long a run takes, not what
+        it produces, and folding them in would make every unrelated tuning look
+        like a different clustering."""
+        baseline = self._params().hash()
+        for name, value in {
+            "rerank_batch": 8,
+            "reranker_min_interval_seconds": 5.0,
+            "reranker_rate_limit_retries": 9,
+            "fetch_batch_size": 3,
+        }.items():
+            assert self._params(**{name: value}).hash() == baseline, name

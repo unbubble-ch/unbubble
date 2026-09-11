@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { balanceQuery } from '~/client/@pinia/colada.gen'
+import { LANGUAGES } from '#shared/domain/locales'
+import { getBalanceReportQuery } from '~/client/@pinia/colada.gen'
 
 /** The front page's self-audit, arranged around the four bias mechanisms from
  * the methodology rather than around the database entities being counted. */
 const { t, locale } = useI18n()
 const { data, isPending } = useQuery(() =>
-  transportIndependentQuery(balanceQuery({ query: { lang: locale.value } }))
+  transportIndependentQuery(getBalanceReportQuery({ query: { lang: locale.value } }))
 )
 const page = computed(() => data.value?.page)
 
@@ -23,10 +24,10 @@ const HATCH
   = 'repeating-linear-gradient(45deg,var(--color-ink-700),var(--color-ink-700) 3px,transparent 3px,transparent 7px)'
 
 const tocItems = computed(() =>
-  (['agenda', 'omissions', 'language', 'absence'] as const).map((id, index) => ({
-    id,
-    label: `${index + 1}. ${t(`balance.${id}Title`)}`
-  }))
+  (['agenda', 'omissions', 'language', 'absence'] as const).map((id, index) => {
+    const title = t(`balance.${id}Title`)
+    return { id, label: `${index + 1}. ${title}` }
+  })
 )
 
 function outletRows(scope: typeof page.value) {
@@ -58,11 +59,9 @@ function asymmetryRows(scope: typeof page.value) {
   ]
 }
 
-const REGIONS = ['de', 'fr', 'it'] as const
-
 function regionRows(scope: typeof page.value, field: 'articles' | 'only') {
   const source = (scope?.regions?.[field] ?? {}) as Record<string, number>
-  return REGIONS.map(code => ({
+  return LANGUAGES.map(code => ({
     key: code,
     label: t(`coverage.region_${code}`),
     value: source[code] ?? 0,
@@ -73,7 +72,7 @@ function regionRows(scope: typeof page.value, field: 'articles' | 'only') {
 function perNewsroom(scope: typeof page.value) {
   const articles = (scope?.regions?.articles ?? {}) as Record<string, number>
   const tracked = (scope?.regions?.newsrooms_tracked ?? {}) as Record<string, number>
-  return REGIONS.map(code => ({
+  return LANGUAGES.map(code => ({
     key: code,
     label: t(`coverage.region_${code}`),
     value: tracked[code] ? Math.round((articles[code] ?? 0) / tracked[code]) : 0,

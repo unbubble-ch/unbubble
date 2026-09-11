@@ -1,4 +1,4 @@
-"""Guardrails on generated syntheses (CLAUDE.md 7.3)."""
+"""Guardrails on generated syntheses (docs/ARCHITECTURE.md 7.3)."""
 
 import pytest
 
@@ -519,7 +519,7 @@ def test_a_wrong_language_abstract_still_vetoes() -> None:
 
 
 def test_a_wrong_language_document_still_vetoes() -> None:
-    """The "French article got German summary" case (CLAUDE.md 5). Clearing
+    """The "French article got German summary" case (docs/ARCHITECTURE.md 5). Clearing
     sections cannot rescue a document that is wholly in the wrong language."""
     _headline, german = IN_LANGUAGE[Language.DE]
     report = validate(
@@ -608,7 +608,7 @@ class TestPlaceholders:
     for outlet names and quotes, so a bracketed blank passed every guardrail.
     Nothing in `prompts/` contains the word -- the model invented a slot it could
     not fill instead of dropping the sentence, which is precisely the failure
-    mode mechanical validation exists to catch (CLAUDE.md 7.3).
+    mode mechanical validation exists to catch (docs/ARCHITECTURE.md 7.3).
     """
 
     def test_an_unfilled_placeholder_fails(self) -> None:

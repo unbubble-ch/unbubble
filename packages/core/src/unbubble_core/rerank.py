@@ -96,15 +96,24 @@ class Reranker:
                 )
         return results
 
-    def _post(self, query: str, texts: list[str]) -> list[dict[str, Any]]:
-        url = f"{self.settings.reranker_api_base.rstrip('/')}/rerank"
+    @property
+    def _hosted(self) -> bool:
+        """The Cohere-compatible hosted API, as against a local TEI.
+
+        Every difference between the two -- auth, payload shape, response shape,
+        pacing and retries -- hangs off this one answer.
+        """
+        return self.settings.reranker_api_format == "cohere_v2"
+
+    def _build_request(self, query: str, texts: list[str]) -> tuple[dict[str, str], dict[str, Any]]:
+        """Headers and body for one request, in whichever format is configured."""
         headers: dict[str, str] = {}
         key = self.settings.reranker_api_key
-        if self.settings.reranker_api_format == "cohere_v2" and key is None:
+        if self._hosted and key is None:
             raise RerankerUnavailableError("No reranker API key configured")
         if key is not None:
             headers["Authorization"] = f"Bearer {key.get_secret_value()}"
-        if self.settings.reranker_api_format == "cohere_v2":
+        if self._hosted:
             payload: dict[str, Any] = {
                 "query": query,
                 "documents": texts,
@@ -115,14 +124,34 @@ class Reranker:
             }
         else:
             payload = {"query": query, "texts": texts, "raw_scores": False}
-        response: httpx.Response | None = None
-        attempts = (
-            self.settings.reranker_rate_limit_retries + 1
-            if self.settings.reranker_api_format == "cohere_v2"
-            else 1
+        return headers, payload
+
+    def _rate_limit_delay(self, exc: httpx.HTTPStatusError, attempt: int) -> float:
+        """How long to wait after a 429.
+
+        The longer of the provider's own figure and our escalating backoff: a
+        provider that names a delay knows its limit better than a fixed
+        schedule, and a header we cannot read must not shorten the wait.
+        """
+        retry_after = exc.response.headers.get("Retry-After")
+        try:
+            provider_delay = float(retry_after) if retry_after is not None else 0.0
+        except ValueError:
+            provider_delay = 0.0
+        return max(
+            provider_delay,
+            self.settings.reranker_rate_limit_backoff_seconds * (attempt + 1),
         )
+
+    def _send(self, url: str, headers: dict[str, str], payload: dict[str, Any]) -> httpx.Response:
+        """POST once, retrying only the rate limit the hosted account imposes.
+
+        Anything else becomes RerankerUnavailableError immediately, because the
+        caller's only correct response to an unreachable reranker is to fail.
+        """
+        attempts = self.settings.reranker_rate_limit_retries + 1 if self._hosted else 1
         for attempt in range(attempts):
-            if self.settings.reranker_api_format == "cohere_v2":
+            if self._hosted:
                 _pace_hosted(self.settings.reranker_min_interval_seconds)
             try:
                 response = httpx.post(
@@ -132,19 +161,11 @@ class Reranker:
                     timeout=self.settings.request_timeout_seconds * 3,
                 )
                 response.raise_for_status()
-                break
+                return response
             except httpx.HTTPStatusError as exc:
                 if exc.response.status_code != 429 or attempt == attempts - 1:
                     raise RerankerUnavailableError(f"{url}: {exc}") from exc
-                retry_after = exc.response.headers.get("Retry-After")
-                try:
-                    provider_delay = float(retry_after) if retry_after is not None else 0.0
-                except ValueError:
-                    provider_delay = 0.0
-                delay = max(
-                    provider_delay,
-                    self.settings.reranker_rate_limit_backoff_seconds * (attempt + 1),
-                )
+                delay = self._rate_limit_delay(exc, attempt)
                 log.warning(
                     "reranker.rate_limited",
                     attempt=attempt + 1,
@@ -153,18 +174,16 @@ class Reranker:
                 time.sleep(delay)
             except Exception as exc:
                 raise RerankerUnavailableError(f"{url}: {exc}") from exc
-        if response is None:  # pragma: no cover - loop always attempts at least once
-            raise AssertionError("reranker request loop made no attempt")
-        try:
-            body = response.json()
-        except Exception as exc:
-            raise RerankerUnavailableError(f"{url}: invalid JSON response") from exc
-        if isinstance(body, dict):
-            usage = body.get("usage")
-            if isinstance(usage, dict):
-                total_tokens = usage.get("total_tokens")
-                if isinstance(total_tokens, int):
-                    self._total_tokens += total_tokens
+        raise AssertionError(  # pragma: no cover - the loop always attempts at least once
+            "reranker request loop made no attempt"
+        )
+
+    def _record_usage(self, body: Any) -> None:
+        """Accumulate provider-reported tokens, and log progress now and then."""
+        usage = body.get("usage") if isinstance(body, dict) else None
+        total_tokens = usage.get("total_tokens") if isinstance(usage, dict) else None
+        if isinstance(total_tokens, int):
+            self._total_tokens += total_tokens
         self._request_count += 1
         if self._request_count % 50 == 0:
             log.info(
@@ -172,7 +191,14 @@ class Reranker:
                 requests=self._request_count,
                 total_tokens=self._total_tokens,
             )
-        if self.settings.reranker_api_format == "cohere_v2":
+
+    def _results(self, url: str, body: Any, expected: int) -> list[dict[str, Any]]:
+        """Both response formats reduced to TEI's index/score shape.
+
+        A short answer is refused rather than passed on: an unscored pair
+        silently means "no edge", and the story it belonged to would never form.
+        """
+        if self._hosted:
             raw_results = body.get("results") if isinstance(body, dict) else None
             if not isinstance(raw_results, list):
                 raise RerankerUnavailableError(f"{url}: response has no results array")
@@ -184,18 +210,27 @@ class Reranker:
         else:
             raise RerankerUnavailableError(f"{url}: expected a TEI result array")
         indices = sorted(int(item["index"]) for item in data)
-        if indices != list(range(len(texts))):
-            # A partial answer would silently mean "no edge" for the unscored
-            # pairs, and the story they belonged to would never form.
+        if indices != list(range(expected)):
             raise RerankerUnavailableError(
-                f"{url}: returned {len(data)} scores for {len(texts)} texts "
+                f"{url}: returned {len(data)} scores for {expected} texts "
                 f"(indices {indices[:5]}...)"
             )
         return data
 
+    def _post(self, query: str, texts: list[str]) -> list[dict[str, Any]]:
+        url = f"{self.settings.reranker_api_base.rstrip('/')}/rerank"
+        headers, payload = self._build_request(query, texts)
+        response = self._send(url, headers, payload)
+        try:
+            body = response.json()
+        except Exception as exc:
+            raise RerankerUnavailableError(f"{url}: invalid JSON response") from exc
+        self._record_usage(body)
+        return self._results(url, body, len(texts))
+
     def health(self) -> bool:
         try:
-            if self.settings.reranker_api_format == "cohere_v2":
+            if self._hosted:
                 # Hosted Cohere APIs do not expose TEI's /health route. A tiny
                 # real request verifies DNS, auth, product id and model access.
                 return len(self._post("health", ["health"])) == 1

@@ -1,0 +1,58 @@
+name: Bug report
+description: Something in the pipeline, the API or the site behaves wrongly.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If it looks like a security problem, follow `SECURITY.md` instead of
+        opening an issue. If a story shows the wrong lean badge or a rating you
+        believe is wrong, use the **Rating correction** template instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: |
+        The URL, the make target, or the failing test. If it is a data problem,
+        the story or outlet slug is the fastest way for us to find it.
+      placeholder: |
+        1. Open https://unbubble.ch/de/story/...
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      multiple: true
+      options:
+        - Frontend (apps/web)
+        - Read API (services/api)
+        - Pipeline / Dagster assets (services/pipeline)
+        - Core models, schemas or domain rules (packages/core)
+        - Seeds, ratings or feeds (seeds/)
+        - Documentation
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: |
+        For the public site, the language prefix and the browser is enough. For a
+        local checkout: the output of `git rev-parse --short HEAD`, your OS, and
+        whether you are running `make stack` or the individual dev servers.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or output
+      description: Paste the relevant part. Redact any API key before pasting.
+      render: text

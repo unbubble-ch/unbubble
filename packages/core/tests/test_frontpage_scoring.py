@@ -3,6 +3,8 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from unbubble_core.config import Settings
 from unbubble_core.frontpage import (
     balance_class,
@@ -14,8 +16,8 @@ from unbubble_core.frontpage import (
     relevance,
     select,
 )
-from unbubble_core.schemas.media import RatingRead
 from unbubble_core.schemas.story import Coverage, LeanBucket, StorySummary
+from unbubble_core.testing import outlet_payload, rating_payload
 
 SETTINGS = Settings(_env_file=None)  # type: ignore[call-arg]
 NOW = datetime(2026, 8, 23, 12, 0, tzinfo=UTC)
@@ -41,36 +43,8 @@ def _story(
     measured: list[tuple[float, str] | None] = list(quality) if quality else [None]
     outlets = []
     for entry in measured:
-        ratings = (
-            []
-            if entry is None
-            else [
-                RatingRead(
-                    dimension="quality",
-                    value=entry[0],
-                    scale=entry[1],
-                    source_citation={"study": "x", "measured_title": "x", "year": 2024},
-                )
-            ]
-        )
-        outlets.append(
-            {
-                "id": uuid.uuid4(),
-                "name": "O",
-                "slug": "o",
-                "url": "https://example.ch",
-                "language": "de",
-                "paywall_model": "free",
-                "cadence": "daily",
-                "newsroom": {
-                    "id": uuid.uuid4(),
-                    "name": "N",
-                    "slug": "n",
-                    "owner": {"id": uuid.uuid4(), "name": "P", "slug": "p"},
-                },
-                "ratings": ratings,
-            }
-        )
+        ratings = [] if entry is None else [rating_payload("quality", entry[0], entry[1])]
+        outlets.append(outlet_payload(SETTINGS, ratings=ratings))
     return StorySummary(
         id=uuid.uuid4(),
         slug="s",
@@ -105,7 +79,7 @@ def test_recency_halves_over_the_half_life() -> None:
 def test_prestige_takes_the_best_outlet_not_the_average() -> None:
     """One deeply reported piece is what makes a story worth a click, and
     averaging lets a swarm of commodity coverage drag down a story a quality
-    title also carried (CLAUDE.md 1.3)."""
+    title also carried (docs/product.md 1.3)."""
     story = _story(quality=[(79.0, "mqr_0_100"), (50.0, "mqr_0_100")])
     assert abs(prestige(story, SETTINGS) - 0.79) < 1e-9
 
@@ -430,9 +404,15 @@ def test_daily_jitter_is_deterministic_within_a_day_and_moves_between_days() -> 
     story = uuid.UUID("00000000-0000-0000-0000-000000000001")
     today = date(2026, 9, 2)
     tomorrow = date(2026, 9, 3)
-    assert daily_jitter(story, today) == daily_jitter(story, today)
+    # Pinned rather than compared with itself. Calling a pure function twice and
+    # asserting the results match proves nothing about the property that
+    # actually matters, which is that the value is the same in every *process*:
+    # `hash()` is salted per interpreter, so a switch to it would reshuffle the
+    # front page on every API restart instead of once a day, and a
+    # self-comparison would still pass.
+    assert daily_jitter(story, today) == pytest.approx(0.061413965552504855)
+    assert daily_jitter(story, tomorrow) == pytest.approx(0.7139845334886905)
     assert 0.0 <= daily_jitter(story, today) < 1.0
-    assert daily_jitter(story, today) != daily_jitter(story, tomorrow)
 
 
 def test_select_is_reproducible_within_a_day() -> None:

@@ -1,6 +1,6 @@
 """The spend cap is a ceiling on surprise."""
 
-from unbubble_core.llm.budget import over_cap
+from unbubble_core.spend import over_cap
 
 
 def test_cap_binds_at_or_above() -> None:

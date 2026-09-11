@@ -1,6 +1,6 @@
 """Qdrant access.
 
-Two rules from CLAUDE.md 6, both enforced here rather than by convention:
+Two rules from docs/ARCHITECTURE.md 6, both enforced here rather than by convention:
 
 1. **The payload holds `article_id`, `outlet_id`, `language` and
    `published_at`. Nothing else.** No title, no teaser, no text. Qdrant is a

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { qualityRating, scaleMax } from '#shared/domain/quality'
 import { getPublisherQuery } from '~/client/@pinia/colada.gen'
 
 /**
@@ -8,12 +9,12 @@ import { getPublisherQuery } from '~/client/@pinia/colada.gen'
  * study did, and here is the citation. This page answers the other half of the
  * transparency claim: Swiss media is heavily concentrated, the same text is
  * syndicated across many mastheads, and making that visible is itself a
- * media-literacy feature (CLAUDE.md 1.2).
+ * media-literacy feature (docs/product.md 1.2).
  *
  * Every ownership claim is rendered with its source link for the same reason
  * every rating carries a citation: unbubble does not assert who owns a
  * newspaper in its own voice, it reports what the register and the publisher's
- * own disclosures say (CLAUDE.md 1.3).
+ * own disclosures say (docs/product.md 1.3).
  */
 const route = useRoute()
 const { t } = useI18n()
@@ -56,7 +57,12 @@ const badges = computed(() => {
 const paragraphs = computed(() =>
   (publisher.value?.notes_md ?? '')
     .split(/\n\s*\n/)
-    .map(block => block.replace(/\s*\n\s*/g, ' ').trim())
+    // `\s+` rather than `\s*\n\s*`: a newline is itself whitespace, so the
+    // second pattern lets the engine split the same run three ways and backtrack
+    // through them. Blocks are already cut at blank lines, so collapsing every
+    // whitespace run to one space is the same join. Checked against all ten
+    // publisher notes: 25 paragraphs, identical output.
+    .map(block => block.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
 )
 
@@ -174,7 +180,7 @@ const outletCount = computed(() =>
                    optional. -->
               <p
                 v-if="portraitOf(person)?.author"
-                class="truncate text-[10px] text-muted/70"
+                class="truncate text-micro text-muted/70"
               >
                 {{ portraitOf(person)?.author }} ·
                 <a
@@ -196,7 +202,7 @@ const outletCount = computed(() =>
            explains is the wrong half to hide. -->
       <section
         v-if="paragraphs.length"
-        class="prose-serif space-y-3 text-[17px] text-default"
+        class="prose-serif space-y-3 text-lede text-default"
       >
         <p
           v-for="(paragraph, index) in paragraphs"
@@ -251,7 +257,7 @@ const outletCount = computed(() =>
 
       <!-- Who it owns things *with*. Concentration is not only what a house
            owns outright: co-holdings with the competition are the part a
-           masthead never shows you (CLAUDE.md 1.2). -->
+           masthead never shows you (docs/product.md 1.2). -->
       <section
         v-if="publisher.ties?.length"
         class="space-y-3"

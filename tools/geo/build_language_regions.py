@@ -141,7 +141,10 @@ MIN_AREA = 90.0
 #: eight segments is already finer than EPS will keep.
 BEZIER_STEPS = 8
 
-TOKEN = re.compile(r"([MmZzLlHhVvCcSsQqTtAa])|(-?\d*\.?\d+(?:e[-+]?\d+)?)", re.I)
+# Upper case only: `re.I` already covers the lower half, and spelling both
+# made every letter a duplicate in its own class. The flag has to stay for
+# the exponent, where a path may write `2E-3`.
+TOKEN = re.compile(r"([MZLHVCSQTA])|(-?\d*\.?\d+(?:e[-+]?\d+)?)", re.I)
 
 #: A path is tokenised to a flat list where a str is a command letter and a
 #: float is a coordinate. Flat rather than tagged pairs so the types stay

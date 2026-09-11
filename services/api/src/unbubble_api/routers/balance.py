@@ -1,7 +1,7 @@
 """The self-audit page: what the front page shows, counted.
 
 A product whose thesis is that coverage has measurable bias has no standing to
-be unmeasured itself, and CLAUDE.md 8.2b already commits the front page to
+be unmeasured itself, and docs/product.md 8.2b already commits the front page to
 printing its own balance counts "because that claim is worth more as a number a
 reader can check than as a promise here". This is the whole argument.
 
@@ -19,12 +19,9 @@ from fastapi import APIRouter, Query
 
 from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
+from unbubble_api.queries import published_stories, release_loads, released_sources
 from unbubble_api.routers.home import assemble
-from unbubble_api.routers.stories import _published_stories, _release_loads, _released_sources
-from unbubble_core.config import Settings
-from unbubble_core.models import Outlet, Story
-from unbubble_core.ratings import bucket_of, is_editorial, lean_rating_of
-from unbubble_core.schemas import (
+from unbubble_api.schemas import (
     AnalysisBreakdown,
     BalanceReport,
     BalanceScope,
@@ -32,9 +29,29 @@ from unbubble_core.schemas import (
     OutletTally,
     RegionBreakdown,
 )
+from unbubble_core.analysis import FramingDepth, InputScope, analysis_coverage
+from unbubble_core.config import Settings
+from unbubble_core.models import Outlet, Story
+from unbubble_core.ratings import bucket_of, is_editorial, lean_rating_of
 from unbubble_core.sources import group_sources
 
-router = APIRouter(prefix="/balance", tags=["balance"])
+#: Which tally each verdict feeds. A mapping rather than a chain of ifs so that
+#: adding a scope is a line here and a field on the schema, not a new branch in
+#: the middle of the per-article loop.
+_SCOPE_COUNTS = {
+    InputScope.RETRIEVED_TEXT: "retrieved_text_articles",
+    InputScope.LIMITED: "limited_input_articles",
+    InputScope.NONE: "unanalysed_articles",
+}
+_FRAMING_COUNTS = {
+    FramingDepth.EVIDENCE: "framing_evidence_articles",
+    FramingDepth.BASIC: "basic_framing_articles",
+}
+
+# Nested under the front page because that is exactly its scope: the
+# module docstring above commits to "the scope is always the current front
+# page", and a top-level /balance would invite the broader reading.
+router = APIRouter(prefix="/frontpage/balance", tags=["frontpage"])
 
 
 def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) -> BalanceScope:
@@ -43,7 +60,7 @@ def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) ->
     Articles are counted per *article*, newsrooms per newsroom with syndication
     collapsed -- the same distinction the story page prints as "7 Artikel, 3
     Redaktionen", and the one that makes media concentration visible rather than
-    reading it as plural coverage (CLAUDE.md 1.2).
+    reading it as plural coverage (docs/product.md 1.2).
     """
     articles_by_outlet: dict[str, int] = defaultdict(int)
     stories_by_outlet: dict[str, set[str]] = defaultdict(set)
@@ -67,7 +84,7 @@ def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) ->
         # from the pages it is describing -- that is how the three-way
         # disagreement over "how many newsrooms covered this" happened, and the
         # fix then was the same as now: one rule, read by everyone.
-        reporting_links, commentary_links = _released_sources(story)
+        reporting_links, commentary_links = released_sources(story)
         reporting = [link.article for link in reporting_links]
         commentary = [link.article for link in commentary_links]
         members = reporting + commentary
@@ -90,18 +107,12 @@ def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) ->
                 counts["editorial_articles"] += 1
             else:
                 counts["measured_articles"] += 1
-            extraction = article.extraction or {}
-            source = extraction.get("input") or {}
-            if not extraction:
-                counts["unanalysed_articles"] += 1
-            elif source.get("scope") == "retrieved_text" and not source.get("truncated", False):
-                counts["retrieved_text_articles"] += 1
-            else:
-                counts["limited_input_articles"] += 1
-            if extraction.get("framing_status") == "ready":
-                counts["framing_evidence_articles"] += 1
-            elif extraction:
-                counts["basic_framing_articles"] += 1
+            # Asked of core rather than read off the article: the Stage 1 blob
+            # holds verbatim quotes, and the API is not allowed to name it.
+            analysed = analysis_coverage(article)
+            counts[_SCOPE_COUNTS[analysed.scope]] += 1
+            if analysed.framing is not FramingDepth.NONE:
+                counts[_FRAMING_COUNTS[analysed.framing]] += 1
             story_regions.add(article.language.value)
             total_articles += 1
 
@@ -166,13 +177,13 @@ def _scope(stories: list[Story], settings: Settings, tracked: dict[str, int]) ->
 
 
 @router.get("", summary="How balanced the front page actually is")
-def balance(
+def get_balance_report(
     db: DbSession,
     language: CurrentLanguage,
     settings: AppSettings,
     per_section: Annotated[int, Query(ge=1, le=12)] = 12,
 ) -> BalanceReport:
-    published = list(db.scalars(_published_stories().options(*_release_loads())))
+    published = list(db.scalars(published_stories().options(*release_loads())))
     tracked = tracked_newsrooms(db)
     now = datetime.now(UTC)
     if not published:
@@ -181,7 +192,17 @@ def balance(
     # The page is whatever `assemble` built, read back rather than recomputed:
     # the dashboard's only claim is "this is what we show", which stops being
     # true the moment it ranks anything itself.
-    built = assemble(db, language, settings, min(per_section, settings.frontpage_section_cap))
+    # The same rows this function already loaded, handed over rather than read
+    # again: the dashboard's claim is "this is the page readers get", so it has
+    # to be the same corpus as well as the same ranking.
+    built = assemble(
+        db,
+        language,
+        settings,
+        min(per_section, settings.frontpage_section_cap),
+        stories=published,
+        tracked=tracked,
+    )
     shown: set[str] = set()
     classes: dict[str, int] = {}
     if built is not None:

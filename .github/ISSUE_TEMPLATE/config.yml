@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security report
+    url: https://github.com/joelbarmettlerUZH/perspekt/security/policy
+    about: Please do not open a public issue for a security problem. Follow SECURITY.md.
+  - name: Publisher enquiry
+    url: mailto:kontakt@souverana.ch
+    about: If you are a publisher and want to talk about how your outlet is read, linked or rated, write to us directly.

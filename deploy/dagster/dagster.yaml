@@ -145,7 +145,7 @@ run_coordinator:
 # 19-22 August. Recreating the container on 2026-08-27 produced two more in the
 # same minute. Until the launcher changes, the mitigations are operational:
 # `make health` alarms on queue age, and a container recreate is preceded by
-# cancelling in-flight runs (see CLAUDE.md 5, Deployment).
+# cancelling in-flight runs (see docs/ARCHITECTURE.md 5, Deployment).
 #
 # `max_resume_run_attempts: 0` fails rather than resumes a run the monitor
 # *can* see: the assets are idempotent and the next hourly run picks up what is

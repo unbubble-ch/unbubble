@@ -1,0 +1,355 @@
+# Architecture
+
+How unbubble works, from a feed URL to a published trilingual story. This is the
+document to read before changing the pipeline, the data model or the synthesis
+prompts.
+
+**The section numbers are load-bearing.** Sections 4 to 7 are lifted unchanged
+out of the old `CLAUDE.md` handover document, keeping their original numbering,
+because roughly 170 comments in the Python, TypeScript and YAML source cite
+them by number. A citation reading `CLAUDE.md 4.4` means section 4.4 here. Do
+not renumber a section; add a lettered one (`8.2b` is the precedent) if
+something genuinely new needs a home.
+
+The other halves of the same handover live in
+[`product.md`](product.md) (what unbubble is and what the pages must do),
+[`legal.md`](legal.md) (why the two-store split exists),
+[`sources.md`](sources.md) (which outlets, rated how) and
+[`project-status.md`](project-status.md) (where the phases stand).
+Decisions that were genuinely open are recorded one per file in
+[`decisions/`](decisions/); measurements that settled a question are in
+[`evaluations/`](evaluations/).
+
+---
+
+## 4. Architecture
+
+```
+Dagster (scheduled assets, hourly)
+ ├─ rss_poll          new article URLs + teasers from RSS/Atom feeds
+ ├─ sitemap_poll      same, from Google News sitemaps and sitemap indexes
+ │                    (primary path for several outlets, not a fallback)
+ ├─ fetch_fulltext    trafilatura extraction (free articles only,
+ │                    robots.txt respected, paywall = teaser only)
+ ├─ normalize_dedupe  syndication detection
+ ├─ embed             multilingual embeddings into Qdrant
+ ├─ cluster_stories   rolling 7-day window: retrieve, rerank, group
+ ├─ story_gate        ≥3 newsrooms -> promote to story (2 if one-sided)
+ ├─ link_commentary   topically related non-coverage, counted nowhere
+ ├─ extract_article   Apertus structured extraction (Stage 1), story members only
+ ├─ synthesize        Apertus trilingual synthesis (Stage 2), 3 calls per story
+ └─ retention_purge   nightly full-text purge
+
+Postgres   system of record (everything except vectors)
+Qdrant     vectors only, fully rebuildable (derived data, no backup needed)
+FastAPI    read API, display-safe schemas only
+Nuxt 4     trilingual frontend
+Caddy      reverse proxy, automatic TLS
+Docker Compose on one Infomaniak VPS
+```
+
+### 4.1 Why Dagster and not Celery
+
+The workload is a scheduled, dependency-ordered, retryable batch pipeline, not user-triggered async jobs. Dagster's asset model provides schedules, retries, lineage, observability, date partitioning, and backfills ("re-cluster last week with new thresholds") out of the box. Backfills are used constantly during tuning; hand-rolling them is worse than running Dagster's three containers. If request-triggered background work in FastAPI ever appears, use `arq` or FastAPI BackgroundTasks. Do not introduce Celery.
+
+### 4.2 Inference
+
+Do not self-host models. Use the Infomaniak AI API (OpenAI-compatible) for Apertus and embeddings, with the Public AI Inference Utility configured as a fallback provider. litellm sits in front of all LLM and embedding calls so providers and models are config, not code. Apertus 70B for Stage 2 synthesis (low volume, nuance matters), Apertus 8B or Apertus Mini for Stage 1 extraction and cheap classification (opinion vs report, topic tags). Cost at MVP volume (roughly 30 stories/day x 3 languages x ~4k input tokens) is trivially small; do not prematurely optimize.
+
+### 4.3 Embeddings
+
+Cross-language clustering is the riskiest technical component: a German and a French article about the same event must land close in vector space.
+
+**Benchmarked and decided** (`docs/decisions/0002`): `sentence-transformers/paraphrase-multilingual-mpnet-base-v2`, self-hosted via Hugging Face text-embeddings-inference, threshold 0.52, 768 dimensions.
+
+Two findings from the benchmark are worth carrying forward:
+
+- **Every candidate model retrieved perfectly at k=30**, which is what the pipeline actually queries. Choosing on recall would have optimised a number the architecture never consults. The differentiator was *separation* — the gap between the weakest true pair and the strongest false one, i.e. the room a threshold has to live in. mpnet's is +0.046; BGE-M3's is negative; the e5 models push everything into 0.77–0.88, where a 0.02 threshold error flips the whole system.
+- **Hard negatives carry the experiment.** Without pairs that share entities but not events — two different Trump stories — a model that maps all political coverage into one blob scores perfectly and is useless.
+
+Infomaniak's own embedding offering was not benchmarked: it needs an API key we do not have. litellm fronts the call, so switching is config plus one re-embedding backfill.
+
+**Re-run and answered (2026-08-24), and the answer reverses the choice.** With 3440 of 5005 articles now carrying a body, `bge-m3` on title+teaser+body beats mpnet on title+teaser at every measure — best F1 0.929 against 0.854 on the harder 72-pair labelled set. Body text helps both models, so the input matters more than the architecture; the decisive combination is body text *and* a window that can read it.
+
+The sharper finding is about a feature that did not exist when the benchmark was first run. Ranking boilerplate against reported pieces by cosine, mpnet on title+teaser puts substance above boilerplate in **3 of 12** comparisons — the ordering is inverted, with a free-tickets notice scoring 0.863 above every real article — while bge-m3 with bodies gets **12 of 12**. That is what put junk at the top of every singleton-selection experiment, and it corrupts `connectedness` and `commentary_topic_min` rather than any same-event threshold.
+
+**Not yet switched, deliberately.** It invalidates every threshold tuned against mpnet (`cluster_similarity_threshold`, `cluster_blob_threshold`, `syndication_similarity_threshold`, `commentary_topic_min`, `singleton_connectedness_min`), so it is a retune plus a backfill rather than a config swap. Details and the numbers in `docs/decisions/0002`.
+
+### 4.4 Clustering
+
+Rolling 7-day window over a sparse kNN graph from Qdrant. Thresholds are config values. Clusters are disposable and recreated by backfills; published stories are stable (see data model).
+
+Retrieval and discrimination are **separate stages with separate models**: a bi-encoder retrieves candidates into Qdrant, and a cross-encoder reranker (`BAAI/bge-reranker-v2-m3`) decides which candidate pairs are actually the same event. This split is not an optimisation, it is the difference between working and not working. Cosine similarity cannot make the second decision at all: measured over real clusters it scores genuine pairs 0.845 and junk pairs 0.843. The reranker scores the same sets 0.835 and 0.032. Adding it took cross-language stories from 5 to 18 and eliminated every incoherent cluster.
+
+Reranker scores are cached in `pair_score`, keyed on the ordered article pair and the model name. Article text never changes, so the cache is trivially correct, and it is what keeps an hourly run proportional to newly arrived articles: a full re-score of one day is ~4 minutes on a GPU, the second run is under 4 seconds.
+
+If the reranker is unreachable the asset fails rather than falling back to cosine. Degrading to a scorer that cannot tell a story from a junk cluster would publish incoherent stories; failing leaves the last good clustering in place.
+
+**Two windows, not one, and the difference cost an outlet most of its corpus.** The embed asset selected `published_at >= now - cluster_window_days`. Those are different questions wearing one setting: clustering asks "is this recent enough to be the same event", embedding asks "have we indexed this yet". Because the filter is on publication date it moves *away* from a late arrival rather than towards it, so anything not embedded before the window passed it was orphaned permanently — and an article with no vector can never be a clustering candidate however well it would have matched.
+
+Measured share of articles that arrived already older than seven days: **WOZ 54%, RTS 44%, Weltwoche 22%, Tages-Anzeiger 3%, Blick and NZZ 0%.** It reads as a weekly problem and is really a back-issue problem — WOZ's feed carries several weeks at once, and RTS, a daily, is second worst. Any gap in pipeline execution does the same to any outlet. Embedding now looks back 30 days for outlets whose **measured** cadence is weekly and 7 for the rest, matched to the retention window: no point indexing an article whose text is about to be purged, no reason to stop short of it.
+
+The seed label is not trusted for that split, because it was wrong exactly where it mattered. `seeds/outlets.yaml` called the Weltwoche a weekly; it published on all seven weekdays, 182 articles inside seven days. The WOZ put 63 of its 65 articles on a Thursday. One is a weekly and the other runs a daily online operation under a weekly masthead.
+
+**Why one outlet still barely clusters, decomposed.** All 65 WOZ articles were audited against the corpus, and the finding is that volume rather than strangeness is the dominant factor: the WOZ holds ~15 articles inside the seven-day clustering window against Blick's 1152. The decomposition is in [`evaluations/2026-08-24-clustering-recall.md`](evaluations/2026-08-24-clustering-recall.md).
+
+**The min-of-directions rule has a bias worth knowing.** Confirming an edge from both directions and keeping the lower score is right for the gate — one 0.983 in the wrong direction once merged three unrelated fires. But it systematically penalises stylistically atypical writing: a WOZ essay used as the query scores 0.807 against a news report, while the report used as the query scores the essay 0.13. A long analytical piece is a poor "answer" to a news-shaped query, so the outlets that write differently from the dailies — the measured poles — are what the rule filters out.
+
+**Standing alone is a third question, and it needs a third window.** `cluster_window_days` asks "is this recent enough to be the same event as that"; embedding asks "have we indexed this yet" (4.4 above); and a single-article story asks neither — a WOZ essay from three weeks ago is still a perspective nobody else offered, and it is not competing to be the same event as anything. Reusing the clustering window is the same mistake `embed_backfill_days` was created to fix, one question further on, and it cost the same outlet the same way. Eligible WOZ articles, after the fulltext, standing-column and already-in-a-story filters:
+
+| window | 7d | 10d | 14d | 21d | 30d |
+|---|---|---|---|---|---|
+| WOZ | 2 | 2 | 9 | 16 | 16 |
+| Republik | 5 | 9 | 21 | 37 | 47 |
+
+The WOZ pool **was** two, and both had already been promoted — selection was never the constraint, the window was. `singleton_window_days` is 21: it reaches the WOZ maximum while leaving nine days before `fulltext_retention_days` purges the body, so a promoted article always still has text to synthesise from. Membership of *any* story now counts as already-clustered, not just the current run's grouping, because outside the seven-day window that grouping is silent by construction.
+
+**Commentary is linked, never counted.** Event clustering has no room for a piece whose subject is the story but whose content is an argument about it, and that gap fell almost entirely on one outlet: over the first corpus the Weltwoche appeared in 46 stories and the WOZ in one. `story_commentary` links such articles to a story under their own heading, counting towards no gate and no newsroom total. The matching rule uses each signal for what it is good at — **cosine measures topic, the reranker measures event**. Cosine is useless for clustering precisely because it scores genuine and junk *event* pairs at 0.845 against 0.843, which is what makes it the right instrument for "same subject": a WOZ commentary on the Neutralitätsinitiative scored cosine 0.63 and reranker 0.12 against the story about the poll, and 0.13 / 0.00 against an unrelated story. Anything at or above `rerank_threshold` is a clustering miss rather than a commentary and is left alone. It uses the *higher* scoring direction, unlike clustering, because a label claiming topical relevance and counted towards nothing needs no protection that strict.
+
+**And nothing displays it.** `story_commentary` has no Pydantic schema, no API field, no endpoint and no frontend component: the asset writes 78 links and a reader sees none of them. 1.4 asks for the opposite — a linked commentary listed among the other articles on the story page, labelled *commentary*, so the reader can tell that this choice is about perspective rather than information. Until that exists, the whole matching design in `clustering/commentary.py` is unobservable, which is also why both faults below went unnoticed.
+
+**Commentary has no opinion gate, and it shows.** Measured over 71 links on 36 stories, the suppliers are watson 20, SRF 13, Blick 9, RTS 8, RSI 7 — and **Weltwoche 2, WOZ 1**, the two outlets the feature exists for. Topic-plus-not-the-same-event admits a *related news report* just as readily as an argument about the story, and the dailies file far more of those. The gate CLAUDE.md 4.2 earmarks for this (Apertus Mini, "opinion vs report") exists as `article.is_opinion` but is written only by Stage 1, which runs only on **story members** — so a commentary candidate, being a non-member by definition, can never carry it. Corpus-wide that leaves 3260 of 5005 articles unclassified and 35 flagged opinion in total, Republik 0 of 100. Fixing it means classifying candidates before linking, not tuning a threshold.
+
+**Simple threshold grouping alone does not work either**, and this was measured rather than guessed. Union-find over a thresholded graph is single-linkage clustering, and it chains: at 0.52 one "story" swallowed 855 of 1077 articles, while at 0.80 no ground-truth event survived intact. No threshold sits in between. So grouping runs in three stages:
+
+1. **Blobs** — union-find at a generous threshold. Over-merges on purpose; this stage only has to avoid losing articles that belong together.
+2. **Split** — average-linkage agglomerative clustering inside each blob. Average linkage does not chain, and blobs are small enough for an O(n²) distance matrix.
+3. **Bound** — anything still oversized is re-split at tighter cuts, and dropped if it will not split. A cluster of 54 unrelated culture briefs is a catch-all, not a story.
+
+The bias throughout is towards splitting rather than merging. A split story is two smaller stories; a merged story is incoherent, and publishing it is a credibility failure.
+
+**But the bound must be applied to the oversized part, not to its blob.** Stage 3 lowered the cut until the blob's *largest* part fitted `cluster_max_size`, which made one sprawling part set the threshold for every well-formed story beside it: a coherent eight-article story sharing a blob with 200 articles of rolling war coverage was re-cut at 0.10 and shredded, and every resulting fragment of size one was then dropped silently, because `group()` never emits a singleton. Measured over one window, 16 blobs exceed the bound and hold **912 of 3969 articles**. Confining the tightening took strong same-event articles sitting outside any story from **152 to 71**, and it cannot merge anything the looser cut did not already merge — so the recall costs no precision.
+
+**How complete are the clusters, measured.** Cached reranker scores make false negatives auditable after the fact, and the audit found the residue small but badly placed: of 71 same-event pairs straddling a story boundary, only 11 would add a newsroom, and those skew towards RSI, Corriere del Ticino and Weltwoche. Numbers in [`evaluations/2026-08-24-clustering-recall.md`](evaluations/2026-08-24-clustering-recall.md).
+
+**The lexical entity boost does not help.** Measured across three models and two boost weights, it raises mean separation slightly while narrowing the usable band and lowering F1 every time — hard negatives share entities by construction, so the boost lifts false pairs as much as true ones. The mechanism is kept but defaults to 0.0. spaCy DE/FR/IT remains useful for Phase 3 extraction.
+
+
+---
+
+## 5. Technology choices (all decided, with rationale)
+
+### Python side
+
+- **uv** exclusively: workspace, committed lockfile, `uv run` in Docker. No poetry, no pip-tools.
+- **SQLAlchemy 2.0** typed declarative style (`Mapped[str]`, `mapped_column`), **Alembic** migrations. Not SQLModel (lags SQLAlchemy, awkward relationships). DB models and API schemas are deliberately separate: what is stored (full text, internal scores) and what is exposed differ by legal design, and the split is visible in the types.
+- **Pydantic v2** at every boundary: FastAPI schemas, Dagster asset configs, LLM output parsing. LLM outputs are schema-validated; on failure retry once with the validation error injected into the prompt, then dead-letter for review. Never publish unvalidated output.
+- **Strict typing from day one**: mypy strict or pyright, ruff for lint and format. In this product, typing catches whole classes of "French article got German summary" bugs.
+- Shared package `packages/core` (models, schemas, clients) imported by both Dagster and FastAPI via uv workspace. No copy-pasted models.
+- Libraries: **feedparser** (RSS), **trafilatura** (extraction, best-in-class for news), **httpx** (fetching, per-domain rate limits), **protego** (robots.txt; the stdlib parser is wrong on real files), **lxml** (sitemap parsing, entity resolution disabled), **spaCy** DE/FR/IT (NER), **litellm** (LLM/embedding gateway).
+
+### TypeScript side
+
+- **pnpm**, **Nuxt 4**, **Nuxt UI**, **Tailwind**, TS strict.
+- **hey-api** (`@hey-api/openapi-ts`) generates the typed client from the committed OpenAPI spec, with the **Pinia Colada plugin** generating query options and mutations. CI regenerates the spec from FastAPI; frontend CI must break when backend schemas change. End-to-end typing chain: SQLAlchemy -> Pydantic -> OpenAPI -> hey-api -> Pinia Colada -> Nuxt UI.
+- **Pinia Colada** for data fetching, staleTime tuned to pipeline cadence (5-15 min). Caution: its SSR/hydration path is younger than the rest of the stack; test it on the SEO-critical feed and story routes first. Fallback per route: `useAsyncData` with the hey-api SDK directly. Both consume the same generated client.
+- **@nuxtjs/i18n**, locales de/fr/it, prefix routing (`/de/story/...`), hreflang alternates. No English at launch.
+
+### Deployment
+
+- **One Infomaniak VPS + Docker Compose** is the correct architecture, not a compromise: batch pipeline plus read-mostly site, no scaling problem. Start 8 GB RAM / 4 vCPU, Ubuntu LTS. Sovereignty (data and compute in Switzerland) is part of the product pitch.
+- Compose services: `caddy`, `postgres`, `qdrant`, `api`, `web`, `dagster-webserver`, `dagster-daemon`, `dagster-code`. Dagster UI never public: behind Caddy basic auth on ops.unbubble.ch or WireGuard only.
+- CI/CD: GitHub Actions, images to GHCR, deploy via SSH + `docker compose pull && up -d`. Explicit deploys, no Watchtower.
+- Backups: nightly `pg_dump` to Infomaniak Object Storage. Qdrant is not backed up: vectors are derived and rebuilt via one Dagster backfill.
+- **Dagster's run and event storage lives in its own database** (`unbubble_dagster`), not alongside the application tables. Sharing one database makes Alembic autogenerate treat Dagster's ~20 internal tables as unknown and propose dropping every one of them. Alembic's `include_object` filter enforces the same boundary a second time.
+- Dagster schedules are defined with `default_status=RUNNING`. The Dagster default is STOPPED, which means a fresh deployment silently does nothing until someone clicks a toggle.
+- Secrets: `.env` on the server, outside git.
+- **Operations lessons from the 2026-08-27 audit.** The pipeline had not run on its schedule since 23 August and every container reported healthy throughout. Four facts came out of it and each is a rule now: a dead run worker is invisible to the `DefaultRunLauncher`, so runs execute in their own containers under `DockerRunLauncher`; `docker compose up -d` does not rebuild, so a code change needs `make deploy`; the model and its host are chosen together and measured; and `dagster asset materialize` from the host bypasses the run queue and keeps every freshness metric green while the schedule is dead. The full narrative, including the model A/B that was current at the time, is in [`evaluations/2026-08-27-operations-audit.md`](evaluations/2026-08-27-operations-audit.md); the commands are in [`runbook.md`](runbook.md).
+- **Every `OPENAI_*` variable the code reads must be forwarded in the compose `python-env` anchor.** `OPENAI_MODEL_NAME` was not, so containers pointed Infomaniak's URL at the Apertus model name while host-side `uv run` (which reads `.env` directly) used Qwen. Two different models, one config file.
+- Hardening: SSH keys only, ufw, fail2ban, unattended-upgrades, container resource limits, healthchecks, external uptime monitoring on `/` and `/api/health`.
+- **Failures are loud, and every swallow is approved in writing (`docs/decisions/0010`).** A misconfiguration fails at startup (`Settings._guards`, the API's `assert_ready`); a service response is shape-checked, not trusted; an asset that attempted work and achieved none is red; per-item degradation is counted into run metadata, never dropped. `BLE001` is a lint error, so a blind `except Exception` needs `# noqa: BLE001  # <why, and where it is made visible>` — that comment *is* the approval. The audit that produced this found 49 hidden failures; the worst was that four independent nulls could disarm the daily spend cap.
+- **Operating surface, as of 2026-08-27** (details in `docs/runbook.md`): two scheduled lanes — `ingest` at :07/:37 and `synthesise` at :12 — each limited to one run at a time by a queue tag and a schedule guard that skips ticks while its lane is busy; `make deploy` builds SHA-stamped images, cancels in-flight runs, recreates and verifies the running SHA; `make health` reads Dagster's own run table (queue age, zombies, last success per lane) and today's spend against a CHF 25 cap that the LLM assets honour; `ops-monitor` sends `make health` problems to Telegram every 15 minutes; `make ops ARGS="backfill --limit N --max-usd X"` is the only sanctioned way to re-synthesise in bulk; three asset checks (NZZ am Sonntag exclusion, stories have members, published stories are synthesised) run beside their assets. The weeks-scale guards — log rotation on every service, image pruning in `make deploy`, a free-disk line in `make health` — are in `docs/runbook.md` under *Disk and growth*; all three were missing until the 2026-08-27 audit asked what fills a VPS disk in week three.
+- **Sentry** or self-hosted GlitchTip for Python and Nuxt. Silent pipeline failures are stories that never publish.
+- Postgres full-text search suffices for MVP search. No Meilisearch/Typesense until users ask.
+
+---
+
+## 6. Data model
+
+Core structural decisions: newsroom vs masthead separation, the display/analysis split, versioned append-only syntheses, provenance on every score, disposable clusters vs stable stories.
+
+```
+owner               publishing house / holding
+  id, name, legal_form, notes_md          ownership research lives here
+  ownership_type      'public_broadcaster' | 'listed_company' |
+                      'private_company' | 'foundation' | 'cooperative'
+                      The same fact as legal_form, bucketed. legal_form reads
+                      well ("Aktiengesellschaft (Familienbesitz)") and cannot
+                      be filtered on; this can.
+  for_profit, publicly_traded
+  controlled_by       Named only where control sits with a small, nameable set.
+                      Empty for a broadly held company, because "the
+                      shareholders" tells a reader nothing.
+  shareholders jsonb  [{name, percent?, note?}] -- rendered as a bar, because a
+                      share split is a quantity. A holder with no published
+                      percentage still appears, hatched: Swiss AGs need not
+                      publish a share register, so "not disclosed" is the
+                      commonest honest answer and the chart must be able to
+                      say it.
+  key_people jsonb    [{name, role, wikidata_qid?, note?}] -- public record
+                      only. QIDs are hand-verified and never matched by name.
+  ties jsonb          co-holdings with other publishers we track. An empty list
+                      is a checked emptiness, not an unresearched one.
+  wikidata_qid, logo  CC0 facts and a Commons logo with its credit
+
+newsroom            the actual editorial unit
+  id, name, owner_id -> owner
+
+outlet              the masthead readers know
+  id, newsroom_id -> newsroom
+  name, slug, url
+  language           'de' | 'fr' | 'it'
+  region             optional ('ZH', 'Romandie', ...)
+  paywall_model      'free' | 'metered' | 'hard'
+  cadence            'daily' | 'weekly'   weeklies are expected to go quiet
+
+outlet_rating       never a bare number, always with provenance
+  id, outlet_id -> outlet
+  dimension          'left_right' | 'factuality' | 'quality'
+  value              e.g. -79 .. +59
+  scale              'foeg_-100_100' | 'mqr_2024' | ...
+  source_citation    study name, exact measured title, year, URL
+  valid_from, valid_to
+
+feed
+  id, outlet_id -> outlet
+  url, kind ('rss'|'sitemap'), active, etag, last_modified
+  crawl_delay_seconds              honours robots.txt Crawl-delay
+  consecutive_failures, last_error isolate a broken source, keep the rest
+  config jsonb                     sitemap traversal options:
+                                   child_pattern, max_children, lookback_days
+
+article
+  id, outlet_id -> outlet, feed_id -> feed
+  url (unique), canonical_url
+  title, teaser                    display-safe, public preview <= 400 chars
+  language, published_at, fetched_at
+  is_opinion                       classified by Apertus Mini
+  paywalled                        what the publisher does, NOT "we got little"
+  is_syndication_primary           the copy chosen to represent its group
+  syndication_group_id             nullable
+  fulltext_status                  'fetched' | 'teaser_only' | 'purged'
+  gists jsonb                      one-line gist in the other two languages
+                                   (from Stage 1 extraction)
+
+article_content     ANALYSIS STORE. No API schema, no API code path. Ever.
+  article_id -> article (PK)
+  fulltext
+  purge_after                      published_at + 30 days (default)
+                    No `extracted_entities`: the entity boost computes spaCy
+                    output at scoring time and never persisted it, so the
+                    column was written by nothing for its whole life and was
+                    dropped on 2026-09-10. The boost itself defaults to 0.0
+                    (4.4), which is why nobody noticed.
+
+cluster             raw clustering output, mutable, recreated by backfills
+  id, window_start, window_end, params_hash
+
+cluster_member
+  cluster_id, article_id, similarity
+
+story_article       mutable working membership for the next release
+  story_id, article_id, added_at
+                    Clustering may add members here. The API never reads this
+                    table; release publication snapshots it below.
+
+story_commentary    articles about the story's subject that are not reports of
+                    its event. A SEPARATE TABLE, and the separation is the
+                    point: the gate counts newsrooms through story_article and
+                    the page shows both counts as its transparency feature, so
+                    nothing here may touch either number. A commentary is
+                    context, not coverage.
+  story_id, article_id
+  topic_similarity  bi-encoder score -- how close in subject
+  event_score       reranker score, the higher direction. Kept to prove the
+                    link never crossed rerank_threshold: anything that did
+                    belongs in story_article instead.
+  added_at
+
+story               a cluster promoted past the gate; the stable public unit
+  id, cluster_id -> cluster
+  slug (language-neutral), status  'candidate'|'published'|'held'|'retracted'
+  source_revision                  monotonic working-input version
+  published_release_id -> story_release
+  newsroom_count                   denormalized at promotion; distinct
+                                   newsrooms, syndication groups collapsed
+  language_coverage                e.g. ['de','fr']
+  first_published_at
+  topic_tags text[]                plain tags for MVP; a real `vote` entity
+                                   comes with Abstimmungs-Mode post-MVP
+
+story_release       immutable public version; one atomic pointer switch makes
+                    its sources and three syntheses visible together
+  id, story_id -> story, version, source_revision, created_at
+  language_coverage, topic_tags    copied from working state at release
+
+story_release_source
+  release_id, article_id, is_commentary
+  topic_similarity, event_score   present only for commentary
+
+story_merge         log table for "these two stories are actually one"
+  id, from_story_id, into_story_id, reason, created_at
+
+synthesis           versioned, per language, append-only, never overwritten
+  id, story_id -> story
+  release_id -> story_release      null until atomically released
+  language           'de' | 'fr' | 'it'
+  version
+  model, prompt_version            prompt_version = hash of prompt file
+  input_snapshot jsonb             exact structured extracts fed to Apertus
+                                   (extracts, not full articles, so retention
+                                   holds while syntheses stay reproducible)
+  output_md                        the comparative perspective text
+  claims jsonb                     [{claim, outlet_ids, quote?}]
+  status             'draft' | 'published' | 'rejected'
+  created_at
+
+synthesis_review    the eval harness
+  id, synthesis_id -> synthesis
+  reviewer, faithfulness (1-5), notes, created_at
+```
+
+Rules the contractor must respect:
+
+- The gate counts distinct `newsroom_id` through outlet -> newsroom, with syndication groups collapsed. Denormalize onto `story` at promotion and display both article and newsroom counts.
+- Re-clustering may propose merges into existing stories (logged in `story_merge`) but never deletes or silently changes a published story, its slug, or its URL.
+- Clustering and commentary modify working state only. Publication locks the story, verifies all three syntheses still describe its current `source_revision`, snapshots the exact reader-facing sources, and atomically moves `published_release_id`. The API reads only that immutable release. A failed or superseded build leaves the previous release unchanged.
+- Qdrant point payload: article_id, outlet_id, language, published_at only. Nothing display-worthy, nothing full-text.
+- Labeled reference data (rating dimension labels, topic tags, later the vote entity) carries trilingual names as an i18n jsonb on the row: `{"de": ..., "fr": ..., "it": ...}`.
+
+---
+
+## 7. The synthesis pipeline (the heart of the product)
+
+### 7.1 Two stages, extract once, synthesize per language
+
+Do NOT generate one language and translate. Instead:
+
+**Stage 1, per article** (Apertus 8B or Mini, in the article's language): structured JSON with key_claims[], frame (e.g. "costs", "EU relations", "security"), tone, one notable quote (optional), is_opinion, and one-line gists in the other two languages. Pydantic-validated; one retry with the validation error in the prompt, then flag to dead-letter.
+
+**Stage 2, per story, three calls** (Apertus 70B, one per output language): identical input each time, only the output language differs. Input: the story's Stage 1 extracts in their original languages (Apertus reads DE/FR/IT natively; original wording preserves nuance), plus outlet metadata and ratings with citations. Output: the synthesis in the target language plus the `claims` structure.
+
+### 7.2 Fixed output structure (enforced by prompt)
+
+1. **What it is about** (Worum es geht / De quoi il s'agit / Di cosa si tratta): 2-3 sentences of shared facts all outlets agree on.
+2. **Perspectives**: per newsroom (not masthead), one short paragraph on framing, max one attributed quote in its original language with a translation in parentheses. Example register: "NZZ rahmt die Vorlage primaer als Kostenfrage (quote), waehrend Le Temps die Europapolitik ins Zentrum stellt."
+3. **Blind spots** (Was fehlt): which language region or political side has not covered the story, or covered it thinly. This section is unique to unbubble.
+4. **No conclusion, no verdict.** The prompt explicitly forbids judging who is right.
+
+### 7.3 Guardrails (mechanical, not LLM-judged)
+
+Post-generation validation on every synthesis:
+
+- Every outlet named in the output exists in the input extracts. A hallucinated "Blick schreibt..." is the worst possible failure mode.
+- Quote length <= 25 words, and every quote is actually present in the source extracts.
+- Output language matches the requested language.
+- Two validation failures -> the synthesis is rejected and flagged for review. An existing story stays on its previous complete release; a new story remains private until a valid three-language release exists.
+
+### 7.4 Versioning and evaluation
+
+- Prompts are files in `prompts/` (e.g. `synthesis_v3.md`); their hash goes into `prompt_version`. Prompt improvements are shipped as backfills generating new synthesis versions; old versions keep their reviews. Review scores decide whether v(n+1) beat v(n). No vibes-based prompt changes.
+- Every LLM call logs cost and latency to Postgres — in **USD** since 2026-08-28 (`llm_call.cost_usd`): models are reached through OpenRouter, which returns the exact cost on every response (`usage.cost`, requested via `usage.include`), so no rate table is maintained for them; `pricing.RATES` is the fallback for gateways that report nothing.
+- Publication policy: launch in "human approves everything" mode via the review UI. Relax to auto-publish (validation passed + rolling faithfulness average high, still spot-reviewed) only when the numbers justify it. Credibility is the one asset that cannot be rebuilt after a public screwup.
+- **Revised 2026-08-28, owner's decision: LLM triage, human on exceptions.** "Human approves everything" assumed ~30 stories a day; the pipeline produced 284 synthesised stories in one day and a 208-story queue the morning after a bulk approval. An LLM now reads each story's three syntheses against the Stage 1 extracts and the coverage list (`prompts/review_v1.md`, `synthesis/triage.py`) and records `approve` or `raise` per draft; approved stories publish immediately, raised ones go to Telegram with the reason at the top of the card. The mechanical guardrails remain the hard floor. `UNBUBBLE_REVIEW_AUTO_PUBLISH=false` restores the old policy without removing the triage. Raise rate is in `make health`; the prompt hash travels with every verdict so changes are measurable.
+- **Only complete story releases are served.** A new story stays private until its first three-language release. For an existing story, source changes build beside the last release; readers keep seeing that internally consistent version until the replacement atomically commits. A synthesis may never be shown with article cards from another release.
+

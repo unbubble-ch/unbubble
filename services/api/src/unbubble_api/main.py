@@ -12,13 +12,28 @@ from fastapi.routing import APIRoute
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from unbubble_api.routers import balance, health, home, methodology, outlets, publishers, stories
+from unbubble_api.caching import add_cache_headers
+from unbubble_api.routers import (
+    balance,
+    feedback,
+    health,
+    home,
+    methodology,
+    outlets,
+    publishers,
+    stories,
+)
 from unbubble_core.config import get_settings
 from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus
 from unbubble_core.models import Outlet, OutletRating, Story
 
 log = structlog.get_logger(__name__)
+
+#: Everything the frontend reads sits under one version prefix. The alternative
+#: -- renaming paths once there are consumers -- is a migration for every one of
+#: them, so the prefix is cheap now and expensive later.
+API_PREFIX = "/v1"
 
 DESCRIPTION = """
 Read API for unbubble.ch.
@@ -110,6 +125,12 @@ def create_app() -> FastAPI:
         docs_url="/docs" if settings.environment != "production" else None,
     )
 
+    # Read by the caching middleware, which has no dependency-injection scope
+    # of its own.
+    app.state.settings = settings
+
+    app.middleware("http")(add_cache_headers)
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.api_cors_origins,
@@ -117,13 +138,21 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    # Liveness and readiness stay unversioned: they answer "is this process
+    # serving" rather than "what does it serve", external monitoring points at
+    # them by URL, and they must keep working across a future /v2.
     app.include_router(health.router)
-    app.include_router(home.router)
-    app.include_router(balance.router)
-    app.include_router(methodology.router)
-    app.include_router(stories.router)
-    app.include_router(outlets.router)
-    app.include_router(publishers.router)
+
+    for router in (
+        home.router,
+        balance.router,
+        methodology.router,
+        stories.router,
+        outlets.router,
+        publishers.router,
+        feedback.router,
+    ):
+        app.include_router(router, prefix=API_PREFIX)
     return app
 
 

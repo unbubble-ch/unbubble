@@ -45,7 +45,7 @@ class AnalysisScope(StrEnum):
 class Cadence(StrEnum):
     """How often an outlet publishes.
 
-    WOZ and Weltwoche are weeklies: CLAUDE.md 3.2 notes they "enrich stories
+    WOZ and Weltwoche are weeklies: docs/sources.md 3.2 notes they "enrich stories
     rather than trigger them". Monitoring has to expect their silence, and
     Phase 2 clustering will need the same distinction.
     """
@@ -59,7 +59,7 @@ class RatingDimension(StrEnum):
 
     Every value here must be backed by research with a citation: unbubble never
     says an outlet is accurate or biased in its own voice, the study does
-    (CLAUDE.md 1.3).
+    (docs/product.md 1.3).
     """
 
     #: fög's positioning study, -100..+100. Eight of eleven outlets; the

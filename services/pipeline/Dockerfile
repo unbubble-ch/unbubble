@@ -39,7 +39,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # spaCy news models for DE/FR/IT. Named entities -- people, places, dates --
 # transfer well across languages and give the lexical boost that stops
-# cross-language clustering from resting on embeddings alone (CLAUDE.md 4.4).
+# cross-language clustering from resting on embeddings alone (docs/ARCHITECTURE.md 4.4).
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv run --no-sync python -m spacy download de_core_news_sm && \
     uv run --no-sync python -m spacy download fr_core_news_sm && \

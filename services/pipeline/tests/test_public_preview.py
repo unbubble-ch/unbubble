@@ -29,4 +29,5 @@ def test_public_preview_does_not_repeat_an_opening_used_as_description() -> None
 
 def test_public_preview_is_bounded_and_can_fall_back_to_opening() -> None:
     preview = public_preview(extracted(text="x" * 500), 400)
-    assert preview is not None and len(preview) == 400
+    assert preview is not None
+    assert len(preview) == 400

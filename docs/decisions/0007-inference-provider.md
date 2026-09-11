@@ -1,5 +1,27 @@
 # 0007 — Apertus via the Public AI Inference Utility
 
+> **Status update, 2026-09-11 — superseded for generation.** This record says
+> Apertus 70B through the Public AI Inference Utility, which was true for
+> development in August 2026. Production has since moved to DeepSeek V4 Flash,
+> and the three inference roles are now split across three vendors: DeepSeek for
+> generation, OVHcloud BGE-M3 for embeddings, Infomaniak's Cohere-compatible
+> endpoint for reranking. `.env.example` is the authority on what a deployment
+> configures.
+>
+> **The live documents do not agree with each other about the generation
+> endpoint** and this is worth resolving before anyone relies on it:
+> `.env.example` and `docs/runbook.md`'s costs section name Scaleway's
+> OpenAI-compatible API with `deepseek-v4-flash-0731`; `docs/deployment.md` and
+> `docs/runbook.md`'s "Current generation model" section name DeepSeek's own API
+> with V4.1 Flash; `docs/evaluations/2026-08-27-operations-audit.md` records
+> OpenRouter, which is the oldest of the three. A successor record should state
+> which is running and retire the other two mentions.
+>
+> One thing in this file outlives the provider: sovereignty was a product
+> argument, not only a procurement one (see `docs/product.md` 1.3), and moving
+> generation off a Swiss-hosted Swiss model is a change to what unbubble can
+> claim. That trade has not been written down anywhere as a decision.
+
 Date: 2026-08-19
 Status: accepted for development; revisit for production
 

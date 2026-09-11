@@ -9,8 +9,13 @@ from unbubble_core.enums import AnalysisScope
 from unbubble_core.llm.client import LlmClient, is_scaleway
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.models import Article
-from unbubble_pipeline.framing_inputs import Evidence, source_data, stable, validate_references
-from unbubble_pipeline.framing_review import source_risk
+from unbubble_pipeline.synthesis.framing_inputs import (
+    Evidence,
+    source_data,
+    stable,
+    validate_references,
+)
+from unbubble_pipeline.synthesis.framing_review import source_risk
 from unbubble_pipeline.synthesis.ledger import record
 
 MAX_FRAMING_BODY_CHARS = 20_000
@@ -83,7 +88,7 @@ def enrich(session: Session, article: Article, client: LlmClient, settings: Sett
             session, purpose="framing_extract", model=model, subject_id=article.id, result=result
         )
         validate_references(evidence, len(source.paragraphs))
-    except Exception as exc:  # noqa: BLE001 -- omit the card, preserve valid basic extraction
+    except Exception as exc:  # noqa: BLE001  # omit the card, preserve valid basic extraction
         record(
             session,
             purpose="framing_extract",

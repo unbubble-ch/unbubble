@@ -4,8 +4,8 @@ import { type _JSONValue, defineQueryOptions, type UseMutationOptions } from '@p
 
 import { serializeQueryKeyValue } from '../client';
 import { client } from '../client.gen';
-import { balance, embeddingMap, flagStory, getOutlet, getPublisher, getStory, health, home, listOutlets, listPublishers, listStories, methodology, type Options, pairRelationships, ready } from '../sdk.gen';
-import type { BalanceData, BalanceError, BalanceResponse, EmbeddingMapData, EmbeddingMapResponse, FlagStoryData, FlagStoryError, FlagStoryResponse, GetOutletData, GetOutletError, GetOutletResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetStoryData, GetStoryError, GetStoryResponse, HealthData, HealthResponse, HomeData, HomeError, HomeResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse, MethodologyData, MethodologyError, MethodologyResponse, PairRelationshipsData, PairRelationshipsResponse, ReadyData, ReadyResponse } from '../types.gen';
+import { getBalanceReport, getEmbeddingMap, getFrontPage, getHealth, getMethodologyReport, getOutlet, getPairRelationships, getPublisher, getReadiness, getStory, listOutlets, listPublishers, listStories, type Options, submitStoryFeedback } from '../sdk.gen';
+import type { GetBalanceReportData, GetBalanceReportError, GetBalanceReportResponse, GetEmbeddingMapData, GetEmbeddingMapResponse, GetFrontPageData, GetFrontPageError, GetFrontPageResponse, GetHealthData, GetHealthError, GetHealthResponse, GetMethodologyReportData, GetMethodologyReportError, GetMethodologyReportResponse, GetOutletData, GetOutletError, GetOutletResponse, GetPairRelationshipsData, GetPairRelationshipsResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetReadinessData, GetReadinessError, GetReadinessResponse, GetStoryData, GetStoryError, GetStoryResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse, SubmitStoryFeedbackData, SubmitStoryFeedbackError, SubmitStoryFeedbackResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'path'> & {
@@ -42,32 +42,15 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
     return [params];
 };
 
-export const balanceQueryKey = (options?: Options<BalanceData>) => createQueryKey('balance', options);
-
-/**
- * How balanced the front page actually is
- */
-export const balanceQuery = defineQueryOptions<Options<BalanceData>, BalanceResponse, BalanceError>((options?: Options<BalanceData>) => ({
-    key: balanceQueryKey(options),
-    query: async (context) => {
-        const { data } = await balance({
-            ...options,
-            ...context,
-            throwOnError: true
-        });
-        return data;
-    }
-}));
-
-export const healthQueryKey = (options?: Options<HealthData>) => createQueryKey('health', options);
+export const getHealthQueryKey = (options?: Options<GetHealthData>) => createQueryKey('getHealth', options);
 
 /**
  * Health check
  */
-export const healthQuery = defineQueryOptions<Options<HealthData>, HealthResponse, Error>((options?: Options<HealthData>) => ({
-    key: healthQueryKey(options),
+export const getHealthQuery = defineQueryOptions<Options<GetHealthData>, GetHealthResponse, GetHealthError>((options?: Options<GetHealthData>) => ({
+    key: getHealthQueryKey(options),
     query: async (context) => {
-        const { data } = await health({
+        const { data } = await getHealth({
             ...options,
             ...context,
             throwOnError: true
@@ -76,15 +59,65 @@ export const healthQuery = defineQueryOptions<Options<HealthData>, HealthRespons
     }
 }));
 
-export const homeQueryKey = (options?: Options<HomeData>) => createQueryKey('home', options);
+export const getReadinessQueryKey = (options?: Options<GetReadinessData>) => createQueryKey('getReadiness', options);
+
+/**
+ * Get Readiness
+ *
+ * Readiness: can this process serve *current* data right now.
+ *
+ * 503 on any failure, with the reason. `/health` stays a cheap liveness probe;
+ * this is what the compose healthcheck and any uptime monitor should hit.
+ */
+export const getReadinessQuery = defineQueryOptions<Options<GetReadinessData>, GetReadinessResponse, GetReadinessError>((options?: Options<GetReadinessData>) => ({
+    key: getReadinessQueryKey(options),
+    query: async (context) => {
+        const { data } = await getReadiness({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+/**
+ * Report a problem with a published synthesis
+ *
+ * Record a private tester's note against one published synthesis.
+ *
+ * Three things stand between this and the open internet, and none of them is
+ * CORS alone. Caddy authenticates the whole origin during the private alpha.
+ * The custom header defeats a cross-site form submission riding on a
+ * browser's ambient Basic credentials, which a plain `<form>` post cannot
+ * set. And the route is only mounted at all while the release policy says
+ * private alpha.
+ *
+ * CORS stays GET-only on purpose rather than being widened to admit this
+ * route: the page that posts here is served from the same origin, so it needs
+ * no cross-origin permission, and granting one would only help a caller that
+ * is not the page.
+ */
+export const submitStoryFeedbackMutation = (options?: Partial<Options<SubmitStoryFeedbackData>>): UseMutationOptions<SubmitStoryFeedbackResponse, Options<SubmitStoryFeedbackData>, SubmitStoryFeedbackError> => ({
+    mutation: async (vars) => {
+        const { data } = await submitStoryFeedback({
+            ...options,
+            ...vars,
+            throwOnError: true
+        });
+        return data;
+    }
+});
+
+export const getFrontPageQueryKey = (options?: Options<GetFrontPageData>) => createQueryKey('getFrontPage', options);
 
 /**
  * Front page
  */
-export const homeQuery = defineQueryOptions<Options<HomeData>, HomeResponse, HomeError>((options?: Options<HomeData>) => ({
-    key: homeQueryKey(options),
+export const getFrontPageQuery = defineQueryOptions<Options<GetFrontPageData>, GetFrontPageResponse, GetFrontPageError>((options?: Options<GetFrontPageData>) => ({
+    key: getFrontPageQueryKey(options),
     query: async (context) => {
-        const { data } = await home({
+        const { data } = await getFrontPage({
             ...options,
             ...context,
             throwOnError: true
@@ -93,15 +126,32 @@ export const homeQuery = defineQueryOptions<Options<HomeData>, HomeResponse, Hom
     }
 }));
 
-export const methodologyQueryKey = (options?: Options<MethodologyData>) => createQueryKey('methodology', options);
+export const getBalanceReportQueryKey = (options?: Options<GetBalanceReportData>) => createQueryKey('getBalanceReport', options);
+
+/**
+ * How balanced the front page actually is
+ */
+export const getBalanceReportQuery = defineQueryOptions<Options<GetBalanceReportData>, GetBalanceReportResponse, GetBalanceReportError>((options?: Options<GetBalanceReportData>) => ({
+    key: getBalanceReportQueryKey(options),
+    query: async (context) => {
+        const { data } = await getBalanceReport({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+export const getMethodologyReportQueryKey = (options?: Options<GetMethodologyReportData>) => createQueryKey('getMethodologyReport', options);
 
 /**
  * Live numbers behind the methodology page
  */
-export const methodologyQuery = defineQueryOptions<Options<MethodologyData>, MethodologyResponse, MethodologyError>((options?: Options<MethodologyData>) => ({
-    key: methodologyQueryKey(options),
+export const getMethodologyReportQuery = defineQueryOptions<Options<GetMethodologyReportData>, GetMethodologyReportResponse, GetMethodologyReportError>((options?: Options<GetMethodologyReportData>) => ({
+    key: getMethodologyReportQueryKey(options),
     query: async (context) => {
-        const { data } = await methodology({
+        const { data } = await getMethodologyReport({
             ...options,
             ...context,
             throwOnError: true
@@ -110,7 +160,7 @@ export const methodologyQuery = defineQueryOptions<Options<MethodologyData>, Met
     }
 }));
 
-export const embeddingMapQueryKey = (options?: Options<EmbeddingMapData>) => createQueryKey('embeddingMap', options);
+export const getEmbeddingMapQueryKey = (options?: Options<GetEmbeddingMapData>) => createQueryKey('getEmbeddingMap', options);
 
 /**
  * A dated sample of the embedding space
@@ -121,10 +171,10 @@ export const embeddingMapQueryKey = (options?: Options<EmbeddingMapData>) => cre
  * `unbubble_pipeline.export_relationships` (never generated here -- the
  * projection needs the vectors, and this service has no path to Qdrant).
  */
-export const embeddingMapQuery = defineQueryOptions<Options<EmbeddingMapData>, EmbeddingMapResponse, Error>((options?: Options<EmbeddingMapData>) => ({
-    key: embeddingMapQueryKey(options),
+export const getEmbeddingMapQuery = defineQueryOptions<Options<GetEmbeddingMapData>, GetEmbeddingMapResponse, Error>((options?: Options<GetEmbeddingMapData>) => ({
+    key: getEmbeddingMapQueryKey(options),
     query: async (context) => {
-        const { data } = await embeddingMap({
+        const { data } = await getEmbeddingMap({
             ...options,
             ...context,
             throwOnError: true
@@ -133,7 +183,7 @@ export const embeddingMapQuery = defineQueryOptions<Options<EmbeddingMapData>, E
     }
 }));
 
-export const pairRelationshipsQueryKey = (options?: Options<PairRelationshipsData>) => createQueryKey('pairRelationships', options);
+export const getPairRelationshipsQueryKey = (options?: Options<GetPairRelationshipsData>) => createQueryKey('getPairRelationships', options);
 
 /**
  * A dated sample of cosine vs. reranker scores
@@ -144,10 +194,10 @@ export const pairRelationshipsQueryKey = (options?: Options<PairRelationshipsDat
  * here only. `same_story` is the ground truth neither score is -- the gate's
  * own, already-published decision.
  */
-export const pairRelationshipsQuery = defineQueryOptions<Options<PairRelationshipsData>, PairRelationshipsResponse, Error>((options?: Options<PairRelationshipsData>) => ({
-    key: pairRelationshipsQueryKey(options),
+export const getPairRelationshipsQuery = defineQueryOptions<Options<GetPairRelationshipsData>, GetPairRelationshipsResponse, Error>((options?: Options<GetPairRelationshipsData>) => ({
+    key: getPairRelationshipsQueryKey(options),
     query: async (context) => {
-        const { data } = await pairRelationships({
+        const { data } = await getPairRelationships({
             ...options,
             ...context,
             throwOnError: true
@@ -224,28 +274,6 @@ export const getPublisherQuery = defineQueryOptions<Options<GetPublisherData>, G
     }
 }));
 
-export const readyQueryKey = (options?: Options<ReadyData>) => createQueryKey('ready', options);
-
-/**
- * Ready
- *
- * Readiness: can this process serve *current* data right now.
- *
- * 503 on any failure, with the reason. `/health` stays a cheap liveness probe;
- * this is what the compose healthcheck and any uptime monitor should hit.
- */
-export const readyQuery = defineQueryOptions<Options<ReadyData>, ReadyResponse, Error>((options?: Options<ReadyData>) => ({
-    key: readyQueryKey(options),
-    query: async (context) => {
-        const { data } = await ready({
-            ...options,
-            ...context,
-            throwOnError: true
-        });
-        return data;
-    }
-}));
-
 export const listStoriesQueryKey = (options?: Options<ListStoriesData>) => createQueryKey('listStories', options);
 
 /**
@@ -255,7 +283,7 @@ export const listStoriesQueryKey = (options?: Options<ListStoriesData>) => creat
  *
  * ``only_language`` is opt-in and filters by *coverage*, not by the reader's
  * interface language. Leaving it unset returns the whole country, which is
- * the product thesis rather than an oversight (CLAUDE.md 8.1).
+ * the product thesis rather than an oversight (docs/product.md 8.1).
  */
 export const listStoriesQuery = defineQueryOptions<Options<ListStoriesData>, ListStoriesResponse, ListStoriesError>((options?: Options<ListStoriesData>) => ({
     key: listStoriesQueryKey(options),
@@ -285,23 +313,3 @@ export const getStoryQuery = defineQueryOptions<Options<GetStoryData>, GetStoryR
         return data;
     }
 }));
-
-/**
- * Flag Story
- *
- * Private tester feedback, pinned to the version actually read.
- *
- * Caddy authenticates the entire origin. The custom header rejects cross-site
- * form submissions using a browser's ambient Basic credentials. CORS does not
- * permit cross-origin POSTs. This route cannot publish or unpublish anything.
- */
-export const flagStoryMutation = (options?: Partial<Options<FlagStoryData>>): UseMutationOptions<FlagStoryResponse, Options<FlagStoryData>, FlagStoryError> => ({
-    mutation: async (vars) => {
-        const { data } = await flagStory({
-            ...options,
-            ...vars,
-            throwOnError: true
-        });
-        return data;
-    }
-});

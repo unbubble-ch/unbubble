@@ -1,3 +1,4 @@
+import { memberArticles } from '#shared/domain/story'
 import type { StoryDetail } from '~/client'
 
 /**
@@ -13,10 +14,10 @@ import type { StoryDetail } from '~/client'
  *
  * `isBasedOn` on each member points back at the publisher's URL, and `publisher`
  * is the newsroom rather than the masthead, matching the count the page displays
- * (CLAUDE.md 3.3). Nothing here asserts a rating, a lean or a quality score:
+ * (docs/sources.md 3.3). Nothing here asserts a rating, a lean or a quality score:
  * those are third-party research with citations attached, and repeating them as
  * bare structured data would strip exactly the provenance that makes them
- * defensible (CLAUDE.md 1.3).
+ * defensible (docs/product.md 1.3).
  */
 export function useStoryJsonLd(story: Ref<StoryDetail | null | undefined>, site: Ref<string>) {
   const { locale } = useI18n()
@@ -26,10 +27,8 @@ export function useStoryJsonLd(story: Ref<StoryDetail | null | undefined>, site:
     if (!value) return null
 
     const url = `${site.value}/${locale.value}/story/${value.slug}`
-    const members = (value.sources ?? []).flatMap((source) => {
-      const article = source.article
-      if (!article) return []
-      return [{
+    const members = (value.sources ?? []).flatMap(source =>
+      memberArticles(source).map(article => ({
         '@type': 'NewsArticle',
         'headline': article.title,
         'url': article.url,
@@ -44,8 +43,7 @@ export function useStoryJsonLd(story: Ref<StoryDetail | null | undefined>, site:
           'name': source.newsroom?.name ?? source.outlet?.name,
           'url': source.outlet?.url
         }
-      }]
-    })
+      })))
 
     return {
       '@context': 'https://schema.org',

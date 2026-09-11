@@ -2,8 +2,8 @@ from unbubble_core.config import Settings
 from unbubble_core.enums import AnalysisScope, FulltextStatus
 from unbubble_core.models import Article, ArticleContent
 from unbubble_pipeline.synthesis.framing import MAX_FRAMING_BODY_CHARS, framing_source
+from unbubble_pipeline.synthesis.prompting import render_extracts, representative_with_framing
 from unbubble_pipeline.synthesis.stage1 import needs_framing
-from unbubble_pipeline.synthesis.stage2 import render_extracts, representative_with_framing
 
 
 def article(*, body=None, teaser=None, extraction=None):
@@ -34,7 +34,8 @@ def test_long_text_is_bounded_instead_of_discarded() -> None:
 
 def test_inline_ellipsis_is_not_mistaken_for_a_page_cut() -> None:
     source = framing_source(article(body="The speaker said […] and continued."))
-    assert source is not None and source.scope == AnalysisScope.FULL_TEXT
+    assert source is not None
+    assert source.scope == AnalysisScope.FULL_TEXT
 
 
 def test_standalone_page_cut_uses_only_the_text_before_it() -> None:
