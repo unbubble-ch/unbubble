@@ -68,11 +68,22 @@ rotation and other runtime-only changes. It uploads the mode-600 file to a
 temporary path, atomically replaces `/opt/unbubble/.env`, and does not restart
 containers; run `make prod-deploy` afterwards when a restart is required.
 
-The host, user, SSH key, and remote directory can be overridden without editing
-the Makefile:
+The host, user, SSH key, and remote directory are not in the Makefile, because
+one deployment's server address is not a useful default for anybody else's.
+Every target that opens an SSH connection refuses to run until `PROD_HOST` is
+set, and says so. Set it per call:
 
 ```sh
-make prod-status PROD_HOST=203.0.113.10 PROD_USER=ubuntu
+make prod-status PROD_HOST=vps.example.net PROD_USER=ubuntu
+```
+
+or once per machine, in an untracked `.make.local` beside the Makefile:
+
+```make
+PROD_HOST = vps.example.net
+PROD_USER = ubuntu
+PROD_DIR  = /opt/unbubble
+PROD_SSH_KEY = $(HOME)/.ssh/unbubble-prod
 ```
 
 ## Provisioning a new box

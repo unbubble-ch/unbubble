@@ -9,12 +9,14 @@ __pycache__/
 dist/
 build/
 
-# Dagster
+# Dagster. Anchored to the root, because unanchored `storage/` or `history/`
+# matches a directory of that name anywhere -- including one a contributor adds
+# under a package, which would then be invisible to git and to code review.
 .dagster_home/
-tmp*/
-history/
-storage/
-schedules/
+/tmp*/
+/history/
+/storage/
+/schedules/
 
 # Node
 node_modules/
@@ -40,6 +42,18 @@ data/
 backups/
 *.dump
 *.sqlite3
+.coverage
+coverage.xml
+
+# Machine-specific settings: the production host and SSH key for `make deploy`
+# and friends, and the extra port bind that reaches the dev stack from a second
+# device. Both describe one person's machine, so neither belongs in the repo.
+.make.local
+docker-compose.tailnet.yml
+
+# A design reference the owner works from, not an input to any build. Kept on
+# disk, out of git: a 220 KB binary nothing reads is pure clone weight.
+design_template.webp
 
 # Editors / OS
 .DS_Store

@@ -3,11 +3,32 @@
 SHELL := /bin/bash
 COMPOSE := docker compose
 ALEMBIC := cd packages/core && uv run alembic
-PROD_HOST ?= 203.0.113.10
+
+# Machine-specific settings, untracked, optional. Anything a checkout cannot
+# know belongs here rather than in a default below -- one person's server
+# address is not a sensible fallback for everybody else's. Recognised keys:
+# PROD_HOST, PROD_USER, PROD_DIR, PROD_SSH_KEY.
+-include .make.local
+
+PROD_HOST ?=
 PROD_USER ?= ubuntu
 PROD_DIR ?= /opt/unbubble
 PROD_SSH_KEY ?= $(HOME)/.ssh/unbubble-prod
 PROD_SSH := ssh -i $(PROD_SSH_KEY) -o BatchMode=yes -o StrictHostKeyChecking=yes $(PROD_USER)@$(PROD_HOST)
+
+# Every prod target goes through a host, and an unset one would otherwise
+# expand to `ubuntu@`, whose error names neither the cause nor the fix.
+require-prod-host:
+	@test -n "$(PROD_HOST)" || { \
+		echo "PROD_HOST is not set. Put it in .make.local (untracked) or pass"; \
+		echo "it per call: make $(MAKECMDGOALS) PROD_HOST=..."; exit 1; }
+.PHONY: require-prod-host
+
+# The local stack, plus a machine-specific override when one exists. Compose
+# ignores its own docker-compose.override.yml convention as soon as -f is
+# passed, so the file has to be named here.
+COMPOSE_LOCAL := -f docker-compose.yml -f docker-compose.local.yml \
+	$(if $(wildcard docker-compose.tailnet.yml),-f docker-compose.tailnet.yml)
 
 .DEFAULT_GOAL := help
 
@@ -33,7 +54,7 @@ down: ## Stop everything
 
 .PHONY: stack
 stack: ## Run the whole production stack locally (no TLS, ports published)
-	$(COMPOSE) --profile local-inference -f docker-compose.yml -f docker-compose.local.yml up -d --build
+	$(COMPOSE) --profile local-inference $(COMPOSE_LOCAL) up -d --build
 	@echo "api      http://localhost:8000/docs"
 	@echo "web      http://localhost:3000/de"
 	@echo "dagster  http://localhost:3001"
@@ -238,7 +259,7 @@ restore: ## Restore all three databases from a local set: make restore SET=backu
 	./deploy/scripts/restore.sh "$(SET)"
 
 .PHONY: prod-restore
-prod-restore: ## DANGEROUS: restore production from a set on the VPS: make prod-restore SET=...
+prod-restore: require-prod-host ## DANGEROUS: restore production from a set on the VPS: make prod-restore SET=...
 	@test -n "$(SET)" || { echo 'usage: make prod-restore SET=backups/<timestamp>' >&2; exit 1; }
 	ssh -t -i $(PROD_SSH_KEY) -o StrictHostKeyChecking=yes $(PROD_USER)@$(PROD_HOST) \
 		'cd $(PROD_DIR) && ./deploy/scripts/restore.sh "$(SET)"'
@@ -270,19 +291,19 @@ vps-cloud-init: ## Print the VPS bootstrap cloud-config to paste into the provid
 	@cat deploy/cloud-init.yaml
 
 .PHONY: prod-status
-prod-status: ## Show production services, health, and the deployed image tag
+prod-status: require-prod-host ## Show production services, health, and the deployed image tag
 	$(PROD_SSH) 'cd $(PROD_DIR) && grep "^IMAGE_TAG=" .env | tail -1 && docker compose --env-file .env -f docker-compose.yml ps'
 
 .PHONY: prod-logs
-prod-logs: ## Follow production logs (SERVICE=api by default)
+prod-logs: require-prod-host ## Follow production logs (SERVICE=api by default)
 	$(PROD_SSH) 'cd $(PROD_DIR) && docker compose --env-file .env -f docker-compose.yml logs -f --tail=100 $(or $(SERVICE),api)'
 
 .PHONY: prod-backup
-prod-backup: ## Create and verify an immediate encrypted production backup
+prod-backup: require-prod-host ## Create and verify an immediate encrypted production backup
 	$(PROD_SSH) 'cd $(PROD_DIR) && ./deploy/scripts/configure-backup-remote.sh && ./deploy/scripts/backup.sh'
 
 .PHONY: prod-sync-env
-prod-sync-env: ## Upload local .env.production to the VPS (does not restart services)
+prod-sync-env: require-prod-host ## Upload local .env.production to the VPS (does not restart services)
 	@test -f .env.production || { echo '.env.production is missing' >&2; exit 1; }
 	@test "$$(stat -c %a .env.production)" = 600 || { echo '.env.production must have mode 600' >&2; exit 1; }
 	scp -i $(PROD_SSH_KEY) -o BatchMode=yes -o StrictHostKeyChecking=yes .env.production $(PROD_USER)@$(PROD_HOST):$(PROD_DIR)/.env.production.upload
@@ -300,4 +321,4 @@ alert: ## Run the health check and notify Telegram if it fails (what ops-monitor
 
 .PHONY: ops
 ops: ## Run queue tools inside the stack: make ops ARGS="queue|cancel-in-flight|fail-zombies"
-	$(COMPOSE) -f docker-compose.yml -f docker-compose.local.yml exec -T dagster-webserver uv run --no-sync python -m unbubble_pipeline.ops $(ARGS)
+	$(COMPOSE) $(COMPOSE_LOCAL) exec -T dagster-webserver uv run --no-sync python -m unbubble_pipeline.ops $(ARGS)

@@ -364,3 +364,56 @@ current drafts were raised is synthesised again after the cooldown, at most
 `MAX_RAISED_RETRIES` (2) times per prompt version; after that it stays with
 the human. Retracted and held stories are never re-synthesised: those are
 decisions already taken.
+
+## Purging a file from history (before the repository goes public)
+
+Two files were tracked that should never have been: a 12.4 MB dump of scraped
+article bodies (`tools/embedding-benchmark/corpus_bodies.json`, added
+2026-08-24) and an unreferenced 220 KB design reference
+(`design_template.webp`). Both are untracked and git-ignored as of 2026-09-11,
+but `.gitignore` never untracks and `git rm --cached` never rewrites history:
+the blobs are still in every commit since they were added. The corpus one is
+the reason this matters — full article text in a public repository contradicts
+the two-store rule the product is built on.
+
+Rehearsed on 2026-09-11 in a throwaway mirror clone: **31 MB of history becomes
+2.4 MB**, all 210 commits keep their messages, authors and dates, and the only
+difference in any tree on any branch is the two removed paths.
+
+`git filter-repo` refuses to run on a dirty working tree, and the rewrite gives
+every commit a new SHA, so this is one deliberate operation rather than
+something to fit around other work:
+
+```sh
+# 1. Clean tree, every branch you care about committed and pushed.
+git status --short            # must be empty
+
+# 2. A bundle of everything, in case the rewrite needs undoing.
+git bundle create ../unbubble-pre-purge.bundle --all
+
+# 3. The rewrite itself, across every ref at once.
+git filter-repo --invert-paths \
+  --path tools/embedding-benchmark/corpus_bodies.json \
+  --path design_template.webp
+
+# 4. Check before pushing: this must print nothing.
+git rev-list --objects --all | grep -E 'corpus_bodies|design_template'
+
+# 5. filter-repo drops the remote on purpose. Put it back and force-push
+#    every branch. Every existing clone is now incompatible and must be
+#    re-cloned -- including the one on the VPS if it has one.
+git remote add origin git@github.com:joelbarmettlerUZH/perspekt.git
+git push --force --all origin
+git push --force --tags origin
+```
+
+Then delete the five open Dependabot branches on the remote rather than
+rewriting them; Dependabot recreates them against the new history on its next
+run. The merged PR #5 keeps its diff page but its commits become unreachable.
+
+One caveat worth knowing before relying on this for the corpus file: GitHub does
+not garbage-collect unreachable objects promptly, so the old blob can stay
+fetchable by its SHA after the force-push. If it has to be provably gone,
+delete and recreate the remote repository (it is private and pre-launch, so the
+cost is the merged PR and the Dependabot branches), or open a GitHub support
+request to run the collection.
