@@ -9,19 +9,25 @@ credit can only be read from the page, the page is not kept, and an article
 without one will not have its picture shown (``crawl.credit``). Articles that
 already have an image but no credit are therefore targets too.
 
+By default it walks the members of published stories, newest story first, so a
+bounded run credits what a reader can actually see. ``--all`` walks every
+article instead, newest article first, for the archive behind the front page.
+
 Politeness is unchanged: robots.txt is checked per URL and the per-host rate
 limiter applies, so this is the same traffic pattern as normal ingestion, just
 triggered by hand.
 """
 
 import sys
+import uuid
 
 import structlog
 from sqlalchemy import or_, select
 from sqlalchemy.orm import selectinload
 
 from unbubble_core.db import session_scope
-from unbubble_core.models import Article, StoryArticle
+from unbubble_core.enums import StoryStatus
+from unbubble_core.models import Article, Story, StoryArticle
 from unbubble_pipeline.crawl import DisallowedByRobotsError, polite_client
 from unbubble_pipeline.crawl.credit import find as find_credit
 from unbubble_pipeline.crawl.preview import find
@@ -46,18 +52,33 @@ def main() -> int:
             )
         )
         if story_members_only:
-            # Only articles a reader can actually reach, so the crawl stays
-            # proportional to what is displayed.
-            stmt = stmt.join(StoryArticle, StoryArticle.article_id == Article.id)
-        # Newest first, because a bounded run will not reach the end of the
-        # archive and the front page is made of the newest stories. Unordered,
-        # a run of a few hundred filled articles nobody was looking at while
-        # today's tiles stayed blank.
-        stmt = stmt.order_by(Article.published_at.desc().nullslast())
-        targets = [
-            (article.id, article.canonical_url or article.url)
-            for article in session.scalars(stmt.limit(limit))
-        ]
+            # Members of *published* stories, newest story first. Not newest
+            # article: the front page selects stories by section rule, so its
+            # stories are routinely older than the newest articles ingested.
+            # Ordering by article date credited hundreds of articles nobody was
+            # looking at while 41 of 42 front-page tiles stayed blank -- found
+            # in production, after the column that hides uncredited pictures
+            # shipped.
+            stmt = (
+                stmt.join(StoryArticle, StoryArticle.article_id == Article.id)
+                .join(Story, Story.id == StoryArticle.story_id)
+                .where(Story.status == StoryStatus.PUBLISHED)
+                .order_by(Story.last_activity_at.desc().nullslast())
+            )
+        else:
+            stmt = stmt.order_by(Article.published_at.desc().nullslast())
+        # An article in two stories arrives twice; fetching it twice would
+        # spend the crawl budget on a page already read.
+        seen: set[str] = set()
+        targets: list[tuple[uuid.UUID, str]] = []
+        for candidate in session.scalars(stmt.limit(limit * 2)):
+            url = candidate.canonical_url or candidate.url
+            if url in seen:
+                continue
+            seen.add(url)
+            targets.append((candidate.id, url))
+            if len(targets) == limit:
+                break
 
     print(f"checking {len(targets)} articles for a publisher-nominated preview image")
     found = credited = blocked = missing = failed = 0

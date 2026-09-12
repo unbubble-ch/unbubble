@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { LANGUAGES, type Locale } from '#shared/domain/locales'
+import { rowNeedsPlaceholder } from '#shared/domain/story'
 import type { StorySummary } from '~/client'
 
 /**
@@ -192,6 +193,7 @@ const rhythmRows = computed<StorySummary[][]>(() => {
             :story="story"
             variant="card"
             :image="image"
+            :image-placeholder="image && rowNeedsPlaceholder(group)"
             image-ratio="banner"
           />
         </div>
