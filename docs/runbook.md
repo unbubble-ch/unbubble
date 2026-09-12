@@ -31,6 +31,7 @@ while the schedule is dead. Use `make ops ARGS="backfill ..."` or
 | are worried about the disk | [Disk and growth](#disk-and-growth) |
 | want to prove the failure paths still work | [Failure drills](#failure-drills) |
 | want a whole topic out of the corpus | [Filter a topic out](#filter-a-topic-out) |
+| see the front page with no pictures | [Preview images have no credits](#preview-images-have-no-credits) |
 
 ---
 
@@ -361,6 +362,37 @@ the deploy.
 seeds, purged locally, and verified gone from production on 2026-09-12 --
 no outlet row, no articles, no full texts, no feed, and no orphaned vectors.
 [`legal.md`](legal.md) 2.1 says why it was dropped.
+
+---
+
+## Preview images have no credits
+
+A preview image is only shown when the publisher's page states a credit we can
+read, because the photograph is usually the agency's work rather than the
+outlet's and an unattributed one on a page about several newsrooms is the thing
+this product must not be doing (`unbubble_pipeline.crawl.credit`). The credit
+can only be read from the article page, and the page is not kept, so it is
+captured at fetch time and nowhere else.
+
+**That means a fresh column is an empty front page.** After the migration that
+adds `article.preview_image_credit`, every existing article has NULL and every
+picture is hidden until the backfill has run:
+
+    make backfill-previews ARGS="250"          # story members, newest first
+    make backfill-previews ARGS="500 --all"    # every article
+
+It fills NULL only, never overwrites, and is safe to re-run and to interrupt.
+Politeness is unchanged -- robots.txt per URL, the per-host crawl delay -- so
+it is ordinary ingestion traffic, triggered by hand. Newest first, because a
+bounded run does not reach the end of the archive and the front page is made of
+the newest stories.
+
+Expect roughly a third of article pages to yield a credit and four in five
+*stories* to keep a picture: a story has several members and the API takes the
+first one that can be credited
+([`evaluations/2026-09-12-image-credit-availability.md`](evaluations/2026-09-12-image-credit-availability.md)).
+A story where no member states a credit shows the branded panel, which is the
+intended outcome and not a fault to chase.
 
 ---
 

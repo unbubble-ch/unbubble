@@ -42,6 +42,14 @@ backfill-previews: ## Fill missing preview images (ARGS="<limit> [--all]", defau
 backfill-public-previews: ## Fill missing article teasers (ARGS="--limit 200 [--story <slug>]")
 	uv run python -m unbubble_pipeline.backfill_public_previews $(ARGS)
 
+# Measures, changes nothing. Whether a preview image can be shown at all turns
+# on whether its photographer can be named, and no two publishers state that
+# the same way -- so the mechanisms are counted before anything is built to
+# depend on one.
+.PHONY: survey-image-credits
+survey-image-credits: ## Measure which outlets state a readable photo credit (ARGS="<per-outlet> [--out=PATH]")
+	uv run python -m unbubble_pipeline.survey_image_credits $(ARGS)
+
 .PHONY: bot
 bot: ## Run the Telegram review bot (approve stories from a phone)
 	uv run python -m unbubble_pipeline.telegram_bot

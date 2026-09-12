@@ -69,7 +69,7 @@ const restHalves = computed(() => {
           :story="row.lead"
           variant="card"
           size="lg"
-          :image="image !== false && Boolean(row.lead.preview_image_url)"
+          :image="image !== false && Boolean(row.lead.preview_image)"
         />
       </div>
       <!-- Each side story takes an equal share of the lead's height and

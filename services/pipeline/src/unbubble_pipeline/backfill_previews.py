@@ -4,6 +4,11 @@ Articles ingested before preview capture existed have no image URL, and
 ``fetch_fulltext`` only visits articles it has never fetched. Rather than make
 that asset re-fetch everything on every run, this walks a bounded set once.
 
+It fills the image's credit in the same pass, and for the same reason: the
+credit can only be read from the page, the page is not kept, and an article
+without one will not have its picture shown (``crawl.credit``). Articles that
+already have an image but no credit are therefore targets too.
+
 Politeness is unchanged: robots.txt is checked per URL and the per-host rate
 limiter applies, so this is the same traffic pattern as normal ingestion, just
 triggered by hand.
@@ -12,12 +17,13 @@ triggered by hand.
 import sys
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import selectinload
 
 from unbubble_core.db import session_scope
 from unbubble_core.models import Article, StoryArticle
 from unbubble_pipeline.crawl import DisallowedByRobotsError, polite_client
+from unbubble_pipeline.crawl.credit import find as find_credit
 from unbubble_pipeline.crawl.preview import find
 
 log = structlog.get_logger(__name__)
@@ -31,19 +37,30 @@ def main() -> int:
         stmt = (
             select(Article)
             .options(selectinload(Article.outlet))
-            .where(Article.preview_image_url.is_(None), Article.title != "")
+            .where(
+                or_(
+                    Article.preview_image_url.is_(None),
+                    Article.preview_image_credit.is_(None),
+                ),
+                Article.title != "",
+            )
         )
         if story_members_only:
             # Only articles a reader can actually reach, so the crawl stays
             # proportional to what is displayed.
             stmt = stmt.join(StoryArticle, StoryArticle.article_id == Article.id)
+        # Newest first, because a bounded run will not reach the end of the
+        # archive and the front page is made of the newest stories. Unordered,
+        # a run of a few hundred filled articles nobody was looking at while
+        # today's tiles stayed blank.
+        stmt = stmt.order_by(Article.published_at.desc().nullslast())
         targets = [
             (article.id, article.canonical_url or article.url)
             for article in session.scalars(stmt.limit(limit))
         ]
 
     print(f"checking {len(targets)} articles for a publisher-nominated preview image")
-    found = blocked = missing = failed = 0
+    found = credited = blocked = missing = failed = 0
 
     with polite_client() as fetcher:
         for article_id, url in targets:
@@ -64,13 +81,21 @@ def main() -> int:
             if image is None:
                 missing += 1
                 continue
+            credit = find_credit(result.text, image)
             with session_scope() as session:
                 article = session.get(Article, article_id)
                 if article is not None:
                     article.preview_image_url = image
+                    if credit is not None and article.preview_image_credit is None:
+                        article.preview_image_credit = credit.text
+                        article.preview_image_credit_source = credit.source
             found += 1
+            credited += credit is not None
 
-    print(f"found {found}, none nominated {missing}, robots-blocked {blocked}, failed {failed}")
+    print(
+        f"found {found} ({credited} credited), none nominated {missing}, "
+        f"robots-blocked {blocked}, failed {failed}"
+    )
     return 0
 
 

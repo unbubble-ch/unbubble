@@ -51,3 +51,4 @@ rather than the day it was written up. Supporting data files share the stem
 | 2026-09-06 | [Multilingual Qwen verifier](2026-09-06-multilingual-qwen-verifier.md) | The same screening across the three output languages |
 | 2026-09-06 | [Typed review repair](2026-09-06-typed-review-repair.md) | Structured-output repair for review calls |
 | 2026-09-10 | [Front-page sections](2026-09-10-frontpage-sections.md) | Rotation off, `public_only` removed, scarce sections stop ageing out |
+| 2026-09-12 | [Photo credits on publisher pages](2026-09-12-image-credit-availability.md) | Which outlets state a credit a machine can read, and what "no credit, no image" costs |
