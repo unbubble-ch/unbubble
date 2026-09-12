@@ -32,6 +32,7 @@ while the schedule is dead. Use `make ops ARGS="backfill ..."` or
 | want to prove the failure paths still work | [Failure drills](#failure-drills) |
 | want a whole topic out of the corpus | [Filter a topic out](#filter-a-topic-out) |
 | see the front page with no pictures | [Preview images have no credits](#preview-images-have-no-credits) |
+| get asked to approve a story while in private alpha | [Telegram asks for approval it should not need](#telegram-asks-for-approval-it-should-not-need) |
 
 ---
 
@@ -362,6 +363,37 @@ the deploy.
 seeds, purged locally, and verified gone from production on 2026-09-12 --
 no outlet row, no articles, no full texts, no feed, and no orphaned vectors.
 [`legal.md`](legal.md) 2.1 says why it was dropped.
+
+---
+
+## Telegram asks for approval it should not need
+
+Production runs `UNBUBBLE_RELEASE_POLICY=private_alpha` with
+`UNBUBBLE_REVIEW_AUTO_PUBLISH=true`, so stories publish without a human and the
+bot queues nothing. An approval card arriving anyway almost certainly came from
+a **developer machine**, not from the VPS.
+
+A local checkout's `.env` carries the same `UNBUBBLE_TELEGRAM_BOT_TOKEN` and the
+same chat id, and usually sets neither policy variable. Both then fall back to
+their fail-closed defaults -- `release_policy="reviewed"`,
+`review_auto_publish=False`, which exist so that a missing variable can never
+silently opt a deployment into publishing -- and the local stack queues every
+ready story it has. Confirm which side is asking by comparing the two:
+
+    docker compose ... exec -T dagster-code python -c "from unbubble_core.config import get_settings as g; s=g(); print(s.release_policy, s.review_auto_publish)"
+
+**The sharper problem is that two bots cannot share one token.** Telegram allows
+a single `getUpdates` consumer, so whenever a local `review-bot` runs, both it
+and production log `409 Conflict` every poll and production's bot goes deaf: it
+still sends cards, but taps on them may never reach it. Stop the local one:
+
+    docker stop unbubble-review-bot-1
+
+Production recovers within one poll interval. A 409 with no local bot running
+means a webhook is set instead; check with `getWebhookInfo` and delete it.
+
+The durable fix is a separate bot token for development, so a laptop can never
+speak on production's behalf.
 
 ---
 

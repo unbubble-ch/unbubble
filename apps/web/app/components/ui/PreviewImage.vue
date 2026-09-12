@@ -23,9 +23,15 @@
  * links its headline to the same story, and a second link to one destination
  * is noise to a screen reader rather than a convenience.
  *
- * When a publisher nominated no image — or the hotlink fails — the fallback is
- * a branded panel, never a stock photograph. A substituted picture would
- * misrepresent the source.
+ * With no image — none nominated, none creditable, or the hotlink failed — this
+ * renders nothing at all. It used to fall back to a branded panel everywhere; a
+ * tile carrying our own wordmark where a photograph belongs reads as an
+ * unfinished page rather than as a deliberate absence (owner, 2026-09-12).
+ * `placeholder` asks for that panel back, and exists for one case: a symmetric
+ * row where the other tile does have a picture. There an empty column is the
+ * more conspicuous flaw, so the wordmark is the lesser one. A stock photograph
+ * was never an option either way: substituting one would misrepresent the
+ * source.
  */
 import type { PreviewImage } from '~/client'
 
@@ -74,11 +80,13 @@ const props = defineProps<{
    */
   priority?: boolean
   /**
-   * Render nothing at all when the picture fails, instead of the branded
-   * panel. For a full-width image on a page, an empty panel where a picture
-   * was meant to be is a hole, not a placeholder.
+   * Keep the frame when there is no picture, showing the wordmark.
+   *
+   * Only for a tile whose neighbour in the same row has one: an empty column
+   * beside a photograph reads as a broken layout, where two empty columns read
+   * as a text row. Never set it on a tile that stands alone.
    */
-  collapseOnError?: boolean
+  placeholder?: boolean
 }>()
 
 const src = computed(() => props.image?.url ?? null)
@@ -112,13 +120,16 @@ const aspect = computed(() => ({
 
 const contain = computed(() => props.fit === 'contain')
 
-/** Hidden with the picture: a credit for an image nobody can see is noise. */
-const showCaption = computed(() => Boolean(props.image && !failed.value))
+/** A real picture: the credit and the outbound link belong to this state only. */
+const shown = computed(() => Boolean(props.image && !failed.value))
+
+/** The frame is drawn for a picture, or to hold a symmetric row's shape. */
+const framed = computed(() => shown.value || Boolean(props.placeholder))
 </script>
 
 <template>
   <figure
-    v-if="!(failed && collapseOnError)"
+    v-if="framed"
     class="m-0 min-w-0"
     :class="fill ? 'h-full' : ''"
   >
@@ -132,13 +143,13 @@ const showCaption = computed(() => Boolean(props.image && !failed.value))
            Hidden from assistive tech, which should get the photograph once,
            not twice. -->
       <div
-        v-if="src && !failed && contain"
+        v-if="shown && contain"
         class="absolute inset-0 scale-110 bg-cover bg-center blur-2xl brightness-90"
         :style="{ backgroundImage: `url(${src})` }"
         aria-hidden="true"
       />
       <img
-        v-if="src && !failed"
+        v-if="shown"
         ref="img"
         :src="src"
         :alt="alt ?? ''"
@@ -149,8 +160,10 @@ const showCaption = computed(() => Boolean(props.image && !failed.value))
         :class="contain ? 'object-contain' : 'object-cover'"
         @error="failed = true"
       >
+      <!-- Holds the row's shape when the neighbouring tile has a picture. No
+           credit and no outbound link: there is nothing here to attribute. -->
       <div
-        v-else
+        v-if="!shown"
         class="flex h-full w-full items-center justify-center bg-paper-2"
       >
         <span
@@ -176,7 +189,7 @@ const showCaption = computed(() => Boolean(props.image && !failed.value))
            the page sends readers to the newsroom that paid for the photograph
            rather than only further inward (docs/product.md 1.3). -->
       <figcaption
-        v-if="showCaption && image"
+        v-if="image"
         class="absolute bottom-0 right-0 z-30 flex max-w-[85%] flex-wrap
                items-baseline justify-end gap-x-1.5 bg-ink-950/85 px-2 py-1
                text-micro leading-snug"
@@ -198,7 +211,7 @@ const showCaption = computed(() => Boolean(props.image && !failed.value))
 </template>
 
 <style scoped>
-/* Lets the fallback wordmark scale with the tile rather than the viewport. */
+/* Lets the placeholder wordmark scale with the tile rather than the viewport. */
 figure > div {
   container-type: inline-size;
 }

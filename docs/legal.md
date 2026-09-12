@@ -37,6 +37,52 @@ Disclaimer: this section summarizes research and reasoning, it is not legal advi
 - Quotes in syntheses are capped at 25 words, always attributed, max one per newsroom per synthesis.
 - This makes "we process but do not republish" a structural property a lawyer can verify in the schema, not a policy promise.
 
+### 2.2b Photographs (a lettered section: this is newer than the numbering)
+
+**The argument that covers the text does not cover the pictures.** Everything in
+2.1 rests on brevity -- a headline is too short to attract protection, a quote is
+covered by Art. 25 URG. A photograph has no brevity defence: there is no short
+excerpt of an image, you either show it or you do not. And a press photo on a
+Swiss news page is usually not the outlet's work at all. It is licensed from
+Keystone-SDA, AFP or Reuters, so the outlet cannot consent on the agency's
+behalf, and no permission from a publisher can settle it.
+
+What unbubble does, and why each part is defensible:
+
+- **Only the image the publisher nominates** via `og:image`, `twitter:image` or
+  JSON-LD. That tag exists so that messengers, search engines and social
+  networks can render a link preview; publishing it is an invitation to do
+  exactly that. Never an image from the article body.
+- **A URL, never a copy.** Nothing is fetched, resized, cached or re-hosted.
+  The reader's browser loads the file from the publisher's own server, so the
+  publisher serves it, counts the traffic, and can withdraw it at any time by
+  changing one header. This is the distinction that matters most: it is the
+  difference between the *Svensson* line of reasoning and *Renckhoff*, where a
+  downloaded and re-uploaded photograph was held to be a fresh communication to
+  the public. If a publisher blocks hotlinking, the picture disappears and the
+  page carries on -- and that mechanism must never be worked around.
+- **No credit, no image.** The photograph is shown only when the publisher's own
+  page states an attribution we can read, and the credit is printed on the
+  picture with a link to the article it ran with. Art. 9 Abs. 1 URG gives the
+  photographer the right to be named, and naming is also what distinguishes a
+  preview from an appropriation. Measured over 180 article pages across all 15
+  outlets, 34% state a readable credit and 81% of published stories keep a
+  picture, because a story has several member articles and the first that can be
+  credited is the one shown
+  ([`evaluations/2026-09-12-image-credit-availability.md`](evaluations/2026-09-12-image-credit-availability.md)).
+- **Never a substitute.** No stock photograph, no CC-licensed picture of
+  something else, no generated image. A picture that is not of the event
+  misrepresents the source, and a licence-clean photograph of the wrong thing
+  fails that test as badly as an unlicensed one.
+
+**What to put to counsel.** Two things, neither settled here. First, whether the
+implied consent in an `og:image` tag -- which plainly covers a messenger
+unfurling a link -- extends to a news surface that shows the picture beside its
+own headline. Second, the agencies rather than the publishers: a Keystone-SDA
+photograph displayed on unbubble.ch is Keystone's to object to, and the
+publisher's goodwill does not answer for it. The letters in 2.3 should ask about
+images specifically rather than in passing.
+
 ### 2.3 Publisher relations
 
 Before or at launch, send short letters to all covered publishers: what unbubble is, that it links out and does not republish, a contact for concerns, an offer to talk. unbubble's pitch to publishers is genuinely friendly ("we send readers to your best work, built on the Swiss sovereign stack"). Written permission from even two or three houses turns gray zones into non-issues. CH Media and SRF are plausible first movers.

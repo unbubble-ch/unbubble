@@ -26,6 +26,12 @@ const props = defineProps<{
   image?: boolean
   /** Picture proportion on a card; the latest pairs use the flat banner so two side by side stay low. */
   imageRatio?: 'wide' | 'banner'
+  /**
+   * Keep an empty frame when this story has no picture, because the tile
+   * beside it in the same row does. Decided by the row, not by the tile:
+   * a tile cannot see its neighbour.
+   */
+  imagePlaceholder?: boolean
   /** 'lg' is a feature lead (bigger headline, longer summary); 'compact' a dense list row. */
   size?: 'md' | 'lg' | 'compact'
   /** Row variant: instruments beneath the text, whatever the width. */
@@ -116,6 +122,7 @@ const kicker = computed(() => {
       <PreviewImage
         v-if="rowImage"
         :image="story.preview_image"
+        :placeholder="imagePlaceholder"
         :to="to"
         :alt="story.title"
         ratio="wide"
@@ -198,6 +205,7 @@ const kicker = computed(() => {
     <PreviewImage
       v-if="image"
       :image="story.preview_image"
+      :placeholder="imagePlaceholder"
       :to="to"
       :alt="story.title"
       :ratio="imageRatio ?? (size === 'lg' ? 'banner' : 'wide')"
