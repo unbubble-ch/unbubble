@@ -357,9 +357,10 @@ them.
 round, the next scheduled ingest re-adds the articles between the purge and
 the deploy.
 
-**Pending on production:** `schaffhauser-az` is out of the seeds and purged
-locally, not yet on the VPS. Run the `--apply` line above after the next
-release lands.
+`schaffhauser-az`, dropped on 2026-09-10, is the worked example: out of the
+seeds, purged locally, and verified gone from production on 2026-09-12 --
+no outlet row, no articles, no full texts, no feed, and no orphaned vectors.
+[`legal.md`](legal.md) 2.1 says why it was dropped.
 
 ---
 
