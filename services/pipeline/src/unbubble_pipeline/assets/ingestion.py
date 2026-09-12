@@ -41,6 +41,7 @@ from unbubble_pipeline.crawl import (
     polite_client,
     public_preview,
 )
+from unbubble_pipeline.crawl.credit import find as find_credit
 from unbubble_pipeline.crawl.preview import find as find_preview
 from unbubble_pipeline.crawl.robots import RobotsUnreadableError
 from unbubble_pipeline.ingest import (
@@ -360,6 +361,15 @@ def _fetch_one(
     # for previews, and a teaser-only article still deserves one.
     if article.preview_image_url is None:
         article.preview_image_url = find_preview(result.text, result.final_url or article.url)
+
+    # The credit has to be read here or not at all: the page is not kept, so
+    # nothing downstream can go back and look. An article whose credit stays
+    # NULL is one whose picture will not be shown -- see crawl.credit.
+    if article.preview_image_url is not None and article.preview_image_credit is None:
+        credit = find_credit(result.text, article.preview_image_url)
+        if credit is not None:
+            article.preview_image_credit = credit.text
+            article.preview_image_credit_source = credit.source
 
     # Backfill metadata the discovery step could not supply.
     if not article.title and extraction.title:

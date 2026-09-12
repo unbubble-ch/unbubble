@@ -33,7 +33,7 @@ useSeoMeta({
 
 /** A hero image is shown when the publisher nominated one; the panel is one
  * column when they did not, rather than half of it showing a placeholder. */
-const showLeadImage = computed(() => Boolean(data.value?.lead?.preview_image_url))
+const showLeadImage = computed(() => Boolean(data.value?.lead?.preview_image))
 
 /**
  * API section keys are snake_case; i18n keys are camelCase and predate them.
@@ -300,19 +300,16 @@ const balanceRows = computed(() =>
           </div>
         </div>
 
-        <NuxtLink
+        <PreviewImage
           v-if="showLeadImage"
+          :image="data.lead.preview_image"
           :to="localePath(`/story/${data.lead.slug}`)"
+          :alt="data.lead.title"
+          rounded="rounded-none"
           class="order-1 min-h-56 md:order-2 md:min-h-0"
-        >
-          <PreviewImage
-            :src="data.lead.preview_image_url"
-            :alt="data.lead.title"
-            rounded="rounded-none"
-            class="halftone h-full !aspect-auto"
-            priority
-          />
-        </NuxtLink>
+          fill
+          priority
+        />
       </section>
 
       <template

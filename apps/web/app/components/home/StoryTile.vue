@@ -63,7 +63,7 @@ const rowClamp = computed(() =>
 )
 
 /** A row shows its picture only when the publisher nominated one: no placeholder panel in a list. */
-const rowImage = computed(() => Boolean(props.image && props.story.preview_image_url))
+const rowImage = computed(() => Boolean(props.image && props.story.preview_image))
 
 const { t, locale } = useI18n()
 const renderedAt = useRenderedAt()
@@ -113,19 +113,15 @@ const kicker = computed(() => {
         ? '@lg:grid-cols-[minmax(0,1fr)_340px] @lg:gap-10'
         : size === 'compact' || stacked ? '' : '@lg:grid-cols-[minmax(0,1fr)_minmax(180px,240px)] @lg:gap-8'"
     >
-      <NuxtLink
+      <PreviewImage
         v-if="rowImage"
+        :image="story.preview_image"
         :to="to"
-        class="block @lg:order-2"
-      >
-        <PreviewImage
-          :src="story.preview_image_url"
-          :alt="story.title"
-          ratio="wide"
-          rounded="rounded-none"
-          class="halftone"
-        />
-      </NuxtLink>
+        :alt="story.title"
+        ratio="wide"
+        rounded="rounded-none"
+        class="@lg:order-2"
+      />
       <div class="min-w-0">
         <div class="flex items-baseline justify-between gap-3 text-micro text-muted">
           <span class="truncate">{{ kicker }}</span>
@@ -199,19 +195,14 @@ const kicker = computed(() => {
     v-else
     class="flex h-full flex-col gap-3.5"
   >
-    <NuxtLink
+    <PreviewImage
       v-if="image"
+      :image="story.preview_image"
       :to="to"
-      class="block"
-    >
-      <PreviewImage
-        :src="story.preview_image_url"
-        :alt="story.title"
-        :ratio="imageRatio ?? (size === 'lg' ? 'banner' : 'wide')"
-        rounded="rounded-none"
-        class="halftone"
-      />
-    </NuxtLink>
+      :alt="story.title"
+      :ratio="imageRatio ?? (size === 'lg' ? 'banner' : 'wide')"
+      rounded="rounded-none"
+    />
 
     <div class="flex items-baseline justify-between gap-3 text-micro text-muted">
       <span class="truncate">{{ kicker }}</span>

@@ -28,6 +28,7 @@ from unbubble_core.schemas import (
     NewsroomRead,
     OutletRead,
     Perspective,
+    PreviewImage,
     StoryCommentaryRead,
     StorySource,
     StorySummary,
@@ -117,14 +118,47 @@ def fallback_title(story: Story, language: Language) -> str:
     return (same_language or articles)[0].title
 
 
-def _preview(articles: list[Article], settings: Settings) -> str | None:
-    """The first available publisher-nominated image among the members."""
+def _preview(articles: list[Article], settings: Settings) -> PreviewImage | None:
+    """The first member photograph that can be attributed, with its credit.
+
+    Not simply the first member with an image. A press photo is usually the
+    agency's work rather than the outlet's, so showing one the publisher's page
+    does not credit would put an unattributed photograph on a page about eight
+    newsrooms -- which is the objection this whole path exists to answer. A
+    story has several members, so preferring one that states a credit costs a
+    picture far less often than refusing uncredited ones costs it per article
+    (docs/evaluations/2026-09-12-image-credit-availability.md).
+
+    The order is the members' own, so the choice is "the first that can be
+    credited" rather than a ranking of publishers by how readable they are --
+    that would decide whose photographs the front page shows by whose CMS we
+    happen to parse best.
+    """
     if not settings.display_preview_images:
         return None
     for article in articles:
-        if article.preview_image_url:
-            return article.preview_image_url
+        if article.preview_image_url and article.preview_image_credit:
+            return PreviewImage(
+                url=article.preview_image_url,
+                credit=article.preview_image_credit,
+                outlet_name=article.outlet.name,
+                article_url=article.canonical_url or article.url,
+            )
     return None
+
+
+def _article_preview(article: Article, settings: Settings) -> PreviewImage | None:
+    """One article's own photograph. Same rule: uncredited is not shown."""
+    if not settings.display_preview_images:
+        return None
+    if not article.preview_image_url or not article.preview_image_credit:
+        return None
+    return PreviewImage(
+        url=article.preview_image_url,
+        credit=article.preview_image_credit,
+        outlet_name=article.outlet.name,
+        article_url=article.canonical_url or article.url,
+    )
 
 
 def story_summary(
@@ -197,7 +231,7 @@ def story_summary(
         last_activity_at=story.last_activity_at,
         outlets=[outlet_read(outlet, settings) for outlet in outlets.values()],
         coverage=describe(covering, settings, tracked, unique_perspective=alone),
-        preview_image_url=_preview(covering, settings),
+        preview_image=_preview(covering, settings),
     )
 
 
@@ -306,7 +340,7 @@ def article_teaser(
             for other in (reruns or {}).get(article.id, [])
         ],
         gist=gists.get(language.value),
-        preview_image_url=(article.preview_image_url if settings.display_preview_images else None),
+        preview_image=_article_preview(article, settings),
         syndication_group=(
             str(article.syndication_group_id) if article.syndication_group_id else None
         ),

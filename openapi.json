@@ -91,16 +91,15 @@
             "title": "Paywalled",
             "type": "boolean"
           },
-          "preview_image_url": {
+          "preview_image": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/PreviewImage"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Preview Image Url"
+            ]
           },
           "published_at": {
             "anyOf": [
@@ -1993,6 +1992,36 @@
         "title": "Perspective",
         "type": "object"
       },
+      "PreviewImage": {
+        "additionalProperties": false,
+        "description": "A publisher's photograph, with the attribution that permits showing it.\n\nNever a bare URL. A press photo is usually the agency's work rather than\nthe outlet's, so the outlet cannot consent on its behalf and Art. 9 Abs. 1\nURG gives the photographer the right to be named; an unattributed picture\non an aggregate page is the thing this product must not be doing. Making\nthe credit non-optional here is what stops a caller rendering one without\nit -- an earlier shape returned the URL alone and the front page had no\nway to say whose photograph it was showing.",
+        "properties": {
+          "article_url": {
+            "title": "Article Url",
+            "type": "string"
+          },
+          "credit": {
+            "title": "Credit",
+            "type": "string"
+          },
+          "outlet_name": {
+            "title": "Outlet Name",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "credit",
+          "outlet_name",
+          "article_url"
+        ],
+        "title": "PreviewImage",
+        "type": "object"
+      },
       "PublisherDetail": {
         "additionalProperties": false,
         "description": "A publishing house, with everything it owns.\n\nSeparate from `OwnerRead`, which rides along on every outlet and must stay\nsmall. This is the profile page: who controls the house, in what legal form,\nand which newsrooms and mastheads answer to it -- the ownership-concentration\npicture docs/product.md 1.2 calls a media-literacy feature in its own right, since\nthe same article appearing under seven titles is one newsroom's work.",
@@ -2557,16 +2586,15 @@
             "title": "Outlets",
             "type": "array"
           },
-          "preview_image_url": {
+          "preview_image": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/PreviewImage"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Preview Image Url"
+            ]
           },
           "slug": {
             "title": "Slug",
@@ -2881,16 +2909,15 @@
             "title": "Outlets",
             "type": "array"
           },
-          "preview_image_url": {
+          "preview_image": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/PreviewImage"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Preview Image Url"
+            ]
           },
           "slug": {
             "title": "Slug",
