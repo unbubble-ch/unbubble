@@ -28,3 +28,4 @@ still need a decision or a verification. Each of those should end up here.
 | [0009](0009-front-page-selection.md) | Front-page selection, balance and placement | accepted |
 | [0010](0010-defensive-code.md) | Failures are loud; every swallow is approved in writing | accepted |
 | [0011](0011-track-then-discover.md) | Track first, discover second: stories absorb coverage, anchored and closing | accepted — calibrated by replay 2026-09-14 |
+| [0012](0012-opinion-label-and-debates.md) | Every article gets an opinion label; opinion pieces without an event become a debate story; «Am weitesten auseinander» becomes «Meinungen im Vergleich» | proposed |
