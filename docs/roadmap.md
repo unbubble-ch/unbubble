@@ -205,7 +205,11 @@ written rather than as current.
 7. ~~**No way to un-merge a published story.**~~ **PARTLY DONE**: the first of
    the two paths below exists as `unbubble-pipeline prune [slug]`, which
    surveys every story or drops the members the current clustering no longer
-   supports, dry-run unless `--apply`. Retract-and-re-split does not exist. The
+   supports, dry-run unless `--apply`. Retract-and-re-split does not exist.
+   The opposite operation, folding two live stories about one event into one,
+   exists since decision 0011 as `ops merge`, with the merged slug redirecting
+   to the keeper; new duplicates should no longer form because an article is
+   assigned to one story before any cluster is built. The
    original note: `story_article` is a snapshot that
    only ever grows, deliberately, so that a re-clustering can never silently
    change what a published story shows (`ARCHITECTURE.md` 6). The cost is that a story
@@ -215,6 +219,20 @@ written rather than as current.
    the only move today. Needs a deliberate path -- prune members the current
    clustering no longer supports, or retract and re-split into the stories the
    clusters now say exist -- with the slug rules respected either way.
+
+8. **Commentary is starved by the opinion label.** 81 of 417 published
+   stories carry a linked commentary (2026-09-14). The linker admits only
+   articles Stage 1 marked `is_opinion`, and Stage 1 runs on story members:
+   of 5666 non-member articles in the last 14 days, 5561 were never classified,
+   so 98% of the candidate pool can never link. Classify retrieval candidates
+   before the commentary pass (one extraction call per candidate), or every
+   fetched article once.
+9. **A debate without an event is not a story.** Three opinion pieces on one
+   subject from three newsrooms score low on "same event" by design and form
+   nothing. A second story kind -- opinion pieces, high topic similarity, three
+   newsrooms, no same-event requirement, a synthesis that compares arguments --
+   would reach the measured poles where they actually publish. Product
+   decision; needs its own record.
 
 **Acceptance**
 

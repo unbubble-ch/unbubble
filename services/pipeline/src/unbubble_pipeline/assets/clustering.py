@@ -15,12 +15,13 @@ product is named after.
 import uuid
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from dagster import AssetExecutionContext, Failure, MetadataValue, Output, RetryPolicy, asset
 from sqlalchemy import func, select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import Session, selectinload
 
-from unbubble_core.config import get_settings
+from unbubble_core.config import Settings, get_settings
 from unbubble_core.models import (
     Article,
     ArticleContent,
@@ -29,11 +30,13 @@ from unbubble_core.models import (
     Outlet,
     Story,
     StoryArticle,
+    StoryRelease,
+    StoryReleaseSource,
 )
 from unbubble_core.ratings import bucket_of, title_head
-from unbubble_core.rerank import RerankerUnavailableError
+from unbubble_core.rerank import Reranker, RerankerUnavailableError
 from unbubble_core.sources import tracked_newsrooms
-from unbubble_core.vectors import ArticlePoint
+from unbubble_core.vectors import ArticlePoint, VectorStore
 from unbubble_pipeline.assets.ingestion import fetch_fulltext
 from unbubble_pipeline.clustering import ClusterParams, group, syndication_groups
 from unbubble_pipeline.clustering.commentary import candidates as commentary_candidates
@@ -47,18 +50,29 @@ from unbubble_pipeline.clustering.embedding import (
 )
 from unbubble_pipeline.clustering.gate import decide, is_sport
 from unbubble_pipeline.clustering.naming import name_story
+from unbubble_pipeline.clustering.rerank_edges import load_cached, ordered, score_pairs
 from unbubble_pipeline.clustering.retrieval import candidate_pairs, decide_edges
 from unbubble_pipeline.clustering.singletons import choose as choose_singletons
+from unbubble_pipeline.clustering.singletons import enough_history
 from unbubble_pipeline.clustering.stories import (
-    attach_cluster,
+    attach_articles,
     create_story,
-    matching_stories,
-    reconcile_duplicates,
+    with_syndication_siblings,
 )
 from unbubble_pipeline.clustering.syndication import (
     assign_groups,
     identical_text_edges,
+    load_bodies,
     near_duplicate_edges,
+    update_chain_edges,
+)
+from unbubble_pipeline.clustering.tracking import (
+    TRACKABLE,
+    assign,
+    cluster_attaches,
+    open_stories,
+    pairs_to_score,
+    propose,
 )
 from unbubble_pipeline.resources import (
     LlmResource,
@@ -196,23 +210,148 @@ def syndication_detect(
         vectors = fetch_vectors(store, list(by_id))
 
         edges = near_duplicate_edges(store, by_id, vectors, settings, window_start)
+        bodies = load_bodies(session, list(by_id))
         # An identical body is a certainty, not a similarity, so it is asserted
         # as an edge rather than left to the threshold.
-        edges.extend(identical_text_edges(session, list(by_id)))
+        edges.extend(identical_text_edges(bodies))
+        # A newsroom's own later version of a piece, confirmed by URL id or by
+        # body overlap: one text, however many headlines it wore.
+        chains = update_chain_edges(store, by_id, vectors, bodies, settings, window_start)
+        edges.extend(chains)
 
         grouped, multi = assign_groups(
             articles, syndication_groups(edges, settings.syndication_similarity_threshold)
         )
 
-    context.log.info("%d articles in %d syndication groups", grouped, multi)
+    context.log.info(
+        "%d articles in %d syndication groups (%d update-chain edges)", grouped, multi, len(chains)
+    )
     return Output(
         multi,
         metadata={
             "groups": multi,
             "articles_grouped": grouped,
+            "update_chain_edges": len(chains),
             "threshold": settings.syndication_similarity_threshold,
         },
     )
+
+
+def _track(
+    session: Session,
+    store: VectorStore,
+    scorer: Reranker,
+    settings: Settings,
+    *,
+    primaries: dict[uuid.UUID, Article],
+    vectors: dict[uuid.UUID, list[float]],
+    in_a_story: set[uuid.UUID],
+    now: datetime,
+    log: Any,
+) -> tuple[dict[uuid.UUID, uuid.UUID], dict[str, int]]:
+    """Attach this window's unassigned articles to the stories still open.
+
+    The step that runs before any cluster is built (docs/decisions/0011). The
+    rules are in `clustering.tracking`; this is the loading, the retrieval and
+    the writing. Retrieval asks Qdrant for each candidate's neighbours and
+    keeps the hits that are members of an open story; the cross-encoder then
+    scores the candidate against that story's anchors, both directions, through
+    the same `pair_score` cache clustering uses, so a candidate rejected this
+    hour costs nothing next hour.
+    """
+    # Only a story whose newest member is recent can be open, and membership
+    # moves `last_activity_at` no earlier than that member's publication, so
+    # the query is bounded without reading every story ever published.
+    horizon = now - timedelta(days=settings.story_open_days + 1)
+    stories = (
+        session.scalars(
+            select(Story)
+            .options(
+                selectinload(Story.story_articles)
+                .selectinload(StoryArticle.article)
+                .selectinload(Article.outlet),
+                selectinload(Story.releases)
+                .selectinload(StoryRelease.sources)
+                .selectinload(StoryReleaseSource.article),
+            )
+            .where(Story.status.in_(TRACKABLE), Story.last_activity_at >= horizon)
+        )
+        .unique()
+        .all()
+    )
+    opened = open_stories(
+        stories,
+        now=now,
+        open_days=settings.story_open_days,
+        max_age_days=settings.story_max_age_days,
+        anchor_size=settings.story_anchor_size,
+    )
+    stats = {"open_stories": len(opened), "tracked_candidates": 0, "attached": 0}
+    if not opened:
+        return {}, stats
+    by_story = {o.story_id: o for o in opened}
+    member_ids: set[uuid.UUID] = set().union(*(o.members for o in opened))
+
+    # A hit on any member proposes the story; the anchors decide below. The
+    # window is widened by the open period so a story's older members can
+    # still be retrieved.
+    since = now - timedelta(days=settings.cluster_window_days + settings.story_open_days)
+    hits: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for article_id, vector in vectors.items():
+        if article_id in in_a_story:
+            continue
+        found = [
+            hit.article_id
+            for hit in store.neighbours(
+                vector,
+                limit=settings.cluster_neighbours,
+                since=since,
+                exclude_article_id=article_id,
+                score_threshold=settings.cluster_blob_threshold,
+            )
+            if hit.article_id in member_ids
+        ]
+        if found:
+            hits[article_id] = found
+    proposed = propose(hits, opened)
+    stats["tracked_candidates"] = len(proposed)
+    if not proposed:
+        return {}, stats
+
+    articles_of_stories = {
+        link.article_id: link.article for story in stories for link in story.story_articles
+    }
+    for story in stories:
+        for release in story.releases:
+            for source in release.sources:
+                articles_of_stories.setdefault(source.article_id, source.article)
+    texts = {a_id: embeddable_text(primaries[a_id]) for a_id in proposed}
+    texts.update({a_id: embeddable_text(a) for a_id, a in articles_of_stories.items()})
+    scores = score_pairs(
+        session,
+        pairs_to_score(proposed, by_story),
+        texts,
+        scorer,
+        batch=settings.rerank_batch,
+        confirm_above=settings.story_attach_threshold,
+    )
+    chosen = assign(proposed, by_story, scores, threshold=settings.story_attach_threshold)
+
+    rows = {story.id: story for story in stories}
+    members_of = {story.id: [link.article for link in story.story_articles] for story in stories}
+    gained: dict[uuid.UUID, list[Article]] = defaultdict(list)
+    for article_id, story_id in chosen.items():
+        gained[story_id].append(primaries[article_id])
+    for story_id, articles in gained.items():
+        added = attach_articles(
+            session,
+            rows[story_id],
+            with_syndication_siblings(session, articles),
+            members=members_of[story_id],
+        )
+        stats["attached"] += added
+        log.info("tracked %d articles into /%s", added, rows[story_id].slug)
+    return chosen, stats
 
 
 @asset(group_name=GROUP, compute_kind="python", deps=[syndication_detect], retry_policy=RETRY)
@@ -223,25 +362,34 @@ def cluster_stories(
     vector_store: VectorStoreResource,
     reranker: RerankerResource,
 ) -> Output[int]:
-    """Group the rolling window into clusters. Deliberately boring.
+    """Track first, then group what is left into clusters. Deliberately boring.
 
-    Qdrant supplies each article's nearest neighbours inside the window, which
-    keeps the graph sparse; edges above the threshold are merged with
-    union-find. Clusters are disposable and a backfill recreates them, which is
-    exactly why published stories keep their own membership snapshot.
+    Two passes, in an order that is the whole design (docs/decisions/0011).
+    First every article that belongs to no story is tested against the open
+    stories and attached where the cross-encoder says it is the same event as
+    their founding coverage. Then only what attached nowhere goes to Qdrant for
+    nearest neighbours and to union-find over the confirmed edges. A discovery
+    cluster therefore holds only articles about events no story covers yet,
+    which keeps it small: the size bound is a sanity ceiling again, not the
+    instrument that used to split a real story into fragments every hour.
+
+    Clusters are disposable and a backfill recreates them, which is exactly why
+    stories keep their own membership.
     """
     settings = get_settings()
     params = ClusterParams.from_settings(settings)
     store = vector_store.store()
-    # One instance for both scoring stages. A `Reranker` counts its own token
+    # One instance for every scoring stage. A `Reranker` counts its own token
     # spend, so a second one for the singleton pass split the number this asset
     # reports across two counters and neither was the run's bill.
     scorer = reranker.reranker()
-    window_start = datetime.now(UTC) - timedelta(days=settings.cluster_window_days)
+    now = datetime.now(UTC)
+    window_start = now - timedelta(days=settings.cluster_window_days)
 
     with db.session() as session:
         articles = session.scalars(
             select(Article)
+            .options(selectinload(Article.outlet))
             .where(Article.published_at >= window_start, Article.title != "")
             .order_by(Article.published_at.desc())
         ).all()
@@ -253,23 +401,56 @@ def cluster_stories(
                 f"{settings.cluster_window_days} days -- ingestion has stopped"
             )
 
-        by_id = {a.id: a for a in articles}
-        vectors = fetch_vectors(store, list(by_id))
-        without_vectors = len(by_id) - len(vectors)
+        # One article per text. A syndicated copy or a newsroom's own later
+        # version follows its primary into a story (`with_syndication_siblings`)
+        # and is never scored on its own: the clusterer would otherwise count a
+        # Tamedia piece four times and a re-headlined ticker seven.
+        primaries = {a.id: a for a in articles if a.is_syndication_primary}
+        vectors = fetch_vectors(store, list(primaries))
+        without_vectors = len(primaries) - len(vectors)
         if without_vectors:
             context.log.warning(
                 "%d of %d articles in the window have no vector and cannot cluster",
                 without_vectors,
-                len(by_id),
+                len(primaries),
             )
+
+        in_a_story = {row[0] for row in session.execute(select(StoryArticle.article_id).distinct())}
+        tracked, tracking = _track(
+            session,
+            store,
+            scorer,
+            settings,
+            primaries=primaries,
+            vectors=vectors,
+            in_a_story=in_a_story,
+            now=now,
+            log=context.log,
+        )
+        in_a_story |= set(tracked)
+        # The siblings attached alongside are members now too, and a member is
+        # not a discovery candidate.
+        in_a_story |= {
+            row[0] for row in session.execute(select(StoryArticle.article_id).distinct())
+        }
         context.log.info(
-            "clustering %d articles (%d with vectors), threshold %.2f",
-            len(articles),
-            len(vectors),
+            "tracking: %d open stories, %d candidates retrieved, %d articles attached",
+            tracking["open_stories"],
+            tracking["tracked_candidates"],
+            tracking["attached"],
+        )
+
+        # Discovery runs over what no story took.
+        by_id = {a_id: a for a_id, a in primaries.items() if a_id not in in_a_story}
+        pool_vectors = {a_id: vectors[a_id] for a_id in by_id if a_id in vectors}
+        context.log.info(
+            "clustering %d unassigned articles (%d with vectors), threshold %.2f",
+            len(by_id),
+            len(pool_vectors),
             settings.cluster_similarity_threshold,
         )
 
-        candidates = candidate_pairs(store, by_id, vectors, settings, window_start)
+        candidates = candidate_pairs(store, by_id, pool_vectors, settings, window_start)
         edges, pair_scores, rerank_stats = decide_edges(
             session, candidates, by_id, settings, scorer
         )
@@ -281,8 +462,8 @@ def cluster_stories(
             max_cluster_size=settings.cluster_max_size,
         )
 
-        # Clusters are rebuilt from scratch each run; published stories are not
-        # touched, because they carry their own membership.
+        # Clusters are rebuilt from scratch each run; stories are not touched,
+        # because they carry their own membership.
         session.query(ClusterMember).delete(synchronize_session=False)
         session.query(Cluster).filter(Cluster.story == None).delete(  # noqa: E711
             synchronize_session=False
@@ -314,12 +495,23 @@ def cluster_stories(
         #
         # So: this run's own grouping for the window, plus story membership for
         # everything older, which is the stable record of what has ever clustered.
-        in_a_story = {row[0] for row in session.execute(select(StoryArticle.article_id).distinct())}
+        # A third way, found on 2026-09-07: story membership is empty the morning
+        # after the story table is rebuilt, so every outlet reads as essayistic
+        # until stories accumulate. `enough_history` refuses to read a rate off
+        # a corpus that young.
         rates: dict[uuid.UUID, tuple[int, int]] = {}
         for article_id, outlet_id in session.execute(select(Article.id, Article.outlet_id)):
             total, joined = rates.get(outlet_id, (0, 0))
             has_cluster = article_id in clustered_ids or article_id in in_a_story
             rates[outlet_id] = (total + 1, joined + (1 if has_cluster else 0))
+        oldest_story = session.scalar(select(func.min(Story.created_at)))
+        history_ok = enough_history(oldest_story, now=now, settings=settings)
+        if not history_ok:
+            context.log.warning(
+                "singletons skipped: oldest story is %s, rule needs %d days of membership",
+                oldest_story,
+                settings.singleton_min_history_days,
+            )
 
         # Story members and their text, so the reranker can be asked whether a
         # candidate is actually the same event as established coverage. A
@@ -346,18 +538,20 @@ def cluster_stories(
         # would measure the wrong week and understate every older candidate.
         pool = dict(by_id)
         if settings.singleton_window_days > settings.cluster_window_days:
-            singleton_start = datetime.now(UTC) - timedelta(days=settings.singleton_window_days)
+            singleton_start = now - timedelta(days=settings.singleton_window_days)
             older = session.scalars(
                 select(Article)
+                .options(selectinload(Article.outlet))
                 .where(
                     Article.published_at >= singleton_start,
                     Article.published_at < window_start,
                     Article.title != "",
+                    Article.is_syndication_primary.is_(True),
                 )
                 .order_by(Article.published_at.desc())
             ).all()
             pool.update({a.id: a for a in older})
-        pool_vectors = fetch_vectors(store, [a_id for a_id in pool if a_id not in vectors])
+        singleton_vectors = fetch_vectors(store, [a_id for a_id in pool if a_id not in vectors])
         context.log.info(
             "singleton pool: %d articles over %d days (%d in the clustering window)",
             len(pool),
@@ -365,20 +559,24 @@ def cluster_stories(
             len(by_id),
         )
 
-        picked = choose_singletons(
-            pool,
-            # Membership in *any* story counts as clustered, not just this run's
-            # grouping. Outside the seven-day window `clustered_ids` is silent by
-            # construction, so without this an older article already published as
-            # part of a story could be promoted a second time on its own.
-            clustered_ids | in_a_story,
-            {**vectors, **pool_vectors, **member_vectors},
-            recurring_heads,
-            rates,
-            settings,
-            reranker=scorer,
-            member_texts=member_texts,
-            candidate_texts={a_id: embeddable_text(a) for a_id, a in pool.items()},
+        picked = (
+            choose_singletons(
+                pool,
+                # Membership in *any* story counts as clustered, not just this run's
+                # grouping. Outside the seven-day window `clustered_ids` is silent by
+                # construction, so without this an older article already published as
+                # part of a story could be promoted a second time on its own.
+                clustered_ids | in_a_story,
+                {**vectors, **singleton_vectors, **member_vectors},
+                recurring_heads,
+                rates,
+                settings,
+                reranker=scorer,
+                member_texts=member_texts,
+                candidate_texts={a_id: embeddable_text(a) for a_id, a in pool.items()},
+            )
+            if history_ok
+            else []
         )
         singletons = [[candidate.article_id] for candidate in picked]
         for candidate in picked:
@@ -414,12 +612,16 @@ def cluster_stories(
             "articles_without_vectors": without_vectors,
             "clusters": created,
             "articles_in_window": len(articles),
+            "primaries_in_window": len(primaries),
+            **tracking,
+            "unassigned_articles": len(by_id),
             "candidate_pairs": len(candidates),
             "edges": len(edges),
             **rerank_stats,
-            # Read after both stages, so it is the run's whole bill.
+            # Read after every stage, so it is the run's whole bill.
             "reranker_tokens": scorer.total_tokens,
             "size_histogram": MetadataValue.json(grouping.sizes),
+            "singleton_history_ok": history_ok,
             "params_hash": params.hash(),
             "threshold": settings.cluster_similarity_threshold,
         },
@@ -433,19 +635,21 @@ def story_gate(
     llm: LlmResource,
     vector_store: VectorStoreResource,
 ) -> Output[int]:
-    """Promote clusters past the newsroom gate, reusing existing stories.
+    """Promote clusters past the newsroom gate into new stories.
 
-    Two decisions per cluster, deliberately kept apart. Whether it is a story at
-    all is `clustering.gate`, which is pure and knows nothing about the
-    database. Which story it *is* is `clustering.stories`, which is where
-    idempotence lives: clusters are disposable and rebuilt hourly, so "promote
-    every cluster that has no story" mints a fresh one every hour -- it produced
-    1682 stories from 248 real events, sixteen copies apiece.
+    Whether a cluster is a story at all is `clustering.gate`, which is pure and
+    knows nothing about the database. Which story it *is* was decided before
+    the cluster existed: tracking attached every article that continues an
+    open story, so a cluster here is about an event no story covers, and it
+    becomes a new one. The exception is a burst so large that the size bound
+    split it inside one run; those fragments are disjoint, so no overlap test
+    could reunite them, but their cross scores are cached from the blob and
+    `cluster_attaches` reads them.
     """
     settings = get_settings()
     store = vector_store.store()
     client = llm.client()
-    promoted = updated = skipped = merges = vanished = 0
+    promoted = fragments = skipped = 0
     sport_filtered = 0
     held: dict[str, int] = defaultdict(int)
 
@@ -457,16 +661,9 @@ def story_gate(
                 .selectinload(Article.outlet)
             )
         ).all()
-
-        # Existing membership, so a cluster can be recognised as a story we
-        # already publish rather than as a new one.
-        membership: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
-        story_of_article: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
-        for story_id, article_id in session.execute(
-            select(StoryArticle.story_id, StoryArticle.article_id)
-        ):
-            membership[story_id].add(article_id)
-            story_of_article[article_id].add(story_id)
+        # Largest first, so a burst's biggest fragment founds the story and the
+        # smaller ones are tested against it rather than the other way round.
+        clusters = sorted(clusters, key=lambda c: -len(c.members))
 
         vectors = fetch_vectors(
             store, [m.article_id for cluster in clusters for m in cluster.members]
@@ -492,6 +689,9 @@ def story_gate(
         for outlet_id, title in session.execute(select(Article.outlet_id, Article.title)):
             recurring[(outlet_id, title_head(title))] += 1
 
+        #: Stories minted this run with their members, for the fragment check.
+        minted: list[tuple[Story, list[Article]]] = []
+
         for cluster in clusters:
             articles = [m.article for m in cluster.members]
             verdict = decide(
@@ -513,28 +713,40 @@ def story_gate(
                     verdict.floor,
                 )
 
-            article_ids = {a.id for a in articles}
-            matches = matching_stories(article_ids, membership, story_of_article)
-            if matches:
-                best, *others = matches
-                story = session.get(Story, best)
-                if story is None:
-                    # A membership pointing at a deleted story: the cluster is
-                    # lost for this run, and that has to be a number, not a gap.
-                    vanished += 1
-                    context.log.warning("cluster matched story %s, which no longer exists", best)
-                    continue
-                merges += attach_cluster(
-                    session,
-                    story,
-                    cluster_id=cluster.id,
-                    articles=articles,
-                    newsrooms=verdict.newsrooms,
-                    membership=membership,
-                    also_matched=others,
+            if len(articles) > 1 and minted:
+                member_ids = [a.id for a in articles]
+                pairs = {
+                    ordered(a, b.id) for a in member_ids for _, members in minted for b in members
+                }
+                scores = load_cached(session, pairs, settings.model_reranker)
+                joined = next(
+                    (
+                        (story, members)
+                        for story, members in minted
+                        if cluster_attaches(
+                            member_ids,
+                            [m.id for m in members],
+                            scores,
+                            threshold=settings.story_attach_threshold,
+                        )
+                    ),
+                    None,
                 )
-                updated += 1
-                continue
+                if joined is not None:
+                    story, members = joined
+                    attach_articles(
+                        session,
+                        story,
+                        with_syndication_siblings(session, articles),
+                        members=members,
+                    )
+                    fragments += 1
+                    context.log.info(
+                        "fragment of %d articles joined /%s minted this run",
+                        len(articles),
+                        story.slug,
+                    )
+                    continue
 
             # The one topic this product excludes, decided before a slug is
             # generated so a sport cluster costs no model call at all.
@@ -543,24 +755,22 @@ def story_gate(
             if is_sport((a.url for a in articles), settings):
                 sport_filtered += 1
                 continue
-            create_story(
+            members = with_syndication_siblings(session, articles)
+            story = create_story(
                 session,
                 cluster_id=cluster.id,
                 slug=name_story(articles, vectors, session, client, settings),
-                articles=articles,
-                newsrooms=verdict.newsrooms,
-                membership=membership,
-                story_of_article=story_of_article,
+                articles=members,
             )
+            minted.append((story, members))
             promoted += 1
 
-        merges += reconcile_duplicates(session, membership)
         total = session.scalar(select(func.count()).select_from(Story)) or 0
 
     context.log.info(
-        "promoted %d new stories, updated %d, %d below the gate, %d sport clusters filtered",
+        "promoted %d new stories, %d fragments joined them, %d below the gate, %d sport filtered",
         promoted,
-        updated,
+        fragments,
         skipped,
         sport_filtered,
     )
@@ -568,14 +778,12 @@ def story_gate(
         promoted,
         metadata={
             "new_stories": promoted,
-            "updated_stories": updated,
+            "fragments_joined": fragments,
             "below_gate": skipped,
             # Which rule held them back, because "below the gate" alone cannot
             # tell a working blind-spot rule from an ingestion outage.
             "below_gate_by_reason": MetadataValue.json(dict(held)),
             "sport_filtered": sport_filtered,
-            "merge_proposals": merges,
-            "clusters_with_vanished_story": vanished,
             "min_newsrooms": settings.story_gate_min_newsrooms,
             "stories_total": total,
         },

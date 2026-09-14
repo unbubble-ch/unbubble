@@ -39,13 +39,26 @@ filters, in order of how much they remove:
 157 becomes 28 after the first two and 7 at a connectedness floor of 0.70, with a
 hard cap on top so a burst cannot flood a review queue whose only bottleneck is
 human attention.
+
+Two guards were added after the rule misfired on a rebuilt corpus
+(docs/decisions/0011). The clustering rate is read from story membership, and
+the morning the story table was rebuilt that history was empty: the Weltwoche,
+31% clustered a week later, read as 0% and had eight pieces published as unique
+perspectives. So the rate is not trusted until the oldest story is
+``singleton_min_history_days`` old. And one of those eight was a four-topic
+daily digest -- "Erdrutschsieg für die AfD ... Amoklauf: Dickes Lob ...
+ETH-Forscher fordern ... Budliger-Artieda ..." -- which is a newsletter, not a
+perspective on anything; a headline made of several sentences is filtered before
+anything is paid for it.
 """
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 import numpy as np
 import structlog
@@ -67,6 +80,28 @@ class Candidate:
     outlet_slug: str
     title: str
     connectedness: float
+
+
+#: Sentence boundaries inside a headline: a full stop, question or exclamation
+#: mark followed by a space and a capital. "Amoklauf: Dickes Lob" is one
+#: sentence with a colon; "... aus der Schweiz. Amoklauf: ..." is two.
+_SENTENCE_BREAK = re.compile(r"[.!?]\s+(?=[A-ZÄÖÜ«\"„])")
+#: From how many sentences on a headline is a digest rather than a title. Real
+#: headlines run to one sentence, occasionally two ("X. Y reagiert."); a daily
+#: newsletter's subject line lists its items.
+DIGEST_SENTENCES = 3
+
+
+def looks_like_digest(title: str) -> bool:
+    """Whether a headline is a list of several items rather than one story's title."""
+    return len(_SENTENCE_BREAK.split(title.strip())) >= DIGEST_SENTENCES
+
+
+def enough_history(oldest_story: datetime | None, *, now: datetime, settings: Settings) -> bool:
+    """Whether story membership goes back far enough to read a clustering rate from it."""
+    if oldest_story is None:
+        return False
+    return oldest_story <= now - timedelta(days=settings.singleton_min_history_days)
 
 
 def essayistic_outlets(
@@ -145,9 +180,10 @@ def _eligible(
     """Articles worth scoring at all, before anything expensive is paid for.
 
     An article already in a story is not standing alone; one without a body
-    cannot be synthesised from; and a title head the same outlet has used more
+    cannot be synthesised from; a title head the same outlet has used more
     than once is a standing column, which is furniture rather than a
-    perspective nobody else offered.
+    perspective nobody else offered; and a headline that lists several
+    subjects is a digest, which is a perspective on nothing in particular.
     """
     eligible: list[uuid.UUID] = []
     for article_id, article in articles.items():
@@ -156,6 +192,8 @@ def _eligible(
         if article.fulltext_status != FulltextStatus.FETCHED:
             continue
         if recurring.get((article.outlet_id, title_head(article.title)), 0) > 1:
+            continue
+        if looks_like_digest(article.title):
             continue
         eligible.append(article_id)
     return eligible
@@ -268,4 +306,12 @@ def _nearest_members(
     return [usable[int(i)] for i in order]
 
 
-__all__ = ["Candidate", "choose", "connectedness", "essayistic_outlets"]
+__all__ = [
+    "DIGEST_SENTENCES",
+    "Candidate",
+    "choose",
+    "connectedness",
+    "enough_history",
+    "essayistic_outlets",
+    "looks_like_digest",
+]

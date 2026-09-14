@@ -27,3 +27,4 @@ still need a decision or a verification. Each of those should end up here.
 | [0008](0008-language-region-map.md) | Language-region map from a public-domain base map | accepted |
 | [0009](0009-front-page-selection.md) | Front-page selection, balance and placement | accepted |
 | [0010](0010-defensive-code.md) | Failures are loud; every swallow is approved in writing | accepted |
+| [0011](0011-track-then-discover.md) | Track first, discover second: stories absorb coverage, anchored and closing | accepted — calibrated by replay 2026-09-14 |

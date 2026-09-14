@@ -503,6 +503,7 @@
             "default": {
               "candidate": 0,
               "held": 0,
+              "merged": 0,
               "published": 0,
               "retracted": 0,
               "served": 0
@@ -1281,6 +1282,7 @@
               "stories": {
                 "candidate": 0,
                 "held": 0,
+                "merged": 0,
                 "published": 0,
                 "retracted": 0,
                 "served": 0
@@ -2794,6 +2796,11 @@
             "title": "Held",
             "type": "integer"
           },
+          "merged": {
+            "default": 0,
+            "title": "Merged",
+            "type": "integer"
+          },
           "published": {
             "default": 0,
             "title": "Published",
@@ -2818,7 +2825,8 @@
           "candidate",
           "published",
           "held",
-          "retracted"
+          "retracted",
+          "merged"
         ],
         "title": "StoryStatus",
         "type": "string"

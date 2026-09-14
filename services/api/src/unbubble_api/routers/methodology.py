@@ -357,6 +357,7 @@ def get_methodology_report(
                 candidate=story_rows.get(StoryStatus.CANDIDATE, 0),
                 held=story_rows.get(StoryStatus.HELD, 0),
                 retracted=story_rows.get(StoryStatus.RETRACTED, 0),
+                merged=story_rows.get(StoryStatus.MERGED, 0),
                 served=served,
             ),
             syntheses=SynthesisStats(

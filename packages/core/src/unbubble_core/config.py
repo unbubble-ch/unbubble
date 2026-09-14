@@ -485,6 +485,20 @@ class Settings(BaseSettings):
     #: the whole product rests on ("7 Artikel, 3 Redaktionen"). 0.97 separates the
     #: two populations with room on both sides.
     syndication_similarity_threshold: float = 0.97
+    #: One newsroom re-publishing its own live piece under a new headline and
+    #: URL is the same text wearing a new slug, not further coverage. SRF ran
+    #: one bus-crash ticker under seven URLs in ten hours; NZZ and watson keep
+    #: the article id in the URL across such updates, SRF does not. So a
+    #: same-outlet pair inside this many hours that retrieves above
+    #: `update_chain_similarity_min` is confirmed as one chain either by a
+    #: shared URL article id or by its bodies overlapping at least
+    #: `update_chain_body_overlap_min` (Jaccard over word 5-grams). Both are
+    #: deterministic and neither can collapse two different pieces about one
+    #: event, which a plain cosine bar low enough to catch SRF would: two
+    #: different French articles measured 0.953 and 0.959.
+    update_chain_hours: int = 48
+    update_chain_similarity_min: float = 0.90
+    update_chain_body_overlap_min: float = 0.5
     #: Clusters whose members sit mostly in a sport section are not promoted
     #: (docs/project-status.md 10 (open item 11), decided 2026-08-28). The share is of member
     #: URLs, judged by the publisher's own section path -- see `topics`.
@@ -505,6 +519,35 @@ class Settings(BaseSettings):
     #: "only the Weltwoche reported this" says as much about the Weltwoche as
     #: about the story. Two independent newsrooms on the same side is a pattern.
     story_gate_one_sided_min_newsrooms: int = 2
+
+    # --- Story tracking (docs/decisions/0011) -------------------------------
+    #: Cross-encoder score at which a new article joins an existing open story.
+    #: Scored against the story's anchors with the min-of-directions rule and
+    #: averaged over the closest three, so one spurious 0.98 cannot attach an
+    #: article on its own. Calibrated by replaying one production week
+    #: (docs/evaluations/2026-09-14-track-then-discover-replay.md): from 0.10 to
+    #: 0.30 every step up trades fragments for coherence -- stories mixing two
+    #: production events fall 50, 32, 24, 20, 12 while the story count rises
+    #: 407 to 487. 0.20 keeps the bus-crash coverage as one 52-article story,
+    #: drops a quarter of the mixed stories against 0.15, and is the upper edge
+    #: of the plateau the edge threshold was tuned on.
+    story_attach_threshold: float = 0.20
+    #: How many of a story's founding articles serve as its anchors. The first
+    #: release's reporting members, earliest first. Eight bounds the reranker
+    #: cost per candidate; a story with fewer members uses all of them.
+    story_anchor_size: int = 8
+    #: Days after its newest member during which a story still accepts
+    #: articles. A closed story never reopens; a later article about the
+    #: subject starts a new story. Three days lets a multi-day event keep
+    #: growing and stops a story from absorbing its own aftermath a week on.
+    story_open_days: int = 3
+    #: Days after its *earliest* member during which a story can still grow,
+    #: whatever its recent activity. The quiet-period rule alone let rolling
+    #: war coverage stay open for a whole replayed week -- a new strike every
+    #: day, each scored as the same event as the founding reports -- and grow
+    #: to forty articles. A week is the clustering window: nothing older could
+    #: have been the same event by the pipeline's own definition.
+    story_max_age_days: int = 7
 
     # --- Single-article stories --------------------------------------------
     #: How far back to look for an article that could stand alone.
@@ -580,6 +623,22 @@ class Settings(BaseSettings):
     #: same story and only genuinely new articles qualify: measured publication
     #: rates put the steady state at roughly five to seven a week.
     singleton_max_per_run: int = 30
+    #: How much story history the essayistic rate needs before it is trusted.
+    #:
+    #: The rate is "share of an outlet's articles that ever joined a story",
+    #: read from story membership. The morning after the story table was
+    #: rebuilt (2026-09-07) that history was empty, every outlet read as
+    #: unclustered except for the one run's own grouping, and the Weltwoche --
+    #: 31% clustered a week later -- qualified at 0% and had eight pieces
+    #: published as unique perspectives, one of them a four-topic daily digest.
+    #: Until the oldest story is this many days old, nothing stands alone.
+    singleton_min_history_days: int = 7
+    #: Whether a single-voice story may be released without a person reading
+    #: it. Off: one article is one newsroom's judgement wearing our badge, and
+    #: the automated review compares a synthesis against its sources, which
+    #: cannot tell a perspective from a digest. `review_auto_publish` keeps
+    #: governing multi-newsroom stories.
+    singleton_auto_publish: bool = False
 
     # --- Front page ---------------------------------------------------------
     #: Hard ceiling on stories per section; the request may ask for fewer. The

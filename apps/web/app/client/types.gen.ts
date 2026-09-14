@@ -1757,6 +1757,10 @@ export type StoryStats = {
      */
     held?: number;
     /**
+     * Merged
+     */
+    merged?: number;
+    /**
      * Published
      */
     published?: number;
@@ -1773,7 +1777,7 @@ export type StoryStats = {
 /**
  * StoryStatus
  */
-export type StoryStatus = 'candidate' | 'published' | 'held' | 'retracted';
+export type StoryStatus = 'candidate' | 'published' | 'held' | 'retracted' | 'merged';
 
 /**
  * StorySummary

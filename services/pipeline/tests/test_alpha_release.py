@@ -15,7 +15,11 @@ from unbubble_pipeline.synthesis import triage
 def test_alpha_publishes_despite_advisory_objection_or_outage(monkeypatch, failure):
     session = Mock()
     story = SimpleNamespace(
-        id=uuid.uuid4(), slug="test", status=StoryStatus.CANDIDATE, source_revision=1
+        id=uuid.uuid4(),
+        slug="test",
+        status=StoryStatus.CANDIDATE,
+        source_revision=1,
+        story_articles=[object(), object()],
     )
     draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1)
     client = Mock()
@@ -60,7 +64,12 @@ def test_alpha_never_revives_operator_hold(status):
 
 
 def test_budget_cap_skips_advisory_not_publication():
-    story = SimpleNamespace(slug="test", status=StoryStatus.CANDIDATE, source_revision=1)
+    story = SimpleNamespace(
+        slug="test",
+        status=StoryStatus.CANDIDATE,
+        source_revision=1,
+        story_articles=[object(), object()],
+    )
     draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1)
     client = Mock()
     result = triage.triage_story(
@@ -77,7 +86,11 @@ def test_budget_cap_skips_advisory_not_publication():
 
 def test_reviewed_mode_does_not_publish_on_advisory_outage(monkeypatch):
     story = SimpleNamespace(
-        id=uuid.uuid4(), slug="test", status=StoryStatus.CANDIDATE, source_revision=1
+        id=uuid.uuid4(),
+        slug="test",
+        status=StoryStatus.CANDIDATE,
+        source_revision=1,
+        story_articles=[object(), object()],
     )
     draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1)
     client = Mock()
@@ -116,3 +129,34 @@ def test_triage_refuses_drafts_from_an_older_source_set():
     )
     assert draft.status == SynthesisStatus.DRAFT
     client.structured.assert_not_called()
+
+
+def test_a_single_voice_story_waits_for_a_person_even_in_alpha(monkeypatch):
+    """One article is one newsroom's judgement wearing our badge, and the
+    advisory review cannot tell a perspective from a daily digest: one such
+    digest was published as a unique perspective on 2026-09-07."""
+    session = Mock()
+    story = SimpleNamespace(
+        id=uuid.uuid4(),
+        slug="allein",
+        status=StoryStatus.CANDIDATE,
+        source_revision=1,
+        story_articles=[object()],
+    )
+    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1)
+    client = Mock()
+    client.structured.return_value = (
+        triage.ReviewVerdict(summary="fine", de=triage.LanguageVerdict(issues=[])),
+        Mock(),
+    )
+    monkeypatch.setattr(triage, "build_input", lambda *_: ("test", "version"))
+    monkeypatch.setattr(triage, "record", Mock())
+
+    outcome = triage.triage_story(
+        session, story, {"de": draft}, client, Settings(release_policy="private_alpha")
+    )
+
+    assert outcome.verdict == "approve"
+    assert not outcome.published
+    assert draft.status == SynthesisStatus.DRAFT
+    assert story.status == StoryStatus.CANDIDATE

@@ -173,6 +173,8 @@ class StoryStats(DisplaySchema):
     candidate: int = 0
     held: int = 0
     retracted: int = 0
+    #: Folded into another story by an operator; the slug redirects there.
+    merged: int = 0
     #: Published *and* complete: a synthesis with a non-empty insight in every
     #: language. This is what `_published_stories` actually serves -- the
     #: number a reader sees is this one, not `published`.

@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 
 from unbubble_core.enums import Cadence, Language, PaywallModel
 from unbubble_core.models import Article, Newsroom, Outlet, Owner
-from unbubble_core.sources import distinct_newsrooms, group_sources
+from unbubble_core.sources import count_articles, distinct_newsrooms, group_sources
 
 BASE = datetime(2026, 8, 21, 6, 0, tzinfo=UTC)
 
@@ -197,3 +197,25 @@ def test_articles_without_a_publication_date_sort_last() -> None:
 
     groups = group_sources([undated, dated])
     assert groups[0].article.id == dated.id
+
+
+def test_a_newsrooms_own_update_is_not_counted_but_a_syndicated_copy_is() -> None:
+    """ "27 Artikel" for SRF's seven versions of one ticker overstates coverage
+    in our own voice; a Tamedia text under four mastheads is four articles,
+    because that inflation is the point the number makes."""
+    ticker = uuid.uuid4()
+    wire = uuid.uuid4()
+    srf = make_outlet("srf")
+    watson = make_outlet("watson")
+    blick = make_outlet("blick")
+    articles = [
+        make_article(srf, 0, group=ticker),
+        make_article(srf, 60, group=ticker, primary=False),
+        make_article(srf, 120, group=ticker, primary=False),
+        make_article(srf, 200),
+        make_article(watson, 10, group=wire),
+        make_article(blick, 15, group=wire, primary=False),
+    ]
+
+    assert count_articles(articles) == 4
+    assert len(distinct_newsrooms(articles)) == 2

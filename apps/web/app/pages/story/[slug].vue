@@ -17,6 +17,27 @@ const { data: story, isPending, error, refresh } = useQuery(
 useNotFound(error, refresh, 'Story not found')
 
 /**
+ * A merged story answers under its old slug with the story it was folded into
+ * (`merged_into` on the API side). The old address keeps working, but it must
+ * not become a second URL for the same page, so the reader is sent on with a
+ * permanent redirect the moment the API's slug differs from the one typed.
+ */
+const keeperPath = computed(() => {
+  const served = story.value?.slug
+  return served && served !== slug.value ? localePath(`/story/${served}`) : null
+})
+if (import.meta.server) {
+  onServerPrefetch(async () => {
+    await refresh().catch(() => undefined)
+    if (keeperPath.value) await navigateTo(keeperPath.value, { redirectCode: 301, replace: true })
+  })
+} else {
+  watch(keeperPath, (path) => {
+    if (path) navigateTo(path, { replace: true })
+  }, { immediate: true })
+}
+
+/**
  * A story shared into a chat should arrive as a card, not a bare link — and for
  * a product whose distribution is word of mouth in three language regions, the
  * preview *is* the pitch.

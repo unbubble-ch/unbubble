@@ -24,6 +24,7 @@ import argparse
 import json
 import subprocess
 import sys
+import uuid
 from datetime import UTC, datetime, timedelta
 
 from dagster import DagsterInstance, DagsterRunStatus, RunsFilter
@@ -141,6 +142,69 @@ def retract_topic(topic: str, *, apply: bool) -> int:
                 story.status = StoryStatus.RETRACTED
                 story.topic_tags = sorted({*(story.topic_tags or []), topic})
     print(f"{'retracted' if apply else 'would retract'} {hits} of {len(stories)} published stories")
+    return 0
+
+
+def merge_candidates(min_shared_ratio: float = 0.5) -> int:
+    """List pairs of live stories that look like one event, for an operator to read.
+
+    Shared working members as a share of the smaller story. Before tracking
+    existed this was how duplicates formed, and 44 published pairs sat above
+    one half on 2026-09-14; new ones cannot form now, so this list is the
+    cleanup queue and afterwards a canary. Changes nothing: the merge itself is
+    `merge`, one pair at a time, with a reason.
+    """
+    from collections import defaultdict
+
+    from sqlalchemy import select
+
+    from unbubble_core.db import session_scope
+    from unbubble_core.enums import StoryStatus
+    from unbubble_core.models import Story, StoryArticle
+
+    live = (StoryStatus.PUBLISHED, StoryStatus.CANDIDATE, StoryStatus.HELD)
+    with session_scope() as session:
+        slugs = {
+            story_id: (slug, created)
+            for story_id, slug, created in session.execute(
+                select(Story.id, Story.slug, Story.created_at).where(Story.status.in_(live))
+            )
+        }
+        members: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+        of_article: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+        for story_id, article_id in session.execute(
+            select(StoryArticle.story_id, StoryArticle.article_id).where(
+                StoryArticle.story_id.in_(list(slugs))
+            )
+        ):
+            members[story_id].add(article_id)
+            of_article[article_id].add(story_id)
+    shared: dict[tuple[uuid.UUID, uuid.UUID], int] = defaultdict(int)
+    for stories in of_article.values():
+        ordered_ids = sorted(stories, key=lambda s: slugs[s][1])
+        for i, a in enumerate(ordered_ids):
+            for b in ordered_ids[i + 1 :]:
+                shared[(a, b)] += 1
+    rows = []
+    for (older, newer), n in shared.items():
+        ratio = n / min(len(members[older]), len(members[newer]))
+        if ratio >= min_shared_ratio:
+            rows.append((ratio, n, slugs[newer][0], slugs[older][0]))
+    for ratio, n, newer, older in sorted(rows, reverse=True):
+        print(f"  {ratio:4.0%}  {n:3d} shared   merge {newer} {older}")
+    print(
+        f"{len(rows)} pair(s) of live stories share at least {min_shared_ratio:.0%} of the smaller"
+    )
+    return 0
+
+
+def merge(from_slug: str, into_slug: str, *, note: str) -> int:
+    """Fold one live story into an older one; the old URL keeps working."""
+    import getpass
+
+    from unbubble_pipeline.review.actions import merge_story
+
+    print(merge_story(from_slug, into_slug, reviewer=getpass.getuser(), note=note))
     return 0
 
 
@@ -290,7 +354,17 @@ def main(argv: list[str] | None = None) -> int:
     o = sub.add_parser("purge-outlet")
     o.add_argument("slug")
     o.add_argument("--apply", action="store_true")
+    mc = sub.add_parser("merges", help="live story pairs that look like one event")
+    mc.add_argument("--min-shared", type=float, default=0.5)
+    m = sub.add_parser("merge", help="fold FROM into the older INTO; FROM's URL redirects")
+    m.add_argument("from_slug")
+    m.add_argument("into_slug")
+    m.add_argument("--note", required=True)
     args = parser.parse_args(argv)
+    if args.cmd == "merges":
+        return merge_candidates(args.min_shared)
+    if args.cmd == "merge":
+        return merge(args.from_slug, args.into_slug, note=args.note)
     if args.cmd == "backfill":
         return backfill(args.limit, args.max_usd)
     if args.cmd == "retract-topic":

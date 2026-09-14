@@ -79,6 +79,12 @@ prod-sync-env: require-prod-host ## Upload local .env.production to the VPS (doe
 	scp -i $(PROD_SSH_KEY) -o BatchMode=yes -o StrictHostKeyChecking=yes .env.production $(PROD_USER)@$(PROD_HOST):$(PROD_DIR)/.env.production.upload
 	$(PROD_SSH) 'cd $(PROD_DIR) && tag=$$(sed -n "s/^IMAGE_TAG=//p" .env | tail -1) && install -m 600 .env.production.upload .env && sed -i "s/^UNBUBBLE_ENVIRONMENT=.*/UNBUBBLE_ENVIRONMENT=production/" .env && if [ -n "$$tag" ]; then printf "\\nIMAGE_TAG=%s\\n" "$$tag" >> .env; fi && rm -f .env.production.upload && echo "production env updated; run make prod-deploy if a restart is needed"'
 
+.PHONY: sync-prod-db
+sync-prod-db: require-prod-host ## Copy production's application DB into the local stack and migrate it (ARGS="--with-vectors" for Qdrant too)
+	PROD_HOST=$(PROD_HOST) PROD_USER=$(PROD_USER) PROD_DIR=$(PROD_DIR) PROD_SSH_KEY=$(PROD_SSH_KEY) \
+		./deploy/scripts/sync-prod-db.sh $(ARGS)
+	$(MAKE) migrate
+
 .PHONY: prod-deploy
 prod-deploy: ## Manually dispatch the GitHub Actions production release workflow
 	@command -v gh >/dev/null || { echo 'gh CLI is required and must be authenticated' >&2; exit 1; }
