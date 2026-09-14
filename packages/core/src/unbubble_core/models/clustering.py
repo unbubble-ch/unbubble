@@ -104,6 +104,15 @@ class Story(TimestampMixin, Base):
         nullable=True,
     )
 
+    #: Set when an operator merges this story into an older one of the same
+    #: event (``StoryStatus.MERGED``). The slug keeps resolving, to the keeper:
+    #: a published URL never breaks and never quietly shows different content,
+    #: which is the rule collapsing two live stories would otherwise violate
+    #: (docs/decisions/0011).
+    merged_into_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("story.id", ondelete="SET NULL"), nullable=True
+    )
+
     #: Denormalised at promotion: distinct newsrooms, syndication groups
     #: collapsed. Displayed next to ``article_count`` ("7 Artikel, 3 Redaktionen").
     newsroom_count: Mapped[int] = mapped_column(default=0)

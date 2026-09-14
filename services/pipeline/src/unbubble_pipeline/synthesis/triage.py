@@ -239,9 +239,17 @@ def triage_story(
     of "I could not check this", because the queue would otherwise fill with
     stories carrying no reason.
     """
-    alpha = settings.release_policy == "private_alpha"
     if not _is_triageable(story, drafts):
         return None
+    # A single-voice story is one newsroom's judgement wearing our badge, and
+    # this review compares a synthesis with its sources, which cannot tell a
+    # perspective from a daily digest: one such digest was published as a
+    # unique perspective on 2026-09-07. So a person releases these under every
+    # policy (docs/decisions/0011); the verdict is still recorded for the card.
+    unattended = not (len(story.story_articles) == 1 and not settings.singleton_auto_publish)
+    if not unattended:
+        log.info("triage.singleton_awaits_human", story=story.slug)
+    alpha = settings.release_policy == "private_alpha" and unattended
     if alpha:
         _publish_alpha(session, story, drafts)
     model_name = settings.model_review or settings.model_synthesis
@@ -272,7 +280,7 @@ def triage_story(
 
     blocking = verdict.blocking()
     decision = "approve" if verdict.approve else "raise"
-    publish = alpha or (verdict.approve and settings.review_auto_publish)
+    publish = alpha or (verdict.approve and settings.review_auto_publish and unattended)
     for code, draft in drafts.items():
         per_language = getattr(verdict, code)
         notes = {

@@ -34,7 +34,7 @@ from unbubble_core.schemas import (
     StorySummary,
     SynthesisRead,
 )
-from unbubble_core.sources import SourceGroup, group_sources
+from unbubble_core.sources import SourceGroup, count_articles, group_sources
 
 __all__ = [
     "SUMMARY_CHARS",
@@ -209,7 +209,7 @@ def story_summary(
         # a stale 0 beside a populated source list is the contradiction
         # `unbubble_core.sources` exists to end. Members only, on purpose -- this
         # is the gate's "X Artikel, Y Redaktionen", and a commentary did not report.
-        article_count=len(reporting_links),
+        article_count=count_articles(reporting),
         newsroom_count=len(group_sources(reporting)),
         # One newsroom and one article, which the gate only ever promotes on
         # purpose: `group()` never emits a single-member cluster, so this shape

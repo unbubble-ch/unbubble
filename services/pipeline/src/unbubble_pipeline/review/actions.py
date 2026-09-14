@@ -1,18 +1,21 @@
-"""The three state changes a reviewer can make, and nothing else.
+"""The state changes a reviewer can make, and nothing else.
 
 Each opens its own session and returns the sentence a human should read, so a
-terminal and a Telegram button report the same outcome. All three act on the
-newest draft per language -- the set the reviewer was actually shown -- because
-a decision about text nobody read is not a decision.
+terminal and a Telegram button report the same outcome. The three review
+verdicts act on the newest draft per language -- the set the reviewer was
+actually shown -- because a decision about text nobody read is not a decision.
+The fourth, merging, acts on whole stories and is the only way two live
+stories ever become one (docs/decisions/0011).
 """
 
 from sqlalchemy import select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.db import session_scope
 from unbubble_core.enums import StoryStatus, SynthesisStatus
-from unbubble_core.models import Story, SynthesisReview
+from unbubble_core.models import Article, Story, StoryArticle, StoryMerge, SynthesisReview
 from unbubble_core.releases import ReleaseNotReadyError, release_story
+from unbubble_pipeline.clustering.stories import attach_articles
 from unbubble_pipeline.review.queue import newest_drafts
 
 
@@ -132,3 +135,69 @@ def unpublish_story(slug: str, reviewer: str, note: str) -> str:
                 )
         story.status = StoryStatus.RETRACTED
         return f"/{slug}: retracted; publication history preserved"
+
+
+def fold_story(session: Session, loser: Story, keeper: Story, *, reviewer: str, note: str) -> int:
+    """Fold ``loser`` into ``keeper``; return how many articles the keeper gained.
+
+    The loser keeps its row, its slug and every release it ever had: the slug
+    now leads readers to the keeper, and nothing that was published is
+    rewritten (rule 7). Its working members move into the keeper through the
+    ordinary revision path, so the keeper is re-synthesised and re-released
+    with the wider coverage rather than patched. The merge is recorded with
+    who took it and why, in the table that used to hold proposals nobody read.
+    """
+    members = [link.article for link in keeper.story_articles]
+    gained = attach_articles(
+        session, keeper, [link.article for link in loser.story_articles], members=members
+    )
+    loser.status = StoryStatus.MERGED
+    loser.merged_into_id = keeper.id
+    session.add(
+        StoryMerge(
+            from_story_id=loser.id,
+            into_story_id=keeper.id,
+            reason=f"merged by {reviewer}: {note}",
+        )
+    )
+    return gained
+
+
+def merge_story(from_slug: str, into_slug: str, reviewer: str, note: str) -> str:
+    """Merge one live story into an older one of the same event."""
+    if not note.strip():
+        raise ValueError("Merging requires a reason")
+    if from_slug == into_slug:
+        return "a story cannot be merged into itself"
+    with session_scope() as session:
+        loads = (
+            selectinload(Story.story_articles)
+            .selectinload(StoryArticle.article)
+            .selectinload(Article.outlet)
+        )
+        rows = {
+            story.slug: story
+            for story in session.scalars(
+                select(Story).options(loads).where(Story.slug.in_([from_slug, into_slug]))
+            )
+        }
+        loser, keeper = rows.get(from_slug), rows.get(into_slug)
+        if loser is None or keeper is None:
+            missing = from_slug if loser is None else into_slug
+            return f"no story {missing!r}"
+        if keeper.status in (StoryStatus.MERGED, StoryStatus.RETRACTED):
+            # Merging into a story that itself leads elsewhere would make the
+            # loser's URL a two-hop redirect into a withdrawn page.
+            return f"/{into_slug} is {keeper.status.value}; merge into a live story"
+        if loser.status in (StoryStatus.MERGED, StoryStatus.RETRACTED):
+            return f"/{from_slug} is already {loser.status.value}"
+        if loser.created_at < keeper.created_at:
+            # The older story is the one whose URL has been shared longest, and
+            # readers keep it. Refused rather than silently swapped, so the
+            # operator's command means what it says.
+            return f"/{from_slug} is older than /{into_slug}; merge the other way round"
+        gained = fold_story(session, loser, keeper, reviewer=reviewer, note=note)
+        return (
+            f"/{from_slug} merged into /{into_slug}: {gained} articles moved, "
+            f"the old URL now leads to the keeper"
+        )

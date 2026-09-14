@@ -503,6 +503,7 @@
             "default": {
               "candidate": 0,
               "held": 0,
+              "merged": 0,
               "published": 0,
               "retracted": 0,
               "served": 0
@@ -1249,12 +1250,16 @@
           },
           "synthesis": {
             "$ref": "#/components/schemas/SynthesisParameters"
+          },
+          "tracking": {
+            "$ref": "#/components/schemas/StoryTrackingParameters"
           }
         },
         "required": [
           "ingestion",
           "embedding",
           "clustering",
+          "tracking",
           "story_gate",
           "singletons",
           "commentary",
@@ -1281,6 +1286,7 @@
               "stories": {
                 "candidate": 0,
                 "held": 0,
+                "merged": 0,
                 "published": 0,
                 "retracted": 0,
                 "served": 0
@@ -2794,6 +2800,11 @@
             "title": "Held",
             "type": "integer"
           },
+          "merged": {
+            "default": 0,
+            "title": "Merged",
+            "type": "integer"
+          },
           "published": {
             "default": 0,
             "title": "Published",
@@ -2818,7 +2829,8 @@
           "candidate",
           "published",
           "held",
-          "retracted"
+          "retracted",
+          "merged"
         ],
         "title": "StoryStatus",
         "type": "string"
@@ -2964,6 +2976,31 @@
           "newsroom_count"
         ],
         "title": "StorySummary",
+        "type": "object"
+      },
+      "StoryTrackingParameters": {
+        "additionalProperties": false,
+        "description": "How a new article joins a story that is already running (decision 0011).",
+        "properties": {
+          "attach_threshold": {
+            "title": "Attach Threshold",
+            "type": "number"
+          },
+          "max_age_days": {
+            "title": "Max Age Days",
+            "type": "integer"
+          },
+          "open_days": {
+            "title": "Open Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attach_threshold",
+          "open_days",
+          "max_age_days"
+        ],
+        "title": "StoryTrackingParameters",
         "type": "object"
       },
       "SynthesisClaim": {

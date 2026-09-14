@@ -86,6 +86,9 @@ const params = computed<Record<string, string | number>>(() => {
     rerankerModel: p?.clustering.reranker_model ?? dash,
     cosineThreshold: p?.clustering.similarity_threshold?.toFixed(2) ?? dash,
     rerankThreshold: p?.clustering.rerank_threshold?.toFixed(2) ?? dash,
+    attachThreshold: p?.tracking.attach_threshold?.toFixed(2) ?? dash,
+    openDays: p?.tracking.open_days ?? dash,
+    maxAgeDays: p?.tracking.max_age_days ?? dash,
     maxAgeHours: fp ? Math.round(fp.max_age_hours) : dash,
     halfLife: fp ? Math.round(fp.recency_half_life_hours) : dash,
     reachFull: fp?.reach_full_at ?? dash,
@@ -161,7 +164,7 @@ const techRows = computed(() => {
     && synthesis.model_extraction === synthesis.model_synthesis
     && synthesis.model_synthesis === synthesis.model_review
   )
-  return (['embedding', 'reranker', 'similarityThreshold', 'rerankThreshold', 'llm', 'gate', 'cut', 'quote',
+  return (['embedding', 'reranker', 'similarityThreshold', 'rerankThreshold', 'tracking', 'llm', 'gate', 'cut', 'quote',
     'retention', 'teaser', 'crawler', 'frontpage', 'relevanceHalfLife', 'relevanceReach', 'sections'] as const)
     .map(key => ({
       key,

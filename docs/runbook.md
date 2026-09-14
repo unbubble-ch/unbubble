@@ -340,6 +340,52 @@ embedding backfill after the databases are back.
 
 ---
 
+## Work on a copy of production
+
+Reproducing a defect from an empty local database means running the pipeline
+for hours to rebuild a week of crawled text, embeddings and reranker scores.
+Copy the state instead:
+
+    make sync-prod-db                       # application DB only
+    make sync-prod-db ARGS="--with-vectors" # plus the Qdrant collection
+
+The target dumps production's application database over SSH, verifies the
+dump by a full read, drops and recreates the local database, restores it, and
+runs the migrations of your checkout, so a branch that is ahead of production
+runs against its own schema. `--with-vectors` takes a Qdrant snapshot on the
+VPS, copies it over and restores it into the local Qdrant; without it the
+embed asset rebuilds vectors as it always did. Dagster's run history and
+Umami's analytics stay on the server. The script refuses to run in a checkout
+that is not `UNBUBBLE_ENVIRONMENT=local`. Dumps land in `backups/prod-sync/`,
+the last three kept.
+
+The pair-score cache comes along, so a replay of the clustering over the
+synced window costs almost no model calls:
+
+    uv run python -m unbubble_pipeline.experiments.replay_tracking --days 10
+
+---
+
+## Two stories are one event
+
+Since decision 0011 an article is assigned to exactly one story, so new
+duplicates should not form. Two live stories about one event can still exist
+-- the pre-tracking corpus held 44 such pairs -- and joining them is an
+operator's call, one pair at a time, with a reason:
+
+    make ops ARGS="merges"                              # pairs sharing >= 50% of the smaller
+    make ops ARGS="merge <newer-slug> <older-slug> --note 'same bus crash'"
+
+The newer story is folded into the older one. It keeps its row, its slug and
+its releases; its status becomes `merged`, its page answers with the keeper
+and the browser is sent to the keeper's URL with a permanent redirect, and it
+leaves every listing. The keeper gains the missing articles through the
+ordinary revision path, so it is re-synthesised and re-released with the
+wider coverage rather than patched. Merging the other way round is refused:
+readers keep the URL that has been shared longest.
+
+---
+
 ## Drop a source
 
 Removing an outlet from `seeds/outlets.yaml` stops the next poll and nothing

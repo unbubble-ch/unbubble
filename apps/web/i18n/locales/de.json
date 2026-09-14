@@ -484,6 +484,7 @@
         "Zwei spezialisierte KI-Modelle arbeiten hier hintereinander. Das erste liest einen Artikel und gibt einen Vektor mit {dimensions} Zahlen zurück. Dieser Vektor bildet den Inhalt mathematisch ab. Zwei Artikel zum selben Thema erhalten ähnliche Vektoren, egal ob der eine auf Deutsch und der andere auf Italienisch verfasst ist.",
         "Ähnliche Vektoren heissen aber: ähnliches Thema, nicht zwingend dasselbe Ereignis. Zwei Berichte über zwei verschiedene Auftritte derselben Politikerin landen direkt nebeneinander. Deshalb folgt ein zweites, auf Paare spezialisiertes Modell. Es liest ein Artikelpaar im Ganzen und gibt einen Wert zwischen 0 und 1 zurück: Handelt es sich um dasselbe Ereignis? Dieses zweite Modell bekommt nur Paare vorgelegt, deren Ähnlichkeit über einer ersten Schwelle liegt, weil diese Prüfung aufwendig ist.",
         "Sehr grosse Gruppen teilen wir entlang ihrer schwächsten Verbindungen weiter auf. Gruppen, die sich nicht sauber trennen lassen, verwerfen wir. Lieber zwei getrennte Storys als eine, die Zusammenhangloses vermischt.",
+        "Bevor wir neue Gruppen bilden, prüfen wir für jeden neuen Artikel zuerst, ob er zu einer Story gehört, die bereits läuft. Massstab dafür sind die Berichte, mit denen die Story begonnen hat, nicht die zuletzt dazugekommenen. So wächst eine Story mit dem Ereignis, aber nicht mit allem, was danach darüber geschrieben wird. Ein Artikel gehört immer nur zu einer Story. {openDays} Tage nach dem letzten neuen Bericht, spätestens {maxAgeDays} Tage nach dem ersten, ist eine Story abgeschlossen; was später zum Thema erscheint, wird eine eigene Story. Ob zwei Storys dasselbe Ereignis beschreiben, entscheidet keine Maschine: Zusammengelegt wird nur von Hand, und die alte Adresse führt dann zur verbleibenden Story.",
         "Wenn ein zweiter Titel denselben Text fast unverändert übernimmt, fällt das beim Vektorvergleich auf. Solche Kopien zählen als eine Stimme."
       ],
       "spaceCaption": "Abbildung 3. Eine Woche Artikel. Jedes Zeichen steht für {dimensions} Zahlen, gezeichnet auf zwei Achsen.",
@@ -565,6 +566,8 @@
         "similarityThresholdValue": "{cosineThreshold}",
         "rerankThreshold": "Reranker-Schwelle",
         "rerankThresholdValue": "{rerankThreshold}",
+        "tracking": "Laufende Storys",
+        "trackingValue": "Anschluss ab {attachThreshold}; offen bis {openDays} Tage nach dem letzten Bericht, höchstens {maxAgeDays} Tage",
         "llm": "Sprachmodell",
         "llmValue": "{modelExtraction} für die Notizen, {modelSynthesis} für den Vergleichstext, {modelReview} für die Freigabe",
         "llmValueSame": "{modelSynthesis} für Notizen, Vergleichstext und Freigabe",

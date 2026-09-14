@@ -33,6 +33,7 @@ from unbubble_core.models import (
 
 __all__ = [
     "latest_published_synthesis",
+    "merged_into",
     "published_headlines",
     "published_stories",
     "release",
@@ -56,6 +57,31 @@ def published_stories() -> Select[tuple[Story]]:
         )
         .where(Story.status == StoryStatus.PUBLISHED)
     )
+
+
+#: How many merges a slug is followed through. Two is the realistic maximum
+#: (a duplicate merged into a story that was itself later merged); the bound
+#: exists so a cycle cannot hang a request.
+MERGE_HOPS = 5
+
+
+def merged_into(db: Session, slug: str) -> uuid.UUID | None:
+    """The story a merged slug now leads to, or None if the slug is not a merged story."""
+    target: uuid.UUID | None = db.scalar(
+        select(Story.merged_into_id).where(Story.slug == slug, Story.status == StoryStatus.MERGED)
+    )
+    for _ in range(MERGE_HOPS):
+        if target is None:
+            return None
+        following: uuid.UUID | None = db.scalar(
+            select(Story.merged_into_id).where(
+                Story.id == target, Story.status == StoryStatus.MERGED
+            )
+        )
+        if following is None:
+            return target
+        target = following
+    return target
 
 
 def release_loads() -> tuple[Any, ...]:

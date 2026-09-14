@@ -3,15 +3,24 @@
 Tamedia runs a shared central newsroom whose articles appear under many
 mastheads. Counting that once is what makes "7 Artikel, 3 Redaktionen" honest,
 and surfacing it is itself a media-literacy feature (docs/product.md 1.2).
+
+The same machinery also collapses a newsroom's *own* re-publications. A live
+piece re-headlined under a new URL is the same text wearing a new slug, and
+before `update_chain_edges` existed each version was a separate article: SRF's
+bus-crash ticker became seven cards, seven members for the clusterer to score,
+and "27 Artikel" on a page a reader would count at twenty
+(docs/decisions/0011).
 """
 
 from __future__ import annotations
 
 import hashlib
+import re
 import uuid
 from collections import defaultdict
 from collections.abc import Mapping
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from urllib.parse import urlsplit
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -57,7 +66,7 @@ def near_duplicate_edges(
     return edges
 
 
-def identical_text_edges(session: Session, article_ids: list[uuid.UUID]) -> list[Edge]:
+def identical_text_edges(bodies: Mapping[uuid.UUID, str]) -> list[Edge]:
     """Edges between articles whose stored full text is identical.
 
     Scored 1.0 so they clear any threshold: there is nothing probabilistic about
@@ -76,15 +85,7 @@ def identical_text_edges(session: Session, article_ids: list[uuid.UUID]) -> list
     the embedding pass is already for.
     """
     digests: dict[str, list[uuid.UUID]] = defaultdict(list)
-    rows = session.execute(
-        select(ArticleContent.article_id, ArticleContent.fulltext).where(
-            ArticleContent.article_id.in_(article_ids),
-            ArticleContent.fulltext.isnot(None),
-        )
-    ).all()
-    for article_id, fulltext in rows:
-        if not fulltext:
-            continue
+    for article_id, fulltext in bodies.items():
         digest = hashlib.sha256(" ".join(fulltext.split()).encode()).hexdigest()
         digests[digest].append(article_id)
 
@@ -96,6 +97,122 @@ def identical_text_edges(session: Session, article_ids: list[uuid.UUID]) -> list
         first, *rest = sorted(members)
         edges.extend(Edge(a=first, b=other, score=1.0) for other in rest)
     return edges
+
+
+#: A run of at least six digits in a URL path. Blick (`-id22249217.html`), NZZ
+#: (`ld.10023365`), watson (`/474196443-`) and Tamedia (`-494245568096`) all
+#: carry the article's own id this way, and it survives a re-headlining.
+#: Six digits keeps dates and section numbers out.
+_URL_ARTICLE_ID = re.compile(r"\d{6,}")
+#: Word shingle length for the body overlap. Five words is long enough that a
+#: shared shingle is a shared sentence fragment, not a shared idiom.
+_SHINGLE = 5
+
+
+def url_article_id(url: str) -> str | None:
+    """The publisher's own article id, if the URL carries one.
+
+    The longest digit run in the path, on the observation that every outlet
+    that keeps an id in the URL makes it the longest number there. Only ever
+    compared between two URLs of the *same* outlet, so a coincidence across
+    publishers cannot join anything.
+    """
+    runs: list[str] = _URL_ARTICLE_ID.findall(urlsplit(url).path)
+    if not runs:
+        return None
+    return max(runs, key=len)
+
+
+def _shingles(text: str) -> set[str]:
+    words = text.split()
+    return {" ".join(words[i : i + _SHINGLE]) for i in range(max(0, len(words) - _SHINGLE + 1))}
+
+
+def body_overlap(a: str, b: str) -> float:
+    """Jaccard similarity of two bodies over word 5-grams.
+
+    An updated ticker keeps most of its earlier text, so the overlap is high; two
+    different pieces on one event by one newsroom share vocabulary but not
+    sentences, so it is low. Cheap enough to run on every same-outlet pair the
+    embedding retrieved.
+    """
+    left, right = _shingles(a), _shingles(b)
+    if not left or not right:
+        return 0.0
+    return len(left & right) / len(left | right)
+
+
+def update_chain_edges(
+    store: VectorStore,
+    by_id: dict[uuid.UUID, Article],
+    vectors: Mapping[uuid.UUID, list[float]],
+    bodies: Mapping[uuid.UUID, str],
+    settings: Settings,
+    window_start: datetime,
+) -> list[Edge]:
+    """Pairs that are one newsroom's article and its own later version.
+
+    Retrieved like near-duplicates, at a lower bar, and restricted to one
+    outlet and one language within ``update_chain_hours``. The lower bar alone
+    would be dangerous -- two *different* French articles on one event measured
+    0.953 and 0.959 -- so a pair is confirmed only by a shared URL article id or
+    by bodies that overlap at least ``update_chain_body_overlap_min``. Both are
+    deterministic and neither can join two different pieces.
+    """
+    edges: list[Edge] = []
+    seen: set[tuple[uuid.UUID, uuid.UUID]] = set()
+    span = timedelta(hours=settings.update_chain_hours)
+    for article_id, vector in vectors.items():
+        article = by_id[article_id]
+        for hit in store.neighbours(
+            vector,
+            limit=15,
+            since=window_start,
+            exclude_article_id=article_id,
+            score_threshold=settings.update_chain_similarity_min,
+        ):
+            other = by_id.get(hit.article_id)
+            if other is None or other.outlet_id != article.outlet_id:
+                continue
+            if other.language != article.language:
+                continue
+            if (
+                article.published_at is None
+                or other.published_at is None
+                or abs(article.published_at - other.published_at) > span
+            ):
+                continue
+            key = (min(article_id, hit.article_id), max(article_id, hit.article_id))
+            if key in seen:
+                continue
+            seen.add(key)
+            if not _same_piece(article, other, bodies, settings):
+                continue
+            edges.append(Edge(a=key[0], b=key[1], score=hit.score))
+    return edges
+
+
+def _same_piece(
+    a: Article, b: Article, bodies: Mapping[uuid.UUID, str], settings: Settings
+) -> bool:
+    id_a, id_b = url_article_id(a.url), url_article_id(b.url)
+    if id_a is not None and id_a == id_b:
+        return True
+    body_a, body_b = bodies.get(a.id), bodies.get(b.id)
+    if not body_a or not body_b:
+        return False
+    return body_overlap(body_a, body_b) >= settings.update_chain_body_overlap_min
+
+
+def load_bodies(session: Session, article_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """Stored full texts, for the two rules that read them here and nowhere downstream."""
+    rows = session.execute(
+        select(ArticleContent.article_id, ArticleContent.fulltext).where(
+            ArticleContent.article_id.in_(article_ids),
+            ArticleContent.fulltext.isnot(None),
+        )
+    ).all()
+    return {article_id: fulltext for article_id, fulltext in rows if fulltext}
 
 
 def assign_groups(
@@ -132,4 +249,12 @@ def assign_groups(
     return grouped, multi
 
 
-__all__ = ["assign_groups", "identical_text_edges", "near_duplicate_edges"]
+__all__ = [
+    "assign_groups",
+    "body_overlap",
+    "identical_text_edges",
+    "load_bodies",
+    "near_duplicate_edges",
+    "update_chain_edges",
+    "url_article_id",
+]

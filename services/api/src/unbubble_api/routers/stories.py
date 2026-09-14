@@ -22,6 +22,7 @@ from unbubble_api.mappers import (
 )
 from unbubble_api.queries import (
     latest_published_synthesis,
+    merged_into,
     published_headlines,
     published_stories,
     release_loads,
@@ -84,6 +85,16 @@ def get_story(
     slug: str, db: DbSession, language: CurrentLanguage, settings: AppSettings
 ) -> StoryDetail:
     story = db.scalar(published_stories().where(Story.slug == slug).options(*release_loads()))
+    if story is None:
+        # A merged story's slug stays a working address: it answers with the
+        # story it was folded into, and the page redirects to that slug
+        # (docs/decisions/0011). Followed through a chain of merges, bounded so
+        # a cycle written by hand cannot loop.
+        keeper = merged_into(db, slug)
+        if keeper is not None:
+            story = db.scalar(
+                published_stories().where(Story.id == keeper).options(*release_loads())
+            )
     if story is None:
         raise not_found("story")
 

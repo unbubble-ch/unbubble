@@ -25,6 +25,7 @@ from unbubble_core.models import Article, Outlet
 
 __all__ = [
     "SourceGroup",
+    "count_articles",
     "distinct_newsrooms",
     "group_sources",
     "is_confirmed_commentary",
@@ -130,6 +131,22 @@ def group_sources(articles: list[Article]) -> list[SourceGroup]:
 def distinct_newsrooms(articles: list[Article]) -> set[uuid.UUID]:
     """The newsrooms the story gate counts."""
     return {group.newsroom_id for group in group_sources(articles)}
+
+
+def count_articles(articles: list[Article]) -> int:
+    """How many pieces the story holds, for "7 Artikel, 3 Redaktionen".
+
+    A copy of one text under another masthead still counts -- that a Tamedia
+    piece appears as four articles from four titles is the point the number
+    makes. A newsroom's *own* re-publication of its text under a new headline
+    does not: SRF ran one bus-crash ticker under seven URLs in ten hours, and
+    "27 Artikel" for what a reader would count as twenty overstates coverage
+    in the product's own voice.
+    """
+    republished = sum(
+        len(copies) for group in group_sources(articles) for copies in group.republished.values()
+    )
+    return len(articles) - republished
 
 
 def is_confirmed_commentary(article: Article) -> bool:

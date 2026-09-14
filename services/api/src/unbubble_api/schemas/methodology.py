@@ -62,6 +62,18 @@ class ClusteringParameters(DisplaySchema):
     syndication_similarity_threshold: float
 
 
+class StoryTrackingParameters(DisplaySchema):
+    """How a new article joins a story that is already running (decision 0011)."""
+
+    #: Cross-encoder score against the story's founding reports, averaged over
+    #: the closest three, at which an article joins.
+    attach_threshold: float
+    #: Days after its newest article during which a story still takes articles.
+    open_days: int
+    #: Days after its earliest article after which a story takes nothing more.
+    max_age_days: int
+
+
 class StoryGateParameters(DisplaySchema):
     """When a cluster becomes a public story."""
 
@@ -151,6 +163,7 @@ class MethodologyParameters(DisplaySchema):
     ingestion: IngestionParameters
     embedding: EmbeddingParameters
     clustering: ClusteringParameters
+    tracking: StoryTrackingParameters
     story_gate: StoryGateParameters
     singletons: SingletonParameters
     commentary: CommentaryParameters
@@ -173,6 +186,8 @@ class StoryStats(DisplaySchema):
     candidate: int = 0
     held: int = 0
     retracted: int = 0
+    #: Folded into another story by an operator; the slug redirects there.
+    merged: int = 0
     #: Published *and* complete: a synthesis with a non-empty insight in every
     #: language. This is what `_published_stories` actually serves -- the
     #: number a reader sees is this one, not `published`.

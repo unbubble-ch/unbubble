@@ -81,6 +81,10 @@ The sharper finding is about a feature that did not exist when the benchmark was
 
 Rolling 7-day window over a sparse kNN graph from Qdrant. Thresholds are config values. Clusters are disposable and recreated by backfills; published stories are stable (see data model).
 
+**Track first, discover second** ([decision 0011](decisions/0011-track-then-discover.md)). Before any cluster is built, every article in the window that belongs to no story is tested against the *open* stories: Qdrant proposes the stories whose members it retrieves, and the cross-encoder scores it against each story's **anchors** — the reporting members of its first release — both directions, averaged over the three closest. It joins its single best story at or above `story_attach_threshold`, or none. Only what attached nowhere is clustered, so a discovery cluster holds articles about events no story covers yet. A story is open while its newest member is younger than `story_open_days` and its earliest younger than `story_max_age_days`; a closed story never reopens, and a later article about the subject starts a new story. Clustering, tracking and the gate see one article per text: syndicated copies and a newsroom's own re-headlined versions (`update_chain_edges`) follow their primary into the membership.
+
+This replaced rebuilding the window and recognising stories by article overlap. Measured on production a week after the story table was rebuilt (2026-09-14): any event larger than `cluster_max_size` split into fragments every hour, a fragment overlapping its story below 50 % was minted as a new one, and the same cluster matched two stories and fed both — 35 published stories for one election, 368 of 2974 memberships in more than one story, 44 published pairs sharing half their articles. The merge proposals the old path logged had no reader. With assignment as a function, an article is in one story or none, and merging two live stories is an operator's decision (`ops merge`), which keeps the loser's URL as a redirect.
+
 Retrieval and discrimination are **separate stages with separate models**: a bi-encoder retrieves candidates into Qdrant, and a cross-encoder reranker (`BAAI/bge-reranker-v2-m3`) decides which candidate pairs are actually the same event. This split is not an optimisation, it is the difference between working and not working. Cosine similarity cannot make the second decision at all: measured over real clusters it scores genuine pairs 0.845 and junk pairs 0.843. The reranker scores the same sets 0.835 and 0.032. Adding it took cross-language stories from 5 to 18 and eliminated every incoherent cluster.
 
 Reranker scores are cached in `pair_score`, keyed on the ordered article pair and the model name. Article text never changes, so the cache is trivially correct, and it is what keeps an hourly run proportional to newly arrived articles: a full re-score of one day is ~4 minutes on a GPU, the second run is under 4 seconds.
@@ -289,7 +293,10 @@ story_release_source
   release_id, article_id, is_commentary
   topic_similarity, event_score   present only for commentary
 
-story_merge         log table for "these two stories are actually one"
+story_merge         record of merges an operator executed ("these two stories
+                    are one event"); the merged story keeps its row and slug,
+                    status 'merged', and `story.merged_into_id` says where the
+                    URL now leads
   id, from_story_id, into_story_id, reason, created_at
 
 synthesis           versioned, per language, append-only, never overwritten
@@ -314,7 +321,7 @@ synthesis_review    the eval harness
 Rules the contractor must respect:
 
 - The gate counts distinct `newsroom_id` through outlet -> newsroom, with syndication groups collapsed. Denormalize onto `story` at promotion and display both article and newsroom counts.
-- Re-clustering may propose merges into existing stories (logged in `story_merge`) but never deletes or silently changes a published story, its slug, or its URL.
+- Nothing automatic merges, deletes or silently changes a published story, its slug or its URL. Articles join a story through tracking; two live stories become one only when an operator merges them, and the merged slug then redirects to the keeper (decision 0011).
 - Clustering and commentary modify working state only. Publication locks the story, verifies all three syntheses still describe its current `source_revision`, snapshots the exact reader-facing sources, and atomically moves `published_release_id`. The API reads only that immutable release. A failed or superseded build leaves the previous release unchanged.
 - Qdrant point payload: article_id, outlet_id, language, published_at only. Nothing display-worthy, nothing full-text.
 - Labeled reference data (rating dimension labels, topic tags, later the vote entity) carries trilingual names as an i18n jsonb on the row: `{"de": ..., "fr": ..., "it": ...}`.

@@ -114,6 +114,9 @@ class StoryStatus(StrEnum):
     PUBLISHED = "published"
     HELD = "held"
     RETRACTED = "retracted"
+    #: Folded into an older story of the same event by an operator. The slug
+    #: stays a working URL that leads to the keeper; nothing else is served.
+    MERGED = "merged"
 
 
 class SynthesisStatus(StrEnum):

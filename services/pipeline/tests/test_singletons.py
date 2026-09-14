@@ -189,3 +189,47 @@ def test_without_a_reranker_the_filter_is_skipped_not_failed() -> None:
     articles, clustered, rates, vectors, lone, _member = _one_candidate()
     chosen = choose(articles, clustered, vectors, {}, rates, SETTINGS)
     assert [c.article_id for c in chosen] == [lone]
+
+
+# -- the two guards added after the rebuilt-corpus misfire (docs/decisions/0011)
+
+
+def test_a_daily_digest_is_not_a_perspective() -> None:
+    """The Weltwoche piece published as a unique perspective on 2026-09-07."""
+    from unbubble_pipeline.clustering.singletons import looks_like_digest
+
+    assert looks_like_digest(
+        "Erdrutschsieg für die AfD, Erkenntnisse aus der Schweiz. Amoklauf: Dickes Lob für "
+        "Aargauer Polizeibehörden. ETH-Forscher fordern neue Kernkraftwerke. Unsere "
+        "Topdiplomatin Budliger-Artieda macht sich Sorgen über die Schweiz"
+    )
+    assert not looks_like_digest("Neutralitätsinitiative: Neutral für Putins Kriegskassen?")
+    assert not looks_like_digest("Merz reagiert. Die CDU sucht nach Antworten")
+    assert not looks_like_digest("Ein Titel mit Dr. Müller und 3.5 Prozent")
+
+
+def test_a_digest_is_never_eligible() -> None:
+    from unbubble_pipeline.clustering.singletons import _eligible
+
+    essay_id = uuid.UUID(int=1)
+    digest = _Article(essay_id, "Erstens passiert. Zweitens passiert. Drittens passiert auch.")
+    essay = _Article(essay_id, "Ein Essay über die Neutralität")
+    articles = {uuid.UUID(int=10): digest, uuid.UUID(int=11): essay}
+
+    assert _eligible(articles, set(), {essay_id}, {}) == [uuid.UUID(int=11)]  # type: ignore[arg-type]
+
+
+def test_a_young_story_table_cannot_qualify_anyone() -> None:
+    """The morning after the story table was rebuilt, membership was empty,
+    every outlet read as unclustered, and 21 singletons were minted in two
+    days. The rate is not read until the oldest story is a week old."""
+    from datetime import UTC, datetime, timedelta
+
+    from unbubble_pipeline.clustering.singletons import enough_history
+
+    now = datetime(2026, 9, 14, tzinfo=UTC)
+    assert not enough_history(None, now=now, settings=SETTINGS)
+    assert not enough_history(now - timedelta(days=2), now=now, settings=SETTINGS)
+    assert enough_history(
+        now - timedelta(days=SETTINGS.singleton_min_history_days), now=now, settings=SETTINGS
+    )

@@ -41,6 +41,7 @@ will tell you to.
 | --- | --- |
 | `make install` / `make bootstrap` | first run |
 | `make up` / `make down` | local Postgres and Qdrant |
+| `make sync-prod-db` | copy production's database (and with `ARGS="--with-vectors"` its vectors) into the local stack |
 | `make api` / `make web` / `make dagster` | the three dev servers |
 | `make check` | everything CI runs |
 | `make fmt` | format and autofix, both languages |

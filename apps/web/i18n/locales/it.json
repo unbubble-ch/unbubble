@@ -535,6 +535,7 @@
         "Qui lavorano in sequenza due modelli di IA specializzati. Il primo legge un articolo e ne ricava un vettore di {dimensions} numeri. Questo vettore rappresenta matematicamente il contenuto. Due articoli sullo stesso tema ottengono vettori simili, indipendentemente dal fatto che uno sia scritto in tedesco e l'altro in italiano.",
         "Ma vettori simili significano: tema simile, non necessariamente lo stesso evento. Due articoli su due apparizioni diverse della stessa personalità politica finiscono proprio vicini. Per questo interviene un secondo modello, specializzato nelle coppie. Legge una coppia di articoli nel suo insieme e restituisce un valore tra 0 e 1: si tratta dello stesso evento? Questo secondo modello riceve solo le coppie la cui somiglianza supera una prima soglia, perché questa verifica è costosa.",
         "I gruppi molto grandi li suddividiamo ulteriormente lungo i loro legami più deboli. I gruppi che non si possono separare in modo pulito li scartiamo. Meglio due storie separate che una sola che mescola cose senza nesso.",
+        "Prima di formare nuovi gruppi, per ogni nuovo articolo verifichiamo anzitutto se appartiene a una storia già in corso. Il metro sono gli articoli con cui la storia è iniziata, non gli ultimi arrivati. Così una storia cresce con l'evento, ma non con tutto ciò che se ne scriverà dopo. Un articolo appartiene sempre a una sola storia. {openDays} giorni dopo l'ultimo nuovo articolo, al più tardi {maxAgeDays} giorni dopo il primo, una storia è chiusa; ciò che esce più tardi sul tema diventa una storia a sé. Che due storie descrivano lo stesso evento non lo decide una macchina: si uniscono solo a mano, e il vecchio indirizzo porta poi alla storia rimasta.",
         "Quando una seconda testata riprende lo stesso testo quasi immutato, il confronto dei vettori se ne accorge. Copie di questo tipo contano come un'unica voce."
       ],
       "spaceCaption": "Figura 3. Una settimana di articoli. Ogni simbolo rappresenta {dimensions} numeri, proiettati su due assi.",
@@ -616,6 +617,8 @@
         "similarityThresholdValue": "{cosineThreshold}",
         "rerankThreshold": "Soglia del reranker",
         "rerankThresholdValue": "{rerankThreshold}",
+        "tracking": "Storie in corso",
+        "trackingValue": "si aggiunge da {attachThreshold}; aperta fino a {openDays} giorni dopo l'ultimo articolo, al massimo {maxAgeDays} giorni",
         "llm": "Modello linguistico",
         "llmValue": "{modelExtraction} per le note, {modelSynthesis} per il testo comparativo, {modelReview} per l'approvazione",
         "llmValueSame": "{modelSynthesis} per note, testo comparativo e approvazione",
