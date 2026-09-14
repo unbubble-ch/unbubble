@@ -45,6 +45,7 @@ from unbubble_api.schemas import (
     SourceStats,
     StoryGateParameters,
     StoryStats,
+    StoryTrackingParameters,
     SynthesisParameters,
     SynthesisStats,
     TriageStats,
@@ -119,6 +120,11 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             max_cluster_size=settings.cluster_max_size,
             entity_boost=settings.cluster_entity_boost,
             syndication_similarity_threshold=settings.syndication_similarity_threshold,
+        ),
+        tracking=StoryTrackingParameters(
+            attach_threshold=settings.story_attach_threshold,
+            open_days=settings.story_open_days,
+            max_age_days=settings.story_max_age_days,
         ),
         story_gate=StoryGateParameters(
             min_newsrooms=settings.story_gate_min_newsrooms,

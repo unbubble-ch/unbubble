@@ -881,6 +881,7 @@ export type MethodologyParameters = {
     singletons: SingletonParameters;
     story_gate: StoryGateParameters;
     synthesis: SynthesisParameters;
+    tracking: StoryTrackingParameters;
 };
 
 /**
@@ -1836,6 +1837,26 @@ export type StorySummary = {
      * Unique Perspective
      */
     unique_perspective?: boolean;
+};
+
+/**
+ * StoryTrackingParameters
+ *
+ * How a new article joins a story that is already running (decision 0011).
+ */
+export type StoryTrackingParameters = {
+    /**
+     * Attach Threshold
+     */
+    attach_threshold: number;
+    /**
+     * Max Age Days
+     */
+    max_age_days: number;
+    /**
+     * Open Days
+     */
+    open_days: number;
 };
 
 /**

@@ -1250,12 +1250,16 @@
           },
           "synthesis": {
             "$ref": "#/components/schemas/SynthesisParameters"
+          },
+          "tracking": {
+            "$ref": "#/components/schemas/StoryTrackingParameters"
           }
         },
         "required": [
           "ingestion",
           "embedding",
           "clustering",
+          "tracking",
           "story_gate",
           "singletons",
           "commentary",
@@ -2972,6 +2976,31 @@
           "newsroom_count"
         ],
         "title": "StorySummary",
+        "type": "object"
+      },
+      "StoryTrackingParameters": {
+        "additionalProperties": false,
+        "description": "How a new article joins a story that is already running (decision 0011).",
+        "properties": {
+          "attach_threshold": {
+            "title": "Attach Threshold",
+            "type": "number"
+          },
+          "max_age_days": {
+            "title": "Max Age Days",
+            "type": "integer"
+          },
+          "open_days": {
+            "title": "Open Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attach_threshold",
+          "open_days",
+          "max_age_days"
+        ],
+        "title": "StoryTrackingParameters",
         "type": "object"
       },
       "SynthesisClaim": {

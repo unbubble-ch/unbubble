@@ -535,6 +535,7 @@
         "Deux modèles d'IA spécialisés travaillent ici l'un après l'autre. Le premier lit un article et en tire un vecteur de {dimensions} nombres. Ce vecteur représente mathématiquement le contenu. Deux articles sur le même sujet reçoivent des vecteurs semblables, que l'un soit rédigé en allemand et l'autre en italien.",
         "Mais des vecteurs semblables signifient : sujet semblable, pas forcément même événement. Deux comptes rendus sur deux apparitions différentes de la même personnalité politique se retrouvent juste côte à côte. C'est pourquoi intervient un second modèle, spécialisé dans les paires. Il lit une paire d'articles dans son ensemble et retourne une valeur entre 0 et 1 : s'agit-il du même événement ? Ce second modèle ne reçoit que les paires dont la similarité dépasse un premier seuil, car cette vérification est coûteuse.",
         "Les groupes très volumineux, nous les divisons encore le long de leurs liens les plus faibles. Les groupes qui ne peuvent pas être séparés proprement, nous les écartons. Mieux vaut deux sujets distincts qu'un seul qui mélange des éléments sans rapport.",
+        "Avant de former de nouveaux groupes, nous vérifions d'abord, pour chaque nouvel article, s'il appartient à un sujet déjà en cours. La référence, ce sont les articles par lesquels le sujet a commencé, pas les derniers arrivés. Un sujet grandit ainsi avec l'événement, mais pas avec tout ce qui s'écrira ensuite à son propos. Un article n'appartient jamais qu'à un seul sujet. {openDays} jours après le dernier nouvel article, et au plus tard {maxAgeDays} jours après le premier, un sujet est clos ; ce qui paraît plus tard sur le thème devient un sujet à part. Aucune machine ne décide que deux sujets décrivent le même événement : la fusion se fait uniquement à la main, et l'ancienne adresse mène alors au sujet conservé.",
         "Quand un second titre reprend le même texte presque sans le modifier, la comparaison des vecteurs le révèle. De telles copies ne comptent que pour une seule voix."
       ],
       "spaceCaption": "Illustration 3. Une semaine d'articles. Chaque signe représente {dimensions} nombres, projetés sur deux axes.",
@@ -616,6 +617,8 @@
         "similarityThresholdValue": "{cosineThreshold}",
         "rerankThreshold": "Seuil du reranker",
         "rerankThresholdValue": "{rerankThreshold}",
+        "tracking": "Sujets en cours",
+        "trackingValue": "rattachement dès {attachThreshold} ; ouvert jusqu'à {openDays} jours après le dernier article, {maxAgeDays} jours au plus",
         "llm": "Modèle de langue",
         "llmValue": "{modelExtraction} pour les notes, {modelSynthesis} pour le texte comparatif, {modelReview} pour la validation",
         "llmValueSame": "{modelSynthesis} pour les notes, le texte comparatif et la validation",
