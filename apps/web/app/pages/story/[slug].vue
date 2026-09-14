@@ -26,14 +26,22 @@ const keeperPath = computed(() => {
   const served = story.value?.slug
   return served && served !== slug.value ? localePath(`/story/${served}`) : null
 })
+// `navigateTo` needs the Nuxt instance, and by the time a prefetch or a
+// watcher runs, setup has returned and the instance is gone from the call
+// stack (Nuxt E1001). `runWithContext` puts it back for the one call.
+const nuxtApp = useNuxtApp()
 if (import.meta.server) {
   onServerPrefetch(async () => {
     await refresh().catch(() => undefined)
-    if (keeperPath.value) await navigateTo(keeperPath.value, { redirectCode: 301, replace: true })
+    if (keeperPath.value) {
+      await nuxtApp.runWithContext(() =>
+        navigateTo(keeperPath.value!, { redirectCode: 301, replace: true })
+      )
+    }
   })
 } else {
   watch(keeperPath, (path) => {
-    if (path) navigateTo(path, { replace: true })
+    if (path) nuxtApp.runWithContext(() => navigateTo(path, { replace: true }))
   }, { immediate: true })
 }
 
