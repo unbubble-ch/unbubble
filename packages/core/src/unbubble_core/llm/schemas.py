@@ -126,6 +126,12 @@ class PerspectiveParagraph(BaseModel):
     #: whichever piece happened to carry framing evidence -- a Bundestag report's
     #: row once wore the reading of the same newsroom's election commentary.
     is_commentary: bool = False
+    #: Digest of the exact prompt this card was written from -- the framing
+    #: evidence, the outlet profile, the language. A re-write of the story
+    #: whose input for this outlet is unchanged copies the card instead of
+    #: paying for the same answer again; the digest is what "unchanged" means.
+    #: None on cards written before this existed, which are never reused.
+    input_digest: str | None = None
 
 
 class ArticlePerspective(BaseModel):

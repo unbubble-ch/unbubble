@@ -253,7 +253,16 @@ def synthesis_read(synthesis: Synthesis) -> SynthesisRead:
         headline=synthesis.headline,
         insight=str(sections["insight"]),
         shared_facts=str(sections["shared_facts"]),
-        perspectives=[Perspective.model_validate(item) for item in sections["perspectives"]],
+        # The pipeline keeps bookkeeping on a stored card (the digest of the
+        # prompt it came from) that is not part of what is served; only the
+        # display schema's own fields pass, and `extra="forbid"` still guards
+        # against anything reaching the wire by accident.
+        perspectives=[
+            Perspective.model_validate(
+                {key: value for key, value in item.items() if key in Perspective.model_fields}
+            )
+            for item in sections["perspectives"]
+        ],
         blind_spots=str(sections["blind_spots"]),
         claims=synthesis.claims,
         model=synthesis.model,

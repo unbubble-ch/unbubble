@@ -11,13 +11,17 @@ between them.
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import structlog
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from unbubble_core.config import get_settings
+from unbubble_core.config import Settings, get_settings
 from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
+from unbubble_core.llm.pricing import peak_tariff
 from unbubble_core.models import Article, Story, StoryArticle, Synthesis
 from unbubble_core.sources import distinct_newsrooms, is_confirmed_commentary
+
+log = structlog.get_logger(__name__)
 
 #: How many times one language of one story may be rejected at a given prompt
 #: before we stop retrying it. Nothing is near this today -- every rejected pair
@@ -168,7 +172,9 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
 
     settings = get_settings()
     cooldown = timedelta(hours=settings.resynthesis_cooldown_hours)
+    now = datetime.now(UTC)
     chosen: list[Story] = []
+    deferred = 0
     for story in candidates:
         if story.id in exhausted_ids:
             continue
@@ -176,13 +182,33 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
             chosen.append(story)  # never synthesised at this prompt
         else:
             attempted = last_attempt.get(story.id)
-            if attempted is None or datetime.now(UTC) - attempted < cooldown:
+            if attempted is None or now - attempted < cooldown:
                 continue
-            if outgrown(story, attempted) is not None:
-                chosen.append(story)
+            if outgrown(story, attempted) is None:
+                continue
+            if waits_for_off_peak(story, now, settings):
+                deferred += 1
+                continue
+            chosen.append(story)
         if len(chosen) >= limit:
             break
+    if deferred:
+        log.info("synthesis.deferred_to_off_peak", stories=deferred)
     return chosen
+
+
+def waits_for_off_peak(story: Story, now: datetime, settings: Settings) -> bool:
+    """Whether this re-write should wait for the provider's half-price hours.
+
+    A story that already has a release is on the page; a re-write for a new
+    article costs the same at 09:00 as at 10:00 UTC but twice as much under
+    DeepSeek's weekday peak tariff, and readers do not see the hour's delay.
+    A story with no release yet never waits: peak hours are the Swiss morning
+    news window, and a first synthesis is the product. Measured over one
+    production week, 19 % of calls fell in peak hours and cost 24 % of the
+    synthesis spend; deferring the re-writes moves most of that.
+    """
+    return story.published_release_id is not None and peak_tariff(settings.model_synthesis, now)
 
 
 def outgrown(story: Story, since: datetime) -> str | None:

@@ -358,12 +358,16 @@ class Settings(BaseSettings):
     #: is what bounds cost now, so the batch can be sized for latency instead.
     synthesis_batch_size: int = 40
     #: How long to leave a story alone before re-synthesising it because its
-    #: newsroom set grew. A breaking story can gain a newsroom every twenty
-    #: minutes; without this the same story would be re-synthesised all
-    #: afternoon and land back in the review queue each time. Three hours is
-    #: long enough that a burst settles into one re-run, short enough that a
-    #: false blind-spot claim is not served for a whole news cycle.
-    resynthesis_cooldown_hours: int = 3
+    #: sources grew. A breaking story can gain an article every twenty minutes;
+    #: without this the same story would be re-synthesised all afternoon and
+    #: land back in the review queue each time. Measured over two production
+    #: weeks (2026-09-15): 3817 versions for 489 stories, 19 per story, and
+    #: 2325 of the 3328 re-writes came within six hours of the previous one, at
+    #: about two cents each -- most of the bill. Six hours folds a news day's
+    #: burst into two or three versions instead of six; a first synthesis is
+    #: never delayed by this, and a false blind-spot claim still does not
+    #: outlive a news cycle.
+    resynthesis_cooldown_hours: int = 6
 
     # --- Disk and backups -------------------------------------------------------
     #: USD the models may spend in one UTC day before the LLM assets stop

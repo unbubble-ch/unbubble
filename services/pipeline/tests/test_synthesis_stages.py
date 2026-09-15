@@ -702,3 +702,39 @@ def test_coverage_breakdown_ignores_a_report_provisionally_linked_as_commentary(
 
     assert covered == {"de"}
     assert "Romandie: keine Redaktion" in lines
+
+
+class TestOffPeakDeferral:
+    """A released story's re-write waits for the half-price hours; a first synthesis never does."""
+
+    from datetime import UTC as _UTC
+    from datetime import datetime as _dt
+
+    PEAK = _dt(2026, 9, 14, 8, 0, tzinfo=_UTC)  # Monday 08:00 UTC
+    OFF_PEAK = _dt(2026, 9, 14, 12, 0, tzinfo=_UTC)
+
+    def test_only_released_stories_wait_and_only_at_peak(  # type: ignore[no-untyped-def]
+        self, settings, monkeypatch
+    ) -> None:
+        from types import SimpleNamespace
+
+        from unbubble_pipeline.synthesis.selection import waits_for_off_peak
+
+        # The model fields are read through their env aliases, not by name.
+        monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "deepseek-flash")
+        deepseek = settings()
+        released = SimpleNamespace(published_release_id="r1")
+        fresh = SimpleNamespace(published_release_id=None)
+        assert waits_for_off_peak(released, self.PEAK, deepseek)  # type: ignore[arg-type]
+        assert not waits_for_off_peak(released, self.OFF_PEAK, deepseek)  # type: ignore[arg-type]
+        assert not waits_for_off_peak(fresh, self.PEAK, deepseek)  # type: ignore[arg-type]
+
+    def test_a_flat_tariff_never_waits(self, settings, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        from types import SimpleNamespace
+
+        from unbubble_pipeline.synthesis.selection import waits_for_off_peak
+
+        monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "deepseek-v4-flash-0731")
+        flat = settings()
+        released = SimpleNamespace(published_release_id="r1")
+        assert not waits_for_off_peak(released, self.PEAK, flat)  # type: ignore[arg-type]
