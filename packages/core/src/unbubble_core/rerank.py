@@ -69,6 +69,11 @@ class Reranker:
         """Provider-reported tokens consumed by this client instance."""
         return self._total_tokens
 
+    @property
+    def requests(self) -> int:
+        """HTTP requests this client instance has made, for callers with a budget."""
+        return self._request_count
+
     #: Candidates per HTTP request. text-embeddings-inference rejects a request
     #: body over about 2 MB with `413 Payload Too Large`, and once articles
     #: carried full bodies a single story's member texts crossed that line:
@@ -138,18 +143,25 @@ class Reranker:
             provider_delay = float(retry_after) if retry_after is not None else 0.0
         except ValueError:
             provider_delay = 0.0
-        return max(
-            provider_delay,
-            self.settings.reranker_rate_limit_backoff_seconds * (attempt + 1),
-        )
+        return max(provider_delay, self._backoff(attempt))
+
+    def _backoff(self, attempt: int) -> float:
+        """Escalating wait before a transient failure is tried again."""
+        return self.settings.reranker_rate_limit_backoff_seconds * (attempt + 1)
 
     def _send(self, url: str, headers: dict[str, str], payload: dict[str, Any]) -> httpx.Response:
-        """POST once, retrying only the rate limit the hosted account imposes.
+        """POST, retrying only what a later attempt can fix.
 
-        Anything else becomes RerankerUnavailableError immediately, because the
-        caller's only correct response to an unreachable reranker is to fail.
+        Transient answers -- the hosted account's 429, a gateway's 5xx, a
+        dropped connection -- are tried again with an escalating wait. On
+        2026-09-15 two 502s from the hosted service each killed a ten-minute
+        linker step that then started from zero; a retry thirty seconds later
+        would have cost thirty seconds. Everything else becomes
+        RerankerUnavailableError at once, because a 4xx will not improve by
+        waiting and the caller's only correct response to an unreachable
+        reranker is to fail rather than degrade.
         """
-        attempts = self.settings.reranker_rate_limit_retries + 1 if self._hosted else 1
+        attempts = self.settings.reranker_rate_limit_retries + 1
         for attempt in range(attempts):
             if self._hosted:
                 _pace_hosted(self.settings.reranker_min_interval_seconds)
@@ -163,11 +175,28 @@ class Reranker:
                 response.raise_for_status()
                 return response
             except httpx.HTTPStatusError as exc:
-                if exc.response.status_code != 429 or attempt == attempts - 1:
+                status = exc.response.status_code
+                transient = status == 429 or status >= 500
+                if not transient or attempt == attempts - 1:
                     raise RerankerUnavailableError(f"{url}: {exc}") from exc
-                delay = self._rate_limit_delay(exc, attempt)
+                if status == 429:
+                    delay = self._rate_limit_delay(exc, attempt)
+                else:
+                    delay = self._backoff(attempt)
                 log.warning(
-                    "reranker.rate_limited",
+                    "reranker.transient_error",
+                    status=status,
+                    attempt=attempt + 1,
+                    sleeping_seconds=delay,
+                )
+                time.sleep(delay)
+            except httpx.TransportError as exc:
+                if attempt == attempts - 1:
+                    raise RerankerUnavailableError(f"{url}: {exc}") from exc
+                delay = self._backoff(attempt)
+                log.warning(
+                    "reranker.transient_error",
+                    error=type(exc).__name__,
                     attempt=attempt + 1,
                     sleeping_seconds=delay,
                 )

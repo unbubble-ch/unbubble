@@ -42,9 +42,8 @@ from unbubble_core.vectors import ArticlePoint, VectorStore
 from unbubble_pipeline.assets.classification import classify_opinion
 from unbubble_pipeline.assets.ingestion import fetch_fulltext
 from unbubble_pipeline.clustering import ClusterParams, group, syndication_groups
-from unbubble_pipeline.clustering.commentary import candidates as commentary_candidates
+from unbubble_pipeline.clustering.commentary import accepts_new_candidates, published_stories
 from unbubble_pipeline.clustering.commentary import link_commentary as link_story_commentary
-from unbubble_pipeline.clustering.commentary import published_stories
 from unbubble_pipeline.clustering.debates import anchor_scores, topic_edges
 from unbubble_pipeline.clustering.debates import decide as decide_debate
 from unbubble_pipeline.clustering.embedding import (
@@ -843,34 +842,45 @@ def link_commentary(
         # no link at all.
         raise RerankerUnavailableError(settings.reranker_api_base)
 
-    linked = members_without_vectors = 0
+    linked = members_without_vectors = frozen = deferred = 0
+    now = datetime.now(UTC)
     with db.session() as session:
         stories = published_stories(session)
+        # Newest first, so a run that hits its request budget spends it on the
+        # stories whose pools are still moving.
+        stories.sort(key=lambda story: story.last_activity_at or now, reverse=True)
         for story in stories:
-            _, pool = commentary_candidates(
-                session,
-                story,
-                store,
-                window_days=settings.commentary_window_days,
-                per_member=settings.commentary_neighbours,
-                topic_min=settings.commentary_topic_min,
-            )
-            texts = {
-                member.article_id: embeddable_text(member.article)
-                for member in story.story_articles
-            }
-            texts.update({article.id: embeddable_text(article) for article, _ in pool})
+            # A story whose candidate window has closed can gain nothing from
+            # another look and keeps the links it has; re-scoring it every run
+            # was most of this asset's 21 to 26 minutes (measured 2026-09-15).
+            if not accepts_new_candidates(story, settings.commentary_window_days, now):
+                frozen += 1
+                continue
+            # The budget bounds the run whatever the cache holds. A cold cache
+            # after a deploy would otherwise take hours and block every ingest
+            # tick; the stories left over keep their links and get their turn
+            # next run, by which time the cache is warmer.
+            if scorer.requests >= settings.commentary_max_requests_per_run:
+                deferred += 1
+                continue
             got, unvectorised = link_story_commentary(
                 session,
                 story,
                 store=store,
-                texts=texts,
                 reranker=scorer,
                 settings=settings,
             )
             linked += got
             members_without_vectors += unvectorised
-        context.log.info("linked %d commentary articles across %d stories", linked, len(stories))
+        context.log.info(
+            "linked %d commentary articles across %d stories "
+            "(%d frozen, %d deferred to the next run, %d reranker requests)",
+            linked,
+            len(stories) - frozen - deferred,
+            frozen,
+            deferred,
+            scorer.requests,
+        )
         if members_without_vectors:
             context.log.warning(
                 "%d story members had no vector; their stories drew fewer commentary candidates",
@@ -880,7 +890,10 @@ def link_commentary(
         linked,
         metadata={
             "linked": linked,
-            "stories": len(stories),
+            "stories": len(stories) - frozen - deferred,
+            "stories_frozen": frozen,
+            "stories_deferred": deferred,
+            "reranker_requests": scorer.requests,
             "members_without_vectors": members_without_vectors,
         },
     )

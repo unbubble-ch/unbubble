@@ -153,6 +153,8 @@ class FakeSession:
 class _Rows:
     def __init__(self, rows: list[Any]) -> None:
         self._rows = rows
+        #: What a bulk DELETE/UPDATE reports; the fake never deletes anything.
+        self.rowcount = 0
 
     def all(self) -> list[Any]:
         return list(self._rows)
@@ -193,6 +195,10 @@ class FakeReranker:
         self.healthy = healthy
         self.total_tokens = 0
         self.calls: list[tuple[str, list[str]]] = []
+
+    @property
+    def requests(self) -> int:
+        return len(self.calls)
 
     def score(self, query: str, candidates: list[str]) -> list[RerankResult]:
         self.calls.append((query, candidates))

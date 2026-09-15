@@ -476,6 +476,13 @@ class Settings(BaseSettings):
     #: commentary this whole feature exists for.
     commentary_neighbours: int = 20
     commentary_rerank_max: int = 12
+    #: Reranker requests one linker run may spend before the remaining stories
+    #: wait for the next run, newest first. Bounds the run whatever the cache
+    #: holds: on an empty cache 354 open stories times up to 24 requests each is
+    #: close to three hours at the hosted pace, which would block every ingest
+    #: tick until it finished. 600 requests is about 13 minutes; a warm cache
+    #: needs a few dozen.
+    commentary_max_requests_per_run: int = 600
 
     # --- Clustering and the story gate ------------------------------------------
     #: Cosine above which a retrieved pair becomes an edge candidate.
@@ -825,9 +832,12 @@ class Settings(BaseSettings):
     #: a small margin for health probes and another process sharing the token;
     #: local TEI calls are not paced.
     reranker_min_interval_seconds: float = 1.3
-    #: A 429 can still occur when another process uses the same account. Retry
-    #: that request locally instead of making Dagster restart the whole asset
-    #: and repay every uncached score from the rolled-back transaction.
+    #: A 429 can still occur when another process uses the same account, and a
+    #: hosted gateway answers 502 now and then (twice in one linker step on
+    #: 2026-09-15). Retry that request locally, with an escalating wait,
+    #: instead of making Dagster restart the whole asset and repay every
+    #: uncached score from the rolled-back transaction. The names say "rate
+    #: limit" for history; the same schedule covers every transient answer.
     reranker_rate_limit_backoff_seconds: float = 10.0
     reranker_rate_limit_retries: int = 3
     #: Average-linkage cut used to split each blob, in reranker distance

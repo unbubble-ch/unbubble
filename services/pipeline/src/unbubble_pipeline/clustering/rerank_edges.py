@@ -8,19 +8,21 @@ articles rather than to the size of the window.
 
 import uuid
 from collections import defaultdict
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 
 import structlog
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from unbubble_core.models import PairScore
+from unbubble_core.models import DirectedScore, PairScore
 from unbubble_core.rerank import Reranker
 
 log = structlog.get_logger(__name__)
 
 Pair = tuple[uuid.UUID, uuid.UUID]
+#: (query article, document article) -- the direction is the point, see `score_directed`.
+Directed = tuple[uuid.UUID, uuid.UUID]
 CHECKPOINT_PAIRS = 500
 
 
@@ -68,6 +70,45 @@ def store(session: Session, scores: dict[Pair, float], model: str) -> None:
         )
 
 
+def load_directed(session: Session, pairs: set[Directed], model: str) -> dict[Directed, float]:
+    if not pairs:
+        return {}
+    cached: dict[Directed, float] = {}
+    wanted_all = list(pairs)
+    for start in range(0, len(wanted_all), 2000):
+        chunk = wanted_all[start : start + 2000]
+        rows = session.scalars(
+            select(DirectedScore).where(
+                DirectedScore.model == model,
+                DirectedScore.query_article_id.in_({q for q, _ in chunk}),
+                DirectedScore.doc_article_id.in_({d for _, d in chunk}),
+            )
+        ).all()
+        wanted = set(chunk)
+        for row in rows:
+            key = (row.query_article_id, row.doc_article_id)
+            if key in wanted:
+                cached[key] = row.score
+    return cached
+
+
+def store_directed(session: Session, scores: dict[Directed, float], model: str) -> None:
+    if not scores:
+        return
+    rows = [
+        {"query_article_id": q, "doc_article_id": d, "model": model, "score": score}
+        for (q, d), score in scores.items()
+    ]
+    for start in range(0, len(rows), 1000):
+        statement = insert(DirectedScore).values(rows[start : start + 1000])
+        session.execute(
+            statement.on_conflict_do_update(
+                index_elements=["query_article_id", "doc_article_id", "model"],
+                set_={"score": statement.excluded.score},
+            )
+        )
+
+
 class _Checkpoint:
     """Buffers scores whose symmetry decision is final and flushes them in blocks.
 
@@ -84,9 +125,15 @@ class _Checkpoint:
     is the opposite of what it is for.
     """
 
-    def __init__(self, session: Session, model: str) -> None:
+    def __init__(
+        self,
+        session: Session,
+        model: str,
+        write: Callable[[Session, dict[Pair, float], str], None] = store,
+    ) -> None:
         self.session = session
         self.model = model
+        self.write = write
         self.buffered: dict[Pair, float] = {}
 
     def add(self, scores: dict[Pair, float], *, force: bool = False) -> None:
@@ -95,7 +142,7 @@ class _Checkpoint:
             return
         if len(self.buffered) < CHECKPOINT_PAIRS and not force:
             return
-        store(self.session, self.buffered, self.model)
+        self.write(self.session, self.buffered, self.model)
         self.session.commit()
         self.buffered.clear()
 
@@ -105,8 +152,12 @@ def _scored_batches(
     texts: dict[uuid.UUID, str],
     reranker: Reranker,
     batch: int,
+    key: Callable[[uuid.UUID, uuid.UUID], Pair] = ordered,
 ) -> Iterator[list[tuple[Pair, float]]]:
-    """Yield the results of one model call at a time, canonically keyed.
+    """Yield the results of one model call at a time, keyed by ``key``.
+
+    The default key is the canonical pair the symmetric cache uses; the
+    directed cache keeps (query, document) as scored.
 
     A call scores one query article against many candidates, which is the shape
     the service is built for, so the pairs are grouped by their query article
@@ -124,7 +175,7 @@ def _scored_batches(
         for start in range(0, len(usable), batch):
             chunk = usable[start : start + batch]
             results = reranker.score(query_text, [texts[c] for c in chunk])
-            yield [(ordered(query_id, chunk[r.index]), r.score) for r in results]
+            yield [(key(query_id, chunk[r.index]), r.score) for r in results]
 
 
 def _reverse_queries(
@@ -222,6 +273,60 @@ def score_pairs(
         cached=len(cached),
         scored=len(fresh),
         confirmed=confirmed,
+        calls=calls,
+        total_tokens=reranker.total_tokens,
+    )
+    return {**cached, **fresh}
+
+
+def _as_scored(query_id: uuid.UUID, doc_id: uuid.UUID) -> Directed:
+    return (query_id, doc_id)
+
+
+def score_directed(
+    session: Session,
+    queries: Mapping[uuid.UUID, list[uuid.UUID]],
+    texts: dict[uuid.UUID, str],
+    reranker: Reranker,
+    *,
+    batch: int = 32,
+) -> dict[Directed, float]:
+    """One score per (query, document), in that direction, model called for misses only.
+
+    `score_pairs` answers the gate's question and folds both directions into one
+    number per pair. The commentary linker asks the other question the same
+    model can answer: with the opinion piece as the query, how close is it to
+    each report? That direction is systematically higher for exactly the
+    writing commentary exists to catch, and the linker's floor and ceiling were
+    tuned on it (`clustering.commentary`). Until 2026-09-15 it paid for the
+    answer again on every run -- up to two dozen paced calls per published
+    story per hour -- because nothing kept directed scores. Now a (query,
+    document) pair is scored once and a run costs only the candidates and
+    members that are new.
+    """
+    model = reranker.model
+    wanted = {(q, d) for q, docs in queries.items() for d in docs}
+    cached = load_directed(session, wanted, model)
+    by_query: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+    for q, d in wanted:
+        if (q, d) not in cached:
+            by_query[q].append(d)
+    if not by_query:
+        return cached
+
+    fresh: dict[Directed, float] = {}
+    checkpoint = _Checkpoint(session, model, write=store_directed)
+    calls = 0
+    for scored in _scored_batches(by_query, texts, reranker, batch, key=_as_scored):
+        calls += 1
+        fresh.update(scored)
+        checkpoint.add(dict(scored))
+    checkpoint.add({}, force=True)
+    log.info(
+        "rerank.directed_scored",
+        pairs=len(wanted),
+        cached=len(cached),
+        scored=len(fresh),
         calls=calls,
         total_tokens=reranker.total_tokens,
     )

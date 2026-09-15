@@ -4,6 +4,7 @@ from unbubble_core.models.base import Base, I18nText, TimestampMixin
 from unbubble_core.models.clustering import (
     Cluster,
     ClusterMember,
+    DirectedScore,
     PairScore,
     Story,
     StoryArticle,
@@ -24,6 +25,7 @@ __all__ = [
     "Cluster",
     "ClusterMember",
     "DeadLetter",
+    "DirectedScore",
     "EmbeddingMapPoint",
     "Feed",
     "I18nText",

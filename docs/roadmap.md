@@ -277,8 +277,9 @@ it must be answered by measurement, not by choosing a VPS and hoping.
    growth, in a cache that is only meaningful inside the 7-day cluster window.
    7629 of 85223 rows were already dead when measured. It is derived data the
    reranker recomputes on demand, exactly as Qdrant is (`ARCHITECTURE.md` 5: vectors
-   are not backed up). `retention_purge` currently touches only
-   `article_content`, so this has never been pruned.
+   are not backed up). Done 2026-09-15: `retention_purge` deletes `pair_score`
+   and `directed_score` rows older than the full-text retention; the table had
+   reached 117 MB in eight days by then.
 
    Second: **rejected synthesis versions**. Most of a synthesis row is
    `input_snapshot`, kept so a *published* synthesis stays reproducible. A

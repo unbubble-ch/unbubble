@@ -9,8 +9,9 @@ import uuid
 
 import pytest
 
+from unbubble_core.models import DirectedScore
 from unbubble_core.rerank import RerankResult
-from unbubble_pipeline.clustering.rerank_edges import ordered, score_pairs
+from unbubble_pipeline.clustering.rerank_edges import ordered, score_directed, score_pairs
 
 
 def ids(n: int) -> list[uuid.UUID]:
@@ -140,3 +141,45 @@ class TestSymmetry:
         )
         assert scores[ordered(a, b)] == 0.03
         assert len(reranker.calls) == 1, "no confirmation call for an already-rejected pair"
+
+
+class TestDirected:
+    """The commentary linker's cache keeps the direction the model was asked in."""
+
+    def test_keys_keep_the_direction(self, fake_session, fake_reranker) -> None:  # type: ignore[no-untyped-def]
+        essay, report = ids(2)
+        scorer = fake_reranker(table={("essay", "report"): 0.8, ("report", "essay"): 0.1})
+        texts = {essay: "essay", report: "report"}
+
+        forward = score_directed(fake_session(), {essay: [report]}, texts, scorer)
+        back = score_directed(fake_session(), {report: [essay]}, texts, scorer)
+
+        assert forward == {(essay, report): 0.8}
+        assert back == {(report, essay): 0.1}
+
+    def test_a_cached_direction_costs_no_call(self, fake_session, reranker) -> None:  # type: ignore[no-untyped-def]
+        essay, report = ids(2)
+        row = DirectedScore(
+            query_article_id=essay, doc_article_id=report, model=reranker.model, score=0.3
+        )
+
+        scores = score_directed(
+            fake_session(scalars=[row]), {essay: [report]}, {essay: "e", report: "r"}, reranker
+        )
+
+        assert scores == {(essay, report): 0.3}
+        assert reranker.calls == []
+
+    def test_fresh_scores_are_written_to_the_directed_table(  # type: ignore[no-untyped-def]
+        self, fake_session, reranker
+    ) -> None:
+        essay, report = ids(2)
+        session = fake_session()
+
+        score_directed(session, {essay: [report]}, {essay: "e", report: "r"}, reranker)
+
+        writes = [str(s) for s in session.executed]
+        assert len(writes) == 1
+        assert writes[0].startswith("INSERT INTO directed_score")
+        assert "pair_score" not in writes[0]
+        assert session.commits == 1
