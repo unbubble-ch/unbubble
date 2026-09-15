@@ -448,6 +448,38 @@ export type Coverage = {
 };
 
 /**
+ * DebateParameters
+ *
+ * When opinion pieces with no event behind them become a story (decision 0012).
+ */
+export type DebateParameters = {
+    /**
+     * Classifier Lead Chars
+     */
+    classifier_lead_chars: number;
+    /**
+     * Classifier Model
+     */
+    classifier_model: string;
+    /**
+     * Min Newsrooms
+     */
+    min_newsrooms: number;
+    /**
+     * Open Days
+     */
+    open_days: number;
+    /**
+     * Topic Min
+     */
+    topic_min: number;
+    /**
+     * Window Days
+     */
+    window_days: number;
+};
+
+/**
  * EmbeddingMap
  *
  * A dated sample of the embedding space, for the methodology page's figure.
@@ -875,6 +907,7 @@ export type LeanBucket = {
 export type MethodologyParameters = {
     clustering: ClusteringParameters;
     commentary: CommentaryParameters;
+    debates: DebateParameters;
     embedding: EmbeddingParameters;
     frontpage: FrontpageParameters;
     ingestion: IngestionParameters;
@@ -1243,6 +1276,10 @@ export type PaywallModel = 'free' | 'metered' | 'hard';
  */
 export type Perspective = {
     evidence_scope?: AnalysisScope;
+    /**
+     * Is Commentary
+     */
+    is_commentary?: boolean;
     /**
      * Outlet Slug
      */
@@ -1617,6 +1654,7 @@ export type StoryDetail = {
      * Id
      */
     id: string;
+    kind?: StoryKind;
     /**
      * Language Coverage
      */
@@ -1711,6 +1749,19 @@ export type StoryGateParameters = {
 };
 
 /**
+ * StoryKind
+ *
+ * What a story's members have in common (docs/decisions/0012).
+ *
+ * An *event* story holds reports of one thing that happened, gathered by the
+ * same-event gate. A *debate* holds opinion pieces from several newsrooms on
+ * one subject with no event behind them, which the same-event gate can never
+ * form. The kind decides the synthesis prompt and the front-page section;
+ * counts, releases and URLs work the same for both.
+ */
+export type StoryKind = 'event' | 'debate';
+
+/**
  * StorySource
  *
  * One counted newsroom's contribution to a story.
@@ -1799,6 +1850,7 @@ export type StorySummary = {
      * Id
      */
     id: string;
+    kind?: StoryKind;
     /**
      * Language Coverage
      */

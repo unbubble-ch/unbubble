@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from unbubble_core.config import Settings, get_settings
-from unbubble_core.enums import AnalysisScope, Language
+from unbubble_core.enums import AnalysisScope, Language, StoryKind
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_pipeline.synthesis.framing_inputs import stable
 from unbubble_pipeline.synthesis.prompting import (
@@ -30,12 +30,16 @@ PROMPT = "synthesis"
 #: The per-article paragraph, generated one call per newsroom.
 PERSPECTIVE_PROMPT = "perspective"
 ALPHA_PROMPT = "synthesis_alpha"
+#: The main call for a debate story, in either release mode: opinion pieces
+#: have no event to frame, so the comparison is of positions and arguments
+#: (docs/decisions/0012). The perspective cards keep their mode's prompt.
+DEBATE_PROMPT = "debate"
 ALPHA_PERSPECTIVE_PROMPT = "framing_perspective"
 #: The alpha reads Stage 1's framing findings, so the prompt that produced them
 #: is part of this artefact even though Stage 2 never calls it.
 ALPHA_EVIDENCE_PROMPT = "framing_evidence"
 #: The order their digests are hashed in; changing it reversions every alpha row.
-ALPHA_PROMPTS = (ALPHA_PROMPT, ALPHA_EVIDENCE_PROMPT, ALPHA_PERSPECTIVE_PROMPT)
+ALPHA_PROMPTS = (ALPHA_PROMPT, ALPHA_EVIDENCE_PROMPT, ALPHA_PERSPECTIVE_PROMPT, DEBATE_PROMPT)
 #: Version of non-prompt rules that change which evidence enters Stage 2.
 #:
 #: The original commentary linker admitted ordinary topically-related reports;
@@ -49,6 +53,15 @@ SYSTEM = (
     "Du urteilst nie darueber, wer recht hat. Du antwortest ausschliesslich "
     "mit JSON nach dem vorgegebenen Schema."
 )
+DEBATE_SYSTEM = (
+    "Du vergleichst, welche Positionen verschiedene Redaktionen in einer Debatte "
+    "vertreten und wie sie argumentieren. Du urteilst nie darueber, wer recht hat. "
+    "Du antwortest ausschliesslich mit JSON nach dem vorgegebenen Schema."
+)
+
+
+def system_prompt(kind: StoryKind) -> str:
+    return DEBATE_SYSTEM if kind == StoryKind.DEBATE else SYSTEM
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,8 +91,19 @@ class ReleasePolicy:
         """
         raise NotImplementedError
 
-    def synthesis_template(self) -> str:
-        """The main per-language call's prompt."""
+    def synthesis_template(self, kind: StoryKind = StoryKind.EVENT) -> str:
+        """The main per-language call's prompt, for a story of this kind.
+
+        A debate reads the same evidence as an event story but is asked a
+        different question, so the kind chooses the template while the mode
+        chooses everything else; the debate template is one file for both
+        modes and is part of both versions.
+        """
+        if kind == StoryKind.DEBATE:
+            return load_prompt(DEBATE_PROMPT)[0]
+        return self.event_template()
+
+    def event_template(self) -> str:
         raise NotImplementedError
 
     def perspective_request(
@@ -94,10 +118,15 @@ class ReviewedPolicy(ReleasePolicy):
 
     def prompt_version(self) -> str:
         return "+".join(
-            (load_prompt(PROMPT)[1], load_prompt(PERSPECTIVE_PROMPT)[1], INPUT_POLICY_VERSION)
+            (
+                load_prompt(PROMPT)[1],
+                load_prompt(PERSPECTIVE_PROMPT)[1],
+                load_prompt(DEBATE_PROMPT)[1],
+                INPUT_POLICY_VERSION,
+            )
         )
 
-    def synthesis_template(self) -> str:
+    def event_template(self) -> str:
         return load_prompt(PROMPT)[0]
 
     def perspective_request(
@@ -130,7 +159,7 @@ class PrivateAlphaPolicy(ReleasePolicy):
         )
         return hashlib.sha256(material.encode()).hexdigest()[:32]
 
-    def synthesis_template(self) -> str:
+    def event_template(self) -> str:
         return load_prompt(ALPHA_PROMPT)[0]
 
     def perspective_request(
@@ -152,6 +181,12 @@ class PrivateAlphaPolicy(ReleasePolicy):
                     {
                         **representative.get("profile", {}),
                         "article_headline": representative["title"],
+                        # A commentary is read for the position it argues, a
+                        # report for how it frames the event; the card prompt
+                        # branches on this word (docs/decisions/0012).
+                        "piece_kind": (
+                            "commentary" if representative.get("is_commentary") else "report"
+                        ),
                     }
                 ),
                 language=LANGUAGE_NAMES[language],

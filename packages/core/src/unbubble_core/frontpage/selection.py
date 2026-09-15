@@ -96,12 +96,16 @@ def balance_class(summary: RankableStory) -> str:
 def _is_scarce(summary: RankableStory) -> bool:
     """Whether this story is one only the thin sections can show.
 
-    A measured blind spot, or a single voice nobody else carried. Asked in two
-    places -- the freshness window and the freshness floor -- and both are about
-    protecting the same pools from a rule tuned for the daily churn.
+    A measured blind spot, a single voice nobody else carried, or a debate.
+    Asked in two places -- the freshness window and the freshness floor -- and
+    both are about protecting the same pools from a rule tuned for the daily
+    churn. A debate is dated by its first piece, which is up to two weeks old
+    by the time the third newsroom has spoken (docs/decisions/0012), so the
+    daily window would retire every debate on the day it formed.
     """
     return bool(
-        summary.unique_perspective
+        summary.kind == "debate"
+        or summary.unique_perspective
         or blind_spot_fit(summary, "left") > 0.0
         or blind_spot_fit(summary, "right") > 0.0
     )

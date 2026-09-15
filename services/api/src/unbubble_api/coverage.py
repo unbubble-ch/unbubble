@@ -16,7 +16,7 @@ from unbubble_core.config import Settings
 from unbubble_core.models import Article
 from unbubble_core.ratings import bucket_of, is_blind_spot, lean_of
 from unbubble_core.schemas import Coverage, LeanBucket
-from unbubble_core.sources import group_sources, tracked_newsrooms
+from unbubble_core.sources import group_sources, newsrooms_by_language, tracked_newsrooms
 
 #: Re-exported: the API's callers ask `coverage` for it, and the rule
 #: itself belongs beside the grouping it shares a denominator with.
@@ -44,9 +44,13 @@ def describe(
     public = private = 0
     leans: list[float] = []
 
+    # A newsroom counts in every language it published in; see
+    # `newsrooms_by_language` for why the group representative alone hid
+    # second mastheads such as watson Romandie.
+    for code, newsroom_ids in newsrooms_by_language(articles).items():
+        by_language[code] = len(newsroom_ids)
     for group in group_sources(articles):
         outlet = group.outlet
-        by_language[group.article.language.value] += 1
         if outlet.newsroom.owner.slug == PUBLIC_OWNER_SLUG:
             public += 1
         else:

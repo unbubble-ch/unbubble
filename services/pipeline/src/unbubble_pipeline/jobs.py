@@ -17,7 +17,9 @@ from dagster import (
 )
 
 from unbubble_pipeline.assets import (
+    classify_opinion,
     cluster_stories,
+    discover_debates,
     embed,
     extract_article,
     fetch_fulltext,
@@ -54,11 +56,13 @@ INGEST_ASSETS = AssetSelection.assets(
     rss_poll,
     sitemap_poll,
     fetch_fulltext,
+    classify_opinion,
     embed,
     syndication_detect,
     cluster_stories,
     story_gate,
     link_commentary,
+    discover_debates,
 )
 SYNTHESIS_ASSETS = AssetSelection.assets(
     extract_article, translate_headlines, synthesize, triage_syntheses
@@ -72,7 +76,9 @@ PROMPT_SOURCES = AssetSelection.keys("extract_prompt", "synthesis_prompt")
 ingest_job = define_asset_job(
     name="ingest",
     selection=INGEST_ASSETS,
-    description="RSS/sitemaps -> full text -> embed -> cluster -> story gate -> commentary.",
+    description=(
+        "RSS/sitemaps -> full text -> opinion label -> embed -> cluster -> gate -> debates."
+    ),
     tags={QUEUE_TAG: INGEST_QUEUE},
 )
 

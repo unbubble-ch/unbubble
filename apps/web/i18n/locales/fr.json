@@ -53,10 +53,14 @@
     "firstReporter": "Premier à couvrir",
     "assessmentUnavailable": "Pas d’analyse",
     "assessmentUnavailableHint": "Cette version ne contient pas d’analyse suffisamment étayée pour cet article.",
-    "noAssessmentCommentary": "Pas un compte rendu de l'événement mais une contribution au sujet – donc sans analyse.",
-    "sameNewsroomNote": "Autre article de cette rédaction – l'analyse ci-dessus vaut pour l'ensemble de sa couverture.",
     "share": "Partager",
-    "linkCopied": "Lien copié"
+    "linkCopied": "Lien copié",
+    "paywalledHint": "Cet article est derrière un mur payant. Nous ne le contournons pas : nous n'avons lu que le titre et le chapeau que l'éditeur montre lui-même publiquement.",
+    "opinionHint": "Un article d'opinion : commentaire, éditorial ou chronique dans lequel la rédaction défend une position. Il compte dans la couverture de cette rédaction.",
+    "firstToReportHint": "Cette rédaction a été la première, parmi celles montrées ici, à rapporter l'événement.",
+    "commentaryAssessment": "Notre lecture du commentaire",
+    "deskReadingNote": "Une lecture pour les {n} articles de cette rédaction.",
+    "assessmentUnavailablePaywalled": "Derrière le mur payant, nous n'avions que le titre et le chapeau – trop peu pour une lecture fiable."
   },
   "outlet": {
     "owner": "Propriétaire",
@@ -208,8 +212,8 @@
     "forTheLeftHint": "Couvert par le centre et la droite, par aucune rédaction classée à gauche.",
     "forTheRight": "Pas couvert à droite",
     "forTheRightHint": "Couvert par le centre et la gauche, par aucune rédaction classée à droite.",
-    "mostContested": "Les plus éloignés",
-    "mostContestedHint": "Les positions des rédactions qui couvrent le sujet sont ici les plus éloignées.",
+    "opinions": "Opinions comparées",
+    "opinionsHint": "Commentaires et éditoriaux de plusieurs rédactions sur une question sans événement unique derrière elle : ce qu'ils demandent et comment ils l'argumentent.",
     "latest": "Les plus récents",
     "allThree": "Au-delà des trois frontières linguistiques",
     "allThreeHint": "Sujets traités en allemand, en français et en italien.",
@@ -546,7 +550,8 @@
       "p": [
         "Un sujet apparaît dès que {minNewsrooms} rédactions indépendantes les unes des autres au moins en ont parlé, c'est-à-dire des rédactions d'éditeurs différents. Sur chaque sujet figurent les deux chiffres : «X articles, Y rédactions».",
         "Deux exceptions abaissent ce seuil à {oneSidedMinNewsrooms} rédactions. Premièrement : toute la couverture classée se situe d'un seul côté du spectre. Un sujet dont seuls des titres classés à droite parlent est exactement l'angle mort pour lequel unbubble existe. Dès que le centre en parle aussi, le seuil normal s'applique de nouveau. Deuxièmement : un sujet n'est paru que dans une seule région linguistique.",
-        "Un article que personne d'autre n'a repris peut apparaître comme voix isolée. À condition qu'il provienne d'un titre qui se retrouve rarement en groupe, qu'il ait un lien de contenu avec l'actualité du moment et qu'il soit disponible en texte intégral. La WOZ paraît une fois par semaine. Si seule comptait la compagnie d'autres articles, un hebdomadaire n'apparaîtrait jamais ici."
+        "Un article que personne d'autre n'a repris peut apparaître comme voix isolée. À condition qu'il provienne d'un titre qui se retrouve rarement en groupe, qu'il ait un lien de contenu avec l'actualité du moment et qu'il soit disponible en texte intégral. La WOZ paraît une fois par semaine. Si seule comptait la compagnie d'autres articles, un hebdomadaire n'apparaîtrait jamais ici.",
+        "Les commentaires, éditoriaux et essais ne sont pas des comptes rendus d'un événement, et la vérification d'événement ne les regroupe donc jamais en un sujet. S'ils se rapportent à un événement qui a déjà son sujet, ils y apparaissent comme commentaires. Les articles d'opinion restants, qui ne correspondent à aucun événement mais traitent du même thème, forment leur propre sujet dès que {debateMinNewsrooms} rédactions au moins ont écrit à ce propos en {debateWindowDays} jours. Le texte comparatif compare alors les positions et les arguments plutôt que la présentation d'un événement. Qu'un article soit un compte rendu ou un article d'opinion, un modèle de langage le décide pour chaque article à partir du titre, du chapeau et du début du texte."
       ],
       "sport": "Nous laissons le sport de côté. Les transferts de football franchissent tous les seuils sans effort et n'aident en rien à sortir de sa bulle."
     },
@@ -624,6 +629,10 @@
         "llmValueSame": "{modelSynthesis} pour les notes, le texte comparatif et la validation",
         "gate": "Seuil pour un sujet",
         "gateValue": "{minNewsrooms} rédactions, {oneSidedMinNewsrooms} en cas de couverture unilatérale",
+        "debates": "Opinions comparées",
+        "debatesValue": "dès {debateMinNewsrooms} rédactions en {debateWindowDays} jours, proximité de thème dès {debateTopicMin}",
+        "classifier": "Compte rendu ou opinion",
+        "classifierValue": "{classifierModel}, à partir du titre, du chapeau et des {classifierLeadChars} premiers caractères",
         "cut": "Coupure gauche/droite",
         "cutValue": "±{leanCut} (échelle fög)",
         "quote": "Longueur des citations",

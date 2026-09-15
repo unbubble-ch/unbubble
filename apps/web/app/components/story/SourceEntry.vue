@@ -28,8 +28,12 @@ const props = defineProps<{
   first?: boolean
   /** A piece about the story's subject that is not a report of its event. */
   commentary?: boolean
-  /** A later article from a newsroom whose reading already stands on an earlier row. */
-  followUp?: boolean
+  /** Further reports from the same newsroom; the reading beside covers them all. */
+  more?: NonNullable<StorySource['article']>[]
+  /** The newsroom's commentary pieces, when the lead is a report. */
+  commentaries?: NonNullable<StorySource['article']>[]
+  /** unbubble's reading of the commentary, written for the commentary alone. */
+  commentaryPerspective?: NonNullable<SynthesisRead['perspectives']>[number]
 }>()
 
 const { locale, t } = useI18n()
@@ -40,10 +44,10 @@ const renderedAt = useRenderedAt()
 const age = computed(() => relativeAge(article.value.published_at, locale.value, renderedAt.value))
 const show = computed(() => props.show ?? 'region')
 const limitedAssessment = computed(() =>
-  props.perspective?.evidence_scope && props.perspective.evidence_scope !== 'full_text'
+  leadPerspective.value?.evidence_scope && leadPerspective.value.evidence_scope !== 'full_text'
 )
 const limitedAssessmentHint = computed(() =>
-  props.perspective?.evidence_scope === 'public_preview'
+  leadPerspective.value?.evidence_scope === 'public_preview'
     ? t('story.limitedAssessmentPreviewHint')
     : t('story.limitedAssessmentTruncatedHint')
 )
@@ -70,6 +74,14 @@ const teaser = computed(() => article.value.teaser?.trim() || null)
 const abstractIsTeaser = computed(() => Boolean(teaser.value) && article.value.language === locale.value)
 const abstract = computed(() => (abstractIsTeaser.value ? teaser.value : article.value.gist || teaser.value) ?? null)
 
+/** The same abstract rule for the desk's further pieces, which are not `article`. */
+function abstractOf(item: NonNullable<StorySource['article']>): { text: string, lang: string } | null {
+  const own = item.teaser?.trim() || null
+  if (own && item.language === locale.value) return { text: own, lang: item.language }
+  const text = item.gist || own
+  return text ? { text, lang: item.gist ? locale.value : item.language } : null
+}
+
 const copies = computed(() =>
   props.article.id === props.source.article?.id ? props.source.syndicated_copies ?? [] : []
 )
@@ -77,6 +89,18 @@ const reruns = computed(() => props.article.republished_as ?? [])
 
 const { markArticle, isArticleRead } = useReadMarks()
 const read = computed(() => isArticleRead(article.value.id))
+
+/** The small uppercase tag every marker on the meta line wears; hover explains it. */
+const TAG = 'cursor-help border border-default px-1.5 text-micro uppercase tracking-[0.06em]'
+
+const more = computed(() => props.more ?? [])
+const commentaries = computed(() => props.commentaries ?? [])
+/** The reading shown beside the lead: the commentary's own when the lead is one. */
+const leadPerspective = computed(() => (props.commentary ? props.commentaryPerspective : props.perspective))
+/** How many pieces the one reading beside this block speaks for. */
+const deskSize = computed(() => 1 + more.value.length)
+const ageOf = (item: NonNullable<StorySource['article']>) =>
+  relativeAge(item.published_at, locale.value, renderedAt.value)
 </script>
 
 <template>
@@ -97,27 +121,37 @@ const read = computed(() => isArticleRead(article.value.id))
         </ULink>
         <span v-if="show !== 'position'">· {{ region }}</span>
         <span v-if="show !== 'region' && position">· {{ position }}</span>
-        <span
+        <UTooltip
           v-if="first"
-          class="font-medium text-default"
-        >· {{ $t('story.firstToReport') }}</span>
+          :text="$t('story.firstToReportHint')"
+        >
+          <span class="font-medium text-default">· {{ $t('story.firstToReport') }}</span>
+        </UTooltip>
         <span
           v-if="read"
           class="text-dimmed"
         >· {{ $t('story.read') }}</span>
-        <span
+        <!-- Every tag explains itself on hover: a reader meeting «Bezahlartikel»
+             or «Kommentar» for the first time should not have to find the
+             methodology page to learn what it changes. -->
+        <UTooltip
           v-if="commentary"
-          class="border border-default px-1.5 text-micro uppercase tracking-[0.06em]"
-          :title="$t('story.commentaryHint')"
-        >{{ $t('story.commentary') }}</span>
-        <span
-          v-if="article.is_opinion"
-          class="border border-default px-1.5 text-micro uppercase tracking-[0.06em]"
-        >{{ $t('story.opinion') }}</span>
-        <span
+          :text="$t('story.commentaryHint')"
+        >
+          <span :class="TAG">{{ $t('story.commentary') }}</span>
+        </UTooltip>
+        <UTooltip
+          v-if="article.is_opinion && !commentary"
+          :text="$t('story.opinionHint')"
+        >
+          <span :class="TAG">{{ $t('story.opinion') }}</span>
+        </UTooltip>
+        <UTooltip
           v-if="article.paywalled"
-          class="border border-default px-1.5 text-micro uppercase tracking-[0.06em]"
-        >{{ $t('story.paywalled') }}</span>
+          :text="$t('story.paywalledHint')"
+        >
+          <span :class="TAG">{{ $t('story.paywalled') }}</span>
+        </UTooltip>
         <span
           v-if="age"
           class="ml-auto shrink-0 tabular-nums"
@@ -187,53 +221,143 @@ const read = computed(() => isArticleRead(article.value.id))
           class="underline decoration-hairline underline-offset-2 hover:decoration-current"
         >{{ rerun.title }}</a></span>
       </p>
+
+      <!-- The newsroom's further pieces, inside the same block and without
+           a rule between them: one desk, one reading. Its commentary sits in
+           the same list, tagged, so a reader sees the newsroom's reporting and
+           its opinion together without the two being counted alike. -->
+      <!-- The desk's further pieces follow the lead's own anatomy one size
+           down: a meta line with the tags at the left and the age at the right
+           edge, then the headline in the serif. Each piece carries its own
+           short rule with a gap to the next, so they read as distinct items,
+           and nothing is greyed -- on this page grey means "already read". -->
+      <ul
+        v-if="more.length || commentaries.length"
+        class="mt-4 space-y-3"
+      >
+        <li
+          v-for="item in [...more, ...commentaries]"
+          :key="item.id"
+          class="border-l border-default pl-4"
+        >
+          <div class="flex items-center gap-x-2 text-meta text-muted">
+            <UTooltip
+              v-if="commentaries.includes(item)"
+              :text="$t('story.commentaryHint')"
+            >
+              <span :class="TAG">{{ $t('story.commentary') }}</span>
+            </UTooltip>
+            <UTooltip
+              v-else-if="item.is_opinion"
+              :text="$t('story.opinionHint')"
+            >
+              <span :class="TAG">{{ $t('story.opinion') }}</span>
+            </UTooltip>
+            <UTooltip
+              v-if="item.paywalled"
+              :text="$t('story.paywalledHint')"
+            >
+              <span :class="TAG">{{ $t('story.paywalled') }}</span>
+            </UTooltip>
+            <span
+              v-if="isArticleRead(item.id)"
+              class="text-dimmed"
+            >{{ $t('story.read') }}</span>
+            <span
+              v-if="ageOf(item)"
+              class="ml-auto shrink-0 tabular-nums"
+            >{{ ageOf(item) }}</span>
+          </div>
+          <a
+            :href="item.url"
+            target="_blank"
+            rel="noopener"
+            class="headline mt-1 block text-read hover:underline decoration-1 underline-offset-4"
+            :class="isArticleRead(item.id) ? 'text-muted' : 'text-default'"
+            :lang="item.title_translated ? locale : item.language"
+            @click="markArticle(item.id)"
+            @auxclick="markArticle(item.id)"
+          >{{ item.title_translated || item.title }}</a>
+          <!-- The piece's abstract, a step below the lead's, under the same rule. -->
+          <p
+            v-if="abstractOf(item)"
+            class="prose-serif mt-1 text-note"
+            :class="isArticleRead(item.id) ? 'text-muted' : 'text-default'"
+            :lang="abstractOf(item)?.lang"
+          >
+            {{ abstractOf(item)?.text }}
+          </p>
+        </li>
+      </ul>
     </div>
 
     <!-- unbubble's reading, beside it and labelled. -->
     <div
-      v-if="perspective"
+      v-if="leadPerspective"
       class="min-w-0 border-t border-default pt-3 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0"
     >
       <div class="mb-1.5 flex flex-wrap items-center gap-2">
         <p class="eyebrow !text-micro">
-          {{ $t('story.ourAssessment') }}
+          {{ commentary ? $t('story.commentaryAssessment') : $t('story.ourAssessment') }}
         </p>
-        <mark
+        <UTooltip
           v-if="limitedAssessment"
-          class="px-1.5 py-0.5 text-micro leading-none"
-          :title="limitedAssessmentHint"
-        >{{ $t('story.limitedAssessment') }}</mark>
+          :text="limitedAssessmentHint"
+        >
+          <mark class="px-1.5 py-0.5 text-micro leading-none">{{ $t('story.limitedAssessment') }}</mark>
+        </UTooltip>
       </div>
+      <p
+        v-if="more.length"
+        class="mb-1.5 text-micro text-muted"
+      >
+        {{ $t('story.deskReadingNote', { n: deskSize }) }}
+      </p>
       <!-- A step smaller than the newsroom's abstract beside it: our reading
            is the secondary voice on this row and must not outweigh the
            article it reads. -->
       <p class="text-meta leading-[1.5] text-ink-700">
-        {{ perspective.text }}
+        {{ leadPerspective.text }}
       </p>
       <!-- Quotes stay in their original language on purpose. -->
       <blockquote
-        v-if="perspective.quote"
+        v-if="leadPerspective.quote"
         class="mt-2 border-l border-ink-950 pl-3 font-serif text-note italic text-default"
         :lang="article.language"
       >
-        {{ perspective.quote }}
+        {{ leadPerspective.quote }}
       </blockquote>
+      <!-- The commentary's own reading, under the reports' one, when the
+           pipeline wrote it for the commentary alone. -->
+      <div
+        v-if="!commentary && commentaries.length && commentaryPerspective"
+        class="mt-4 border-t border-default pt-3"
+      >
+        <p class="eyebrow mb-1.5 !text-micro">
+          {{ $t('story.commentaryAssessment') }}
+        </p>
+        <p class="text-meta leading-[1.5] text-ink-700">
+          {{ commentaryPerspective.text }}
+        </p>
+      </div>
     </div>
-    <!-- A commentary has no reading of ours by design. A reporting article may
-         also lack one when the available evidence could not support a
-         defensible framing assessment. The article and outbound link still
-         belong on the page: silently hiding an outlet while counting its
+    <!-- An article may lack a reading when the available evidence could not
+         support a defensible assessment, most often because only the preview
+         of a paywalled piece was there to read. The article and outbound link
+         still belong on the page: silently hiding an outlet while counting its
          political side makes the coverage instrument impossible to verify. -->
     <div
       v-else
       class="min-w-0 border-t border-default pt-3 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0"
     >
       <p class="eyebrow mb-1.5 !text-micro">
-        {{ commentary ? $t('story.commentary') : followUp ? $t('story.ourAssessment') : $t('story.assessmentUnavailable') }}
+        {{ $t('story.assessmentUnavailable') }}
       </p>
-      <p class="text-meta leading-[1.5] text-muted">
-        {{ commentary ? $t('story.noAssessmentCommentary') : followUp ? $t('story.sameNewsroomNote') : $t('story.assessmentUnavailableHint') }}
-      </p>
+      <UTooltip :text="$t('story.assessmentUnavailableHint')">
+        <p class="text-meta leading-[1.5] text-muted">
+          {{ article.paywalled ? $t('story.assessmentUnavailablePaywalled') : $t('story.assessmentUnavailableHint') }}
+        </p>
+      </UTooltip>
     </div>
   </article>
 </template>

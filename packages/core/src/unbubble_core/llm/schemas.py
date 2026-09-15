@@ -49,6 +49,23 @@ class Trilingual(BaseModel):
         return {"de": self.de, "fr": self.fr, "it": self.it}
 
 
+class OpinionLabel(BaseModel):
+    """Report or opinion, for one article, from its headline, teaser and opening.
+
+    The one label the commentary linker and the debate gate need on *every*
+    fetched article, not only on story members (docs/decisions/0012). Kept to
+    two fields on purpose: this call runs five hundred times a day, and the
+    full Stage 1 extract it would otherwise take costs ten times as much for
+    material no reader will see. ``genre`` is an audit trail for the label,
+    never displayed.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    is_opinion: bool
+    genre: str = Field(max_length=30)
+
+
 class ArticleExtraction(BaseModel):
     """Stage 1 output, produced per article in the article's own language."""
 
@@ -104,6 +121,11 @@ class PerspectiveParagraph(BaseModel):
     #: predate limited-preview analysis and therefore legitimately default to
     #: full text.
     evidence_scope: AnalysisScope = AnalysisScope.FULL_TEXT
+    #: Whether this card reads a commentary rather than a report. One outlet can
+    #: contribute both to a story, and one card keyed by outlet alone described
+    #: whichever piece happened to carry framing evidence -- a Bundestag report's
+    #: row once wore the reading of the same newsroom's election commentary.
+    is_commentary: bool = False
 
 
 class ArticlePerspective(BaseModel):

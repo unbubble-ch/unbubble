@@ -112,6 +112,9 @@ class RankableStory(Protocol):
     def unique_perspective(self) -> bool: ...
 
     @property
+    def kind(self) -> str: ...
+
+    @property
     def outlets(self) -> Sequence[OutletLike]: ...
 
     @property

@@ -30,6 +30,7 @@ from unbubble_api.schemas import (
     CorpusStats,
     CostByPurpose,
     CostStats,
+    DebateParameters,
     EmbeddingMap,
     EmbeddingParameters,
     EmbeddingPoint,
@@ -131,6 +132,14 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             one_sided_min_newsrooms=settings.story_gate_one_sided_min_newsrooms,
             sport_filtered=settings.topic_filter_sport,
             sport_share_threshold=settings.sport_share_threshold,
+        ),
+        debates=DebateParameters(
+            min_newsrooms=settings.debate_min_newsrooms,
+            window_days=settings.debate_window_days,
+            open_days=settings.debate_open_days,
+            topic_min=settings.debate_topic_min,
+            classifier_model=settings.model_extraction,
+            classifier_lead_chars=settings.classify_lead_chars,
         ),
         singletons=SingletonParameters(
             window_days=settings.singleton_window_days,

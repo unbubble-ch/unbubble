@@ -252,6 +252,19 @@ class Settings(BaseSettings):
     #: USD 0.002 an article, so 300 is under a dollar a run and the daily spend
     #: cap bounds the worst case.
     extract_batch_size: int = 300
+    #: The opinion label for articles that are not story members
+    #: (docs/decisions/0012). Sized to clear a day's arrivals in one run:
+    #: production fetches about 500 primaries a day, and a backlog that never
+    #: drains would leave exactly the weeklies unlabelled, because they arrive
+    #: in one burst. The window is the debate window: an opinion piece older
+    #: than that can no longer form or join a debate story.
+    classify_batch_size: int = 800
+    classify_window_days: int = 14
+    #: How much of the body the classifier reads after headline and teaser.
+    #: The genre of a piece is settled in its first paragraphs; the rest is
+    #: cost. Measured mean body is 2542 characters, so this is roughly the
+    #: first half of an average article and the whole of a short one.
+    classify_lead_chars: int = 1500
     #: Headline gaps repaired per run. One small call each, so this is bounded
     #: by politeness to the provider rather than by cost: the backlog from
     #: earlier prompt versions is a few hundred, and draining it over a few
@@ -548,6 +561,31 @@ class Settings(BaseSettings):
     #: to forty articles. A week is the clustering window: nothing older could
     #: have been the same event by the pipeline's own definition.
     story_max_age_days: int = 7
+
+    # --- Debate stories (docs/decisions/0012) ---------------------------------
+    #: Opinion pieces that fit no event story form a debate when this many
+    #: newsrooms argue one subject. The same bar as an event story: three
+    #: voices are a comparison, two are a disagreement.
+    debate_min_newsrooms: int = 3
+    #: How far back a debate looks for its voices. Twice the clustering window,
+    #: because weeklies argue slowly: a WOZ Thursday answers the week before,
+    #: and a seven-day window would hold one issue of it.
+    debate_window_days: int = 14
+    #: Days after its newest piece during which a debate still takes pieces,
+    #: and after its earliest piece after which it takes none. A debate can
+    #: run for a month around a vote; it should not run for a season.
+    debate_open_days: int = 14
+    debate_max_age_days: int = 28
+    #: Cosine floor for "same subject" between two opinion pieces, and for a
+    #: new piece joining a debate. Higher than `commentary_topic_min` (0.56),
+    #: which asks the question of an essay and a report: two essays share
+    #: vocabulary the way two reports do not. Measured on 369 unhomed opinion
+    #: pieces from one fortnight of production: at 0.56 five groups passed the
+    #: gate, two of them grab-bags of general Swiss-economy essays chained
+    #: through Le Temps columns; at 0.62 the two grab-bags and a loose AfD trio
+    #: fell apart and the genuine pharma-pricing debate (Tages-Anzeiger, WOZ,
+    #: Blick) survived; at 0.66 it did not. Debates are rare by construction.
+    debate_topic_min: float = 0.62
 
     # --- Single-article stories --------------------------------------------
     #: How far back to look for an article that could stand alone.

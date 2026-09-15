@@ -625,7 +625,7 @@ class TestPromptVersions:
         """
         from unbubble_core.llm.prompts import load_prompt
         from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
-        from unbubble_pipeline.synthesis import stage1
+        from unbubble_pipeline.synthesis import policy, stage1
 
         assert extract_prompt.observe_fn is not None
         extract = extract_prompt.observe_fn()
@@ -638,8 +638,9 @@ class TestPromptVersions:
         assert parts == [
             load_prompt(stage2.PROMPT)[1],
             load_prompt(stage2.PERSPECTIVE_PROMPT)[1],
+            load_prompt(policy.DEBATE_PROMPT)[1],
             stage2.INPUT_POLICY_VERSION,
-        ], "both Stage 2 prompts, in order"
+        ], "every Stage 2 prompt, in order: event, perspective, debate"
 
     def test_the_two_stages_are_separate_assets(self) -> None:
         """Stage 1 runs a model call per *article*, so marking it stale whenever

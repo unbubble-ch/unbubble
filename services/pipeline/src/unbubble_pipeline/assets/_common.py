@@ -4,7 +4,41 @@ Small enough to inline and important enough not to: the rule below is the one
 that turns an invisible outage red, and two copies of it drift.
 """
 
-from dagster import Failure
+from dagster import AssetExecutionContext, Failure
+
+from unbubble_core.config import get_settings
+from unbubble_core.spend import over_cap, spend_today, unpriced_today
+from unbubble_pipeline.resources import PostgresResource
+
+#: One spelling of the reason across every LLM asset. An operator reading a
+#: run's metadata after a quiet hour should see the same phrase whichever
+#: asset stopped, not several that have to be recognised separately.
+CAP_REACHED = "daily spend cap reached"
+
+
+def budget_left(
+    context: AssetExecutionContext, db: PostgresResource, max_usd: float | None
+) -> bool:
+    """False, with the reason logged, when today's spend has hit its ceiling."""
+    settings = get_settings()
+    cap = settings.llm_daily_spend_cap_usd
+    if max_usd is not None:
+        cap = min(cap, max_usd)
+    with db.session() as session:
+        unpriced = unpriced_today(session)
+        spent = spend_today(session)
+    if unpriced:
+        context.log.error(
+            "%d successful model calls today have no price; skipping batch so the spend cap "
+            "cannot be bypassed",
+            unpriced,
+        )
+        return False
+    if over_cap(spent, cap):
+        context.log.warning("spend cap reached: USD %.2f of %.2f today; skipping batch", spent, cap)
+        return False
+    return True
+
 
 #: A total loss on fewer attempts than this is a bad item, not a broken
 #: provider. On 2026-08-28 a run with exactly one pending article met a model

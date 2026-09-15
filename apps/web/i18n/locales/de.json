@@ -53,10 +53,14 @@
     "firstReporter": "Zuerst berichtet",
     "assessmentUnavailable": "Keine Einordnung",
     "assessmentUnavailableHint": "Für diesen Artikel liegt in dieser Fassung keine belastbare Einordnung vor.",
-    "noAssessmentCommentary": "Kein Bericht über das Ereignis, sondern ein Beitrag zum Thema – darum ohne Einordnung.",
-    "sameNewsroomNote": "Weiterer Artikel dieser Redaktion – die Einordnung oben gilt für ihre gesamte Berichterstattung.",
     "share": "Teilen",
-    "linkCopied": "Link kopiert"
+    "linkCopied": "Link kopiert",
+    "paywalledHint": "Dieser Artikel steht hinter einer Bezahlschranke. Wir umgehen sie nicht: gelesen haben wir nur Titel und Vorschautext, die der Verlag selbst öffentlich zeigt.",
+    "opinionHint": "Ein Meinungsbeitrag: Kommentar, Leitartikel oder Kolumne, in dem die Redaktion eine Haltung vertritt. Er zählt zur Berichterstattung dieser Redaktion.",
+    "firstToReportHint": "Diese Redaktion hat als erste aller hier gezeigten über das Ereignis berichtet.",
+    "commentaryAssessment": "Unsere Einordnung des Kommentars",
+    "deskReadingNote": "Eine Einordnung für alle {n} Artikel dieser Redaktion.",
+    "assessmentUnavailablePaywalled": "Hinter der Bezahlschranke lagen uns nur Titel und Vorschau vor – zu wenig für eine belastbare Einordnung."
   },
   "outlet": {
     "owner": "Eigentümer",
@@ -208,8 +212,8 @@
     "forTheLeftHint": "Von der Mitte und von rechts berichtet, von keiner links eingestuften Redaktion.",
     "forTheRight": "Von rechts nicht berichtet",
     "forTheRightHint": "Von der Mitte und von links berichtet, von keiner rechts eingestuften Redaktion.",
-    "mostContested": "Am weitesten auseinander",
-    "mostContestedHint": "Die Positionen der berichtenden Redaktionen liegen hier am weitesten auseinander.",
+    "opinions": "Meinungen im Vergleich",
+    "opinionsHint": "Kommentare und Leitartikel mehrerer Redaktionen zu einer Frage, hinter der kein einzelnes Ereignis steht: was sie fordern und womit sie es begründen.",
     "latest": "Zuletzt",
     "allThree": "Über alle drei Sprachgrenzen",
     "allThreeHint": "Storys, über die auf Deutsch, Französisch und Italienisch berichtet wird.",
@@ -495,7 +499,8 @@
       "p": [
         "Eine Story erscheint, sobald mindestens {minNewsrooms} voneinander unabhängige Redaktionen berichtet haben, also Redaktionen verschiedener Verlage. Auf jeder Story stehen beide Zahlen: «X Artikel, Y Redaktionen».",
         "Zwei Ausnahmen senken die Schwelle auf {oneSidedMinNewsrooms} Redaktionen. Erstens: Die gesamte eingestufte Berichterstattung liegt auf einer Seite des Spektrums. Ein Thema, über das nur rechts eingestufte Titel schreiben, ist genau der blinde Fleck, für den unbubble existiert. Sobald auch die Mitte berichtet, gilt wieder die normale Schwelle. Zweitens: Eine Story ist nur in einer Sprachregion erschienen.",
-        "Ein Artikel, den sonst niemand aufgegriffen hat, kann als Einzelstimme erscheinen. Bedingung: Er kommt aus einem Titel, der selten in Gruppen auftaucht, hat inhaltlich Bezug zum übrigen Nachrichtengeschehen und liegt im Volltext vor. Die WOZ erscheint einmal pro Woche. Würde nur zählen, wer Gesellschaft hat, käme eine Wochenzeitung hier nie vor."
+        "Ein Artikel, den sonst niemand aufgegriffen hat, kann als Einzelstimme erscheinen. Bedingung: Er kommt aus einem Titel, der selten in Gruppen auftaucht, hat inhaltlich Bezug zum übrigen Nachrichtengeschehen und liegt im Volltext vor. Die WOZ erscheint einmal pro Woche. Würde nur zählen, wer Gesellschaft hat, käme eine Wochenzeitung hier nie vor.",
+        "Kommentare, Leitartikel und Essays sind keine Berichte über ein Ereignis, und die Ereignis-Prüfung fasst sie deshalb nie zu einer Story zusammen. Gehören sie zu einem Ereignis, über das es bereits eine Story gibt, erscheinen sie dort als Kommentar. Bleiben Meinungsbeiträge übrig, die zu keinem Ereignis passen, aber dasselbe Thema behandeln, bilden sie eine eigene Story, sobald mindestens {debateMinNewsrooms} Redaktionen innerhalb von {debateWindowDays} Tagen dazu geschrieben haben. Der Vergleichstext vergleicht dann Positionen und Argumente statt der Darstellung eines Ereignisses. Ob ein Artikel ein Bericht oder ein Meinungsbeitrag ist, entscheidet ein Sprachmodell für jeden Artikel anhand von Titel, Vorspann und Anfang des Textes."
       ],
       "sport": "Sport lassen wir weg. Fussballtransfers passieren jede Schwelle mühelos und tragen zum Blick über die eigene Bubble nichts bei."
     },
@@ -573,6 +578,10 @@
         "llmValueSame": "{modelSynthesis} für Notizen, Vergleichstext und Freigabe",
         "gate": "Story-Schwelle",
         "gateValue": "{minNewsrooms} Redaktionen, {oneSidedMinNewsrooms} bei einseitiger Abdeckung",
+        "debates": "Meinungen im Vergleich",
+        "debatesValue": "ab {debateMinNewsrooms} Redaktionen innerhalb von {debateWindowDays} Tagen, Themennähe ab {debateTopicMin}",
+        "classifier": "Bericht oder Meinung",
+        "classifierValue": "{classifierModel}, aus Titel, Vorspann und den ersten {classifierLeadChars} Zeichen",
         "cut": "Schnitt links/rechts",
         "cutValue": "±{leanCut} (fög-Skala)",
         "quote": "Zitatlänge",

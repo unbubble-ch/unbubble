@@ -203,6 +203,7 @@ def story_summary(
         id=story.id,
         slug=story.slug,
         status=story.status,
+        kind=story.kind,
         title=headline or fallback_title(story, language),
         summary=trim(abstract),
         # Derived at read time from the members, not the denormalised columns:

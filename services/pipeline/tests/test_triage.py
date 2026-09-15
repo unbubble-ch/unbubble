@@ -66,3 +66,51 @@ def test_raise_wins_over_approve_and_carries_its_notes() -> None:
     assert verdict == "raise"
     assert notes["summary"] == "RTS falsch"
     assert llm_verdict({"de": _draft()}) is None
+
+
+def test_an_entry_that_concludes_no_problem_does_not_block() -> None:
+    """503 of 13076 blocking entries in one production week ended in «kein
+    Problem»; each one raised a story the reviewer had in fact passed."""
+    from unbubble_pipeline.synthesis.triage import concludes_no_problem
+
+    verdict = _v(
+        de=[
+            Issue(
+                severity="block",
+                text="Die Aussage stammt aus dem Extrakt von Le Courrier; kein Problem.",
+            ),
+            Issue(severity="block", text="Die Perspektive nennt eine Zahl ohne Beleg."),
+        ],
+        fr=[Issue(severity="block", text="La formulation est correcte et zulässig.")],
+    )
+    assert verdict.blocking() == {"de": ["Die Perspektive nennt eine Zahl ohne Beleg."]}
+    assert not verdict.approve
+    assert concludes_no_problem("Die Formulierung «nur Deutschschweiz» ist korrekt.")
+    # A real finding that merely mentions a correct part is kept.
+    assert not concludes_no_problem(
+        "Der Titel ist korrekt, aber die Zahl im Text fehlt im Extrakt."
+    )
+
+
+def test_the_reviewer_sees_the_framing_findings_and_the_text_basis() -> None:
+    """The cards are written from the framing findings; a reviewer shown only the
+    key claims called them invented 2350 times in one week."""
+    from unbubble_pipeline.synthesis.triage import _entry_lines
+
+    lines = _entry_lines(
+        {
+            "outlet_name": "NZZ",
+            "language": "de",
+            "lean_bucket": "right",
+            "is_commentary": False,
+            "title": "Titel",
+            "extraction": {
+                "key_claims": ["A"],
+                "framing": {"narrator": "nennt die Massnahme unumgänglich"},
+                "input": {"scope": "teaser_or_title"},
+            },
+        }
+    )
+    text = "\n".join(lines)
+    assert "Textgrundlage: nur Vorschau" in text
+    assert "Framing-Befunde" in text and "unumgänglich" in text

@@ -24,7 +24,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from unbubble_core.enums import StoryStatus
+from unbubble_core.enums import StoryKind, StoryStatus
 from unbubble_core.models import Article, Story, StoryArticle
 from unbubble_core.sources import distinct_newsrooms
 
@@ -88,12 +88,17 @@ def attach_articles(
 def create_story(
     session: Session,
     *,
-    cluster_id: uuid.UUID,
+    cluster_id: uuid.UUID | None,
     slug: str,
     articles: list[Article],
+    kind: StoryKind = StoryKind.EVENT,
 ) -> Story:
-    """Mint a story for an event we have not seen before."""
-    story = Story(cluster_id=cluster_id, slug=slug, status=StoryStatus.CANDIDATE)
+    """Mint a story for an event, or a debate, we have not seen before.
+
+    A debate has no cluster row: clusters are the event grouping's working
+    output, and a debate is formed by subject in `clustering.debates`.
+    """
+    story = Story(cluster_id=cluster_id, slug=slug, status=StoryStatus.CANDIDATE, kind=kind)
     refresh_counts(story, articles)
     session.add(story)
     session.flush()

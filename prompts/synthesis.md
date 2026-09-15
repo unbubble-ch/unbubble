@@ -319,6 +319,15 @@ Use `null` for an absent quote — the JSON literal, not the string `"null"`.
 Every `outlet_slug` must be one of the slugs in the extracts below, and a
 `quote` in a claim requires the `quote_outlet_slug` it was copied from.
 
+Commentary blocks are marked «Kommentar zum Thema». They are opinion pieces
+about the story's subject, not reports of its event. In the insight, name
+each commenting outlet in one sentence of its own: that it published a
+commentary, and the position it argues («Die WOZ kommentiert das Thema und
+argumentiert für …»). Never attribute the commentary's claims to the event
+coverage, never count it as a report, and never let its judgement colour how
+you describe the reports. A commentary is a perspective on the subject; the
+reports are the coverage.
+
 ## Coverage of this story
 
 {coverage_summary}

@@ -26,9 +26,8 @@ from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
 from unbubble_core.llm.client import LlmClient
 from unbubble_core.models import Article, Story, Synthesis
 from unbubble_core.releases import ReleaseNotReadyError, release_story
-from unbubble_core.spend import over_cap, spend_today, unpriced_today
-from unbubble_pipeline.assets._common import fail_if_nothing_worked
-from unbubble_pipeline.assets.clustering import link_commentary, story_gate
+from unbubble_pipeline.assets._common import CAP_REACHED, budget_left, fail_if_nothing_worked
+from unbubble_pipeline.assets.clustering import discover_debates, link_commentary, story_gate
 from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 from unbubble_pipeline.resources import LlmResource, PostgresResource
 from unbubble_pipeline.review import newest_drafts, review_queue
@@ -51,36 +50,6 @@ class SynthesizeConfig(Config):
     max_usd: float | None = None
 
 
-#: One spelling of the reason across all three LLM assets. An operator reading
-#: a run's metadata after a quiet hour should see the same phrase whichever
-#: asset stopped, not three that have to be recognised separately.
-_CAP_REACHED = "daily spend cap reached"
-
-
-def _budget_left(
-    context: AssetExecutionContext, db: PostgresResource, max_usd: float | None
-) -> bool:
-    """False, with the reason logged, when today's spend has hit its ceiling."""
-    settings = get_settings()
-    cap = settings.llm_daily_spend_cap_usd
-    if max_usd is not None:
-        cap = min(cap, max_usd)
-    with db.session() as session:
-        unpriced = unpriced_today(session)
-        spent = spend_today(session)
-    if unpriced:
-        context.log.error(
-            "%d successful model calls today have no price; skipping batch so the spend cap "
-            "cannot be bypassed",
-            unpriced,
-        )
-        return False
-    if over_cap(spent, cap):
-        context.log.warning("spend cap reached: USD %.2f of %.2f today; skipping batch", spent, cap)
-        return False
-    return True
-
-
 @asset(
     group_name=GROUP,
     compute_kind="apertus",
@@ -100,8 +69,8 @@ def extract_article(
     a batch keeps the work already done.
     """
     settings = get_settings()
-    if not _budget_left(context, db, None):
-        return Output(0, metadata={"skipped": _CAP_REACHED})
+    if not budget_left(context, db, None):
+        return Output(0, metadata={"skipped": CAP_REACHED})
     client = llm.client()
     done = failed = vanished = 0
 
@@ -237,7 +206,7 @@ def translate_headlines(
     # Without it the two were siblings under `story_gate`, and the multiprocess
     # executor could run this step before this run's commentary was linked --
     # so a story was written up, then gained the card the text never mentions.
-    deps=[story_gate, link_commentary, extract_article, synthesis_prompt],
+    deps=[story_gate, link_commentary, discover_debates, extract_article, synthesis_prompt],
     retry_policy=RETRY,
 )
 def synthesize(
@@ -260,8 +229,8 @@ def synthesize(
     everything" mode (docs/ARCHITECTURE.md 7.4).
     """
     settings = get_settings()
-    if not _budget_left(context, db, config.max_usd):
-        return Output(0, metadata={"skipped": _CAP_REACHED})
+    if not budget_left(context, db, config.max_usd):
+        return Output(0, metadata={"skipped": CAP_REACHED})
     client = llm.client()
     prompt_version = stage2.current_prompt_version()
     totals = {"published": 0, "rejected": 0, "failed": 0, "skipped": 0}
@@ -411,9 +380,9 @@ def triage_syntheses(
     fails, because that is an outage and not a batch of hard cases.
     """
     settings = get_settings()
-    advisory_enabled = _budget_left(context, db, None)
+    advisory_enabled = budget_left(context, db, None)
     if not advisory_enabled and settings.release_policy != "private_alpha":
-        return Output(0, metadata={"skipped": _CAP_REACHED})
+        return Output(0, metadata={"skipped": CAP_REACHED})
     client = llm.client()
     approved = raised = failed = skipped = 0
     with db.session() as session:

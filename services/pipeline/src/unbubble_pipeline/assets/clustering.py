@@ -22,6 +22,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings, get_settings
+from unbubble_core.enums import StoryKind
 from unbubble_core.models import (
     Article,
     ArticleContent,
@@ -30,6 +31,7 @@ from unbubble_core.models import (
     Outlet,
     Story,
     StoryArticle,
+    StoryCommentary,
     StoryRelease,
     StoryReleaseSource,
 )
@@ -37,11 +39,14 @@ from unbubble_core.ratings import bucket_of, title_head
 from unbubble_core.rerank import Reranker, RerankerUnavailableError
 from unbubble_core.sources import tracked_newsrooms
 from unbubble_core.vectors import ArticlePoint, VectorStore
+from unbubble_pipeline.assets.classification import classify_opinion
 from unbubble_pipeline.assets.ingestion import fetch_fulltext
 from unbubble_pipeline.clustering import ClusterParams, group, syndication_groups
 from unbubble_pipeline.clustering.commentary import candidates as commentary_candidates
 from unbubble_pipeline.clustering.commentary import link_commentary as link_story_commentary
 from unbubble_pipeline.clustering.commentary import published_stories
+from unbubble_pipeline.clustering.debates import anchor_scores, topic_edges
+from unbubble_pipeline.clustering.debates import decide as decide_debate
 from unbubble_pipeline.clustering.embedding import (
     embeddable_text,
     embedding_text,
@@ -274,7 +279,13 @@ def _track(
                 .selectinload(StoryRelease.sources)
                 .selectinload(StoryReleaseSource.article),
             )
-            .where(Story.status.in_(TRACKABLE), Story.last_activity_at >= horizon)
+            .where(
+                Story.status.in_(TRACKABLE),
+                # Debates take pieces by subject in `discover_debates`, after
+                # the commentary pass has had first claim on them.
+                Story.kind == StoryKind.EVENT,
+                Story.last_activity_at >= horizon,
+            )
         )
         .unique()
         .all()
@@ -354,7 +365,14 @@ def _track(
     return chosen, stats
 
 
-@asset(group_name=GROUP, compute_kind="python", deps=[syndication_detect], retry_policy=RETRY)
+@asset(
+    group_name=GROUP,
+    compute_kind="python",
+    # The opinion label is read here: debate discovery selects on it, and the
+    # commentary pass downstream needs it on non-members.
+    deps=[syndication_detect, classify_opinion],
+    retry_policy=RETRY,
+)
 def cluster_stories(
     context: AssetExecutionContext,
     db: PostgresResource,
@@ -868,8 +886,150 @@ def link_commentary(
     )
 
 
+@asset(group_name=GROUP, compute_kind="qdrant", deps=[link_commentary], retry_policy=RETRY)
+def discover_debates(
+    context: AssetExecutionContext,
+    db: PostgresResource,
+    llm: LlmResource,
+    vector_store: VectorStoreResource,
+) -> Output[int]:
+    """Opinion pieces that fit no event story: join a running debate, or found one.
+
+    Runs after commentary is linked on purpose (docs/decisions/0012): an
+    opinion piece about an event that has a story belongs beside that story
+    as commentary, and only what no event claimed is a candidate here. Then
+    a piece joins the open debate whose founding pieces it is closest to in
+    subject, or, with pieces from enough other newsrooms, founds a new one.
+    """
+    settings = get_settings()
+    store = vector_store.store()
+    client = llm.client()
+    now = datetime.now(UTC)
+    since = now - timedelta(days=settings.debate_window_days)
+    joined = promoted = skipped = 0
+    held: dict[str, int] = defaultdict(int)
+
+    with db.session() as session:
+        homed = select(StoryArticle.article_id).union(select(StoryCommentary.article_id))
+        pool = {
+            a.id: a
+            for a in session.scalars(
+                select(Article)
+                .options(selectinload(Article.outlet))
+                .where(
+                    Article.is_opinion.is_(True),
+                    Article.is_syndication_primary.is_(True),
+                    Article.title != "",
+                    Article.published_at >= since,
+                    Article.id.notin_(homed),
+                )
+            )
+        }
+        debates = (
+            session.scalars(
+                select(Story)
+                .options(
+                    selectinload(Story.story_articles)
+                    .selectinload(StoryArticle.article)
+                    .selectinload(Article.outlet),
+                    selectinload(Story.releases)
+                    .selectinload(StoryRelease.sources)
+                    .selectinload(StoryReleaseSource.article),
+                )
+                .where(
+                    Story.kind == StoryKind.DEBATE,
+                    Story.status.in_(TRACKABLE),
+                    Story.last_activity_at >= now - timedelta(days=settings.debate_open_days + 1),
+                )
+            )
+            .unique()
+            .all()
+        )
+        opened = open_stories(
+            debates,
+            now=now,
+            open_days=settings.debate_open_days,
+            max_age_days=settings.debate_max_age_days,
+            anchor_size=settings.story_anchor_size,
+        )
+        vectors = fetch_vectors(store, [*pool, *(anchor for o in opened for anchor in o.anchors)])
+        context.log.info(
+            "debates: %d unhomed opinion pieces, %d open debates", len(pool), len(opened)
+        )
+
+        # 1. join a running debate by subject
+        if opened and pool:
+            by_story = {o.story_id: o for o in opened}
+            scores = anchor_scores(list(pool), [a for o in opened for a in o.anchors], vectors)
+            proposed = {a_id: [o.story_id for o in opened] for a_id in pool}
+            chosen = assign(proposed, by_story, scores, threshold=settings.debate_topic_min)
+            rows = {story.id: story for story in debates}
+            members_of = {s.id: [link.article for link in s.story_articles] for s in debates}
+            gained: dict[uuid.UUID, list[Article]] = defaultdict(list)
+            for article_id, story_id in chosen.items():
+                gained[story_id].append(pool.pop(article_id))
+            for story_id, articles in gained.items():
+                joined += attach_articles(
+                    session,
+                    rows[story_id],
+                    with_syndication_siblings(session, articles),
+                    members=members_of[story_id],
+                )
+
+        # 2. found new debates from what is left
+        edges, scores = topic_edges(
+            list(pool),
+            vectors,
+            floor=settings.debate_topic_min,
+            neighbours=settings.cluster_neighbours,
+        )
+        grouping = group(
+            list(pool),
+            edges,
+            scores,
+            distance_cut=1.0 - settings.debate_topic_min,
+            max_cluster_size=settings.cluster_max_size,
+        )
+        for members in sorted(grouping.clusters, key=len, reverse=True):
+            articles = [pool[m] for m in members]
+            verdict = decide_debate(articles, settings=settings)
+            if not verdict.promote:
+                skipped += 1
+                held[verdict.reason] += 1
+                continue
+            if is_sport((a.url for a in articles), settings):
+                skipped += 1
+                held["sport"] += 1
+                continue
+            story = create_story(
+                session,
+                cluster_id=None,
+                slug=name_story(articles, vectors, session, client, settings),
+                articles=with_syndication_siblings(session, articles),
+                kind=StoryKind.DEBATE,
+            )
+            promoted += 1
+            context.log.info(
+                "debate founded: /%s from %d newsrooms", story.slug, len(verdict.newsrooms)
+            )
+
+    return Output(
+        promoted,
+        metadata={
+            "new_debates": promoted,
+            "pieces_joined": joined,
+            "groups_below_gate": skipped,
+            "below_gate_by_reason": MetadataValue.json(dict(held)),
+            "min_newsrooms": settings.debate_min_newsrooms,
+            "window_days": settings.debate_window_days,
+            "topic_min": settings.debate_topic_min,
+        },
+    )
+
+
 __all__ = [
     "cluster_stories",
+    "discover_debates",
     "embed",
     "link_commentary",
     "story_gate",

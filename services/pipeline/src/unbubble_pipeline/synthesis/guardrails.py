@@ -31,7 +31,7 @@ from unbubble_core.llm.validation import (
 )
 from unbubble_core.models import Story
 from unbubble_pipeline.synthesis.ledger import record
-from unbubble_pipeline.synthesis.policy import SYSTEM
+from unbubble_pipeline.synthesis.policy import system_prompt
 
 log = structlog.get_logger(__name__)
 
@@ -312,7 +312,11 @@ def retry_with_errors(
     )
     try:
         retried, result = client.structured(
-            model=model, system=SYSTEM, user=retry_user, schema=StorySynthesis, temperature=0.2
+            model=model,
+            system=system_prompt(story.kind),
+            user=retry_user,
+            schema=StorySynthesis,
+            temperature=0.2,
         )
     except Exception as exc:  # noqa: BLE001  # the first attempt stands; the failure is recorded in llm_call, not dropped
         record(

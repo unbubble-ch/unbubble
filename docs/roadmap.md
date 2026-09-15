@@ -220,19 +220,15 @@ written rather than as current.
    clustering no longer supports, or retract and re-split into the stories the
    clusters now say exist -- with the slug rules respected either way.
 
-8. **Commentary is starved by the opinion label.** 81 of 417 published
-   stories carry a linked commentary (2026-09-14). The linker admits only
-   articles Stage 1 marked `is_opinion`, and Stage 1 runs on story members:
-   of 5666 non-member articles in the last 14 days, 5561 were never classified,
-   so 98% of the candidate pool can never link. Classify retrieval candidates
-   before the commentary pass (one extraction call per candidate), or every
-   fetched article once.
-9. **A debate without an event is not a story.** Three opinion pieces on one
-   subject from three newsrooms score low on "same event" by design and form
-   nothing. A second story kind -- opinion pieces, high topic similarity, three
-   newsrooms, no same-event requirement, a synthesis that compares arguments --
-   would reach the measured poles where they actually publish. Product
-   decision; needs its own record.
+8. ~~**Commentary is starved by the opinion label.**~~ **DONE** (decision
+   0012): every fetched primary is labelled by `classify_opinion`; the linker's
+   pool was 98% unlabelled before. To measure after a week: commentary links
+   per published story against 81 of 417, and the supplier skew.
+9. ~~**A debate without an event is not a story.**~~ **DONE** (decision 0012):
+   opinion pieces that fit no event form a debate story from three newsrooms
+   within 14 days, synthesised by `prompts/debate.md`, shown under «Meinungen
+   im Vergleich», which replaced «Am weitesten auseinander». To measure:
+   debates formed per week and which newsrooms carry them.
 
 **Acceptance**
 

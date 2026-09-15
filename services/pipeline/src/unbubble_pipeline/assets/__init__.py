@@ -2,8 +2,10 @@
 
 from dagster import AssetsDefinition, SourceAsset
 
+from unbubble_pipeline.assets.classification import classify_opinion
 from unbubble_pipeline.assets.clustering import (
     cluster_stories,
+    discover_debates,
     embed,
     link_commentary,
     story_gate,
@@ -33,11 +35,13 @@ ALL_ASSETS: list[AssetsDefinition | SourceAsset] = [
     rss_poll,
     sitemap_poll,
     fetch_fulltext,
+    classify_opinion,
     embed,
     syndication_detect,
     cluster_stories,
     link_commentary,
     story_gate,
+    discover_debates,
     extract_article,
     translate_headlines,
     synthesize,
@@ -48,7 +52,9 @@ ALL_ASSETS: list[AssetsDefinition | SourceAsset] = [
 
 __all__ = [
     "ALL_ASSETS",
+    "classify_opinion",
     "cluster_stories",
+    "discover_debates",
     "embed",
     "extract_article",
     "extract_prompt",

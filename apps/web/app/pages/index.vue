@@ -43,7 +43,7 @@ const showLeadImage = computed(() => Boolean(data.value?.lead?.preview_image))
 const I18N_KEY: Record<string, string> = {
   for_the_left: 'forTheLeft',
   for_the_right: 'forTheRight',
-  most_contested: 'mostContested',
+  opinions: 'opinions',
   all_three_languages: 'allThree',
   region_de: 'regionDe',
   region_fr: 'regionFr',
@@ -68,7 +68,6 @@ function hintFor(key: string): string | undefined {
  */
 const LAYOUT: Record<string, 'feature' | 'spread' | 'trilingual' | 'voices' | 'carousel' | 'rhythm'> = {
   top: 'feature',
-  most_contested: 'spread',
   all_three_languages: 'trilingual',
   unique_perspective: 'voices',
   // A steady 2-1-2-1 cadence: the classic one-line list read as an
@@ -100,7 +99,7 @@ const ORDER = [
   'top',
   'unique_perspective',
   'blind-spots',
-  'most_contested',
+  'opinions',
   'languages',
   'latest'
 ] as const

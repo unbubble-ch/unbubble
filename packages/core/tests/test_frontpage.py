@@ -14,7 +14,7 @@ from unbubble_core.frontpage import (
     unplaced,
 )
 
-SECTIONS = ("for_the_left", "most_contested", "top", "latest")
+SECTIONS = ("for_the_left", "opinions", "top", "latest")
 
 
 def _ids(n: int) -> list[uuid.UUID]:
@@ -159,7 +159,7 @@ def test_a_section_nothing_fits_is_left_empty_rather_than_spun_on() -> None:
     fits = {i: {"top": 0.6, "latest": 0.5} for i in ids}
     placed = distribute(fits, sections=SECTIONS)
     assert placed["for_the_left"] == []
-    assert placed["most_contested"] == []
+    assert placed["opinions"] == []
     assert sum(len(rows) for rows in placed.values()) == len(ids)
 
 

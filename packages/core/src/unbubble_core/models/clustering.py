@@ -27,7 +27,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from unbubble_core.enums import StoryStatus
+from unbubble_core.enums import StoryKind, StoryStatus
 from unbubble_core.models.base import Base, TimestampMixin, enum_column, uuid_pk
 
 if TYPE_CHECKING:
@@ -87,6 +87,13 @@ class Story(TimestampMixin, Base):
     slug: Mapped[str] = mapped_column(String(200), unique=True)
     status: Mapped[StoryStatus] = mapped_column(
         enum_column(StoryStatus, "story_status"), default=StoryStatus.CANDIDATE
+    )
+    #: Event or debate. Set at creation and never changed: a debate does not
+    #: become an event when a report arrives, the report starts its own story.
+    kind: Mapped[StoryKind] = mapped_column(
+        enum_column(StoryKind, "story_kind"),
+        default=StoryKind.EVENT,
+        server_default=text("'event'"),
     )
     #: Monotonic revision of the working article/commentary set that a new
     #: synthesis reads. Public releases retain their own earlier revision.

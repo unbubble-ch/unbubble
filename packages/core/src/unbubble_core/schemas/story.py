@@ -11,7 +11,7 @@ from datetime import datetime
 
 from pydantic import Field
 
-from unbubble_core.enums import AnalysisScope, Language, StoryStatus
+from unbubble_core.enums import AnalysisScope, Language, StoryKind, StoryStatus
 from unbubble_core.schemas.common import DisplaySchema
 from unbubble_core.schemas.media import LeanSide, NewsroomRead, OutletRead
 
@@ -91,6 +91,9 @@ class Perspective(DisplaySchema):
     #: In its original language, with a translation in the paragraph.
     quote: str | None = None
     evidence_scope: AnalysisScope = AnalysisScope.FULL_TEXT
+    #: The card reads a commentary on the subject, not a report of the event.
+    #: Older rows predate the distinction and default to a report.
+    is_commentary: bool = False
 
 
 class SynthesisRead(DisplaySchema):
@@ -211,6 +214,11 @@ class StorySummary(DisplaySchema):
     id: uuid.UUID
     slug: str
     status: StoryStatus
+    #: Event reports gathered by the same-event gate, or opinion pieces on one
+    #: subject with no event behind them (docs/decisions/0012). Decides the
+    #: front-page section and how the synthesis is read; served so a card can
+    #: say which it is.
+    kind: StoryKind = StoryKind.EVENT
     #: Headline shown in the feed, in the reader's language, taken from the
     #: synthesis. Falls back to the most-covered member headline.
     title: str

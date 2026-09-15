@@ -29,6 +29,7 @@ __all__ = [
     "distinct_newsrooms",
     "group_sources",
     "is_confirmed_commentary",
+    "newsrooms_by_language",
     "tracked_newsrooms",
 ]
 
@@ -133,6 +134,25 @@ def distinct_newsrooms(articles: list[Article]) -> set[uuid.UUID]:
     return {group.newsroom_id for group in group_sources(articles)}
 
 
+def newsrooms_by_language(articles: list[Article]) -> dict[str, set[uuid.UUID]]:
+    """Which newsrooms published in which language region, over every piece.
+
+    A newsroom counts in every language it published in, not only in the
+    language of the article that happens to represent its group. Watson and
+    watson Romandie are one newsroom; grouped, the French masthead disappears
+    behind the German representative, and both the writer's coverage list and
+    the region map then said «Romandie: keine Redaktion» while a watson
+    Romandie card sat on the same page. Copies of one text under another
+    masthead are left out, as everywhere else: a translation is coverage, a
+    syndicated copy is not.
+    """
+    by_language: dict[str, set[uuid.UUID]] = {}
+    for group in group_sources(articles):
+        for article in (group.article, *group.more):
+            by_language.setdefault(article.language.value, set()).add(group.newsroom_id)
+    return by_language
+
+
 def count_articles(articles: list[Article]) -> int:
     """How many pieces the story holds, for "7 Artikel, 3 Redaktionen".
 
@@ -152,13 +172,13 @@ def count_articles(articles: list[Article]) -> int:
 def is_confirmed_commentary(article: Article) -> bool:
     """Whether Stage 1 confirmed that an article is commentary or opinion.
 
-    The topical linker deliberately considers unclassified articles so Stage 1
-    can inspect promising candidates.  That provisional link must not become a
-    reader-facing label: ordinary reports about Swiss Life, Skyguide, BLS and
-    Volkswagen all matched a Swiss Post story on the generic subject of job
-    cuts.  Stage 1 classified every one as ``False``.  Keeping this decision in
-    one helper makes the API, synthesis and balance audit agree on which links
-    are real commentary.
+    The label is written by Stage 1 for story members and by the
+    classification pass for everything else (docs/decisions/0012); a link is
+    shown only once it is true. Ordinary reports about Swiss Life, Skyguide,
+    BLS and Volkswagen once all matched a Swiss Post story on the generic
+    subject of job cuts, and every one of them was classified ``False``.
+    Keeping this decision in one helper makes the API, synthesis and balance
+    audit agree on which links are real commentary.
     """
     return article.is_opinion is True
 
