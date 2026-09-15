@@ -28,7 +28,7 @@ from unbubble_core.config import Settings
 from unbubble_core.enums import ALL_LANGUAGES, Language
 from unbubble_core.llm.client import LlmClient, LlmError
 from unbubble_core.llm.prompts import render
-from unbubble_core.llm.schemas import StorySynthesis
+from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
 from unbubble_core.models import Story
 from unbubble_pipeline.synthesis import guardrails, persist, prompting
 from unbubble_pipeline.synthesis.ledger import dead_letter, record
@@ -92,6 +92,7 @@ def synthesise_story(
         "rejected": 0,
         "failed": 0,
         "perspectives_failed": 0,
+        "perspectives_reused": 0,
         "insight_dropped": 0,
         "blind_spots_dropped": 0,
         "quotes_dropped": 0,
@@ -157,7 +158,18 @@ def _synthesise_language(
     # each, and are attached before validation so every downstream check --
     # outlet exists, quote verified, language correct -- still runs over one
     # complete synthesis.
-    paragraphs = perspectives_for(session, story, snapshot, language, client, settings, policy)
+    reused: list[PerspectiveParagraph] = []
+    paragraphs = perspectives_for(
+        session,
+        story,
+        snapshot,
+        language,
+        client,
+        settings,
+        policy,
+        prompt_version=prompt_version,
+        reused=reused,
+    )
     expected = sum(1 for entries in snapshot["outlets"].values() if entries)
     output = output.model_copy(update={"perspectives": paragraphs})
 
@@ -202,6 +214,7 @@ def _synthesise_language(
     return {
         **checked.counts,
         "perspectives_failed": max(0, expected - len(paragraphs)),
+        "perspectives_reused": len(reused),
         "published" if checked.report.ok else "rejected": 1,
     }
 

@@ -17,7 +17,7 @@ class Answer(BaseModel):
     headline: str
 
 
-def _response(payload: str) -> Any:
+def _response(payload: str, finish_reason: str = "stop") -> Any:
     """The shape of the bits of a litellm response this client reads."""
 
     class Message:
@@ -25,6 +25,8 @@ def _response(payload: str) -> Any:
 
     class Choice:
         message = Message()
+
+    Choice.finish_reason = finish_reason  # type: ignore[attr-defined]
 
     class Response:
         choices: ClassVar[list[Choice]] = [Choice()]
@@ -418,3 +420,41 @@ def test_reasoning_off_is_still_available(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setenv("UNBUBBLE_LLM_REASONING", "off")
     body = client_mod.LlmClient(_settings())._completion_kwargs()["extra_body"]
     assert body["reasoning"] == {"enabled": False}
+
+
+def test_a_cut_off_answer_is_asked_for_again_shorter(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The token bound breaks the JSON; asking for corrected JSON gets the same
+    length again. The provider says `length`, and the retry asks for less."""
+    client = LlmClient(Settings(_env_file=None))  # type: ignore[call-arg]
+    answers = iter(
+        [
+            _response('{"headline": "Ein sehr langer Anfang, der nie', finish_reason="length"),
+            _response('{"headline": "Kurz"}'),
+        ]
+    )
+    seen: list[list[dict[str, str]]] = []
+
+    def fake_completion(**kwargs: Any) -> Any:
+        seen.append(list(kwargs["messages"]))
+        return next(answers)
+
+    monkeypatch.setattr(client, "_completion", fake_completion)
+
+    parsed, result = client.structured(model="openai/test", system="s", user="u", schema=Answer)
+
+    assert parsed.headline == "Kurz"
+    assert result.attempts == 2
+    follow_up = seen[1]
+    assert follow_up[2]["role"] == "assistant", "the cut-off answer stays in the conversation"
+    assert "cut off" in follow_up[3]["content"] and "shorter" in follow_up[3]["content"]
+
+
+def test_two_cut_offs_fail_the_call_and_say_why(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = LlmClient(Settings(_env_file=None))  # type: ignore[call-arg]
+    monkeypatch.setattr(
+        client, "_completion", lambda **_kw: _response('{"headline": "…', finish_reason="length")
+    )
+
+    with pytest.raises(LlmError) as raised:
+        client.structured(model="openai/test", system="s", user="u", schema=Answer)
+    assert "cut off at the token bound" in str(raised.value), "countable in llm_call.error"

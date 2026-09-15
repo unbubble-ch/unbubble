@@ -126,6 +126,17 @@ class PerspectiveParagraph(BaseModel):
     #: whichever piece happened to carry framing evidence -- a Bundestag report's
     #: row once wore the reading of the same newsroom's election commentary.
     is_commentary: bool = False
+    #: Digest of the exact prompt this card was written from -- the framing
+    #: evidence, the outlet profile, the language. A re-write of the story
+    #: whose input for this outlet is unchanged copies the card instead of
+    #: paying for the same answer again; the digest is what "unchanged" means.
+    #: None on cards written before this existed, which are never reused.
+    input_digest: str | None = None
+
+
+#: The application-side cap on a card, above the 600 characters the prompt asks
+#: for. A card is a paragraph beside the article, not a second article.
+PERSPECTIVE_MAX_CHARS = 900
 
 
 class ArticlePerspective(BaseModel):
@@ -147,9 +158,11 @@ class ArticlePerspective(BaseModel):
     # decoding exposes it as JSON Schema ``maxLength`` and DeepSeek v4 flash
     # responded by filling that boundary exactly: 21 of 25 apparently valid
     # production canary paragraphs were 2,400 characters long and ended in the
-    # middle of a word.  Keep the limit in the application validator instead,
-    # where exceeding it causes a corrective retry rather than server-side
-    # truncation that still parses as JSON.
+    # middle of a word.  The limit is the validator below instead, which the
+    # decoder never sees: exceeding it causes a corrective retry that names
+    # the length rather than server-side truncation that still parses as JSON.
+    # The prompt asks for 600 characters, so a well-behaved answer sits well
+    # under the cap instead of writing to its edge.
     text: str = Field(min_length=60)
 
     @field_validator("text")
@@ -158,7 +171,7 @@ class ArticlePerspective(BaseModel):
         letters = sum(ch.isalpha() for ch in value)
         if letters < 40 or value.strip().strip(".…") == "":
             raise ValueError("perspective text is a placeholder, not a paragraph")
-        if len(value) > 900:
+        if len(value) > PERSPECTIVE_MAX_CHARS:
             raise ValueError(
                 f"perspective is {len(value)} characters; write 2 to 3 sentences "
                 "and no more than 600 characters"

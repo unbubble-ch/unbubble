@@ -9,8 +9,9 @@ import uuid
 
 import pytest
 
+from unbubble_core.models import DirectedScore
 from unbubble_core.rerank import RerankResult
-from unbubble_pipeline.clustering.rerank_edges import ordered, score_pairs
+from unbubble_pipeline.clustering.rerank_edges import ordered, score_directed, score_pairs
 
 
 def ids(n: int) -> list[uuid.UUID]:
@@ -140,3 +141,100 @@ class TestSymmetry:
         )
         assert scores[ordered(a, b)] == 0.03
         assert len(reranker.calls) == 1, "no confirmation call for an already-rejected pair"
+
+
+class TestDirected:
+    """The commentary linker's cache keeps the direction the model was asked in."""
+
+    def test_keys_keep_the_direction(self, fake_session, fake_reranker) -> None:  # type: ignore[no-untyped-def]
+        essay, report = ids(2)
+        scorer = fake_reranker(table={("essay", "report"): 0.8, ("report", "essay"): 0.1})
+        texts = {essay: "essay", report: "report"}
+
+        forward = score_directed(fake_session(), {essay: [report]}, texts, scorer)
+        back = score_directed(fake_session(), {report: [essay]}, texts, scorer)
+
+        assert forward == {(essay, report): 0.8}
+        assert back == {(report, essay): 0.1}
+
+    def test_a_cached_direction_costs_no_call(self, fake_session, reranker) -> None:  # type: ignore[no-untyped-def]
+        essay, report = ids(2)
+        row = DirectedScore(
+            query_article_id=essay, doc_article_id=report, model=reranker.model, score=0.3
+        )
+
+        scores = score_directed(
+            fake_session(scalars=[row]), {essay: [report]}, {essay: "e", report: "r"}, reranker
+        )
+
+        assert scores == {(essay, report): 0.3}
+        assert reranker.calls == []
+
+    def test_fresh_scores_are_written_to_the_directed_table(  # type: ignore[no-untyped-def]
+        self, fake_session, reranker
+    ) -> None:
+        essay, report = ids(2)
+        session = fake_session()
+
+        score_directed(session, {essay: [report]}, {essay: "e", report: "r"}, reranker)
+
+        writes = [str(s) for s in session.executed]
+        assert len(writes) == 1
+        assert writes[0].startswith("INSERT INTO directed_score")
+        assert "pair_score" not in writes[0]
+        assert session.commits == 1
+
+
+class TestGrouping:
+    """How many requests a set of pairs costs is decided by who is read as the query."""
+
+    def test_a_fan_of_anchors_around_one_article_is_one_request(  # type: ignore[no-untyped-def]
+        self, fake_session, fake_reranker
+    ) -> None:
+        """Anchors whose ids sort below the article used to become a request
+        each; the article is the natural query for all of them."""
+        anchors = ids(8)
+        article = uuid.UUID(int=100)
+        pairs = {ordered(article, anchor) for anchor in anchors}
+        texts = {article: "article", **{a: f"anchor {a.int}" for a in anchors}}
+        scorer = fake_reranker(value=0.05)
+
+        score_pairs(fake_session(), pairs, texts, scorer, confirm_above=0.2)
+
+        assert len(scorer.calls) == 1
+        assert scorer.calls[0][0] == "article"
+        assert len(scorer.calls[0][1]) == 8
+
+    def test_a_fan_of_articles_around_one_anchor_is_one_request(  # type: ignore[no-untyped-def]
+        self, fake_session, fake_reranker
+    ) -> None:
+        articles = [uuid.UUID(int=i) for i in range(100, 110)]
+        anchor = uuid.UUID(int=1)
+        pairs = {ordered(article, anchor) for article in articles}
+        texts = {anchor: "anchor", **{a: f"article {a.int}" for a in articles}}
+        scorer = fake_reranker(value=0.05)
+
+        score_pairs(fake_session(), pairs, texts, scorer, confirm_above=0.2)
+
+        assert len(scorer.calls) == 1
+        assert scorer.calls[0][0] == "anchor"
+
+    def test_the_confirming_pass_asks_the_side_that_was_not_the_query(  # type: ignore[no-untyped-def]
+        self, fake_session, fake_reranker
+    ) -> None:
+        anchors = ids(3)
+        article = uuid.UUID(int=100)
+        pairs = {ordered(article, anchor) for anchor in anchors}
+        texts = {article: "article", **{a: f"anchor {a.int}" for a in anchors}}
+        table = {("article", t): 0.9 for t in texts.values()}
+        table.update({(t, "article"): 0.1 for t in texts.values()})
+        scorer = fake_reranker(table=table)
+
+        scores = score_pairs(fake_session(), pairs, texts, scorer, confirm_above=0.2)
+
+        # One forward request, then one reverse request per anchor, each with
+        # the article as its only document; the lower direction wins.
+        assert scorer.calls[0][0] == "article"
+        assert {q for q, _ in scorer.calls[1:]} == {f"anchor {a.int}" for a in anchors}
+        assert all(docs == ["article"] for _, docs in scorer.calls[1:])
+        assert set(scores.values()) == {0.1}

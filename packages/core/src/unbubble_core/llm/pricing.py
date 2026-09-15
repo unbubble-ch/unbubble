@@ -88,6 +88,18 @@ def _deepseek_is_off_peak(at: datetime) -> bool:
     return not peak
 
 
+def peak_tariff(model: str, at: datetime) -> bool:
+    """Whether a call to ``model`` at ``at`` is billed at the provider's peak rate.
+
+    Only DeepSeek's official API has a time-dependent tariff: peak is 01:00-04:00
+    and 06:00-10:00 UTC on weekdays, everything else half price
+    (https://api-docs.deepseek.com/quick_start/pricing/). The ledger prices
+    calls by it; the synthesis lane asks it before spending on a re-write that
+    can wait an hour. One function so the two never disagree about the clock.
+    """
+    return _canonical(model) == "deepseek-flash" and not _deepseek_is_off_peak(at)
+
+
 def cost_usd(
     model: str,
     prompt_tokens: int | None,
@@ -117,7 +129,7 @@ def cost_usd(
     # one; historical/standalone callers that omit it therefore cannot
     # accidentally understate the budget.  Likewise, absent cache metadata is
     # treated as a complete cache miss.
-    multiplier = 0.5 if created_at is not None and _deepseek_is_off_peak(created_at) else 1.0
+    multiplier = 0.5 if created_at is not None and not peak_tariff(model, created_at) else 1.0
     cached = min(prompt_tokens, max(0, cached_prompt_tokens or 0))
     uncached = prompt_tokens - cached
     return (

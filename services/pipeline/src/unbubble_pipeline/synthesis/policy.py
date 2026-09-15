@@ -76,6 +76,11 @@ class PerspectiveRequest:
     user: str
     scope: AnalysisScope
 
+    @property
+    def digest(self) -> str:
+        """What identifies this request: the same prompt text is the same question."""
+        return hashlib.sha256(self.user.encode("utf-8")).hexdigest()[:16]
+
 
 class ReleasePolicy:
     """What a release mode asks the model, in the four places it differs."""

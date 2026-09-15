@@ -11,56 +11,23 @@ between them.
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import Select, func, or_, select
+import structlog
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from unbubble_core.config import get_settings
+from unbubble_core.config import Settings, get_settings
 from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
-from unbubble_core.models import Article, Story, StoryArticle, Synthesis, SynthesisReview
+from unbubble_core.llm.pricing import peak_tariff
+from unbubble_core.models import Article, Story, StoryArticle, Synthesis
 from unbubble_core.sources import distinct_newsrooms, is_confirmed_commentary
+
+log = structlog.get_logger(__name__)
 
 #: How many times one language of one story may be rejected at a given prompt
 #: before we stop retrying it. Nothing is near this today -- every rejected pair
 #: has been tried exactly once -- and it exists only so a story the model can
 #: never get past the guardrails cannot consume a slot in every run forever.
 MAX_REJECTED_ATTEMPTS = 3
-#: How many times a story the triage *raised* is re-synthesised at a given
-#: prompt before it is left to the human. A raise is often transient -- on
-#: 2026-08-28 one fp4 host made the model loop, and 38 candidates were raised
-#: in two hours for text the next host got right -- so a raised story earns a
-#: fresh attempt after the cooldown, twice. Persistent raises stay raised.
-MAX_RAISED_RETRIES = 2
-
-
-def raised_attempts_per_language(prompt_version: str) -> Select[tuple[uuid.UUID, int]]:
-    """How many times each language of a raised story has been attempted.
-
-    Grouped by language and not only by story, which is the whole point.
-    Versions are numbered per (story, language) and the three do not always
-    advance together -- a language whose synthesis failed validation stays
-    behind -- so counting distinct versions story-wide reports the union of
-    three sequences as one attempt count. Measured over the live corpus: twelve
-    stories where that overstated the attempts, one reading five where the
-    most-attempted language had three. The bound is two, so a story raised for
-    the first time could be retired from the retry immediately, which is the
-    opposite of what a retry bound is for.
-    """
-    return (
-        select(
-            Synthesis.story_id.label("story_id"),
-            func.count(func.distinct(Synthesis.version)).label("attempts"),
-        )
-        .join(Story, Story.id == Synthesis.story_id)
-        .join(SynthesisReview, SynthesisReview.synthesis_id == Synthesis.id)
-        .where(
-            Synthesis.prompt_version == prompt_version,
-            Synthesis.source_revision == Story.source_revision,
-            Synthesis.status == SynthesisStatus.DRAFT,
-            SynthesisReview.reviewer.like("llm:%"),
-            SynthesisReview.verdict == "raise",
-        )
-        .group_by(Synthesis.story_id, Synthesis.language)
-    )
 
 
 def stories_needing_synthesis(session: Session, prompt_version: str, limit: int) -> list[Story]:
@@ -110,26 +77,6 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
     )
     exhausted_ids = set(session.scalars(exhausted))
     delivered_ids = set(session.scalars(delivered))
-    # Stories whose current drafts at this prompt were raised by the triage:
-    # delivered in the sense of "written", but not publishable. Below the retry
-    # bound they are offered again after the cooldown, like an outgrown story.
-    #
-    # Counted per language and then maxed, not across the story. Versions are
-    # numbered per (story, language) and the three do not always advance
-    # together -- a language whose synthesis failed validation stays behind --
-    # so counting distinct versions story-wide reports the union of three
-    # sequences as one attempt count. Measured over the live corpus: twelve
-    # stories where that overstated the attempts, one reading five for three,
-    # and the bound is two. A story raised for the first time could therefore
-    # be retired from the retry immediately, which is the opposite of what the
-    # bound is for.
-    raised_per_language = raised_attempts_per_language(prompt_version).subquery()
-    raised_rows = session.execute(
-        select(raised_per_language.c.story_id, func.max(raised_per_language.c.attempts)).group_by(
-            raised_per_language.c.story_id
-        )
-    ).all()
-    raised_retry_ids = {story_id for story_id, n in raised_rows if n < MAX_RAISED_RETRIES}
     # At least two extracted outlets, *or* a story the gate deliberately promoted
     # on one newsroom. The two-outlet floor exists so a batch is not spent on
     # stories that can only be skipped -- that is how the first run synthesised
@@ -225,26 +172,43 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
 
     settings = get_settings()
     cooldown = timedelta(hours=settings.resynthesis_cooldown_hours)
+    now = datetime.now(UTC)
     chosen: list[Story] = []
+    deferred = 0
     for story in candidates:
         if story.id in exhausted_ids:
             continue
         if story.id not in delivered_ids:
             chosen.append(story)  # never synthesised at this prompt
-        elif story.id in raised_retry_ids:
-            attempted = last_attempt.get(story.id)
-            if attempted is not None and datetime.now(UTC) - attempted < cooldown:
-                continue
-            chosen.append(story)  # raised by the triage; one more try after the cooldown
         else:
             attempted = last_attempt.get(story.id)
-            if attempted is None or datetime.now(UTC) - attempted < cooldown:
+            if attempted is None or now - attempted < cooldown:
                 continue
-            if outgrown(story, attempted) is not None:
-                chosen.append(story)
+            if outgrown(story, attempted) is None:
+                continue
+            if waits_for_off_peak(story, now, settings):
+                deferred += 1
+                continue
+            chosen.append(story)
         if len(chosen) >= limit:
             break
+    if deferred:
+        log.info("synthesis.deferred_to_off_peak", stories=deferred)
     return chosen
+
+
+def waits_for_off_peak(story: Story, now: datetime, settings: Settings) -> bool:
+    """Whether this re-write should wait for the provider's half-price hours.
+
+    A story that already has a release is on the page; a re-write for a new
+    article costs the same at 09:00 as at 10:00 UTC but twice as much under
+    DeepSeek's weekday peak tariff, and readers do not see the hour's delay.
+    A story with no release yet never waits: peak hours are the Swiss morning
+    news window, and a first synthesis is the product. Measured over one
+    production week, 19 % of calls fell in peak hours and cost 24 % of the
+    synthesis spend; deferring the re-writes moves most of that.
+    """
+    return story.published_release_id is not None and peak_tariff(settings.model_synthesis, now)
 
 
 def outgrown(story: Story, since: datetime) -> str | None:

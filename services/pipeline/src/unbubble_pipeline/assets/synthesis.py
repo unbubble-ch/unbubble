@@ -31,7 +31,7 @@ from unbubble_pipeline.assets.clustering import discover_debates, link_commentar
 from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 from unbubble_pipeline.resources import LlmResource, PostgresResource
 from unbubble_pipeline.review import newest_drafts, review_queue
-from unbubble_pipeline.synthesis import selection, stage1, stage2, triage
+from unbubble_pipeline.synthesis import revision, selection, stage1, stage2, triage
 
 GROUP = "synthesis"
 RETRY = RetryPolicy(max_retries=1, delay=60)
@@ -356,9 +356,51 @@ def _triage_slug(
     )
     if outcome is None:
         return "failed", ""
+    # A raise is answered by the writer first, up to `review_revision_rounds`
+    # times: the reviewer's quoted sentences go back into the writer's own
+    # conversation, the revised draft is persisted as the next version and
+    # reviewed again. Only what survives every round reaches a person
+    # (docs/decisions/0013). The budget check that gates the review gates
+    # the revision too, since both are model calls.
+    rounds = 0
+    while (
+        outcome.verdict == "raise"
+        and outcome.blocks
+        and advisory_enabled
+        and rounds < settings.review_revision_rounds
+    ):
+        revised = revision.revise_story(
+            session,
+            story=story,
+            drafts=drafts,
+            blocks=outcome.blocks,
+            client=client,
+            settings=settings,
+        )
+        if not any(r.kept for r in revised):
+            break
+        rounds += 1
+        session.flush()
+        session.refresh(story)
+        drafts = newest_drafts(story)
+        if set(drafts) != {language.value for language in ALL_LANGUAGES}:
+            break
+        again = triage.triage_story(
+            session,
+            story,
+            drafts,
+            client,
+            settings,
+            advisory_enabled=advisory_enabled,
+            revision_round=rounds,
+        )
+        if again is None:
+            break
+        outcome = again
     if outcome.published:
         release_story(session, story, drafts)
-    return outcome.verdict, outcome.summary
+    verdict = outcome.verdict if rounds == 0 else f"{outcome.verdict}_after_revision"
+    return verdict, outcome.summary
 
 
 @asset(
@@ -384,7 +426,7 @@ def triage_syntheses(
     if not advisory_enabled and settings.release_policy != "private_alpha":
         return Output(0, metadata={"skipped": CAP_REACHED})
     client = llm.client()
-    approved = raised = failed = skipped = 0
+    approved = raised = failed = skipped = revised_ok = revised_still = 0
     with db.session() as session:
         queue = _awaiting_review(session)
     context.log.info("%d stories awaiting review", len(queue))
@@ -409,10 +451,12 @@ def triage_syntheses(
         for index, (slug, (outcome, summary)) in enumerate(
             zip(batch, pool.map(one, batch), strict=True), 1
         ):
-            if outcome == "approve":
+            if outcome.startswith("approve"):
                 approved += 1
-            elif outcome == "raise":
+                revised_ok += outcome.endswith("_after_revision")
+            elif outcome.startswith("raise"):
                 raised += 1
+                revised_still += outcome.endswith("_after_revision")
                 context.log.info("raised /%s: %s", slug, summary)
             elif outcome == "failed":
                 failed += 1
@@ -433,6 +477,8 @@ def triage_syntheses(
         metadata={
             "approved": approved,
             "raised": raised,
+            "approved_after_revision": revised_ok,
+            "raised_after_revision": revised_still,
             "review_failed": failed,
             "already_triaged": skipped,
             "auto_publish": settings.review_auto_publish,

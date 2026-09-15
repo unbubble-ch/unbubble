@@ -298,16 +298,25 @@ class LlmClient:
         max_retries: int = 1,
         max_tokens: int | None = None,
         response_format: Literal["json_schema", "json_object"] = "json_schema",
+        history: list[dict[str, str]] | None = None,
     ) -> tuple[TModel, CallResult]:
         """Call a model and validate its JSON output against ``schema``.
 
         On a validation failure the error text is fed back into the prompt for
         one more attempt; a second failure raises ``LlmError`` so the caller can
         dead-letter it. Nothing unvalidated ever reaches the database.
+
+        ``history`` continues an earlier exchange: alternating assistant and
+        user turns placed after the first user message, ending on the user turn
+        the model answers. A revision of the model's own draft travels this way
+        rather than as a rewritten prompt, so the whole earlier conversation is
+        a recurring prefix for the provider's cache and the model sees what it
+        wrote and what was wrong with it.
         """
         messages: list[dict[str, str]] = [
             {"role": "system", "content": system},
             {"role": "user", "content": user},
+            *(history or []),
         ]
         started = time.monotonic()
         last_error: Exception | None = None
@@ -322,7 +331,32 @@ class LlmClient:
                 response_format=wire_format,
                 max_tokens=max_tokens or self.settings.llm_max_output_tokens,
             )
-            raw = response.choices[0].message.content or ""
+            choice = response.choices[0]
+            raw = choice.message.content or ""
+            # An answer the token bound cut off is not malformed JSON to be
+            # repaired, it is too long: asking for "corrected JSON" gets the
+            # same length again. The provider says so in `finish_reason`, and
+            # the retry asks for the same content shorter. One reviewer verdict
+            # of 476 lines went this way on 2026-09-15 and was lost twice over.
+            if getattr(choice, "finish_reason", None) == "length":
+                last_error = LlmError(
+                    f"{model} output was cut off at the token bound "
+                    f"({max_tokens or self.settings.llm_max_output_tokens} tokens)"
+                )
+                log.warning("llm.truncated", model=model, attempt=attempt)
+                messages.append({"role": "assistant", "content": raw})
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            "Your previous answer was cut off before it ended, because it "
+                            "was too long. Answer the same question again, much shorter: "
+                            "fewer and briefer entries, the most important first, and "
+                            "complete JSON only."
+                        ),
+                    }
+                )
+                continue
             try:
                 parsed = schema.model_validate_json(_unfence(raw))
             except ValidationError as exc:

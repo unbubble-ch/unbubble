@@ -24,16 +24,40 @@ from unbubble_pipeline.synthesis.prompting import LANGUAGE_NAMES
 
 log = structlog.get_logger(__name__)
 
-# A perspective is at most 600 characters by prompt and 900 by the defensive
-# validator. Do not give it the global 12k-token synthesis allowance: a model
-# ignoring the prose instruction can otherwise spend minutes and thousands of
-# tokens filling an unconstrained JSON string before the application rejects
-# it. 512 tokens comfortably holds the requested paragraph plus JSON.
-PERSPECTIVE_MAX_OUTPUT_TOKENS = 512
+# A perspective is at most 600 characters by prompt and 900 by the validator on
+# `ArticlePerspective`. Do not give it the global 12k-token synthesis allowance:
+# a model ignoring the prose instruction can otherwise spend minutes and
+# thousands of tokens filling an unconstrained JSON string before the
+# application rejects it. 768 tokens is about twice what a 900-character German
+# card with a quote needs, so the validator's cap -- a recoverable error that
+# names the length -- fires before the token bound, which breaks the JSON.
+PERSPECTIVE_MAX_OUTPUT_TOKENS = 768
 
 #: What one worker hands back: the newsroom, its answer and call result, why it
 #: failed if it did, and what the model was allowed to read.
 _Outcome = tuple[str, bool, Any, Any, Exception | None, AnalysisScope | None]
+
+
+def previous_cards(
+    story: Story, language: Language, prompt_version: str
+) -> dict[tuple[str, bool, str], PerspectiveParagraph]:
+    """The newest earlier cards of this language at this prompt, by what they answered.
+
+    Keyed by outlet, kind and the digest of the prompt the card came from, so a
+    card is only ever offered for reuse against the identical question. Cards
+    without a digest predate the bookkeeping and are never offered.
+    """
+    rows = [
+        s for s in story.syntheses if s.language == language and s.prompt_version == prompt_version
+    ]
+    rows.sort(key=lambda s: s.version)
+    cards: dict[tuple[str, bool, str], PerspectiveParagraph] = {}
+    for row in rows:
+        for item in (row.sections or {}).get("perspectives", []):
+            card = PerspectiveParagraph(**item)
+            if card.input_digest:
+                cards[(card.outlet_slug, card.is_commentary, card.input_digest)] = card
+    return cards
 
 
 def perspectives_for(
@@ -44,8 +68,18 @@ def perspectives_for(
     client: LlmClient,
     settings: Settings,
     policy: ReleasePolicy,
+    *,
+    prompt_version: str | None = None,
+    reused: list[PerspectiveParagraph] | None = None,
 ) -> list[PerspectiveParagraph]:
     """One paragraph per newsroom, each from a call that saw only that article.
+
+    A card whose question is unchanged since the story's previous version at
+    this prompt is copied rather than asked again: ``prompt_version`` turns the
+    lookup on, and ``reused`` receives the copies so the caller can count
+    them. Measured over two production weeks, cards were 53 410 of 71 000 model
+    calls, written afresh on every re-write although a re-write changes one
+    outlet's article and leaves the other eight where they were.
 
     This used to be part of the single Stage 2 call, and writing eight
     paragraphs in sequence produced exactly what writing prose in sequence
@@ -75,10 +109,13 @@ def perspectives_for(
     # Only the model calls run in threads. `record()` and the session stay on
     # the calling thread: a SQLAlchemy Session is not thread-safe, and the
     # ordering of the log rows is worth nothing next to the risk.
+    digests: dict[tuple[str, bool], str] = {}
+
     def call(slug: str, kind: bool, entries: list[dict[str, Any]]) -> _Outcome:
         request = policy.perspective_request(slug, entries, language)
         if request is None:
             return slug, kind, None, None, ValueError("No usable framing evidence"), None
+        digests[(slug, kind)] = request.digest
         scope = request.scope
         # The paragraph must be in the requested language. GLM answered one
         # perspective in Chinese (2026-08-28) and nothing checked: the section
@@ -133,19 +170,31 @@ def perspectives_for(
     # One card per outlet *and kind*: a newsroom's report and its commentary on
     # the same story are different pieces read for different things, and one
     # card for both described whichever happened to carry framing evidence.
+    earlier = previous_cards(story, language, prompt_version) if prompt_version is not None else {}
+    copied: list[PerspectiveParagraph] = []
     work: list[tuple[str, bool, list[dict[str, Any]]]] = []
     for slug, entries in snapshot["outlets"].items():
         for kind in (False, True):
             of_kind = [e for e in entries if bool(e.get("is_commentary")) is kind]
-            if of_kind:
-                work.append((slug, kind, of_kind))
+            if not of_kind:
+                continue
+            request = policy.perspective_request(slug, of_kind, language)
+            previous = earlier.get((slug, kind, request.digest)) if request is not None else None
+            if previous is not None:
+                copied.append(previous)
+                continue
+            work.append((slug, kind, of_kind))
+    if reused is not None:
+        reused.extend(copied)
+    if copied:
+        log.info("perspective.reused", story=story.slug, language=language.value, cards=len(copied))
     if not work:
-        return []
+        return copied
 
     with ThreadPoolExecutor(max_workers=max(1, settings.llm_concurrency)) as pool:
         done = list(pool.map(lambda item: call(*item), work))
 
-    written: list[PerspectiveParagraph] = []
+    written: list[PerspectiveParagraph] = list(copied)
     for slug, kind, output, result, exc, scope in done:
         if exc is not None:
             record(
@@ -165,6 +214,7 @@ def perspectives_for(
                 quote=output.quote,
                 evidence_scope=scope or AnalysisScope.FULL_TEXT,
                 is_commentary=kind,
+                input_digest=digests.get((slug, kind)),
             )
         )
 

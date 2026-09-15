@@ -477,7 +477,7 @@
         "Chi legge uno o due giornali si crede ben informato. Spesso è anche vero. Solo che così quasi non ci si accorge quali storie non compaiono affatto nelle proprie fonti, né sotto quale angolazione un'altra redazione avrebbe raccontato la stessa notizia.",
         "Questo effetto bolla ha due strati. Il primo è politico: il fatto che una testata sembri più di sinistra o di destra dipende dalla scelta dei temi trattati e da ciò che gli articoli riportano o tacciono. Il secondo strato è linguistico: ciò che occupa la stampa svizzero-tedesca per una settimana può passare quasi inosservato in Svizzera romanda, e viceversa. A questo si aggiunge che molte testate appartengono a poche case editrici, per cui lo stesso testo compare sotto più nomi.",
         "unbubble raccoglie articoli da {outlets} testate svizzere, cerca quelli che trattano lo stesso evento, li riunisce in una storia e ne scrive un confronto nelle tre lingue nazionali. Il confronto descrive ciò che tutti riportano, dove i resoconti divergono e chi ha taciuto. Non giudichiamo chi ha ragione. Il testo comparativo deve incuriosire; su ogni storia, cliccare sull'articolo originale resta l'azione più importante.",
-        "Tra la pubblicazione di un articolo in una delle testate monitorate e una storia completa su unbubble.ch ci sono sette tappe. Lo schema mostra il percorso; le sezioni seguenti ripercorrono ogni tappa singolarmente."
+        "Tra la pubblicazione di un articolo in una delle testate monitorate e una storia completa su unbubble.ch ci sono otto tappe. Lo schema mostra il percorso; le sezioni seguenti ripercorrono ogni tappa singolarmente."
       ],
       "figureCaption": "Figura 1. Il percorso di un articolo, dal feed dell'editore fino alla nostra homepage.",
       "steps": [
@@ -488,7 +488,11 @@
         },
         {
           "title": "Lettura",
-          "detail": "Se un articolo è liberamente accessibile, ne leggiamo il testo. Dietro un muro a pagamento, ci limitiamo al sommario."
+          "detail": "Se un articolo è liberamente accessibile, ne leggiamo il testo. Dietro un muro a pagamento, ci limitiamo al sommario. Un modello linguistico annota nel frattempo se si tratta di un resoconto o di un pezzo d'opinione."
+        },
+        {
+          "title": "Assegnazione",
+          "detail": "L'articolo appartiene a una storia già in corso? Il metro sono gli articoli con cui la storia è iniziata. Solo ciò che non corrisponde a nessuna passa al confronto."
         },
         {
           "title": "Confronto",
@@ -505,11 +509,11 @@
         },
         {
           "title": "Verifica",
-          "detail": "Controlli meccanici confrontano ogni affermazione con le fonti. Un ultimo modello di IA approva la versione o la sottopone a una persona."
+          "detail": "Controlli meccanici confrontano ogni affermazione con le fonti. Un ultimo modello di IA approva la versione, rimanda le frasi contestate per la revisione oppure la sottopone a una persona."
         },
         {
           "title": "Pubblicazione",
-          "detail": "La prima pagina ne seleziona al massimo 42 e le ricompone ogni giorno."
+          "detail": "La prima pagina ne seleziona al massimo {storyCap} e le ricompone ogni giorno."
         }
       ]
     },
@@ -539,8 +543,8 @@
         "Qui lavorano in sequenza due modelli di IA specializzati. Il primo legge un articolo e ne ricava un vettore di {dimensions} numeri. Questo vettore rappresenta matematicamente il contenuto. Due articoli sullo stesso tema ottengono vettori simili, indipendentemente dal fatto che uno sia scritto in tedesco e l'altro in italiano.",
         "Ma vettori simili significano: tema simile, non necessariamente lo stesso evento. Due articoli su due apparizioni diverse della stessa personalità politica finiscono proprio vicini. Per questo interviene un secondo modello, specializzato nelle coppie. Legge una coppia di articoli nel suo insieme e restituisce un valore tra 0 e 1: si tratta dello stesso evento? Questo secondo modello riceve solo le coppie la cui somiglianza supera una prima soglia, perché questa verifica è costosa.",
         "I gruppi molto grandi li suddividiamo ulteriormente lungo i loro legami più deboli. I gruppi che non si possono separare in modo pulito li scartiamo. Meglio due storie separate che una sola che mescola cose senza nesso.",
-        "Prima di formare nuovi gruppi, per ogni nuovo articolo verifichiamo anzitutto se appartiene a una storia già in corso. Il metro sono gli articoli con cui la storia è iniziata, non gli ultimi arrivati. Così una storia cresce con l'evento, ma non con tutto ciò che se ne scriverà dopo. Un articolo appartiene sempre a una sola storia. {openDays} giorni dopo l'ultimo nuovo articolo, al più tardi {maxAgeDays} giorni dopo il primo, una storia è chiusa; ciò che esce più tardi sul tema diventa una storia a sé. Che due storie descrivano lo stesso evento non lo decide una macchina: si uniscono solo a mano, e il vecchio indirizzo porta poi alla storia rimasta.",
-        "Quando una seconda testata riprende lo stesso testo quasi immutato, il confronto dei vettori se ne accorge. Copie di questo tipo contano come un'unica voce."
+        "Prima di formare nuovi gruppi, per ogni nuovo articolo verifichiamo anzitutto se appartiene a una storia già in corso. Il metro sono gli articoli con cui la storia è iniziata, non gli ultimi arrivati. Così una storia cresce con l'evento, ma non con tutto ciò che se ne scriverà dopo. Un articolo appartiene sempre a una sola storia. {openDays} giorni dopo l'ultimo nuovo articolo, al più tardi {maxAgeDays} giorni dopo il primo, una storia di attualità è chiusa. Una storia fatta di pezzi d'opinione resta aperta più a lungo, {debateOpenDays} giorni dopo l'ultimo contributo e al massimo {debateMaxAgeDays} giorni, perché i settimanali rispondono più lentamente. Ciò che esce più tardi sul tema diventa una storia a sé. Che due storie descrivano lo stesso evento non lo decide una macchina: si uniscono solo a mano, e il vecchio indirizzo porta poi alla storia rimasta.",
+        "Quando una seconda testata riprende lo stesso testo quasi immutato, conta come un'unica voce. La sola somiglianza non ci basta: o i due indirizzi rimandano allo stesso numero di articolo dell'editore, oppure almeno la metà del testo è identica parola per parola. Allo stesso modo conta come un solo articolo una redazione che aggiorna il proprio pezzo con un nuovo titolo entro due giorni."
       ],
       "spaceCaption": "Figura 3. Una settimana di articoli. Ogni simbolo rappresenta {dimensions} numeri, proiettati su due assi.",
       "pairsCaption": "Figura 4. Coppie di articoli di una settimana. In orizzontale la loro somiglianza, in verticale il valore del secondo modello. Le linee tratteggiate sono le soglie con cui il sistema lavora realmente."
@@ -550,8 +554,8 @@
       "p": [
         "Una storia compare non appena almeno {minNewsrooms} redazioni indipendenti tra loro ne hanno parlato, cioè redazioni di editori diversi. Su ogni storia compaiono entrambi i numeri: «X articoli, Y redazioni».",
         "Due eccezioni abbassano la soglia a {oneSidedMinNewsrooms} redazioni. Primo: tutta la copertura classificata si trova su un solo lato dello spettro. Un tema di cui scrivono solo testate classificate a destra è esattamente il punto cieco per cui unbubble esiste. Non appena ne parla anche il centro, torna a valere la soglia normale. Secondo: una storia è comparsa in una sola regione linguistica.",
-        "Un articolo che nessun altro ha ripreso può comparire come voce isolata. A condizione che provenga da una testata che raramente finisce in un gruppo, che abbia un legame di contenuto con l'attualità e che sia disponibile per intero. La WOZ esce una volta alla settimana. Se contasse solo chi ha compagnia, un settimanale non comparirebbe mai qui.",
-        "Commenti, editoriali e saggi non sono resoconti di un evento, e la verifica dell'evento non li raggruppa quindi mai in una storia. Se riguardano un evento che ha già la sua storia, vi compaiono come commenti. I pezzi d'opinione che restano, che non corrispondono a nessun evento ma trattano lo stesso tema, formano una storia propria appena almeno {debateMinNewsrooms} redazioni ne hanno scritto entro {debateWindowDays} giorni. Il testo comparativo confronta allora posizioni e argomenti anziché la rappresentazione di un evento. Se un articolo sia un resoconto o un pezzo d'opinione lo decide un modello linguistico per ogni articolo in base a titolo, sommario e inizio del testo."
+        "Un articolo che nessun altro ha ripreso può comparire come voce isolata. A condizione che provenga da una testata che raramente finisce in un gruppo, che abbia un legame di contenuto con l'attualità e che sia disponibile per intero. Si aggiungono due cautele: aspettiamo di aver visto per una settimana che cosa scrive altrimenti quella testata, e i notiziari che allineano più temi sotto un solo titolo sono esclusi. La WOZ esce una volta alla settimana. Se contasse solo chi ha compagnia, un settimanale non comparirebbe mai qui.",
+        "Commenti, editoriali e saggi non sono resoconti di un evento, e la verifica dell'evento non li raggruppa quindi mai in una storia. Se riguardano un evento che ha già la sua storia, vi compaiono come commenti, presso la loro redazione e con una lettura propria, che legge il commento come commento. I pezzi d'opinione che restano, che non corrispondono a nessun evento ma trattano lo stesso tema, formano una storia propria appena almeno {debateMinNewsrooms} redazioni ne hanno scritto entro {debateWindowDays} giorni. Per questo conta solo la vicinanza tematica; non si verifica che si tratti dello stesso evento. Il testo comparativo confronta allora posizioni e argomenti anziché la rappresentazione di un evento, e in prima pagina queste storie hanno una rubrica propria, «Opinioni a confronto». Se un articolo sia un resoconto o un pezzo d'opinione lo decide un modello linguistico per ogni articolo appena caricato in base a titolo, sommario e inizio del testo; se l'analisi approfondita ha letto l'intero testo, vale il suo giudizio."
       ],
       "sport": "Lasciamo fuori lo sport. I trasferimenti calcistici superano ogni soglia senza sforzo e non contribuiscono in nulla a guardare oltre la propria bolla."
     },
@@ -567,13 +571,13 @@
         "Se una storia guadagna una redazione in più, nasce una nuova versione, e l'intero processo descritto sopra ricomincia da capo."
       ],
       "reviewHuman": "Successivamente una persona legge tutte e tre le versioni e le approva o le respinge. Senza questa approvazione, nulla viene pubblicato.",
-      "reviewTriage": "Successivamente un secondo modello linguistico rilegge ogni versione confrontandola con le note e con l'elenco delle redazioni che ne hanno parlato. La approva oppure la sottopone, motivandolo, a una persona. Negli ultimi {triageDays} giorni {triageApproved} versioni sono passate automaticamente e {triageRaised} sono state sottoposte a una persona, pari al {raiseRate} per cento."
+      "reviewTriage": "Successivamente un secondo modello linguistico rilegge ogni versione confrontandola con le note, con i rilievi e con l'elenco delle redazioni che ne hanno parlato. Se contesta qualcosa, deve citare parola per parola la frase in questione; un'obiezione senza frase non conta. Le frasi contestate tornano prima al modello che scrive, che rielabora solo quei passaggi, al massimo {revisionRounds} volte. Solo ciò che resta contestato dopo viene sottoposto, con motivazione, a una persona. Negli ultimi {triageDays} giorni {triageApproved} versioni sono passate automaticamente e {triageRaised} sono state sottoposte a una persona, pari al {raiseRate} per cento."
     },
     "startseite": {
       "title": "La prima pagina",
       "p": [
-        "La prima pagina mostra al massimo 42 storie.",
-        "Ogni storia compare una volta, nella rubrica a cui appartiene. I punti ciechi mantengono il loro posto, se necessario con storie più vecchie, perché un punto cieco non smette di esserlo dopo una settimana. Nulla è personalizzato. La pagina è uguale per tutti durante il giorno e viene rimescolata ogni giorno.",
+        "La prima pagina mostra al massimo {storyCap} storie.",
+        "Ogni storia compare una volta, nella rubrica a cui appartiene. I punti ciechi, le voci isolate e le opinioni a confronto mantengono il loro posto, se necessario con storie più vecchie, perché un punto cieco non smette di esserlo dopo una settimana. Nulla è personalizzato. La pagina è uguale per tutti durante il giorno e viene rimescolata ogni giorno.",
         "La piccola mappa accanto alle storie mostra da quali regioni linguistiche si è parlato. Chiaro significa: nessuna copertura. Più è scuro, più redazioni della regione ne hanno parlato. Ogni cantone è assegnato alla lingua della sua maggioranza."
       ]
     },
@@ -593,7 +597,7 @@
         "Classificazioni che invecchiano. Lo studio del fög ha analizzato la copertura dal 2018 al 2023. Le redazioni cambiano direzione e linea editoriale. Al momento non esiste una misurazione più recente con lo stesso rigore."
       ],
       "reviewHuman": "Giudizio automatizzato. L'approvazione dipende da una persona che legge ogni testo. Il sito procede quindi solo alla velocità con cui una persona riesce a leggere, e ciò che viene pubblicato dipende dalla sua attenzione.",
-      "reviewTriage": "Giudizio automatizzato. I controlli meccanici sono rigidi, ma le decisioni più sottili le prende un modello linguistico. Una persona vede solo ciò che il modello le sottopone."
+      "reviewTriage": "Giudizio automatizzato. I controlli meccanici sono rigidi, ma le decisioni più sottili le prende un modello linguistico. Una persona vede solo ciò che il modello le sottopone – con un'eccezione: una storia con un solo articolo la approva sempre una persona."
     },
     "weiter": {
       "title": "Che cosa viene dopo",
@@ -630,7 +634,7 @@
         "gate": "Soglia per una storia",
         "gateValue": "{minNewsrooms} redazioni, {oneSidedMinNewsrooms} in caso di copertura unilaterale",
         "debates": "Opinioni a confronto",
-        "debatesValue": "da {debateMinNewsrooms} redazioni entro {debateWindowDays} giorni, vicinanza tematica da {debateTopicMin}",
+        "debatesValue": "da {debateMinNewsrooms} redazioni entro {debateWindowDays} giorni, vicinanza tematica da {debateTopicMin}; aperta fino a {debateOpenDays} giorni dopo l'ultimo contributo, al massimo {debateMaxAgeDays} giorni",
         "classifier": "Resoconto o opinione",
         "classifierValue": "{classifierModel}, da titolo, sommario e dai primi {classifierLeadChars} caratteri",
         "cut": "Taglio sinistra/destra",
@@ -650,7 +654,11 @@
         "relevanceReach": "Ampiezza di rilevanza",
         "relevanceReachValue": "fino a {reachFull} redazioni",
         "sections": "Rubriche",
-        "sectionsValue": "{sectionCount} rubriche fisse, almeno {blindSpotFloor} storie per punto cieco"
+        "sectionsValue": "{sectionCount} rubriche fisse, almeno {blindSpotFloor} storie per punto cieco",
+        "commentary": "Commenti alle storie",
+        "commentaryValue": "vicinanza tematica da {commentaryTopicMin}, al massimo {commentaryPerStory} per storia, entro {commentaryWindowDays} giorni intorno agli articoli",
+        "revision": "Revisione prima della sottoposizione",
+        "revisionValue": "al massimo {revisionRounds} giri, solo le frasi contestate"
       }
     },
     "references": {

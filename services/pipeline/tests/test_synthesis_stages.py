@@ -84,8 +84,15 @@ def test_the_rating_reaches_the_model_as_a_label_and_never_as_a_number() -> None
 
 
 def test_perspective_output_budget_is_bounded_independently() -> None:
-    """A short card must never inherit the 12k-token full-synthesis ceiling."""
-    assert PERSPECTIVE_MAX_OUTPUT_TOKENS <= 512
+    """A short card must never inherit the 12k-token full-synthesis ceiling,
+    and the bound sits above the validator's 900-character cap with room, so
+    the recoverable error fires before the one that breaks the JSON."""
+    from unbubble_core.llm.schemas import PERSPECTIVE_MAX_CHARS
+
+    assert PERSPECTIVE_MAX_OUTPUT_TOKENS <= 1024
+    assert PERSPECTIVE_MAX_OUTPUT_TOKENS >= PERSPECTIVE_MAX_CHARS / 2, (
+        "German runs ~3-4 chars/token"
+    )
 
 
 def test_claims_are_offered_but_never_as_quotable() -> None:
@@ -704,47 +711,37 @@ def test_coverage_breakdown_ignores_a_report_provisionally_linked_as_commentary(
     assert "Romandie: keine Redaktion" in lines
 
 
-class TestRaisedRetryCounting:
-    """Attempts are counted per language, because versions are numbered that way.
+class TestOffPeakDeferral:
+    """A released story's re-write waits for the half-price hours; a first synthesis never does."""
 
-    The bound exists so a story the triage keeps raising eventually reaches a
-    human instead of burning model calls. Counting the union of three
-    per-language version sequences reaches that bound early, and in the worst
-    case before the first retry, which leaves the story waiting for a human who
-    has no signal that it is waiting.
-    """
+    from datetime import UTC as _UTC
+    from datetime import datetime as _dt
 
-    @staticmethod
-    def _compiled() -> str:
-        from unbubble_pipeline.synthesis.selection import raised_attempts_per_language
+    PEAK = _dt(2026, 9, 14, 8, 0, tzinfo=_UTC)  # Monday 08:00 UTC
+    OFF_PEAK = _dt(2026, 9, 14, 12, 0, tzinfo=_UTC)
 
-        return str(
-            raised_attempts_per_language("abc123").compile(compile_kwargs={"literal_binds": True})
-        ).lower()
+    def test_only_released_stories_wait_and_only_at_peak(  # type: ignore[no-untyped-def]
+        self, settings, monkeypatch
+    ) -> None:
+        from types import SimpleNamespace
 
-    def test_the_grouping_includes_language(self) -> None:
-        grouping = self._compiled().split("group by", 1)[1]
-        assert "synthesis.language" in grouping, (
-            "attempts must be counted per (story, language); grouping by story "
-            "alone reads three diverged version sequences as one count"
-        )
-        assert "synthesis.story_id" in grouping
+        from unbubble_pipeline.synthesis.selection import waits_for_off_peak
 
-    def test_it_counts_distinct_versions(self) -> None:
-        """Not rows: a language can hold several rows at one version."""
-        assert "count(distinct(synthesis.version))" in self._compiled()
+        # The model fields are read through their env aliases, not by name.
+        monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "deepseek-flash")
+        deepseek = settings()
+        released = SimpleNamespace(published_release_id="r1")
+        fresh = SimpleNamespace(published_release_id=None)
+        assert waits_for_off_peak(released, self.PEAK, deepseek)  # type: ignore[arg-type]
+        assert not waits_for_off_peak(released, self.OFF_PEAK, deepseek)  # type: ignore[arg-type]
+        assert not waits_for_off_peak(fresh, self.PEAK, deepseek)  # type: ignore[arg-type]
 
-    def test_it_only_counts_drafts_the_triage_raised(self) -> None:
-        """A published or rejected synthesis is not an outstanding attempt, and
-        a human's verdict is not the triage's."""
-        sql = self._compiled()
-        assert "'draft'" in sql
-        assert "'raise'" in sql
-        assert "llm:%" in sql
+    def test_a_flat_tariff_never_waits(self, settings, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        from types import SimpleNamespace
 
-    def test_it_is_scoped_to_this_prompt_and_this_revision(self) -> None:
-        """A prompt change or new coverage starts the count again: those are
-        different work, not another attempt at the same work."""
-        sql = self._compiled()
-        assert "abc123" in sql
-        assert "source_revision" in sql
+        from unbubble_pipeline.synthesis.selection import waits_for_off_peak
+
+        monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "deepseek-v4-flash-0731")
+        flat = settings()
+        released = SimpleNamespace(published_release_id="r1")
+        assert not waits_for_off_peak(released, self.PEAK, flat)  # type: ignore[arg-type]

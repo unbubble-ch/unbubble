@@ -22,7 +22,7 @@ exactly what it meant before.
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import structlog
 from sqlalchemy import delete, select
@@ -35,8 +35,42 @@ from unbubble_core.models import Article, Story, StoryArticle, StoryCommentary
 from unbubble_core.rerank import Reranker
 from unbubble_core.sources import is_confirmed_commentary
 from unbubble_core.vectors import VectorStore
+from unbubble_pipeline.clustering.embedding import embeddable_text
+from unbubble_pipeline.clustering.rerank_edges import score_directed
 
 log = structlog.get_logger(__name__)
+
+
+def candidate_window(story: Story, window_days: int) -> tuple[datetime, datetime] | None:
+    """The publication dates a candidate for this story may carry, or None
+    when the story has no dated members and so draws no candidates at all.
+
+    `window_days` on either side of the members' own dates: a piece published
+    well after the event is a different conversation, and one published well
+    before cannot be about it.
+    """
+    dates = [
+        member.article.published_at
+        for member in story.story_articles
+        if member.article.published_at
+    ]
+    if not dates:
+        return None
+    return min(dates) - timedelta(days=window_days), max(dates) + timedelta(days=window_days)
+
+
+def accepts_new_candidates(story: Story, window_days: int, now: datetime) -> bool:
+    """Whether an article ingested now could still become a candidate.
+
+    Once the window has closed behind the newest member, the pool is frozen:
+    every run would retrieve the same candidates and ask the model the same
+    questions. Measured on 2026-09-15, 101 of 455 published stories were past
+    that point in a corpus only eight days old -- in a corpus a month old it is
+    most of them -- and the linker re-scored every one of them on every run,
+    21 to 26 minutes per run. A frozen story keeps the links it has.
+    """
+    window = candidate_window(story, window_days)
+    return window is not None and window[1] >= now
 
 
 def candidates(
@@ -68,15 +102,10 @@ def candidates(
     different conversation, and one published well before cannot be about it.
     """
     members = [member.article_id for member in story.story_articles]
-    dates = [
-        member.article.published_at
-        for member in story.story_articles
-        if member.article.published_at
-    ]
-    if not members or not dates:
+    window = candidate_window(story, window_days)
+    if not members or window is None:
         return 0, []
-    since = min(dates) - timedelta(days=window_days)
-    until = max(dates) + timedelta(days=window_days)
+    since, until = window
     # Existing links are candidates again because the result below replaces the
     # story's whole commentary set.  Excluding them made each hourly run append
     # up to ``commentary_per_story`` new rows forever: the live Swiss Post page
@@ -120,9 +149,10 @@ def candidates(
 
 
 def _select(
+    session: Session,
     pool: list[tuple[Article, float]],
     texts: dict[uuid.UUID, str],
-    member_texts: list[str],
+    members: list[uuid.UUID],
     reranker: Reranker,
     settings: Settings,
 ) -> list[tuple[Article, float, float]]:
@@ -130,16 +160,38 @@ def _select(
 
     Answers with (article, topic similarity, event score) in the order the pool
     offered them, up to `commentary_per_story`.
+
+    Every score goes through the directed cache (`rerank_edges.score_directed`),
+    so a candidate already read against these members costs nothing on the
+    next run and a new member costs one call per candidate. The direction is
+    kept deliberately -- see the ceiling below -- which is why the symmetric
+    `pair_score` cache is not used here.
     """
+    considered = [
+        (article, topic)
+        for article, topic in pool[: settings.commentary_rerank_max]
+        if article.id in texts
+    ]
+    member_ids = [m for m in members if m in texts]
+    if not considered or not member_ids:
+        return []
+    forward = score_directed(
+        session,
+        {article.id: member_ids for article, _ in considered},
+        texts,
+        reranker,
+        batch=settings.rerank_batch,
+    )
     chosen: list[tuple[Article, float, float]] = []
-    for article, topic in pool[: settings.commentary_rerank_max]:
-        text = texts.get(article.id)
-        if text is None:
+    for article, topic in considered:
+        scores = {
+            member: forward[(article.id, member)]
+            for member in member_ids
+            if (article.id, member) in forward
+        }
+        if not scores:
             continue
-        results = reranker.score(text, member_texts)
-        if not results:
-            continue
-        event = max(item.score for item in results)
+        event = max(scores.values())
         # The ceiling has to be judged on the statistic *clustering* judges on,
         # which is the lower of the two directions.
         #
@@ -167,9 +219,11 @@ def _select(
         # of the story. Candidates below the ceiling are already kept, so the
         # question only arises for the ones this rule used to discard.
         if event >= settings.rerank_threshold:
-            best = max(results, key=lambda item: item.score)
-            back = reranker.score(member_texts[best.index], [text])
-            reverse = back[0].score if back else 0.0
+            best = max(scores, key=lambda member: scores[member])
+            back = score_directed(
+                session, {best: [article.id]}, texts, reranker, batch=settings.rerank_batch
+            )
+            reverse = back.get((best, article.id), 0.0)
             if min(event, reverse) >= settings.rerank_threshold:
                 continue
         # The floor still uses the higher direction: a label claiming topical
@@ -187,11 +241,16 @@ def link_commentary(
     story: Story,
     *,
     store: VectorStore,
-    texts: dict[uuid.UUID, str],
     reranker: Reranker,
     settings: Settings,
+    texts: dict[uuid.UUID, str] | None = None,
 ) -> tuple[int, int]:
     """Attach topically-related non-coverage to one story. Returns how many.
+
+    ``texts`` is what the reranker reads for each member and candidate; left
+    out, it is built here from the articles themselves, so the caller does not
+    have to retrieve the candidate pool a second time just to know whose text
+    to prepare.
 
     Two gates, each using the signal it is actually good at.
 
@@ -228,10 +287,13 @@ def link_commentary(
         per_member=settings.commentary_neighbours,
         topic_min=settings.commentary_topic_min,
     )
-    member_texts = [
-        texts[member.article_id] for member in story.story_articles if member.article_id in texts
-    ]
-    if not pool or not member_texts:
+    if texts is None:
+        texts = {
+            member.article_id: embeddable_text(member.article) for member in story.story_articles
+        }
+        texts.update({article.id: embeddable_text(article) for article, _ in pool})
+    members = [member.article_id for member in story.story_articles if member.article_id in texts]
+    if not pool or not members:
         session.execute(delete(StoryCommentary).where(StoryCommentary.story_id == story.id))
         if old_confirmed:
             story.source_revision = (getattr(story, "source_revision", None) or 1) + 1
@@ -259,7 +321,7 @@ def link_commentary(
     }
     pool.sort(key=lambda item: (item[0].outlet.newsroom_id in covering, -item[1]))
 
-    chosen = _select(pool, texts, member_texts, reranker, settings)
+    chosen = _select(session, pool, texts, members, reranker, settings)
 
     # A commentary list is a current classification, not an append-only log.
     # Replacing it enforces the configured cap and removes candidates that Stage
@@ -313,4 +375,10 @@ def published_stories(session: Session) -> list[Story]:
     )
 
 
-__all__ = ["candidates", "link_commentary", "published_stories"]
+__all__ = [
+    "accepts_new_candidates",
+    "candidate_window",
+    "candidates",
+    "link_commentary",
+    "published_stories",
+]

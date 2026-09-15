@@ -92,6 +92,79 @@ def test_an_entry_that_concludes_no_problem_does_not_block() -> None:
     )
 
 
+def test_an_entry_that_cancels_itself_in_so_many_words_does_not_block() -> None:
+    """Re-reviewed on 2026-09-15 with the prompt that forbids the shape: eight
+    blocks still conceded the sentence matched the list and objected to what it
+    «suggeriert». None was a finding. The closing-clause rule missed them
+    because the concession sat mid-text."""
+    from unbubble_pipeline.synthesis.triage import concludes_no_problem
+
+    assert concludes_no_problem(
+        "Die Aussage widerspricht der Liste nicht, ist aber als Abdeckungsaussage korrekt; "
+        "kein Eintrag."
+    )
+    assert concludes_no_problem(
+        "Die Abdeckungsliste nennt dort tatsächlich keine – das ist korrekt und kein Problem. "
+        "Der Eintrag betrifft vielmehr die Formulierung «keine Redaktion geliefert»."
+    )
+    assert concludes_no_problem(
+        "Die Liste nennt keine linke Redaktion, daher ist die Aussage korrekt und darf nicht "
+        "beanstandet werden."
+    )
+    # A concession that introduces a real objection is kept: «zulässig» mid-text
+    # is not one of the phrases that only ever mean "no finding".
+    assert not concludes_no_problem(
+        "Aus der Deutschschweiz liegt keine Redaktion vor – das ist zulässig. Allerdings "
+        "fehlt die Perspektive zu RTS Info, obwohl RTS mit Volltext in der Liste steht."
+    )
+
+
+def test_the_reviewer_files_at_most_six_entries_per_language() -> None:
+    """The verdict that hit the token bound on 2026-09-15 had filed dozens; the
+    prompt asks for the most important first, and the schema keeps those."""
+    from unbubble_pipeline.synthesis.triage import MAX_ISSUES_PER_LANGUAGE, Issue, LanguageVerdict
+
+    verdict = LanguageVerdict(issues=[Issue(severity="note", text=f"Punkt {i}") for i in range(20)])
+    assert len(verdict.issues) == MAX_ISSUES_PER_LANGUAGE == 6
+    assert verdict.issues[0].text == "Punkt 0"
+
+
+def test_the_reviewer_reads_the_insight_and_may_quote_from_it() -> None:
+    """`output_md` is the card a person reads and never held «Was auffällt», so
+    the reviewer was handed everything but the flagship paragraph, and a block
+    quoting an insight sentence was demoted for quoting text it "had not seen"."""
+    from types import SimpleNamespace
+
+    from unbubble_pipeline.synthesis.triage import (
+        Issue,
+        LanguageVerdict,
+        ReviewVerdict,
+        reviewed_text,
+    )
+
+    draft = SimpleNamespace(
+        output_md="# Titel\n\n## Worum es geht\n\nFakten.",
+        sections={"insight": "Die NZZ verdichtet den Wunsch zu einer Tatsache."},
+    )
+    text = reviewed_text(draft)  # type: ignore[arg-type]
+    assert "## Was auffällt" in text and "verdichtet den Wunsch" in text
+
+    verdict = ReviewVerdict(
+        de=LanguageVerdict(
+            issues=[
+                Issue(
+                    severity="block",
+                    text="Der Extrakt nennt es einen Wunsch.",
+                    sentence="Die NZZ verdichtet den Wunsch zu einer Tatsache.",
+                )
+            ]
+        ),
+        summary="Ein Problem.",
+    )
+    assert not verdict.grounded({"de": text}).approve
+    assert verdict.grounded({"de": draft.output_md}).approve, "the old haystack lost it"
+
+
 def test_the_reviewer_sees_the_framing_findings_and_the_text_basis() -> None:
     """The cards are written from the framing findings; a reviewer shown only the
     key claims called them invented 2350 times in one week."""

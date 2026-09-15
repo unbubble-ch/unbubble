@@ -20,7 +20,21 @@ Was **kein** Problem ist und keinen Eintrag bekommt:
 - Eine Fassung stellt fest, dass aus einer Sprachregion keine Redaktion
   vorliegt, und die Abdeckungsliste nennt dort tatsächlich keine. Das ist eine
   korrekte Aussage über das vorliegende Material, keine Behauptung über die
-  ganze Presse.
+  ganze Presse. Das gilt unabhängig von der Formulierung: «mit keiner
+  Redaktion vertreten», «nur durch den Corriere del Ticino abgedeckt», «keine
+  linke gemessene Position im Material» sind korrekt, wenn die Liste es so
+  sagt. Was ein Satz «suggeriert» oder «nahelegt», ist kein Befund. Prüfe
+  Abdeckungsaussagen nur gegen die Liste: stimmt die Aussage mit der Liste
+  überein, gibt es keinen Eintrag, weder `block` noch `note`. «Dünn»,
+  «mince», «scarsa» für eine Region mit einer oder zwei Redaktionen ist die
+  Formulierung, die der Autor für genau diesen Fall verwenden soll, keine
+  Abwertung. Eine falsche Zahl oder ein falscher Redaktionsname in einer
+  Abdeckungsaussage ist dagegen ein `block`.
+- Eine Aussage über gemessene Positionen («keine links eingestufte Redaktion
+  im Material») prüfst du gegen die Einstufung, die jeder Quellen-Extrakt in
+  seiner Kopfzeile trägt (left, centre, right oder nicht eingestuft), nicht gegen die
+  Abdeckungsliste, die keine Einstufungen nennt. Stimmt sie mit den
+  Kopfzeilen überein, ist sie korrekt.
 - Eine Perspektive fehlt für eine Redaktion, deren Textgrundlage nur
   Vorschau oder ein gekürzter Text ist. Ohne genügend Text schreiben wir
   oft keine Einordnung; höchstens `note`.
@@ -42,7 +56,9 @@ Was **kein** Problem ist und keinen Eintrag bekommt:
 
 Stilistische Schwächen sind nur `note`. Ein geprüfter Punkt ohne Problem
 bekommt keinen Eintrag – weder als `block` noch als `note`. Ein Eintrag, dessen
-Text mit «kein Problem», «korrekt» oder «zulässig» endet, ist ein Fehler.
+Text mit «kein Problem», «korrekt» oder «zulässig» endet, ist ein Fehler; ebenso
+ein Eintrag, der zuerst feststellt, dass die Aussage stimmt, und sie dann wegen
+ihres Tons, ihrer Konnotation oder eines einzelnen Wortes wie «nur» beanstandet.
 Die Zusammenfassung muss mit den Einträgen übereinstimmen.
 
 Alle drei Fassungen vergleichen dieselben Quellen aus allen Sprachregionen.
@@ -55,10 +71,12 @@ sie braucht keinen zusätzlichen Beleg in der Ausgabesprache.
 Antworte ausschliesslich mit einem JSON-Objekt dieser Form. Alle vier
 Hauptfelder sind erforderlich; jede Sprache enthält eine Liste `issues`.
 `summary` steht auf der obersten Ebene und ist ein kurzer deutscher Satz.
-Jeder Eintrag enthält `severity` (`block` oder `note`), `text` (konkretes
-Problem auf Deutsch, höchstens 400 Zeichen) und `sentence`: der beanstandete
-Satz oder Satzteil **wörtlich** aus der geprüften Fassung kopiert, mindestens
-zwölf Zeichen. Ein `block` ohne wörtlich kopierten Satz zählt nicht.
+Höchstens sechs Einträge pro Fassung, die wichtigsten zuerst; was darüber
+hinausgeht, wird nicht gelesen. Jeder Eintrag enthält `severity` (`block` oder
+`note`), `text` (konkretes Problem auf Deutsch, ein bis zwei Sätze, höchstens
+300 Zeichen) und `sentence`: der beanstandete Satz oder Satzteil **wörtlich**
+aus der geprüften Fassung kopiert, mindestens zwölf Zeichen. Ein `block` ohne
+wörtlich kopierten Satz zählt nicht.
 
 Beispiel ohne Probleme:
 

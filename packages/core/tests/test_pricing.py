@@ -75,3 +75,19 @@ def test_scaleway_verifier_estimates_include_currency_buffer() -> None:
         estimated = cost_usd("openai/" + model, 1_000_000, 1_000_000)
         assert estimated is not None
         assert round(estimated, 6) == round(sum(euro_rates) * 1.25, 6)
+
+
+def test_peak_tariff_names_deepseeks_weekday_windows_and_nothing_else() -> None:
+    from datetime import UTC, datetime
+
+    from unbubble_core.llm.pricing import peak_tariff
+
+    monday_0730 = datetime(2026, 9, 14, 7, 30, tzinfo=UTC)
+    monday_1200 = datetime(2026, 9, 14, 12, 0, tzinfo=UTC)
+    saturday_0730 = datetime(2026, 9, 19, 7, 30, tzinfo=UTC)
+    assert peak_tariff("openai/deepseek-flash", monday_0730)
+    assert not peak_tariff("openai/deepseek-flash", monday_1200)
+    assert not peak_tariff("openai/deepseek-flash", saturday_0730)
+    assert not peak_tariff("openai/deepseek-v4-flash-0731", monday_0730), (
+        "a flat tariff has no peak"
+    )

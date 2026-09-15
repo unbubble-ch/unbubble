@@ -14,8 +14,10 @@ from dagster import Failure, build_asset_context
 
 from unbubble_core.enums import Language
 from unbubble_core.rerank import RerankerUnavailableError
+from unbubble_pipeline.assets import clustering as clustering_assets
 from unbubble_pipeline.assets import methodology
 from unbubble_pipeline.assets.clustering import embed, link_commentary
+from unbubble_pipeline.assets.ingestion import retention_purge
 from unbubble_pipeline.assets.methodology import methodology_figures
 
 
@@ -127,6 +129,120 @@ class TestLinkCommentary:
         with pytest.raises(RerankerUnavailableError):
             link_commentary(context)
         assert session.statements == [], "it must fail before touching the database"
+
+    def test_a_story_whose_window_closed_is_left_as_it_is(
+        self,
+        monkeypatch,  # type: ignore[no-untyped-def]
+        fake_session,  # type: ignore[no-untyped-def]
+        fake_vector_store,  # type: ignore[no-untyped-def]
+        fake_reranker,  # type: ignore[no-untyped-def]
+    ) -> None:
+        """Re-scoring every published story's frozen pool was most of the
+        asset's 21 to 26 minutes per run (measured 2026-09-15). A story that can
+        gain no candidate is skipped and keeps its links."""
+        from datetime import UTC, datetime, timedelta
+
+        def story(age_days: int) -> SimpleNamespace:
+            article = _article()
+            article.published_at = datetime.now(UTC) - timedelta(days=age_days)
+            return SimpleNamespace(
+                slug=f"story-{age_days}",
+                last_activity_at=article.published_at,
+                story_articles=[SimpleNamespace(article_id=article.id, article=article)],
+            )
+
+        fresh, frozen = story(1), story(60)
+        monkeypatch.setattr(clustering_assets, "published_stories", lambda _s: [fresh, frozen])
+        linked: list[str] = []
+
+        def fake_link(_session, story, **_kwargs):  # type: ignore[no-untyped-def]
+            linked.append(story.slug)
+            return 1, 0
+
+        monkeypatch.setattr(clustering_assets, "link_story_commentary", fake_link)
+        context = build_asset_context(
+            resources={
+                "db": fake_session(),
+                "vector_store": fake_vector_store(),
+                "reranker": fake_reranker(),
+            }
+        )
+
+        result = link_commentary(context)
+
+        assert linked == ["story-1"]
+        assert result.metadata["stories_frozen"].value == 1
+        assert result.metadata["stories"].value == 1
+
+    def test_a_run_stops_scoring_at_its_request_budget_and_defers_the_rest(
+        self,
+        monkeypatch,  # type: ignore[no-untyped-def]
+        fake_session,  # type: ignore[no-untyped-def]
+        fake_vector_store,  # type: ignore[no-untyped-def]
+        fake_reranker,  # type: ignore[no-untyped-def]
+        settings,  # type: ignore[no-untyped-def]
+    ) -> None:
+        """A cold cache must not turn one run into three hours: the newest
+        stories are scored, the rest keep their links until the next run."""
+        from datetime import UTC, datetime, timedelta
+
+        now = datetime.now(UTC)
+
+        def story(hours_ago: int) -> SimpleNamespace:
+            article = _article()
+            article.published_at = now - timedelta(hours=hours_ago)
+            return SimpleNamespace(
+                slug=f"story-{hours_ago}h",
+                last_activity_at=now - timedelta(hours=hours_ago),
+                story_articles=[SimpleNamespace(article_id=article.id, article=article)],
+            )
+
+        older, newest = story(30), story(2)
+        monkeypatch.setattr(clustering_assets, "published_stories", lambda _s: [older, newest])
+        monkeypatch.setattr(
+            clustering_assets, "get_settings", lambda: settings(commentary_max_requests_per_run=1)
+        )
+        scorer = fake_reranker()
+        scored: list[str] = []
+
+        def fake_link(_session, story, *, reranker, **_kwargs):  # type: ignore[no-untyped-def]
+            scored.append(story.slug)
+            reranker.score("candidate", ["member"])
+            return 1, 0
+
+        monkeypatch.setattr(clustering_assets, "link_story_commentary", fake_link)
+        context = build_asset_context(
+            resources={
+                "db": fake_session(),
+                "vector_store": fake_vector_store(),
+                "reranker": scorer,
+            }
+        )
+
+        result = link_commentary(context)
+
+        assert scored == ["story-2h"], "newest first, then the budget is spent"
+        assert result.metadata["stories_deferred"].value == 1
+        assert result.metadata["reranker_requests"].value == 1
+
+
+class TestRetentionPurge:
+    def test_stale_reranker_scores_go_with_the_full_text(
+        self,
+        fake_session,  # type: ignore[no-untyped-def]
+    ) -> None:
+        """Both caches are derived data nothing reads once their articles have
+        left every window; before this they grew without bound (117 MB in eight
+        days, measured 2026-09-15)."""
+        session = fake_session(0)
+        context = build_asset_context(resources={"db": session})
+
+        result = retention_purge(context)
+
+        deletes = [str(s) for s in session.executed if str(s).startswith("DELETE")]
+        assert any("FROM pair_score" in d and "created_at <" in d for d in deletes)
+        assert any("FROM directed_score" in d and "created_at <" in d for d in deletes)
+        assert result.metadata["pair_scores_purged"].value == 0
 
 
 class TestMethodologyFigures:

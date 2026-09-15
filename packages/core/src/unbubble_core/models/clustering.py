@@ -329,6 +329,41 @@ class PairScore(Base):
     )
 
 
+class DirectedScore(Base):
+    """Cached cross-encoder score for one query article read against one document.
+
+    `PairScore` holds the *symmetric* verdict the same-event gate needs: one
+    number per unordered pair, the lower of both directions once a pair looks
+    like an edge. The commentary linker asks the same model a different
+    question -- "read as the query, how close is this opinion piece to that
+    report?" -- and keeps the direction on purpose, because a cross-encoder
+    scores an essay against a report very differently from the report against
+    the essay (docs/ARCHITECTURE.md 4.4). Measured on 170 production links on
+    2026-09-15, reading the linker's answers from the symmetric cache would
+    have dropped 78 of them: 52 under its topical floor and 26 at its
+    same-event ceiling. So directed scores get rows of their own, keyed by who
+    was the query; folding them into `pair_score` would hand the gate an
+    inflated number under a key it trusts.
+
+    Same lifetime as `pair_score`: derived data the model recomputes on demand,
+    purged by `retention_purge` once older than the retention window.
+    """
+
+    __tablename__ = "directed_score"
+
+    query_article_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("article.id", ondelete="CASCADE"), primary_key=True
+    )
+    doc_article_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("article.id", ondelete="CASCADE"), primary_key=True
+    )
+    model: Mapped[str] = mapped_column(String(120), primary_key=True)
+    score: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
 class StoryMerge(Base):
     """Log table: "these two stories are actually one". Append-only."""
 

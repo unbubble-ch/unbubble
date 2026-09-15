@@ -194,6 +194,11 @@ class Settings(BaseSettings):
     release_policy: Literal["reviewed", "private_alpha"] = "reviewed"
     #: Stories triaged per synthesise run.
     review_batch_size: int = 100
+    #: How many times a raised story is revised -- the writer shown its own
+    #: draft and the reviewer's quoted sentences, then reviewed again -- before
+    #: a person is asked. The blind retry this replaces never saw the findings
+    #: and rarely changed the verdict (docs/decisions/0013). Zero disables it.
+    review_revision_rounds: int = 2
     model_embedding: str = "bge-m3"
     model_reranker: str = "bge-reranker-v2-m3"
     embedding_dim: int = 1024
@@ -353,12 +358,16 @@ class Settings(BaseSettings):
     #: is what bounds cost now, so the batch can be sized for latency instead.
     synthesis_batch_size: int = 40
     #: How long to leave a story alone before re-synthesising it because its
-    #: newsroom set grew. A breaking story can gain a newsroom every twenty
-    #: minutes; without this the same story would be re-synthesised all
-    #: afternoon and land back in the review queue each time. Three hours is
-    #: long enough that a burst settles into one re-run, short enough that a
-    #: false blind-spot claim is not served for a whole news cycle.
-    resynthesis_cooldown_hours: int = 3
+    #: sources grew. A breaking story can gain an article every twenty minutes;
+    #: without this the same story would be re-synthesised all afternoon and
+    #: land back in the review queue each time. Measured over two production
+    #: weeks (2026-09-15): 3817 versions for 489 stories, 19 per story, and
+    #: 2325 of the 3328 re-writes came within six hours of the previous one, at
+    #: about two cents each -- most of the bill. Six hours folds a news day's
+    #: burst into two or three versions instead of six; a first synthesis is
+    #: never delayed by this, and a false blind-spot claim still does not
+    #: outlive a news cycle.
+    resynthesis_cooldown_hours: int = 6
 
     # --- Disk and backups -------------------------------------------------------
     #: USD the models may spend in one UTC day before the LLM assets stop
@@ -476,6 +485,13 @@ class Settings(BaseSettings):
     #: commentary this whole feature exists for.
     commentary_neighbours: int = 20
     commentary_rerank_max: int = 12
+    #: Reranker requests one linker run may spend before the remaining stories
+    #: wait for the next run, newest first. Bounds the run whatever the cache
+    #: holds: on an empty cache 354 open stories times up to 24 requests each is
+    #: close to three hours at the hosted pace, which would block every ingest
+    #: tick until it finished. 600 requests is about 13 minutes; a warm cache
+    #: needs a few dozen.
+    commentary_max_requests_per_run: int = 600
 
     # --- Clustering and the story gate ------------------------------------------
     #: Cosine above which a retrieved pair becomes an edge candidate.
@@ -819,15 +835,20 @@ class Settings(BaseSettings):
     #: reweighted to the real distribution: F1 peaks near 0.05 and is flat to
     #: about 0.20. 0.15 sits inside that plateau, slightly precision-leaning.
     rerank_threshold: float = 0.15
-    #: Candidates scored per article in one call to the reranker.
-    rerank_batch: int = 32
+    #: Candidates scored per article in one request to the reranker. Mirrors
+    #: `Reranker.BATCH`: the account limits requests per minute, not documents,
+    #: and the texts are title plus teaser, so a request carries many.
+    rerank_batch: int = 128
     #: Infomaniak documents a general ceiling of 60 API requests/minute. Keep
     #: a small margin for health probes and another process sharing the token;
     #: local TEI calls are not paced.
     reranker_min_interval_seconds: float = 1.3
-    #: A 429 can still occur when another process uses the same account. Retry
-    #: that request locally instead of making Dagster restart the whole asset
-    #: and repay every uncached score from the rolled-back transaction.
+    #: A 429 can still occur when another process uses the same account, and a
+    #: hosted gateway answers 502 now and then (twice in one linker step on
+    #: 2026-09-15). Retry that request locally, with an escalating wait,
+    #: instead of making Dagster restart the whole asset and repay every
+    #: uncached score from the rolled-back transaction. The names say "rate
+    #: limit" for history; the same schedule covers every transient answer.
     reranker_rate_limit_backoff_seconds: float = 10.0
     reranker_rate_limit_retries: int = 3
     #: Average-linkage cut used to split each blob, in reranker distance

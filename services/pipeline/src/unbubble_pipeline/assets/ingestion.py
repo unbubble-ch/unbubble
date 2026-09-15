@@ -13,12 +13,14 @@ Then ``fetch_fulltext`` fills the analysis store for free articles only, and
 
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 import structlog
 from dagster import AssetExecutionContext, MetadataValue, Output, RetryPolicy, asset
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.dml import Delete
 from sqlalchemy.sql.elements import ColumnElement
 
 from unbubble_core.config import get_settings
@@ -26,8 +28,10 @@ from unbubble_core.enums import FeedKind, FulltextStatus, Language, PaywallModel
 from unbubble_core.models import (
     Article,
     ArticleContent,
+    DirectedScore,
     Feed,
     Outlet,
+    PairScore,
     StoryArticle,
     StoryCommentary,
 )
@@ -409,6 +413,11 @@ def _fetch_one(
     return FulltextStatus.FETCHED
 
 
+def _deleted(session: Session, statement: Delete) -> int:
+    """Rows a bulk DELETE removed. Typed as a plain Result upstream, hence the cast."""
+    return cast("CursorResult[Any]", session.execute(statement)).rowcount
+
+
 @asset(group_name="retention", compute_kind="python")
 def retention_purge(context: AssetExecutionContext, db: PostgresResource) -> Output[int]:
     """Delete analysis-store rows past their retention date. Runs nightly.
@@ -417,6 +426,7 @@ def retention_purge(context: AssetExecutionContext, db: PostgresResource) -> Out
     rather than only on day one.
     """
     now = datetime.now(UTC)
+    retention_days = get_settings().fulltext_retention_days
     with db.session() as session:
         expired = session.scalars(
             select(ArticleContent).where(ArticleContent.purge_after <= now)
@@ -427,13 +437,32 @@ def retention_purge(context: AssetExecutionContext, db: PostgresResource) -> Out
         purged = len(expired)
         remaining = session.scalar(select(func.count()).select_from(ArticleContent))
 
-    context.log.info("purged full text for %d articles", purged)
+        # The reranker caches are derived data with a short useful life: a pair
+        # is only ever asked about again while its articles sit inside the
+        # clustering, tracking or commentary windows, all of them under two
+        # weeks. Measured 2026-09-15, `pair_score` had grown to 117 MB in eight
+        # days with nothing ever removing a row. The full-text retention is the
+        # longest window anything in the pipeline looks back over, so a score
+        # older than that cannot be read again.
+        stale = now - timedelta(days=retention_days)
+        pairs_purged = _deleted(session, delete(PairScore).where(PairScore.created_at < stale))
+        directed_purged = _deleted(
+            session, delete(DirectedScore).where(DirectedScore.created_at < stale)
+        )
+
+    context.log.info(
+        "purged full text for %d articles and %d cached reranker scores",
+        purged,
+        pairs_purged + directed_purged,
+    )
     return Output(
         purged,
         metadata={
             "purged": purged,
             "still_stored": remaining or 0,
-            "retention_days": get_settings().fulltext_retention_days,
+            "retention_days": retention_days,
+            "pair_scores_purged": pairs_purged,
+            "directed_scores_purged": directed_purged,
         },
     )
 
