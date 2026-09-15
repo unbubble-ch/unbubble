@@ -92,6 +92,33 @@ def test_an_entry_that_concludes_no_problem_does_not_block() -> None:
     )
 
 
+def test_an_entry_that_cancels_itself_in_so_many_words_does_not_block() -> None:
+    """Re-reviewed on 2026-09-15 with the prompt that forbids the shape: eight
+    blocks still conceded the sentence matched the list and objected to what it
+    «suggeriert». None was a finding. The closing-clause rule missed them
+    because the concession sat mid-text."""
+    from unbubble_pipeline.synthesis.triage import concludes_no_problem
+
+    assert concludes_no_problem(
+        "Die Aussage widerspricht der Liste nicht, ist aber als Abdeckungsaussage korrekt; "
+        "kein Eintrag."
+    )
+    assert concludes_no_problem(
+        "Die Abdeckungsliste nennt dort tatsächlich keine – das ist korrekt und kein Problem. "
+        "Der Eintrag betrifft vielmehr die Formulierung «keine Redaktion geliefert»."
+    )
+    assert concludes_no_problem(
+        "Die Liste nennt keine linke Redaktion, daher ist die Aussage korrekt und darf nicht "
+        "beanstandet werden."
+    )
+    # A concession that introduces a real objection is kept: «zulässig» mid-text
+    # is not one of the phrases that only ever mean "no finding".
+    assert not concludes_no_problem(
+        "Aus der Deutschschweiz liegt keine Redaktion vor – das ist zulässig. Allerdings "
+        "fehlt die Perspektive zu RTS Info, obwohl RTS mit Volltext in der Liste steht."
+    )
+
+
 def test_the_reviewer_sees_the_framing_findings_and_the_text_basis() -> None:
     """The cards are written from the framing findings; a reviewer shown only the
     key claims called them invented 2350 times in one week."""

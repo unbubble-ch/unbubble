@@ -14,8 +14,9 @@ Ownership is context only, never proof of motive, pressure or editorial control.
 Headline: neutral event description, at most twelve words.
 Shared facts: four to eight sentences of agreed factual orientation, without
 framing analysis. Do not invent agreement where sources contradict each other.
-Insight: four to eight sentences on the substantive framing and tone. Name at
-least two supplied outlet display names exactly (one when only one is supplied).
+Insight: four to eight sentences, at most 1500 characters, on the substantive
+framing and tone. Name at least two supplied outlet display names exactly (one
+when only one is supplied).
 Explain what they scrutinize or accept, whose premises feel natural, whether
 the register emphasizes economic necessity, agency, rights, loss or alternatives.
 Separate quoted actors from narrator endorsement. Calm tone is not neutrality;
@@ -24,6 +25,16 @@ Compare only supported differences; agreement is a valid finding. Do not force
 political groups or language-region comparisons when the text does not support
 them. The Swiss measured outlet labels are contextual, not article verdicts.
 No quotation marks in insight. Do not repeat the shared-facts introduction.
+Never make a claim about all supplied texts at once («in keiner der acht
+Redaktionen kommt ein Betroffener zu Wort», «alle Texte verzichten auf
+Zahlen»): a single counterexample in one extract makes it false, and the
+reviewer will find it. Say which extracts you checked and what they do
+(«In den Auszügen von SRF, Watson und Blick spricht kein Betroffener selbst»),
+and only about extracts you have actually read for that point.
+Do not count newsrooms or articles in prose («acht Redaktionen», «in fünf
+Berichten»): the page shows the counts, syndicated mastheads make yours off by
+one, and the reviewer checks every number against the list. Name the
+newsrooms instead.
 
 Blind spots: compare ALL supplied perspectives, measured positions, language
 regions and source scopes. Identify one or two consequential missing viewpoints

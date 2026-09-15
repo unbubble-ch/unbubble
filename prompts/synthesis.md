@@ -58,8 +58,9 @@ Then `insight`, and then exactly these three parts, in this order.
 
 ### `insight` — the flagship text
 
-It is one flowing paragraph of **4–8 sentences, at most about 170 words**, in
-the output language, and it has exactly one job.
+It is one flowing paragraph of **4–8 sentences, at most about 170 words and
+never more than 1500 characters**, in the output language, and it has exactly
+one job.
 
 **Do not re-tell the event.** On the page, `shared_facts` stands directly above
 this paragraph and already says what happened, when, to whom and with what
@@ -266,6 +267,15 @@ than from the extracts, appear in your output.
 - **Never render a verdict.** Do not say which outlet is right, fair, biased
   or better. Describe differences, attribute them, and stop. There is no
   conclusion section and you must not write one.
+- **Never make a claim about all the texts at once.** "In keiner der acht
+  Redaktionen kommt ein Betroffener zu Wort" or "alle Texte verzichten auf
+  Zahlen" is false the moment one extract has one; the reviewer checks every
+  extract and finds it. Say which extracts you checked and what they do ("In
+  den Auszügen von SRF, Watson und Blick spricht kein Betroffener selbst"),
+  and only about extracts you have read for that point. Do not count
+  newsrooms or articles in prose either: the page shows the counts,
+  syndicated mastheads make yours off by one, and every number is checked
+  against the list. Name the newsrooms instead.
 - **Never name an outlet that is not in the extracts below**, in any field,
   `insight` included. If you are unsure whether an outlet covered something,
   leave it out. A sentence beginning "Blick schreibt …" about an article Blick

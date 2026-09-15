@@ -59,10 +59,27 @@ _NO_PROBLEM = re.compile(
     re.IGNORECASE,
 )
 
+#: Phrases that cancel the entry wherever they stand, because they only ever
+#: mean "this is not a finding": the reviewer telling itself the sentence
+#: matches the list and filing it anyway. Re-reviewed 40 stories on
+#: 2026-09-15 with the prompt that forbids the shape: 8 of 123 blocks still
+#: carried one of these, none of them a problem, several continuing with the
+#: connotation the sentence «suggeriert». Deliberately narrower than
+#: `_NO_PROBLEM`: «ist korrekt» or «zulässig» mid-text can introduce a real
+#: objection («das ist zulässig. Allerdings fehlt die Perspektive zu RTS») and
+#: is left to the closing-clause rule.
+_SELF_CANCELLING = re.compile(
+    r"kein eintrag|kein (blockierendes )?problem|"
+    r"widerspricht (der|den) (abdeckungs)?(liste|quellen|extrakten?) nicht|"
+    r"darf nicht beanstandet werden|nicht zu beanstanden",
+    re.IGNORECASE,
+)
+
 
 def concludes_no_problem(text: str) -> bool:
-    """Whether an issue's text ends by saying there is no issue."""
-    return bool(_NO_PROBLEM.search(text.strip()))
+    """Whether an issue's text says, at its end or in so many words, that there is none."""
+    stripped = text.strip()
+    return bool(_NO_PROBLEM.search(stripped) or _SELF_CANCELLING.search(stripped))
 
 
 class Issue(BaseModel):
@@ -183,11 +200,11 @@ def _entry_lines(entry: dict[str, Any]) -> list[str]:
     the extraction found nothing when it may simply never have been asked.
     """
     kind = "Kommentar" if entry.get("is_commentary") else "Bericht"
+    # The measured side is what the reviewer checks statements about measured
+    # positions against; an unrated title says so rather than printing None.
+    lean = entry.get("lean_bucket") or "nicht eingestuft"
     lines = [
-        (
-            f"### {entry.get('outlet_name')} ({entry.get('language')}, "
-            f"{entry.get('lean_bucket')}, {kind})"
-        ),
+        f"### {entry.get('outlet_name')} ({entry.get('language')}, {lean}, {kind})",
         f"Titel: {entry.get('title')}",
     ]
     extraction = entry.get("extraction") or {}
