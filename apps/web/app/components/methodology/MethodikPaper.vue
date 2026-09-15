@@ -91,7 +91,14 @@ const params = computed<Record<string, string | number>>(() => {
     maxAgeDays: p?.tracking.max_age_days ?? dash,
     debateMinNewsrooms: p?.debates.min_newsrooms ?? dash,
     debateWindowDays: p?.debates.window_days ?? dash,
+    debateOpenDays: p?.debates.open_days ?? dash,
+    debateMaxAgeDays: p?.debates.max_age_days ?? dash,
     debateTopicMin: p?.debates.topic_min?.toFixed(2) ?? dash,
+    commentaryWindowDays: p?.commentary.window_days ?? dash,
+    commentaryTopicMin: p?.commentary.topic_min?.toFixed(2) ?? dash,
+    commentaryPerStory: p?.commentary.per_story ?? dash,
+    revisionRounds: p?.synthesis.revision_rounds ?? dash,
+    storyCap: fp?.story_cap ?? dash,
     classifierModel: p?.debates.classifier_model ?? dash,
     classifierLeadChars: p?.debates.classifier_lead_chars ?? dash,
     maxAgeHours: fp ? Math.round(fp.max_age_hours) : dash,
@@ -169,7 +176,7 @@ const techRows = computed(() => {
     && synthesis.model_extraction === synthesis.model_synthesis
     && synthesis.model_synthesis === synthesis.model_review
   )
-  return (['embedding', 'reranker', 'similarityThreshold', 'rerankThreshold', 'tracking', 'llm', 'gate', 'debates', 'classifier', 'cut', 'quote',
+  return (['embedding', 'reranker', 'similarityThreshold', 'rerankThreshold', 'tracking', 'llm', 'gate', 'commentary', 'debates', 'classifier', 'revision', 'cut', 'quote',
     'retention', 'teaser', 'crawler', 'frontpage', 'relevanceHalfLife', 'relevanceReach', 'sections'] as const)
     .map(key => ({
       key,

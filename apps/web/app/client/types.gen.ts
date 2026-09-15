@@ -462,6 +462,10 @@ export type DebateParameters = {
      */
     classifier_model: string;
     /**
+     * Max Age Days
+     */
+    max_age_days: number;
+    /**
      * Min Newsrooms
      */
     min_newsrooms: number;
@@ -656,6 +660,10 @@ export type FrontpageParameters = {
      * Section Count
      */
     section_count: number;
+    /**
+     * Story Cap
+     */
+    story_cap: number;
     /**
      * Weight Quality
      */
@@ -1978,6 +1986,10 @@ export type SynthesisParameters = {
      * Resynthesis Cooldown Hours
      */
     resynthesis_cooldown_hours: number;
+    /**
+     * Revision Rounds
+     */
+    revision_rounds: number;
     /**
      * Story Concurrency
      */

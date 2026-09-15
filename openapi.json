@@ -719,6 +719,10 @@
             "title": "Classifier Model",
             "type": "string"
           },
+          "max_age_days": {
+            "title": "Max Age Days",
+            "type": "integer"
+          },
           "min_newsrooms": {
             "title": "Min Newsrooms",
             "type": "integer"
@@ -740,6 +744,7 @@
           "min_newsrooms",
           "window_days",
           "open_days",
+          "max_age_days",
           "topic_min",
           "classifier_model",
           "classifier_lead_chars"
@@ -949,6 +954,10 @@
             "title": "Section Count",
             "type": "integer"
           },
+          "story_cap": {
+            "title": "Story Cap",
+            "type": "integer"
+          },
           "weight_quality": {
             "title": "Weight Quality",
             "type": "number"
@@ -981,7 +990,8 @@
           "fresh_max_age_hours",
           "daily_jitter",
           "blind_spot_floor",
-          "section_count"
+          "section_count",
+          "story_cap"
         ],
         "title": "FrontpageParameters",
         "type": "object"
@@ -3157,6 +3167,10 @@
             "title": "Resynthesis Cooldown Hours",
             "type": "integer"
           },
+          "revision_rounds": {
+            "title": "Revision Rounds",
+            "type": "integer"
+          },
           "story_concurrency": {
             "title": "Story Concurrency",
             "type": "integer"
@@ -3170,6 +3184,7 @@
           "batch_size",
           "story_concurrency",
           "resynthesis_cooldown_hours",
+          "revision_rounds",
           "quote_max_words",
           "daily_spend_cap_usd"
         ],

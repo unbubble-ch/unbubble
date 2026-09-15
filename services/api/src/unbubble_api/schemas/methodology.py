@@ -99,6 +99,8 @@ class DebateParameters(DisplaySchema):
     min_newsrooms: int
     window_days: int
     open_days: int
+    #: A debate closes later than an event story: weeklies argue slowly.
+    max_age_days: int
     topic_min: float
     #: The model that labels every fetched article as report or opinion, and
     #: how much of the text it reads after headline and teaser.
@@ -148,6 +150,10 @@ class FrontpageParameters(DisplaySchema):
     #: live instead of hard-coding prose that drifts when the constants move.
     blind_spot_floor: int
     section_count: int
+    #: Stories the whole page holds at most: the sum of the section caps plus
+    #: the lead. Served so the Methodik page never hand-types a number the
+    #: cap table can change.
+    story_cap: int
 
 
 class SynthesisParameters(DisplaySchema):
@@ -160,6 +166,8 @@ class SynthesisParameters(DisplaySchema):
     batch_size: int
     story_concurrency: int
     resynthesis_cooldown_hours: int
+    #: How often a raised story is revised by the writer before a person is asked (decision 0013).
+    revision_rounds: int
     quote_max_words: int
     daily_spend_cap_usd: float
 

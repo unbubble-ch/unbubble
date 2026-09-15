@@ -53,7 +53,7 @@ from unbubble_api.schemas import (
 )
 from unbubble_core.config import Settings
 from unbubble_core.enums import StoryStatus, SynthesisStatus
-from unbubble_core.frontpage import PAGE_BLOCKS, SECTION_FLOORS
+from unbubble_core.frontpage import FRONTPAGE_STORY_CAP, PAGE_BLOCKS, SECTION_FLOORS
 from unbubble_core.llm.validation import BUCKETS, shape_of
 from unbubble_core.models import (
     Article,
@@ -137,6 +137,7 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             min_newsrooms=settings.debate_min_newsrooms,
             window_days=settings.debate_window_days,
             open_days=settings.debate_open_days,
+            max_age_days=settings.debate_max_age_days,
             topic_min=settings.debate_topic_min,
             classifier_model=settings.model_extraction,
             classifier_lead_chars=settings.classify_lead_chars,
@@ -173,6 +174,7 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             daily_jitter=settings.frontpage_daily_jitter,
             blind_spot_floor=SECTION_FLOORS["for_the_left"],
             section_count=len(PAGE_BLOCKS),
+            story_cap=FRONTPAGE_STORY_CAP,
             lean_left_max=settings.lean_left_max,
             lean_right_min=settings.lean_right_min,
             contested_spread=settings.lean_contested_spread,
@@ -185,6 +187,7 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             batch_size=settings.synthesis_batch_size,
             story_concurrency=settings.synthesis_story_concurrency,
             resynthesis_cooldown_hours=settings.resynthesis_cooldown_hours,
+            revision_rounds=settings.review_revision_rounds,
             quote_max_words=settings.quote_max_words,
             daily_spend_cap_usd=settings.llm_daily_spend_cap_usd,
         ),

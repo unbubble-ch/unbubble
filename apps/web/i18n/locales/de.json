@@ -426,7 +426,7 @@
         "Wer ein, zwei Zeitungen liest, hält sich für gut informiert. Meistens stimmt das auch. Nur bemerkt man so meistens nicht, welche Geschichten in den eigenen Quellen gar nicht vorkommen und welchen Dreh eine andere Redaktion derselben Meldung gegeben hätte.",
         "Dieser Bubble-Effekt hat zwei Schichten. Die eine ist politisch: Ob ein Medium eher links oder rechts wirkt, liegt an der Auswahl der Themen, die gedruckt werden, sowie an dem, was die Artikel berichtet bzw. nicht berichtet. Die andere Schicht ist sprachlich: Was die Deutschschweizer Presse eine Woche lang beschäftigt, kann in der Romandie kaum wahrgenommen werden, und umgekehrt. Hinzu kommt, dass viele Titel wenigen Häusern gehören und derselbe Text unter mehreren Namen erscheint.",
         "unbubble sammelt Artikel aus {outlets} Schweizer Titeln, sucht jene, die vom selben Ereignis handeln, bündelt sie zu einer Story und schreibt dazu einen Vergleich in drei Landessprachen. Der Vergleich beschreibt, was alle berichten, wo die Darstellungen auseinandergehen und wer geschwiegen hat. Ein Urteil darüber, wer recht hat, fällen wir nicht. Der Vergleichstext soll neugierig machen; auf jeder Story ist der Klick zum Original die wichtigste Handlung.",
-        "Zwischen dem Erscheinen eines Artikels in einem der getrackten Medien und einer fertigen Story auf unbubble.ch liegen sieben Stationen. Die Abbildung zeigt den Weg, die Abschnitte danach gehen jede Station einzeln durch."
+        "Zwischen dem Erscheinen eines Artikels in einem der getrackten Medien und einer fertigen Story auf unbubble.ch liegen acht Stationen. Die Abbildung zeigt den Weg, die Abschnitte danach gehen jede Station einzeln durch."
       ],
       "figureCaption": "Abbildung 1. Der Weg eines Artikels, vom Feed des Verlags bis auf unsere Startseite.",
       "steps": [
@@ -437,7 +437,11 @@
         },
         {
           "title": "Lesen",
-          "detail": "Ist ein Artikel frei zugänglich, lesen wir seinen Text. Hinter einer Bezahlschranke bleibt es beim Vorschautext."
+          "detail": "Ist ein Artikel frei zugänglich, lesen wir seinen Text. Hinter einer Bezahlschranke bleibt es beim Vorschautext. Ein Sprachmodell vermerkt dabei, ob es sich um einen Bericht oder einen Meinungsbeitrag handelt."
+        },
+        {
+          "title": "Zuordnen",
+          "detail": "Gehört der Artikel zu einer Story, die bereits läuft? Massstab dafür sind die Berichte, mit denen sie begonnen hat. Erst was zu keiner passt, kommt in den Vergleich."
         },
         {
           "title": "Vergleichen",
@@ -454,11 +458,11 @@
         },
         {
           "title": "Prüfen",
-          "detail": "Mechanische Kontrollen gleichen jede Aussage mit den Quellen ab. Ein letztes KI-Modell gibt die Fassung frei oder legt sie einem Menschen vor."
+          "detail": "Mechanische Kontrollen gleichen jede Aussage mit den Quellen ab. Ein letztes KI-Modell gibt die Fassung frei, schickt beanstandete Sätze zum Überarbeiten zurück oder legt sie einem Menschen vor."
         },
         {
           "title": "Anzeigen",
-          "detail": "Die Startseite wählt daraus höchstens 42 Storys und mischt sie täglich neu."
+          "detail": "Die Startseite wählt daraus höchstens {storyCap} Storys und mischt sie täglich neu."
         }
       ]
     },
@@ -488,8 +492,8 @@
         "Zwei spezialisierte KI-Modelle arbeiten hier hintereinander. Das erste liest einen Artikel und gibt einen Vektor mit {dimensions} Zahlen zurück. Dieser Vektor bildet den Inhalt mathematisch ab. Zwei Artikel zum selben Thema erhalten ähnliche Vektoren, egal ob der eine auf Deutsch und der andere auf Italienisch verfasst ist.",
         "Ähnliche Vektoren heissen aber: ähnliches Thema, nicht zwingend dasselbe Ereignis. Zwei Berichte über zwei verschiedene Auftritte derselben Politikerin landen direkt nebeneinander. Deshalb folgt ein zweites, auf Paare spezialisiertes Modell. Es liest ein Artikelpaar im Ganzen und gibt einen Wert zwischen 0 und 1 zurück: Handelt es sich um dasselbe Ereignis? Dieses zweite Modell bekommt nur Paare vorgelegt, deren Ähnlichkeit über einer ersten Schwelle liegt, weil diese Prüfung aufwendig ist.",
         "Sehr grosse Gruppen teilen wir entlang ihrer schwächsten Verbindungen weiter auf. Gruppen, die sich nicht sauber trennen lassen, verwerfen wir. Lieber zwei getrennte Storys als eine, die Zusammenhangloses vermischt.",
-        "Bevor wir neue Gruppen bilden, prüfen wir für jeden neuen Artikel zuerst, ob er zu einer Story gehört, die bereits läuft. Massstab dafür sind die Berichte, mit denen die Story begonnen hat, nicht die zuletzt dazugekommenen. So wächst eine Story mit dem Ereignis, aber nicht mit allem, was danach darüber geschrieben wird. Ein Artikel gehört immer nur zu einer Story. {openDays} Tage nach dem letzten neuen Bericht, spätestens {maxAgeDays} Tage nach dem ersten, ist eine Story abgeschlossen; was später zum Thema erscheint, wird eine eigene Story. Ob zwei Storys dasselbe Ereignis beschreiben, entscheidet keine Maschine: Zusammengelegt wird nur von Hand, und die alte Adresse führt dann zur verbleibenden Story.",
-        "Wenn ein zweiter Titel denselben Text fast unverändert übernimmt, fällt das beim Vektorvergleich auf. Solche Kopien zählen als eine Stimme."
+        "Bevor wir neue Gruppen bilden, prüfen wir für jeden neuen Artikel zuerst, ob er zu einer Story gehört, die bereits läuft. Massstab dafür sind die Berichte, mit denen die Story begonnen hat, nicht die zuletzt dazugekommenen. So wächst eine Story mit dem Ereignis, aber nicht mit allem, was danach darüber geschrieben wird. Ein Artikel gehört immer nur zu einer Story. {openDays} Tage nach dem letzten neuen Bericht, spätestens {maxAgeDays} Tage nach dem ersten, ist eine Ereignis-Story abgeschlossen. Eine Story aus Meinungsbeiträgen bleibt länger offen, {debateOpenDays} Tage nach dem letzten Beitrag und höchstens {debateMaxAgeDays} Tage, weil Wochenzeitungen langsamer antworten. Was später zum Thema erscheint, wird eine eigene Story. Ob zwei Storys dasselbe Ereignis beschreiben, entscheidet keine Maschine: Zusammengelegt wird nur von Hand, und die alte Adresse führt dann zur verbleibenden Story.",
+        "Wenn ein zweiter Titel denselben Text fast unverändert übernimmt, zählt das als eine Stimme. Ähnlichkeit allein genügt uns dafür nicht: Entweder verweisen beide Adressen auf dieselbe Artikelnummer des Verlags, oder mindestens die Hälfte des Textes ist wortgleich. Ebenso zählt es als ein Artikel, wenn eine Redaktion ihren eigenen Bericht innerhalb von zwei Tagen unter neuem Titel aktualisiert."
       ],
       "spaceCaption": "Abbildung 3. Eine Woche Artikel. Jedes Zeichen steht für {dimensions} Zahlen, gezeichnet auf zwei Achsen.",
       "pairsCaption": "Abbildung 4. Artikelpaare aus einer Woche. Waagrecht ihre Ähnlichkeit, senkrecht der Wert des zweiten Modells. Die gestrichelten Linien sind die Schwellen, mit denen das System tatsächlich arbeitet."
@@ -499,8 +503,8 @@
       "p": [
         "Eine Story erscheint, sobald mindestens {minNewsrooms} voneinander unabhängige Redaktionen berichtet haben, also Redaktionen verschiedener Verlage. Auf jeder Story stehen beide Zahlen: «X Artikel, Y Redaktionen».",
         "Zwei Ausnahmen senken die Schwelle auf {oneSidedMinNewsrooms} Redaktionen. Erstens: Die gesamte eingestufte Berichterstattung liegt auf einer Seite des Spektrums. Ein Thema, über das nur rechts eingestufte Titel schreiben, ist genau der blinde Fleck, für den unbubble existiert. Sobald auch die Mitte berichtet, gilt wieder die normale Schwelle. Zweitens: Eine Story ist nur in einer Sprachregion erschienen.",
-        "Ein Artikel, den sonst niemand aufgegriffen hat, kann als Einzelstimme erscheinen. Bedingung: Er kommt aus einem Titel, der selten in Gruppen auftaucht, hat inhaltlich Bezug zum übrigen Nachrichtengeschehen und liegt im Volltext vor. Die WOZ erscheint einmal pro Woche. Würde nur zählen, wer Gesellschaft hat, käme eine Wochenzeitung hier nie vor.",
-        "Kommentare, Leitartikel und Essays sind keine Berichte über ein Ereignis, und die Ereignis-Prüfung fasst sie deshalb nie zu einer Story zusammen. Gehören sie zu einem Ereignis, über das es bereits eine Story gibt, erscheinen sie dort als Kommentar. Bleiben Meinungsbeiträge übrig, die zu keinem Ereignis passen, aber dasselbe Thema behandeln, bilden sie eine eigene Story, sobald mindestens {debateMinNewsrooms} Redaktionen innerhalb von {debateWindowDays} Tagen dazu geschrieben haben. Der Vergleichstext vergleicht dann Positionen und Argumente statt der Darstellung eines Ereignisses. Ob ein Artikel ein Bericht oder ein Meinungsbeitrag ist, entscheidet ein Sprachmodell für jeden Artikel anhand von Titel, Vorspann und Anfang des Textes."
+        "Ein Artikel, den sonst niemand aufgegriffen hat, kann als Einzelstimme erscheinen. Bedingung: Er kommt aus einem Titel, der selten in Gruppen auftaucht, hat inhaltlich Bezug zum übrigen Nachrichtengeschehen und liegt im Volltext vor. Dazu kommen zwei Sicherungen: Wir warten, bis wir eine Woche lang gesehen haben, was dieser Titel sonst schreibt, und Sammelmeldungen, die mehrere Themen in einem Titel aneinanderreihen, kommen nicht in Frage. Die WOZ erscheint einmal pro Woche. Würde nur zählen, wer Gesellschaft hat, käme eine Wochenzeitung hier nie vor.",
+        "Kommentare, Leitartikel und Essays sind keine Berichte über ein Ereignis, und die Ereignis-Prüfung fasst sie deshalb nie zu einer Story zusammen. Gehören sie zu einem Ereignis, über das es bereits eine Story gibt, erscheinen sie dort als Kommentar, bei ihrer Redaktion und mit einer eigenen Einordnung, die den Kommentar als Kommentar liest. Bleiben Meinungsbeiträge übrig, die zu keinem Ereignis passen, aber dasselbe Thema behandeln, bilden sie eine eigene Story, sobald mindestens {debateMinNewsrooms} Redaktionen innerhalb von {debateWindowDays} Tagen dazu geschrieben haben. Dafür zählt allein die Themennähe; ob es dasselbe Ereignis ist, wird nicht geprüft. Der Vergleichstext vergleicht dann Positionen und Argumente statt der Darstellung eines Ereignisses, und auf der Startseite haben diese Storys ihre eigene Rubrik, «Meinungen im Vergleich». Ob ein Artikel ein Bericht oder ein Meinungsbeitrag ist, entscheidet ein Sprachmodell für jeden neu geladenen Artikel anhand von Titel, Vorspann und Anfang des Textes; hat die ausführliche Analyse den ganzen Text gelesen, gilt ihr Urteil."
       ],
       "sport": "Sport lassen wir weg. Fussballtransfers passieren jede Schwelle mühelos und tragen zum Blick über die eigene Bubble nichts bei."
     },
@@ -516,13 +520,13 @@
         "Gewinnt eine Story eine Redaktion dazu, entsteht eine neue Fassung, und der ganze oben beschriebene Prozess beginnt von Neuem."
       ],
       "reviewHuman": "Anschliessend liest ein Mensch alle drei Fassungen und gibt sie frei oder weist sie zurück. Ohne diese Freigabe erscheint nichts.",
-      "reviewTriage": "Anschliessend liest ein zweites Sprachmodell jede Fassung gegen die Notizen und die Liste der Redaktionen, die berichtet haben. Es gibt sie frei oder legt sie mit Begründung einem Menschen vor. In den letzten {triageDays} Tagen gingen {triageApproved} Fassungen automatisch durch und {triageRaised} an einen Menschen, das sind {raiseRate} Prozent."
+      "reviewTriage": "Anschliessend liest ein zweites Sprachmodell jede Fassung gegen die Notizen, die Befunde und die Liste der Redaktionen, die berichtet haben. Beanstandet es etwas, muss es den Satz wörtlich zitieren, um den es geht; eine Beanstandung ohne Satz zählt nicht. Die beanstandeten Sätze gehen zuerst zurück an das schreibende Modell, das nur diese Stellen überarbeitet, höchstens {revisionRounds} Mal. Erst was danach noch beanstandet bleibt, geht mit Begründung an einen Menschen. In den letzten {triageDays} Tagen gingen {triageApproved} Fassungen automatisch durch und {triageRaised} an einen Menschen, das sind {raiseRate} Prozent."
     },
     "startseite": {
       "title": "Die Startseite",
       "p": [
-        "Die Startseite zeigt höchstens 42 Storys.",
-        "Jede Story erscheint einmal, in der Rubrik, zu der sie gehört. Die blinden Flecken behalten ihre Plätze, notfalls mit älteren Storys, denn ein blinder Fleck hört nach einer Woche nicht auf, einer zu sein. Personalisiert wird nichts. Die Seite ist tagsüber für alle gleich und wird täglich neu gemischt.",
+        "Die Startseite zeigt höchstens {storyCap} Storys.",
+        "Jede Story erscheint einmal, in der Rubrik, zu der sie gehört. Die blinden Flecken, die Einzelstimmen und die Meinungen im Vergleich behalten ihre Plätze, notfalls mit älteren Storys, denn ein blinder Fleck hört nach einer Woche nicht auf, einer zu sein. Personalisiert wird nichts. Die Seite ist tagsüber für alle gleich und wird täglich neu gemischt.",
         "Die kleine Karte neben den Storys zeigt, aus welchen Sprachregionen berichtet wurde. Hell bedeutet: keine Berichterstattung. Je dunkler, desto mehr Redaktionen der Region haben berichtet. Jeder Kanton ist der Sprache seiner Mehrheit zugeordnet."
       ]
     },
@@ -542,7 +546,7 @@
         "Veraltende Einstufungen. Die fög-Studie hat Berichterstattung von 2018 bis 2023 ausgewertet. Redaktionen wechseln Leitungen und Linien. Eine aktuellere Messung mit demselben Anspruch gibt es derzeit nicht."
       ],
       "reviewHuman": "Maschinelles Urteil. Die Freigabe hängt an einem Menschen, der jeden Text liest. Die Website erscheint also nur so schnell, wie eine Person lesen kann, und was erscheint, hängt an deren Aufmerksamkeit.",
-      "reviewTriage": "Maschinelles Urteil. Die mechanischen Kontrollen sind hart, aber die feineren Entscheidungen trifft ein Sprachmodell. Ein Mensch sieht nur, was das Modell ihm vorlegt."
+      "reviewTriage": "Maschinelles Urteil. Die mechanischen Kontrollen sind hart, aber die feineren Entscheidungen trifft ein Sprachmodell. Ein Mensch sieht nur, was das Modell ihm vorlegt – mit einer Ausnahme: Eine Story mit einem einzigen Artikel gibt immer ein Mensch frei."
     },
     "weiter": {
       "title": "Was als Nächstes kommt",
@@ -579,7 +583,7 @@
         "gate": "Story-Schwelle",
         "gateValue": "{minNewsrooms} Redaktionen, {oneSidedMinNewsrooms} bei einseitiger Abdeckung",
         "debates": "Meinungen im Vergleich",
-        "debatesValue": "ab {debateMinNewsrooms} Redaktionen innerhalb von {debateWindowDays} Tagen, Themennähe ab {debateTopicMin}",
+        "debatesValue": "ab {debateMinNewsrooms} Redaktionen innerhalb von {debateWindowDays} Tagen, Themennähe ab {debateTopicMin}; offen bis {debateOpenDays} Tage nach dem letzten Beitrag, höchstens {debateMaxAgeDays} Tage",
         "classifier": "Bericht oder Meinung",
         "classifierValue": "{classifierModel}, aus Titel, Vorspann und den ersten {classifierLeadChars} Zeichen",
         "cut": "Schnitt links/rechts",
@@ -599,7 +603,11 @@
         "relevanceReach": "Relevanz-Breite",
         "relevanceReachValue": "bis {reachFull} Redaktionen",
         "sections": "Rubriken",
-        "sectionsValue": "{sectionCount} feste Rubriken, mindestens {blindSpotFloor} Storys pro blindem Fleck"
+        "sectionsValue": "{sectionCount} feste Rubriken, mindestens {blindSpotFloor} Storys pro blindem Fleck",
+        "commentary": "Kommentare zu Storys",
+        "commentaryValue": "Themennähe ab {commentaryTopicMin}, höchstens {commentaryPerStory} pro Story, innerhalb von {commentaryWindowDays} Tagen um die Berichte",
+        "revision": "Überarbeitung vor der Vorlage",
+        "revisionValue": "höchstens {revisionRounds} Runden, nur die beanstandeten Sätze"
       }
     },
     "references": {

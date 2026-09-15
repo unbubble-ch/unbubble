@@ -477,7 +477,7 @@
         "Qui lit un ou deux journaux se croit bien informé. C'est souvent vrai. Mais on ne remarque presque jamais quelles histoires n'apparaissent pas du tout dans ses propres sources, ni sous quel angle une autre rédaction aurait présenté la même nouvelle.",
         "Cet effet de bulle a deux couches. La première est politique : le fait qu'un média paraisse plutôt de gauche ou de droite tient au choix des sujets traités, ainsi qu'à ce que les articles rapportent ou passent sous silence. La seconde couche est linguistique : ce qui occupe la presse alémanique pendant une semaine peut passer presque inaperçu en Suisse romande, et inversement. À cela s'ajoute que de nombreux titres appartiennent à quelques maisons d'édition, si bien que le même texte paraît sous plusieurs noms.",
         "unbubble rassemble des articles de {outlets} titres suisses, cherche ceux qui traitent du même événement, les regroupe en un sujet et rédige à leur propos une comparaison dans les trois langues nationales. La comparaison décrit ce que tout le monde rapporte, où les versions divergent et qui a gardé le silence. Nous ne jugeons pas qui a raison. Le texte comparatif doit donner envie d'en savoir plus ; sur chaque sujet, cliquer vers l'article original reste l'action la plus importante.",
-        "Entre la parution d'un article dans l'un des médias suivis et un sujet terminé sur unbubble.ch, il y a sept étapes. Le schéma montre ce parcours ; les sections suivantes détaillent chaque étape."
+        "Entre la parution d'un article dans l'un des médias suivis et un sujet terminé sur unbubble.ch, il y a huit étapes. Le schéma montre ce parcours ; les sections suivantes détaillent chaque étape."
       ],
       "figureCaption": "Illustration 1. Le parcours d'un article, du flux de l'éditeur jusqu'à notre page d'accueil.",
       "steps": [
@@ -488,7 +488,11 @@
         },
         {
           "title": "Lecture",
-          "detail": "Si un article est en libre accès, nous en lisons le texte. Derrière un mur payant, nous nous limitons au chapeau."
+          "detail": "Si un article est en libre accès, nous en lisons le texte. Derrière un mur payant, nous nous limitons au chapeau. Un modèle de langue note au passage s'il s'agit d'un compte rendu ou d'un article d'opinion."
+        },
+        {
+          "title": "Rattachement",
+          "detail": "L'article appartient-il à un sujet déjà en cours ? La référence, ce sont les articles par lesquels le sujet a commencé. Seul ce qui ne correspond à aucun sujet passe à la comparaison."
         },
         {
           "title": "Comparaison",
@@ -505,11 +509,11 @@
         },
         {
           "title": "Vérification",
-          "detail": "Des contrôles mécaniques comparent chaque affirmation aux sources. Un dernier modèle d'IA valide la version ou la soumet à une personne."
+          "detail": "Des contrôles mécaniques confrontent chaque affirmation aux sources. Un dernier modèle d'IA valide la version, renvoie les phrases contestées pour révision ou la soumet à une personne."
         },
         {
           "title": "Publication",
-          "detail": "La une en sélectionne au plus 42 et les redistribue chaque jour."
+          "detail": "La une en sélectionne au plus {storyCap} et les redistribue chaque jour."
         }
       ]
     },
@@ -539,8 +543,8 @@
         "Deux modèles d'IA spécialisés travaillent ici l'un après l'autre. Le premier lit un article et en tire un vecteur de {dimensions} nombres. Ce vecteur représente mathématiquement le contenu. Deux articles sur le même sujet reçoivent des vecteurs semblables, que l'un soit rédigé en allemand et l'autre en italien.",
         "Mais des vecteurs semblables signifient : sujet semblable, pas forcément même événement. Deux comptes rendus sur deux apparitions différentes de la même personnalité politique se retrouvent juste côte à côte. C'est pourquoi intervient un second modèle, spécialisé dans les paires. Il lit une paire d'articles dans son ensemble et retourne une valeur entre 0 et 1 : s'agit-il du même événement ? Ce second modèle ne reçoit que les paires dont la similarité dépasse un premier seuil, car cette vérification est coûteuse.",
         "Les groupes très volumineux, nous les divisons encore le long de leurs liens les plus faibles. Les groupes qui ne peuvent pas être séparés proprement, nous les écartons. Mieux vaut deux sujets distincts qu'un seul qui mélange des éléments sans rapport.",
-        "Avant de former de nouveaux groupes, nous vérifions d'abord, pour chaque nouvel article, s'il appartient à un sujet déjà en cours. La référence, ce sont les articles par lesquels le sujet a commencé, pas les derniers arrivés. Un sujet grandit ainsi avec l'événement, mais pas avec tout ce qui s'écrira ensuite à son propos. Un article n'appartient jamais qu'à un seul sujet. {openDays} jours après le dernier nouvel article, et au plus tard {maxAgeDays} jours après le premier, un sujet est clos ; ce qui paraît plus tard sur le thème devient un sujet à part. Aucune machine ne décide que deux sujets décrivent le même événement : la fusion se fait uniquement à la main, et l'ancienne adresse mène alors au sujet conservé.",
-        "Quand un second titre reprend le même texte presque sans le modifier, la comparaison des vecteurs le révèle. De telles copies ne comptent que pour une seule voix."
+        "Avant de former de nouveaux groupes, nous vérifions d'abord, pour chaque nouvel article, s'il appartient à un sujet déjà en cours. La référence, ce sont les articles par lesquels le sujet a commencé, pas les derniers arrivés. Un sujet grandit ainsi avec l'événement, mais pas avec tout ce qui s'écrira ensuite à son propos. Un article n'appartient jamais qu'à un seul sujet. {openDays} jours après le dernier nouvel article, et au plus tard {maxAgeDays} jours après le premier, un sujet d'actualité est clos. Un sujet fait d'articles d'opinion reste ouvert plus longtemps, {debateOpenDays} jours après la dernière contribution et {debateMaxAgeDays} jours au plus, parce que les hebdomadaires répondent plus lentement. Ce qui paraît plus tard sur le thème devient un sujet à part. Aucune machine ne décide que deux sujets décrivent le même événement : la fusion se fait uniquement à la main, et l'ancienne adresse mène alors au sujet conservé.",
+        "Quand un second titre reprend le même texte presque sans le modifier, cela ne compte que pour une seule voix. La ressemblance seule ne nous suffit pas : soit les deux adresses renvoient au même numéro d'article de l'éditeur, soit au moins la moitié du texte est identique mot pour mot. De même, une rédaction qui actualise son propre article sous un nouveau titre en moins de deux jours ne compte que pour un article."
       ],
       "spaceCaption": "Illustration 3. Une semaine d'articles. Chaque signe représente {dimensions} nombres, projetés sur deux axes.",
       "pairsCaption": "Illustration 4. Paires d'articles issues d'une semaine. En horizontal, leur similarité ; en vertical, la valeur du second modèle. Les lignes pointillées sont les seuils avec lesquels le système travaille réellement."
@@ -550,8 +554,8 @@
       "p": [
         "Un sujet apparaît dès que {minNewsrooms} rédactions indépendantes les unes des autres au moins en ont parlé, c'est-à-dire des rédactions d'éditeurs différents. Sur chaque sujet figurent les deux chiffres : «X articles, Y rédactions».",
         "Deux exceptions abaissent ce seuil à {oneSidedMinNewsrooms} rédactions. Premièrement : toute la couverture classée se situe d'un seul côté du spectre. Un sujet dont seuls des titres classés à droite parlent est exactement l'angle mort pour lequel unbubble existe. Dès que le centre en parle aussi, le seuil normal s'applique de nouveau. Deuxièmement : un sujet n'est paru que dans une seule région linguistique.",
-        "Un article que personne d'autre n'a repris peut apparaître comme voix isolée. À condition qu'il provienne d'un titre qui se retrouve rarement en groupe, qu'il ait un lien de contenu avec l'actualité du moment et qu'il soit disponible en texte intégral. La WOZ paraît une fois par semaine. Si seule comptait la compagnie d'autres articles, un hebdomadaire n'apparaîtrait jamais ici.",
-        "Les commentaires, éditoriaux et essais ne sont pas des comptes rendus d'un événement, et la vérification d'événement ne les regroupe donc jamais en un sujet. S'ils se rapportent à un événement qui a déjà son sujet, ils y apparaissent comme commentaires. Les articles d'opinion restants, qui ne correspondent à aucun événement mais traitent du même thème, forment leur propre sujet dès que {debateMinNewsrooms} rédactions au moins ont écrit à ce propos en {debateWindowDays} jours. Le texte comparatif compare alors les positions et les arguments plutôt que la présentation d'un événement. Qu'un article soit un compte rendu ou un article d'opinion, un modèle de langage le décide pour chaque article à partir du titre, du chapeau et du début du texte."
+        "Un article que personne d'autre n'a repris peut apparaître comme voix isolée. À condition qu'il provienne d'un titre qui se retrouve rarement en groupe, qu'il ait un lien de contenu avec l'actualité du moment et qu'il soit disponible en texte intégral. Deux garde-fous s'y ajoutent : nous attendons d'avoir vu pendant une semaine ce que ce titre écrit par ailleurs, et les bulletins qui enchaînent plusieurs thèmes sous un seul titre sont exclus. La WOZ paraît une fois par semaine. Si seule comptait la compagnie d'autres articles, un hebdomadaire n'apparaîtrait jamais ici.",
+        "Les commentaires, éditoriaux et essais ne sont pas des comptes rendus d'un événement, et la vérification d'événement ne les regroupe donc jamais en un sujet. S'ils se rapportent à un événement qui a déjà son sujet, ils y apparaissent comme commentaires, auprès de leur rédaction et avec une lecture propre, qui lit le commentaire comme un commentaire. Les articles d'opinion restants, qui ne correspondent à aucun événement mais traitent du même thème, forment leur propre sujet dès que {debateMinNewsrooms} rédactions au moins ont écrit à ce propos en {debateWindowDays} jours. Seule la proximité de thème compte pour cela ; il n'est pas vérifié qu'il s'agit du même événement. Le texte comparatif compare alors les positions et les arguments plutôt que la présentation d'un événement, et ces sujets ont leur propre rubrique en une, « Opinions comparées ». Qu'un article soit un compte rendu ou un article d'opinion, un modèle de langage le décide pour chaque article nouvellement chargé à partir du titre, du chapeau et du début du texte ; si l'analyse approfondie a lu le texte entier, c'est son verdict qui compte."
       ],
       "sport": "Nous laissons le sport de côté. Les transferts de football franchissent tous les seuils sans effort et n'aident en rien à sortir de sa bulle."
     },
@@ -567,13 +571,13 @@
         "Si un sujet gagne une rédaction supplémentaire, une nouvelle version est créée, et tout le processus décrit ci-dessus recommence."
       ],
       "reviewHuman": "Ensuite, une personne lit les trois versions et les valide ou les refuse. Sans cette validation, rien n'est publié.",
-      "reviewTriage": "Ensuite, un second modèle de langue relit chaque version en la confrontant aux notes et à la liste des rédactions qui en ont parlé. Il la valide ou la soumet, avec justification, à une personne. Au cours des {triageDays} derniers jours, {triageApproved} versions sont passées automatiquement et {triageRaised} ont été soumises à une personne, soit {raiseRate} pour cent."
+      "reviewTriage": "Ensuite, un second modèle de langue relit chaque version en la confrontant aux notes, aux constats et à la liste des rédactions qui en ont parlé. S'il conteste quelque chose, il doit citer mot pour mot la phrase en cause ; une objection sans phrase ne compte pas. Les phrases contestées retournent d'abord au modèle qui écrit, qui ne retravaille que ces passages, {revisionRounds} fois au plus. Seul ce qui reste contesté ensuite est soumis, avec justification, à une personne. Au cours des {triageDays} derniers jours, {triageApproved} versions sont passées automatiquement et {triageRaised} ont été soumises à une personne, soit {raiseRate} pour cent."
     },
     "startseite": {
       "title": "La une",
       "p": [
-        "La une affiche au plus 42 sujets.",
-        "Chaque sujet apparaît une fois, dans la rubrique à laquelle il appartient. Les angles morts gardent leur place, au besoin avec des sujets plus anciens, car un angle mort ne cesse pas d'en être un après une semaine. Rien n'est personnalisé. La page est identique pour tout le monde durant la journée et se renouvelle chaque jour.",
+        "La une affiche au plus {storyCap} sujets.",
+        "Chaque sujet apparaît une fois, dans la rubrique à laquelle il appartient. Les angles morts, les voix isolées et les opinions comparées gardent leur place, au besoin avec des sujets plus anciens, car un angle mort ne cesse pas d'en être un après une semaine. Rien n'est personnalisé. La page est identique pour tout le monde durant la journée et se renouvelle chaque jour.",
         "La petite carte à côté des sujets montre dans quelles régions linguistiques on en a parlé. Clair signifie : aucune couverture. Plus c'est foncé, plus de rédactions de la région en ont parlé. Chaque canton est rattaché à la langue de sa majorité."
       ]
     },
@@ -593,7 +597,7 @@
         "Classements qui vieillissent. L'étude du fög a analysé la couverture de 2018 à 2023. Les rédactions changent de direction et de ligne éditoriale. Il n'existe actuellement aucune mesure plus récente avec la même rigueur."
       ],
       "reviewHuman": "Jugement automatisé. La validation dépend d'une personne qui lit chaque texte. Le site avance donc seulement aussi vite qu'une personne peut lire, et ce qui paraît dépend de son attention.",
-      "reviewTriage": "Jugement automatisé. Les contrôles mécaniques sont stricts, mais les décisions plus fines sont prises par un modèle de langue. Une personne ne voit que ce que le modèle lui soumet."
+      "reviewTriage": "Jugement automatisé. Les contrôles mécaniques sont stricts, mais les décisions plus fines sont prises par un modèle de langue. Une personne ne voit que ce que le modèle lui soumet – à une exception près : un sujet qui ne compte qu'un seul article est toujours validé par une personne."
     },
     "weiter": {
       "title": "Ce qui vient ensuite",
@@ -630,7 +634,7 @@
         "gate": "Seuil pour un sujet",
         "gateValue": "{minNewsrooms} rédactions, {oneSidedMinNewsrooms} en cas de couverture unilatérale",
         "debates": "Opinions comparées",
-        "debatesValue": "dès {debateMinNewsrooms} rédactions en {debateWindowDays} jours, proximité de thème dès {debateTopicMin}",
+        "debatesValue": "dès {debateMinNewsrooms} rédactions en {debateWindowDays} jours, proximité de thème dès {debateTopicMin} ; ouvert jusqu'à {debateOpenDays} jours après la dernière contribution, {debateMaxAgeDays} jours au plus",
         "classifier": "Compte rendu ou opinion",
         "classifierValue": "{classifierModel}, à partir du titre, du chapeau et des {classifierLeadChars} premiers caractères",
         "cut": "Coupure gauche/droite",
@@ -650,7 +654,11 @@
         "relevanceReach": "Portée de pertinence",
         "relevanceReachValue": "jusqu'à {reachFull} rédactions",
         "sections": "Rubriques",
-        "sectionsValue": "{sectionCount} rubriques fixes, au moins {blindSpotFloor} sujets par angle mort"
+        "sectionsValue": "{sectionCount} rubriques fixes, au moins {blindSpotFloor} sujets par angle mort",
+        "commentary": "Commentaires sur les sujets",
+        "commentaryValue": "proximité de thème dès {commentaryTopicMin}, au plus {commentaryPerStory} par sujet, dans les {commentaryWindowDays} jours autour des articles",
+        "revision": "Révision avant soumission",
+        "revisionValue": "au plus {revisionRounds} tours, seules les phrases contestées"
       }
     },
     "references": {
