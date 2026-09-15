@@ -152,13 +152,13 @@ def count_articles(articles: list[Article]) -> int:
 def is_confirmed_commentary(article: Article) -> bool:
     """Whether Stage 1 confirmed that an article is commentary or opinion.
 
-    The topical linker deliberately considers unclassified articles so Stage 1
-    can inspect promising candidates.  That provisional link must not become a
-    reader-facing label: ordinary reports about Swiss Life, Skyguide, BLS and
-    Volkswagen all matched a Swiss Post story on the generic subject of job
-    cuts.  Stage 1 classified every one as ``False``.  Keeping this decision in
-    one helper makes the API, synthesis and balance audit agree on which links
-    are real commentary.
+    The label is written by Stage 1 for story members and by the
+    classification pass for everything else (docs/decisions/0012); a link is
+    shown only once it is true. Ordinary reports about Swiss Life, Skyguide,
+    BLS and Volkswagen once all matched a Swiss Post story on the generic
+    subject of job cuts, and every one of them was classified ``False``.
+    Keeping this decision in one helper makes the API, synthesis and balance
+    audit agree on which links are real commentary.
     """
     return article.is_opinion is True
 

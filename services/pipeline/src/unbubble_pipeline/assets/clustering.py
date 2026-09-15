@@ -37,6 +37,7 @@ from unbubble_core.ratings import bucket_of, title_head
 from unbubble_core.rerank import Reranker, RerankerUnavailableError
 from unbubble_core.sources import tracked_newsrooms
 from unbubble_core.vectors import ArticlePoint, VectorStore
+from unbubble_pipeline.assets.classification import classify_opinion
 from unbubble_pipeline.assets.ingestion import fetch_fulltext
 from unbubble_pipeline.clustering import ClusterParams, group, syndication_groups
 from unbubble_pipeline.clustering.commentary import candidates as commentary_candidates
@@ -354,7 +355,14 @@ def _track(
     return chosen, stats
 
 
-@asset(group_name=GROUP, compute_kind="python", deps=[syndication_detect], retry_policy=RETRY)
+@asset(
+    group_name=GROUP,
+    compute_kind="python",
+    # The opinion label is read here: debate discovery selects on it, and the
+    # commentary pass downstream needs it on non-members.
+    deps=[syndication_detect, classify_opinion],
+    retry_policy=RETRY,
+)
 def cluster_stories(
     context: AssetExecutionContext,
     db: PostgresResource,

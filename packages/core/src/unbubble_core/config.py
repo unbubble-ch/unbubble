@@ -252,6 +252,19 @@ class Settings(BaseSettings):
     #: USD 0.002 an article, so 300 is under a dollar a run and the daily spend
     #: cap bounds the worst case.
     extract_batch_size: int = 300
+    #: The opinion label for articles that are not story members
+    #: (docs/decisions/0012). Sized to clear a day's arrivals in one run:
+    #: production fetches about 500 primaries a day, and a backlog that never
+    #: drains would leave exactly the weeklies unlabelled, because they arrive
+    #: in one burst. The window is the debate window: an opinion piece older
+    #: than that can no longer form or join a debate story.
+    classify_batch_size: int = 800
+    classify_window_days: int = 14
+    #: How much of the body the classifier reads after headline and teaser.
+    #: The genre of a piece is settled in its first paragraphs; the rest is
+    #: cost. Measured mean body is 2542 characters, so this is roughly the
+    #: first half of an average article and the whole of a short one.
+    classify_lead_chars: int = 1500
     #: Headline gaps repaired per run. One small call each, so this is bounded
     #: by politeness to the provider rather than by cost: the backlog from
     #: earlier prompt versions is a few hundred, and draining it over a few
