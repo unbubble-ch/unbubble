@@ -61,7 +61,8 @@
     "commentaryAssessment": "La nostra lettura del commento",
     "moreFromNewsroom": "{n} altro articolo di questa redazione | {n} altri articoli di questa redazione",
     "deskReadingNote": "Una lettura per tutti i {n} articoli di questa redazione.",
-    "assessmentUnavailablePaywalled": "Dietro il paywall avevamo solo titolo e sommario – troppo poco per una lettura affidabile."
+    "assessmentUnavailablePaywalled": "Dietro il paywall avevamo solo titolo e sommario – troppo poco per una lettura affidabile.",
+    "commentaryFromNewsroom": "{n} commento di questa redazione | {n} commenti di questa redazione"
   },
   "outlet": {
     "owner": "Proprietario",

@@ -108,8 +108,13 @@ export function useStoryMembers(story: Ref<StoryDetail | null | undefined>) {
     // kind and read as reports, so a commentary row falls back to them rather
     // than to nothing.
     const all = story.value?.synthesis?.perspectives ?? []
+    // A report row may take a card of unknown kind (written before the
+    // distinction, all such cards read reports); a commentary row takes only a
+    // card written for a commentary, and otherwise none.
     const ofKind = (candidates: Perspective[]) =>
-      candidates.find(p => Boolean(p.is_commentary) === member.commentary) ?? candidates[0]
+      member.commentary
+        ? candidates.find(p => p.is_commentary)
+        : candidates.find(p => !p.is_commentary)
     const own = member.article.outlet?.slug
     const slugs = [own, member.source.outlet.slug].filter((s): s is string => Boolean(s))
     for (const slug of slugs) {

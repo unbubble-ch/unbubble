@@ -61,7 +61,8 @@
     "commentaryAssessment": "Unsere Einordnung des Kommentars",
     "moreFromNewsroom": "{n} weiterer Artikel dieser Redaktion | {n} weitere Artikel dieser Redaktion",
     "deskReadingNote": "Eine Einordnung für alle {n} Artikel dieser Redaktion.",
-    "assessmentUnavailablePaywalled": "Hinter der Bezahlschranke lagen uns nur Titel und Vorschau vor – zu wenig für eine belastbare Einordnung."
+    "assessmentUnavailablePaywalled": "Hinter der Bezahlschranke lagen uns nur Titel und Vorschau vor – zu wenig für eine belastbare Einordnung.",
+    "commentaryFromNewsroom": "{n} Kommentar dieser Redaktion | {n} Kommentare dieser Redaktion"
   },
   "outlet": {
     "owner": "Eigentümer",

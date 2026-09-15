@@ -28,8 +28,12 @@ const props = defineProps<{
   first?: boolean
   /** A piece about the story's subject that is not a report of its event. */
   commentary?: boolean
-  /** Further articles from the same newsroom; the reading beside covers them all. */
+  /** Further reports from the same newsroom; the reading beside covers them all. */
   more?: NonNullable<StorySource['article']>[]
+  /** The newsroom's commentary pieces, when the lead is a report. */
+  commentaries?: NonNullable<StorySource['article']>[]
+  /** unbubble's reading of the commentary, written for the commentary alone. */
+  commentaryPerspective?: NonNullable<SynthesisRead['perspectives']>[number]
 }>()
 
 const { locale, t } = useI18n()
@@ -40,10 +44,10 @@ const renderedAt = useRenderedAt()
 const age = computed(() => relativeAge(article.value.published_at, locale.value, renderedAt.value))
 const show = computed(() => props.show ?? 'region')
 const limitedAssessment = computed(() =>
-  props.perspective?.evidence_scope && props.perspective.evidence_scope !== 'full_text'
+  leadPerspective.value?.evidence_scope && leadPerspective.value.evidence_scope !== 'full_text'
 )
 const limitedAssessmentHint = computed(() =>
-  props.perspective?.evidence_scope === 'public_preview'
+  leadPerspective.value?.evidence_scope === 'public_preview'
     ? t('story.limitedAssessmentPreviewHint')
     : t('story.limitedAssessmentTruncatedHint')
 )
@@ -82,6 +86,9 @@ const read = computed(() => isArticleRead(article.value.id))
 const TAG = 'cursor-help border border-default px-1.5 text-micro uppercase tracking-[0.06em]'
 
 const more = computed(() => props.more ?? [])
+const commentaries = computed(() => props.commentaries ?? [])
+/** The reading shown beside the lead: the commentary's own when the lead is one. */
+const leadPerspective = computed(() => (props.commentary ? props.commentaryPerspective : props.perspective))
 /** How many pieces the one reading beside this block speaks for. */
 const deskSize = computed(() => 1 + more.value.length)
 const ageOf = (item: NonNullable<StorySource['article']>) =>
@@ -208,15 +215,23 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
       </p>
 
       <!-- The newsroom's further pieces, inside the same block and without
-           a rule between them: one desk, one reading. -->
+           a rule between them: one desk, one reading. Its commentary sits in
+           the same list, tagged, so a reader sees the newsroom's reporting and
+           its opinion together without the two being counted alike. -->
       <div
-        v-if="more.length"
+        v-if="more.length || commentaries.length"
         class="mt-4 border-l-2 border-default pl-4"
       >
-        <p class="eyebrow !text-micro text-muted">
+        <p
+          v-if="more.length"
+          class="eyebrow !text-micro text-muted"
+        >
           {{ $t('story.moreFromNewsroom', { n: more.length }, more.length) }}
         </p>
-        <ul class="mt-1.5 space-y-1.5">
+        <ul
+          v-if="more.length"
+          class="mt-1.5 space-y-1.5"
+        >
           <li
             v-for="item in more"
             :key="item.id"
@@ -232,6 +247,53 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
               @click="markArticle(item.id)"
               @auxclick="markArticle(item.id)"
             >{{ item.title_translated || item.title }}</a>
+            <UTooltip
+              v-if="item.is_opinion"
+              :text="$t('story.opinionHint')"
+            >
+              <span :class="`${TAG} shrink-0`">{{ $t('story.opinion') }}</span>
+            </UTooltip>
+            <UTooltip
+              v-if="item.paywalled"
+              :text="$t('story.paywalledHint')"
+            >
+              <span :class="`${TAG} shrink-0`">{{ $t('story.paywalled') }}</span>
+            </UTooltip>
+            <span
+              v-if="ageOf(item)"
+              class="shrink-0 text-meta tabular-nums text-muted"
+            >{{ ageOf(item) }}</span>
+          </li>
+        </ul>
+        <p
+          v-if="commentaries.length"
+          class="eyebrow !text-micro text-muted"
+          :class="more.length ? 'mt-3' : ''"
+        >
+          {{ $t('story.commentaryFromNewsroom', { n: commentaries.length }, commentaries.length) }}
+        </p>
+        <ul
+          v-if="commentaries.length"
+          class="mt-1.5 space-y-1.5"
+        >
+          <li
+            v-for="item in commentaries"
+            :key="item.id"
+            class="flex items-baseline gap-3"
+          >
+            <a
+              :href="item.url"
+              target="_blank"
+              rel="noopener"
+              class="headline min-w-0 flex-1 text-read hover:underline decoration-1 underline-offset-4"
+              :class="isArticleRead(item.id) ? 'text-muted' : 'text-default'"
+              :lang="item.title_translated ? locale : item.language"
+              @click="markArticle(item.id)"
+              @auxclick="markArticle(item.id)"
+            >{{ item.title_translated || item.title }}</a>
+            <UTooltip :text="$t('story.commentaryHint')">
+              <span :class="`${TAG} shrink-0`">{{ $t('story.commentary') }}</span>
+            </UTooltip>
             <UTooltip
               v-if="item.paywalled"
               :text="$t('story.paywalledHint')"
@@ -249,7 +311,7 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
 
     <!-- unbubble's reading, beside it and labelled. -->
     <div
-      v-if="perspective"
+      v-if="leadPerspective"
       class="min-w-0 border-t border-default pt-3 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0"
     >
       <div class="mb-1.5 flex flex-wrap items-center gap-2">
@@ -273,16 +335,29 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
            is the secondary voice on this row and must not outweigh the
            article it reads. -->
       <p class="text-meta leading-[1.5] text-ink-700">
-        {{ perspective.text }}
+        {{ leadPerspective.text }}
       </p>
       <!-- Quotes stay in their original language on purpose. -->
       <blockquote
-        v-if="perspective.quote"
+        v-if="leadPerspective.quote"
         class="mt-2 border-l border-ink-950 pl-3 font-serif text-note italic text-default"
         :lang="article.language"
       >
-        {{ perspective.quote }}
+        {{ leadPerspective.quote }}
       </blockquote>
+      <!-- The commentary's own reading, under the reports' one, when the
+           pipeline wrote it for the commentary alone. -->
+      <div
+        v-if="!commentary && commentaries.length && commentaryPerspective"
+        class="mt-4 border-t border-default pt-3"
+      >
+        <p class="eyebrow mb-1.5 !text-micro">
+          {{ $t('story.commentaryAssessment') }}
+        </p>
+        <p class="text-meta leading-[1.5] text-ink-700">
+          {{ commentaryPerspective.text }}
+        </p>
+      </div>
     </div>
     <!-- An article may lack a reading when the available evidence could not
          support a defensible assessment, most often because only the preview

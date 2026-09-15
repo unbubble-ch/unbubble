@@ -155,11 +155,16 @@ const groups = computed<Group[]>(() => {
 })
 
 interface Desk {
-  /** The article that leads the block: the newsroom's first row in this order. */
+  /** The article that leads the block: the newsroom's first report, else its commentary. */
   entry: StoryMember
-  /** Further pieces from the same newsroom, shown compactly under the lead. */
+  /** Further reports from the same newsroom, shown compactly under the lead. */
   more: StoryMember[]
+  /** The newsroom's commentary on the subject, shown in the same block, tagged. */
+  commentaries: StoryMember[]
+  /** unbubble's reading of the reports, once for the whole desk. */
   perspective?: ReturnType<typeof perspectiveFor>
+  /** unbubble's reading of the commentary, when one was written for it. */
+  commentaryPerspective?: ReturnType<typeof perspectiveFor>
 }
 
 /**
@@ -173,27 +178,40 @@ interface Desk {
  * pieces beneath it in a compact list, and one reading beside the whole
  * block that says how many articles it covers.
  *
- * A commentary is a desk of its own with its own reading -- the pipeline
- * writes a card for it from the position the piece argues, and hiding that
- * card «by design» left the reader guessing what the commentary said.
+ * A newsroom's commentary belongs to the same block. It is a different kind
+ * of piece -- tagged, never counted as coverage -- and it gets a reading of
+ * its own only when the pipeline wrote one for the commentary. It never
+ * borrows the reports' reading: that is how a Tages-Anzeiger commentary once
+ * appeared under the exact paragraph written about the newsroom's reports.
  */
 function desks(group: Group): Desk[] {
   const byNewsroom = new Map<string, Desk>()
   const out: Desk[] = []
   for (const entry of group.entries) {
-    if (entry.commentary) {
-      out.push({ entry, more: [], perspective: perspectiveFor(entry) })
-      continue
-    }
     const newsroom = entry.source.newsroom.id
-    const desk = byNewsroom.get(newsroom)
-    if (desk) {
-      desk.more.push(entry)
+    let desk = byNewsroom.get(newsroom)
+    if (!desk) {
+      desk = { entry, more: [], commentaries: [] }
+      byNewsroom.set(newsroom, desk)
+      out.push(desk)
+      if (entry.commentary) desk.commentaries.push(entry)
       continue
     }
-    const fresh: Desk = { entry, more: [], perspective: perspectiveFor(entry) }
-    byNewsroom.set(newsroom, fresh)
-    out.push(fresh)
+    if (entry.commentary) {
+      desk.commentaries.push(entry)
+    } else if (desk.entry.commentary) {
+      // A report leads a desk that a commentary happened to open; the
+      // commentary already sits in `commentaries`.
+      desk.entry = entry
+    } else {
+      desk.more.push(entry)
+    }
+  }
+  for (const desk of out) {
+    const lead = desk.entry.commentary ? undefined : desk.entry
+    desk.perspective = lead ? perspectiveFor(lead) : undefined
+    const commentary = desk.commentaries[0]
+    desk.commentaryPerspective = commentary ? perspectiveFor(commentary) : undefined
   }
   return out
 }
@@ -297,7 +315,9 @@ function desks(group: Group): Desk[] {
                 :source="desk.entry.source"
                 :article="desk.entry.article"
                 :more="desk.more.map(m => m.article)"
+                :commentaries="desk.commentaries.filter(c => c !== desk.entry).map(c => c.article)"
                 :perspective="desk.perspective"
+                :commentary-perspective="desk.commentaryPerspective"
                 :show="lens === 'position' ? 'region' : lens === 'region' ? 'position' : 'both'"
                 :first="!desk.entry.commentary && (desk.entry.article.id === firstReporterId || desk.more.some(m => m.article.id === firstReporterId))"
                 :commentary="desk.entry.commentary"
