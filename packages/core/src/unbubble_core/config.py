@@ -194,6 +194,11 @@ class Settings(BaseSettings):
     release_policy: Literal["reviewed", "private_alpha"] = "reviewed"
     #: Stories triaged per synthesise run.
     review_batch_size: int = 100
+    #: How many times a raised story is revised -- the writer shown its own
+    #: draft and the reviewer's quoted sentences, then reviewed again -- before
+    #: a person is asked. The blind retry this replaces never saw the findings
+    #: and rarely changed the verdict (docs/decisions/0013). Zero disables it.
+    review_revision_rounds: int = 2
     model_embedding: str = "bge-m3"
     model_reranker: str = "bge-reranker-v2-m3"
     embedding_dim: int = 1024

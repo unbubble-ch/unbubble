@@ -119,6 +119,42 @@ def test_an_entry_that_cancels_itself_in_so_many_words_does_not_block() -> None:
     )
 
 
+def test_the_reviewer_reads_the_insight_and_may_quote_from_it() -> None:
+    """`output_md` is the card a person reads and never held «Was auffällt», so
+    the reviewer was handed everything but the flagship paragraph, and a block
+    quoting an insight sentence was demoted for quoting text it "had not seen"."""
+    from types import SimpleNamespace
+
+    from unbubble_pipeline.synthesis.triage import (
+        Issue,
+        LanguageVerdict,
+        ReviewVerdict,
+        reviewed_text,
+    )
+
+    draft = SimpleNamespace(
+        output_md="# Titel\n\n## Worum es geht\n\nFakten.",
+        sections={"insight": "Die NZZ verdichtet den Wunsch zu einer Tatsache."},
+    )
+    text = reviewed_text(draft)  # type: ignore[arg-type]
+    assert "## Was auffällt" in text and "verdichtet den Wunsch" in text
+
+    verdict = ReviewVerdict(
+        de=LanguageVerdict(
+            issues=[
+                Issue(
+                    severity="block",
+                    text="Der Extrakt nennt es einen Wunsch.",
+                    sentence="Die NZZ verdichtet den Wunsch zu einer Tatsache.",
+                )
+            ]
+        ),
+        summary="Ein Problem.",
+    )
+    assert not verdict.grounded({"de": text}).approve
+    assert verdict.grounded({"de": draft.output_md}).approve, "the old haystack lost it"
+
+
 def test_the_reviewer_sees_the_framing_findings_and_the_text_basis() -> None:
     """The cards are written from the framing findings; a reviewer shown only the
     key claims called them invented 2350 times in one week."""

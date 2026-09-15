@@ -49,6 +49,8 @@ one the next run will use, even if nothing has been generated with it yet.
 | `translate_headline.md` | `llm/translate.py` | one headline into one language, one slot per call |
 | `slug.md` | `slugs.py` | the permanent German URL slug, naming the event rather than an article |
 | `review.md` | `synthesis/triage.py` | the triage verdict: `block` and `note` issues per language, German summary |
+| `revise.md` | `synthesis/revision.py` | the user turn that continues the writer's conversation with the reviewer's quoted sentences; change those, nothing else |
+| `revise_perspective.md` | `synthesis/revision.py` | the same, for one perspective card in the conversation that wrote it |
 | `synthesis_alpha.md` | `synthesis/policy.py` | the private-alpha Stage 2 variant, no perspective cards |
 | `debate.md` | `synthesis/policy.py` | Stage 2 for a debate story: positions and arguments compared, not framings of an event |
 | `framing_evidence.md` | `synthesis/framing.py` | evidence before interpretation, per article |

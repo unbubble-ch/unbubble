@@ -298,16 +298,25 @@ class LlmClient:
         max_retries: int = 1,
         max_tokens: int | None = None,
         response_format: Literal["json_schema", "json_object"] = "json_schema",
+        history: list[dict[str, str]] | None = None,
     ) -> tuple[TModel, CallResult]:
         """Call a model and validate its JSON output against ``schema``.
 
         On a validation failure the error text is fed back into the prompt for
         one more attempt; a second failure raises ``LlmError`` so the caller can
         dead-letter it. Nothing unvalidated ever reaches the database.
+
+        ``history`` continues an earlier exchange: alternating assistant and
+        user turns placed after the first user message, ending on the user turn
+        the model answers. A revision of the model's own draft travels this way
+        rather than as a rewritten prompt, so the whole earlier conversation is
+        a recurring prefix for the provider's cache and the model sees what it
+        wrote and what was wrong with it.
         """
         messages: list[dict[str, str]] = [
             {"role": "system", "content": system},
             {"role": "user", "content": user},
+            *(history or []),
         ]
         started = time.monotonic()
         last_error: Exception | None = None

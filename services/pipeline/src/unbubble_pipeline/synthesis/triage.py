@@ -23,7 +23,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import structlog
@@ -174,6 +174,9 @@ class TriageOutcome:
     verdict: str  # 'approve' | 'raise'
     published: bool
     summary: str
+    #: The grounded blocking issues per language, sentences included: what a
+    #: revision has to change. Empty on approve and when no review ran.
+    blocks: dict[str, list[Issue]] = field(default_factory=dict)
 
 
 def reviewer_name(model: str) -> str:
@@ -254,13 +257,31 @@ def _extracts_block(snapshot: dict[str, Any]) -> str:
     return "\n".join(lines).strip()
 
 
+def reviewed_text(draft: Synthesis) -> str:
+    """Everything of a draft the reviewer reads, and a block must quote from.
+
+    `output_md` is the document a person reads on the card, and it never held
+    the insight: the page renders «Was auffällt» from the structured field. So
+    the reviewer was handed shared facts, cards and blind spots and never the
+    flagship paragraph, and a block quoting an insight sentence was demoted for
+    quoting text the reviewer "had not seen". Found 2026-09-15 while building
+    the revision loop, whose contract check compared the wrong text for the
+    same reason. One rendering here, for both the prompt and the grounding.
+    """
+    insight = (getattr(draft, "sections", None) or {}).get("insight") or ""
+    text = draft.output_md.strip()
+    if insight.strip():
+        text = f"{text}\n\n## Was auffällt\n\n{insight.strip()}"
+    return text
+
+
 def _syntheses_block(drafts: dict[str, Synthesis]) -> str:
     parts: list[str] = []
     for code in LANGUAGES:
         draft = drafts.get(code)
         if draft is None:
             continue
-        parts.append(f"## [{code.upper()}] v{draft.version}\n\n{draft.output_md.strip()}")
+        parts.append(f"## [{code.upper()}] v{draft.version}\n\n{reviewed_text(draft)}")
     return "\n\n".join(parts)
 
 
@@ -341,8 +362,12 @@ def triage_story(
     settings: Settings,
     *,
     advisory_enabled: bool = True,
+    revision_round: int = 0,
 ) -> TriageOutcome | None:
     """Review one story's newest drafts; publish on approve if allowed.
+
+    ``revision_round`` is how many revisions these drafts have been through,
+    recorded with the verdict so the loop's effect can be measured.
 
     Private alpha publishes valid drafts independently of advisory review.
     In reviewed mode, returns None when the model call failed; the story
@@ -390,7 +415,7 @@ def triage_story(
         return _review_unavailable(session, story, drafts, model_name, alpha=alpha)
     record(session, purpose="review", model=model, subject_id=story.id, result=result)
 
-    verdict = verdict.grounded({code: draft.output_md for code, draft in drafts.items()})
+    verdict = verdict.grounded({code: reviewed_text(draft) for code, draft in drafts.items()})
     blocking = verdict.blocking()
     decision = "approve" if verdict.approve else "raise"
     publish = alpha or (verdict.approve and settings.review_auto_publish and unattended)
@@ -402,6 +427,7 @@ def triage_story(
             "issues": [i.model_dump() for i in per_language.issues] if per_language else [],
             "blocking_languages": sorted(blocking),
             "prompt_version": prompt_version,
+            "revision_round": revision_round,
         }
         session.add(
             SynthesisReview(
@@ -416,7 +442,19 @@ def triage_story(
     if publish:
         story.status = StoryStatus.PUBLISHED
     return TriageOutcome(
-        slug=story.slug, verdict=decision, published=publish, summary=verdict.summary
+        slug=story.slug,
+        verdict=decision,
+        published=publish,
+        summary=verdict.summary,
+        blocks={
+            code: [
+                i
+                for i in getattr(verdict, code).issues
+                if i.severity == "block" and not concludes_no_problem(i.text)
+            ]
+            for code in blocking
+            if getattr(verdict, code) is not None
+        },
     )
 
 
