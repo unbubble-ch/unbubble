@@ -200,6 +200,10 @@ class FakeReranker:
     def requests(self) -> int:
         return len(self.calls)
 
+    @property
+    def documents(self) -> int:
+        return sum(len(docs) for _, docs in self.calls)
+
     def score(self, query: str, candidates: list[str]) -> list[RerankResult]:
         self.calls.append((query, candidates))
         return [

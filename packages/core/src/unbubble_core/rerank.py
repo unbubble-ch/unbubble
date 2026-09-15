@@ -58,6 +58,7 @@ class Reranker:
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or get_settings()
         self._request_count = 0
+        self._document_count = 0
         self._total_tokens = 0
 
     @property
@@ -74,14 +75,25 @@ class Reranker:
         """HTTP requests this client instance has made, for callers with a budget."""
         return self._request_count
 
-    #: Candidates per HTTP request. text-embeddings-inference rejects a request
-    #: body over about 2 MB with `413 Payload Too Large`, and once articles
-    #: carried full bodies a single story's member texts crossed that line:
-    #: `link_commentary` failed three times in a row on 2026-08-27 (the first
-    #: scheduled run on the rebuilt image) and took the whole hourly run red.
-    #: `rerank_edges` had chunked at 32 for the same reason; doing it here means
-    #: no caller can forget.
-    BATCH = 32
+    @property
+    def documents(self) -> int:
+        """Documents sent across those requests; the ratio to `requests` is the
+        throughput the grouping in `rerank_edges` is responsible for."""
+        return self._document_count
+
+    #: Candidates per HTTP request. The chunk exists because
+    #: text-embeddings-inference rejects a request body over about 2 MB with
+    #: `413 Payload Too Large`, and when articles carried full bodies a single
+    #: story's member texts crossed that line: `link_commentary` failed three
+    #: times in a row on 2026-08-27 and took the whole hourly run red. It was 32
+    #: then. The reranker text is title plus teaser now, a few hundred
+    #: characters, so 128 documents are well under 100 KB. Infomaniak's API
+    #: reference recommends against more than 1,000 documents per request and
+    #: truncates each to `max_tokens_per_doc` (default 4096); the service
+    #: answered a 256-document request in 1.4 s when probed on 2026-09-15. The
+    #: account limits requests, not documents, so a larger chunk is throughput.
+    #: Doing it here means no caller can forget.
+    BATCH = 128
 
     def score(self, query: str, candidates: list[str]) -> list[RerankResult]:
         """Score one article against many candidates.
@@ -95,6 +107,7 @@ class Reranker:
         results: list[RerankResult] = []
         for start in range(0, len(candidates), self.BATCH):
             chunk = candidates[start : start + self.BATCH]
+            self._document_count += len(chunk)
             for item in self._post(query, chunk):
                 results.append(
                     RerankResult(index=start + int(item["index"]), score=float(item["score"]))

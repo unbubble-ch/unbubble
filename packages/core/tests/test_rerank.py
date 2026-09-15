@@ -25,10 +25,11 @@ def test_long_candidate_lists_are_split_and_reindexed(monkeypatch) -> None:  # t
         return [{"index": i, "score": 0.5} for i in range(len(texts))]
 
     monkeypatch.setattr(reranker, "_post", fake_post)
-    results = reranker.score("q", [f"text {i}" for i in range(70)])
+    results = reranker.score("q", [f"text {i}" for i in range(300)])
 
-    assert [len(c) for c in calls] == [32, 32, 6]
-    assert [r.index for r in results] == list(range(70)), "indices must span the full list"
+    assert [len(c) for c in calls] == [128, 128, 44]
+    assert [r.index for r in results] == list(range(300)), "indices must span the full list"
+    assert reranker.documents == 300
 
 
 def test_empty_candidates_make_no_request(monkeypatch) -> None:  # type: ignore[no-untyped-def]

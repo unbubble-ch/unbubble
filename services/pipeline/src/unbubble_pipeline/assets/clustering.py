@@ -635,8 +635,12 @@ def cluster_stories(
             "candidate_pairs": len(candidates),
             "edges": len(edges),
             **rerank_stats,
-            # Read after every stage, so it is the run's whole bill.
+            # Read after every stage, so it is the run's whole bill. Documents
+            # per request is the grouping's work (rerank_edges.group_by_query);
+            # the account limits requests, so that ratio is the step's speed.
             "reranker_tokens": scorer.total_tokens,
+            "reranker_requests": scorer.requests,
+            "reranker_documents": scorer.documents,
             "size_histogram": MetadataValue.json(grouping.sizes),
             "singleton_history_ok": history_ok,
             "params_hash": params.hash(),
@@ -894,6 +898,7 @@ def link_commentary(
             "stories_frozen": frozen,
             "stories_deferred": deferred,
             "reranker_requests": scorer.requests,
+            "reranker_documents": scorer.documents,
             "members_without_vectors": members_without_vectors,
         },
     )

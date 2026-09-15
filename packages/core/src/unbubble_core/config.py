@@ -826,8 +826,10 @@ class Settings(BaseSettings):
     #: reweighted to the real distribution: F1 peaks near 0.05 and is flat to
     #: about 0.20. 0.15 sits inside that plateau, slightly precision-leaning.
     rerank_threshold: float = 0.15
-    #: Candidates scored per article in one call to the reranker.
-    rerank_batch: int = 32
+    #: Candidates scored per article in one request to the reranker. Mirrors
+    #: `Reranker.BATCH`: the account limits requests per minute, not documents,
+    #: and the texts are title plus teaser, so a request carries many.
+    rerank_batch: int = 128
     #: Infomaniak documents a general ceiling of 60 API requests/minute. Keep
     #: a small margin for health probes and another process sharing the token;
     #: local TEI calls are not paced.

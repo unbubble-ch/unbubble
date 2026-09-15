@@ -64,10 +64,10 @@ def accepts_new_candidates(story: Story, window_days: int, now: datetime) -> boo
 
     Once the window has closed behind the newest member, the pool is frozen:
     every run would retrieve the same candidates and ask the model the same
-    questions. Measured on 2026-09-15, the linker spent 21 to 26 minutes of
-    every ingest run doing exactly that for all 447 published stories, most of
-    them weeks old, and the ingest job missed every second half-hour tick. A
-    frozen story keeps the links it has.
+    questions. Measured on 2026-09-15, 101 of 455 published stories were past
+    that point in a corpus only eight days old -- in a corpus a month old it is
+    most of them -- and the linker re-scored every one of them on every run,
+    21 to 26 minutes per run. A frozen story keeps the links it has.
     """
     window = candidate_window(story, window_days)
     return window is not None and window[1] >= now

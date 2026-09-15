@@ -8,7 +8,7 @@ articles rather than to the size of the window.
 
 import uuid
 from collections import defaultdict
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 
 import structlog
 from sqlalchemy import select
@@ -178,21 +178,59 @@ def _scored_batches(
             yield [(key(query_id, chunk[r.index]), r.score) for r in results]
 
 
+def group_by_query(pairs: Iterable[Pair]) -> dict[uuid.UUID, list[uuid.UUID]]:
+    """Choose, for every pair, which side to read as the query, so the pairs
+    fit into as few requests as possible.
+
+    The service scores one query against many documents per request, and the
+    hosted account allows 60 requests a minute whatever they carry. The first
+    pass has no preferred direction -- whichever side is the query, the other
+    side confirms above the threshold -- so the direction is free to pick, and
+    the old rule picked the smaller article id, which is a coin toss. For a new
+    article proposed against two open stories, eight anchors each, roughly half
+    the anchors sort below it and each of those became a request of its own:
+    sixteen pairs cost about nine requests where one would do. Measured on
+    2026-09-15, the tracker spent about 780 requests per run on some 25 new
+    primaries.
+
+    Greedy by degree: a pair joins the request of whichever endpoint appears in
+    more pending pairs, ties to the canonical left side. Not optimal in general
+    (that is set cover) but exact for the shapes this pipeline produces: a fan
+    of anchors around a new article, or a fan of new articles around a hot
+    story's anchor.
+    """
+    pending = list(pairs)
+    degree: dict[uuid.UUID, int] = defaultdict(int)
+    for a, b in pending:
+        degree[a] += 1
+        degree[b] += 1
+    by_query: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+    for a, b in pending:
+        query, document = (b, a) if degree[b] > degree[a] else (a, b)
+        by_query[query].append(document)
+    return by_query
+
+
 def _reverse_queries(
-    fresh: dict[Pair, float], confirm_above: float
+    fresh: dict[Pair, float],
+    queried_as: Mapping[Pair, uuid.UUID],
+    confirm_above: float,
 ) -> dict[uuid.UUID, list[uuid.UUID]]:
     """Group the pairs worth re-scoring from the other side.
 
     Only pairs that look like an edge are worth a second call: one the first
-    direction already rejects cannot be rescued by taking a minimum.
+    direction already rejects cannot be rescued by taking a minimum. The other
+    side is whichever article was *not* the query the first time, and the
+    reverse requests are grouped by it in turn.
     """
     reverse: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
-    for (a, b), score in fresh.items():
+    for pair, score in fresh.items():
         if score < confirm_above:
             continue
-        # `ordered` normalised the key, so ask the side that was *not* the
-        # query. Both are tried when we cannot tell, which costs one call.
-        reverse[b].append(a)
+        a, b = pair
+        query = queried_as[pair]
+        other = b if query == a else a
+        reverse[other].append(query)
     return reverse
 
 
@@ -232,11 +270,10 @@ def score_pairs(
         log.info("rerank.all_cached", pairs=len(pairs))
         return cached
 
-    # Group by the left-hand article so each call scores one query against many
-    # candidates, which is the shape the service is built for.
-    by_query: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
-    for a, b in missing:
-        by_query[a].append(b)
+    # Each request scores one query against many documents, which is the shape
+    # the service is built for; the grouping decides how many requests that is.
+    by_query = group_by_query(missing)
+    queried_as = {ordered(q, d): q for q, docs in by_query.items() for d in docs}
 
     fresh: dict[Pair, float] = {}
     checkpoint = _Checkpoint(session, model)
@@ -256,7 +293,7 @@ def score_pairs(
         # Re-score from the other side, but only where it can change the answer,
         # and keep the lower of the two: both directions must agree.
         for scored in _scored_batches(
-            _reverse_queries(fresh, confirm_above), texts, reranker, batch
+            _reverse_queries(fresh, queried_as, confirm_above), texts, reranker, batch
         ):
             calls += 1
             final: dict[Pair, float] = {}

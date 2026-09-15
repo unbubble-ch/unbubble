@@ -94,11 +94,38 @@ stays exactly as it was.
   the full-text retention. `pair_score` had reached 399 415 rows, 117 MB, in
   eight days with no reader for rows older than the two-week windows.
 
+## Requests, not pairs: the tracker's fragmentation
+
+The hosted account limits requests per minute, and one request scores one
+query against many documents. So the cost of a set of pairs is the number of
+requests they are folded into, and that is decided by which side of each pair
+is read as the query. `score_pairs` grouped by the smaller article id, which
+is a coin toss: for a new article proposed against two open stories (eight
+anchors each, sixteen pairs) roughly half the anchors sort below the article
+and each became a request of its own. About 25 new primaries arrive per
+half-hour run; the tracker made about 780 requests, some 30 per article, where
+one or two would do.
+
+The direction of the first pass is free by design, because the confirming
+pass reads the other side for anything above the threshold. The grouping now
+picks, per pair, the endpoint that appears in more pending pairs
+(`rerank_edges.group_by_query`): a fan of anchors around a new article is one
+request, a fan of new articles around a hot story's anchor is one request.
+
+The chunk of 128 documents per request replaces 32. The old figure guarded
+TEI's 2 MB body limit when texts carried full bodies; the reranker text is
+title plus teaser now, and the hosted service answered a 256-document request
+in 1.4 s when probed on 2026-09-15. Both assets report `reranker_requests` and
+`reranker_documents`, so the ratio is read from Dagster rather than inferred
+from minutes.
+
 ## What to read after the deploy
 
 The same Dagster event-log query, over the first day at the new image:
-`link_commentary` should take under three minutes on a normal run once the
-cache is warm (the first runs spend their 600-request budget), the ingest job
-should fit its half-hour, and `stories_frozen` should grow towards most of the
-published count as the corpus ages. The count of commentary links must not
-drop: the rule did not change, only who pays for it.
+`cluster_stories` should fall from 14–26 minutes to a few, with
+`reranker_documents / reranker_requests` well above one; `link_commentary`
+should take under three minutes on a normal run once the cache is warm (the
+first runs spend their 600-request budget); the ingest job should fit its
+half-hour; and `stories_frozen` should grow towards most of the published
+count as the corpus ages. The count of commentary links must not drop: the
+rule did not change, only who pays for it.
