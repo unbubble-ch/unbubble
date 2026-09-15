@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 import structlog
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
@@ -92,8 +92,21 @@ class Issue(BaseModel):
     sentence: str | None = None
 
 
+#: Entries the reviewer may file per language. The prompt asks for the most
+#: important first and at most six; the verdict that hit the token bound on
+#: 2026-09-15 had filed dozens. Enforced here rather than as JSON-schema
+#: `maxItems`, which a constrained decoder fills to the brim the way it filled
+#: `maxLength` on the cards.
+MAX_ISSUES_PER_LANGUAGE = 6
+
+
 class LanguageVerdict(BaseModel):
     issues: list[Issue] = Field(default_factory=list)
+
+    @field_validator("issues")
+    @classmethod
+    def _most_important_first(cls, value: list[Issue]) -> list[Issue]:
+        return value[:MAX_ISSUES_PER_LANGUAGE]
 
 
 class ReviewVerdict(BaseModel):

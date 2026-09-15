@@ -84,8 +84,15 @@ def test_the_rating_reaches_the_model_as_a_label_and_never_as_a_number() -> None
 
 
 def test_perspective_output_budget_is_bounded_independently() -> None:
-    """A short card must never inherit the 12k-token full-synthesis ceiling."""
-    assert PERSPECTIVE_MAX_OUTPUT_TOKENS <= 512
+    """A short card must never inherit the 12k-token full-synthesis ceiling,
+    and the bound sits above the validator's 900-character cap with room, so
+    the recoverable error fires before the one that breaks the JSON."""
+    from unbubble_core.llm.schemas import PERSPECTIVE_MAX_CHARS
+
+    assert PERSPECTIVE_MAX_OUTPUT_TOKENS <= 1024
+    assert PERSPECTIVE_MAX_OUTPUT_TOKENS >= PERSPECTIVE_MAX_CHARS / 2, (
+        "German runs ~3-4 chars/token"
+    )
 
 
 def test_claims_are_offered_but_never_as_quotable() -> None:

@@ -71,10 +71,12 @@ sie braucht keinen zusätzlichen Beleg in der Ausgabesprache.
 Antworte ausschliesslich mit einem JSON-Objekt dieser Form. Alle vier
 Hauptfelder sind erforderlich; jede Sprache enthält eine Liste `issues`.
 `summary` steht auf der obersten Ebene und ist ein kurzer deutscher Satz.
-Jeder Eintrag enthält `severity` (`block` oder `note`), `text` (konkretes
-Problem auf Deutsch, höchstens 400 Zeichen) und `sentence`: der beanstandete
-Satz oder Satzteil **wörtlich** aus der geprüften Fassung kopiert, mindestens
-zwölf Zeichen. Ein `block` ohne wörtlich kopierten Satz zählt nicht.
+Höchstens sechs Einträge pro Fassung, die wichtigsten zuerst; was darüber
+hinausgeht, wird nicht gelesen. Jeder Eintrag enthält `severity` (`block` oder
+`note`), `text` (konkretes Problem auf Deutsch, ein bis zwei Sätze, höchstens
+300 Zeichen) und `sentence`: der beanstandete Satz oder Satzteil **wörtlich**
+aus der geprüften Fassung kopiert, mindestens zwölf Zeichen. Ein `block` ohne
+wörtlich kopierten Satz zählt nicht.
 
 Beispiel ohne Probleme:
 

@@ -119,6 +119,16 @@ def test_an_entry_that_cancels_itself_in_so_many_words_does_not_block() -> None:
     )
 
 
+def test_the_reviewer_files_at_most_six_entries_per_language() -> None:
+    """The verdict that hit the token bound on 2026-09-15 had filed dozens; the
+    prompt asks for the most important first, and the schema keeps those."""
+    from unbubble_pipeline.synthesis.triage import MAX_ISSUES_PER_LANGUAGE, Issue, LanguageVerdict
+
+    verdict = LanguageVerdict(issues=[Issue(severity="note", text=f"Punkt {i}") for i in range(20)])
+    assert len(verdict.issues) == MAX_ISSUES_PER_LANGUAGE == 6
+    assert verdict.issues[0].text == "Punkt 0"
+
+
 def test_the_reviewer_reads_the_insight_and_may_quote_from_it() -> None:
     """`output_md` is the card a person reads and never held «Was auffällt», so
     the reviewer was handed everything but the flagship paragraph, and a block

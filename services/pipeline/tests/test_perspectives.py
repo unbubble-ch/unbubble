@@ -142,3 +142,18 @@ def test_cards_without_a_digest_are_never_reused(fake_session, settings) -> None
         prompt_version="p1",  # type: ignore[arg-type]
     )
     assert client.calls == 2
+
+
+def test_a_card_longer_than_the_cap_is_a_validation_error_not_a_truncation() -> None:
+    """The cap lives in the validator, which the constrained decoder never sees:
+    exceeding it names the length and earns a corrective retry, where a schema
+    `maxLength` made the model write to the byte and stop mid-word."""
+    import pytest
+
+    from unbubble_core.llm.schemas import PERSPECTIVE_MAX_CHARS
+
+    long_text = ("Der Artikel nennt die beschlossenen Massnahmen und ihre Folgen. " * 20).strip()
+    assert len(long_text) > PERSPECTIVE_MAX_CHARS
+    with pytest.raises(ValueError, match="write 2 to 3 sentences"):
+        ArticlePerspective(text=long_text, quote=None)
+    assert "maxLength" not in str(ArticlePerspective.model_json_schema())

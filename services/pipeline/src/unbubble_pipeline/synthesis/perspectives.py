@@ -24,12 +24,14 @@ from unbubble_pipeline.synthesis.prompting import LANGUAGE_NAMES
 
 log = structlog.get_logger(__name__)
 
-# A perspective is at most 600 characters by prompt and 900 by the defensive
-# validator. Do not give it the global 12k-token synthesis allowance: a model
-# ignoring the prose instruction can otherwise spend minutes and thousands of
-# tokens filling an unconstrained JSON string before the application rejects
-# it. 512 tokens comfortably holds the requested paragraph plus JSON.
-PERSPECTIVE_MAX_OUTPUT_TOKENS = 512
+# A perspective is at most 600 characters by prompt and 900 by the validator on
+# `ArticlePerspective`. Do not give it the global 12k-token synthesis allowance:
+# a model ignoring the prose instruction can otherwise spend minutes and
+# thousands of tokens filling an unconstrained JSON string before the
+# application rejects it. 768 tokens is about twice what a 900-character German
+# card with a quote needs, so the validator's cap -- a recoverable error that
+# names the length -- fires before the token bound, which breaks the JSON.
+PERSPECTIVE_MAX_OUTPUT_TOKENS = 768
 
 #: What one worker hands back: the newsroom, its answer and call result, why it
 #: failed if it did, and what the model was allowed to read.

@@ -32,7 +32,7 @@ Omissions belong here only if evidence establishes both scope and significance;
 never end by routinely demanding affected-person quotations. Missing images,
 partial inputs or insufficient evidence are limitations, not newsroom failings.
 
-Return JSON only: {"text":"2–4 complete sentences, at most 900 characters","quote":null}
+Return JSON only: {"text":"2–4 complete sentences, at most 600 characters","quote":null}
 No new facts, source quotations or reasoning transcript. Plain, natural language.
 
 <evidence_data>
