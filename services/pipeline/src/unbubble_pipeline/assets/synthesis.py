@@ -27,7 +27,7 @@ from unbubble_core.llm.client import LlmClient
 from unbubble_core.models import Article, Story, Synthesis
 from unbubble_core.releases import ReleaseNotReadyError, release_story
 from unbubble_pipeline.assets._common import CAP_REACHED, budget_left, fail_if_nothing_worked
-from unbubble_pipeline.assets.clustering import link_commentary, story_gate
+from unbubble_pipeline.assets.clustering import discover_debates, link_commentary, story_gate
 from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 from unbubble_pipeline.resources import LlmResource, PostgresResource
 from unbubble_pipeline.review import newest_drafts, review_queue
@@ -206,7 +206,7 @@ def translate_headlines(
     # Without it the two were siblings under `story_gate`, and the multiprocess
     # executor could run this step before this run's commentary was linked --
     # so a story was written up, then gained the card the text never mentions.
-    deps=[story_gate, link_commentary, extract_article, synthesis_prompt],
+    deps=[story_gate, link_commentary, discover_debates, extract_article, synthesis_prompt],
     retry_policy=RETRY,
 )
 def synthesize(

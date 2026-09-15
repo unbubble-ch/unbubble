@@ -37,10 +37,10 @@ from unbubble_pipeline.synthesis.policy import (
     INPUT_POLICY_VERSION,
     PERSPECTIVE_PROMPT,
     PROMPT,
-    SYSTEM,
     ReleasePolicy,
     current_prompt_version,
     policy_for,
+    system_prompt,
 )
 
 log = structlog.get_logger(__name__)
@@ -135,13 +135,21 @@ def _synthesise_language(
     """One language of one story, from the model call to the stored row."""
     model = f"openai/{settings.model_synthesis}"
     user = render(
-        policy.synthesis_template(),
+        policy.synthesis_template(story.kind),
         target_language=language.value,
         target_language_name=prompting.LANGUAGE_NAMES[language],
         coverage_summary=coverage,
         extracts=extracts,
     )
-    output = _ask(session, story=story, language=language, model=model, user=user, client=client)
+    output = _ask(
+        session,
+        story=story,
+        language=language,
+        model=model,
+        system=system_prompt(story.kind),
+        user=user,
+        client=client,
+    )
     if output is None:
         return {"failed": 1}
 
@@ -204,6 +212,7 @@ def _ask(
     story: Story,
     language: Language,
     model: str,
+    system: str,
     user: str,
     client: LlmClient,
 ) -> StorySynthesis | None:
@@ -215,7 +224,7 @@ def _ask(
     """
     try:
         output, result = client.structured(
-            model=model, system=SYSTEM, user=user, schema=StorySynthesis, temperature=0.2
+            model=model, system=system, user=user, schema=StorySynthesis, temperature=0.2
         )
     except LlmError as exc:
         record(session, purpose="synthesize", model=model, subject_id=story.id, error=str(exc))

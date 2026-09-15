@@ -538,3 +538,19 @@ def test_selection_guarantees_a_fresh_share_without_displacing_scarce_stories() 
     cutoff = NOW - timedelta(hours=SETTINGS.frontpage_fresh_max_age_hours)
     assert sum(bool(s.first_published_at and s.first_published_at >= cutoff) for s in chosen) >= 10
     assert {s.id for s in old_blind_spots} <= {s.id for s in chosen}
+
+
+def test_a_debate_has_one_home_and_the_catch_all() -> None:
+    """«Meinungen im Vergleich» holds debate stories only, and a debate lands
+    nowhere else: every other heading is a claim about event coverage that a
+    set of opinion pieces does not have (docs/decisions/0012)."""
+    debate = _story(left=1, right=1, centre=1).model_copy(update={"kind": "debate"})
+    scores = fits(debate, now=NOW, settings=SETTINGS)
+    assert scores["opinions"] == 1.0
+    assert scores["latest"] > 0.0
+    assert all(
+        score == 0.0 for key, score in scores.items() if key not in ("opinions", "latest")
+    ), scores
+
+    event = _story(left=1, right=1, centre=1)
+    assert fits(event, now=NOW, settings=SETTINGS)["opinions"] == 0.0

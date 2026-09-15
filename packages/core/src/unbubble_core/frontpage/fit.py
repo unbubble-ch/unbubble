@@ -113,16 +113,16 @@ def _unique_perspective(context: FitContext) -> float:
     return 0.45 if context.summary.unique_perspective else 0.0
 
 
-def _most_contested(context: FitContext) -> float:
-    """Widest measured gap between two covering outlets, over the -100..+100 range.
+def _opinions(context: FitContext) -> float:
+    """Debate stories, and only those.
 
-    Not "most controversial": we measure the spread of measured positions, not
-    the tone of the coverage.
+    Full fit rather than a graded one: the section's claim is the kind of
+    story, not a degree of anything, so every debate is a perfect example and
+    every event story is none. Debates in turn score zero in every other
+    section but `latest` -- see `fits` -- because "the left is not covering
+    this" or "in all three languages" are claims about event coverage.
     """
-    spread = context.summary.coverage.lean_spread
-    if spread is None:
-        return 0.0
-    return round(min(1.0, spread / 140.0), 4)
+    return 1.0 if context.summary.kind == "debate" else 0.0
 
 
 def _all_three_languages(context: FitContext) -> float:
@@ -182,7 +182,7 @@ _SCORERS: dict[Section, Scorer] = {
     Section.FOR_THE_LEFT: lambda c: blind_spot_fit(c.summary, "left"),
     Section.FOR_THE_RIGHT: lambda c: blind_spot_fit(c.summary, "right"),
     Section.UNIQUE_PERSPECTIVE: _unique_perspective,
-    Section.MOST_CONTESTED: _most_contested,
+    Section.OPINIONS: _opinions,
     Section.ALL_THREE_LANGUAGES: _all_three_languages,
     Section.REGION_DE: _region("de"),
     Section.REGION_FR: _region("fr"),
@@ -214,7 +214,12 @@ def fits(
     "never asked".
     """
     context = FitContext(summary=summary, now=now, settings=settings, languages=tuple(languages))
+    #: A debate has one home and the catch-all. Its members are opinion pieces,
+    #: so every other heading -- broad coverage, a blind spot, a single voice,
+    #: a language region -- would be a claim about event coverage it does not
+    #: have (docs/decisions/0012).
+    allowed = {Section.OPINIONS, Section.LATEST} if summary.kind == "debate" else set(_SCORERS)
     scores: dict[str, float] = {}
     for section, score in _SCORERS.items():
-        scores[section] = score(context)
+        scores[section] = score(context) if section in allowed else 0.0
     return scores

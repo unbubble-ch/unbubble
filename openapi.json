@@ -707,6 +707,46 @@
         "title": "Coverage",
         "type": "object"
       },
+      "DebateParameters": {
+        "additionalProperties": false,
+        "description": "When opinion pieces with no event behind them become a story (decision 0012).",
+        "properties": {
+          "classifier_lead_chars": {
+            "title": "Classifier Lead Chars",
+            "type": "integer"
+          },
+          "classifier_model": {
+            "title": "Classifier Model",
+            "type": "string"
+          },
+          "min_newsrooms": {
+            "title": "Min Newsrooms",
+            "type": "integer"
+          },
+          "open_days": {
+            "title": "Open Days",
+            "type": "integer"
+          },
+          "topic_min": {
+            "title": "Topic Min",
+            "type": "number"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "min_newsrooms",
+          "window_days",
+          "open_days",
+          "topic_min",
+          "classifier_model",
+          "classifier_lead_chars"
+        ],
+        "title": "DebateParameters",
+        "type": "object"
+      },
       "EmbeddingMap": {
         "additionalProperties": false,
         "description": "A dated sample of the embedding space, for the methodology page's figure.",
@@ -1233,6 +1273,9 @@
           "commentary": {
             "$ref": "#/components/schemas/CommentaryParameters"
           },
+          "debates": {
+            "$ref": "#/components/schemas/DebateParameters"
+          },
           "embedding": {
             "$ref": "#/components/schemas/EmbeddingParameters"
           },
@@ -1261,6 +1304,7 @@
           "clustering",
           "tracking",
           "story_gate",
+          "debates",
           "singletons",
           "commentary",
           "frontpage",
@@ -2560,6 +2604,10 @@
             "title": "Id",
             "type": "string"
           },
+          "kind": {
+            "$ref": "#/components/schemas/StoryKind",
+            "default": "event"
+          },
           "language_coverage": {
             "default": [],
             "items": {
@@ -2723,6 +2771,15 @@
         ],
         "title": "StoryGateParameters",
         "type": "object"
+      },
+      "StoryKind": {
+        "description": "What a story's members have in common (docs/decisions/0012).\n\nAn *event* story holds reports of one thing that happened, gathered by the\nsame-event gate. A *debate* holds opinion pieces from several newsrooms on\none subject with no event behind them, which the same-event gate can never\nform. The kind decides the synthesis prompt and the front-page section;\ncounts, releases and URLs work the same for both.",
+        "enum": [
+          "event",
+          "debate"
+        ],
+        "title": "StoryKind",
+        "type": "string"
       },
       "StorySource": {
         "additionalProperties": false,
@@ -2888,6 +2945,10 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StoryKind",
+            "default": "event"
           },
           "language_coverage": {
             "default": [],

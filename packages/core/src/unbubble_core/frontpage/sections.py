@@ -58,7 +58,11 @@ class Section(StrEnum):
     FOR_THE_LEFT = "for_the_left"
     FOR_THE_RIGHT = "for_the_right"
     UNIQUE_PERSPECTIVE = "unique_perspective"
-    MOST_CONTESTED = "most_contested"
+    #: Debate stories only (docs/decisions/0012): opinion pieces from several
+    #: newsrooms on one subject, no event. Replaced `most_contested`, which
+    #: ranked event stories by fög lean spread; the spread stays a flag on the
+    #: story page, the section became this one.
+    OPINIONS = "opinions"
     ALL_THREE_LANGUAGES = "all_three_languages"
     REGION_DE = "region_de"
     REGION_FR = "region_fr"
@@ -80,7 +84,7 @@ class Block(StrEnum):
     LEAD = "lead"
     VOICES = "voices"
     BLIND_SPOTS = "blind_spots"
-    CONTESTED = "contested"
+    OPINIONS = "opinions"
     LANGUAGES = "languages"
     LATEST = "latest"
 
@@ -144,7 +148,7 @@ SECTION_SPECS: tuple[SectionSpec, ...] = (
         rated_claim=True,
     ),
     SectionSpec(Section.UNIQUE_PERSPECTIVE, cap=4, block=Block.VOICES),
-    SectionSpec(Section.MOST_CONTESTED, cap=4, block=Block.CONTESTED, facet=True, rated_claim=True),
+    SectionSpec(Section.OPINIONS, cap=4, block=Block.OPINIONS),
     SectionSpec(Section.ALL_THREE_LANGUAGES, cap=3, block=Block.LANGUAGES, facet=True),
     SectionSpec(Section.REGION_DE, cap=2, block=Block.LANGUAGES, facet=True),
     SectionSpec(Section.REGION_FR, cap=2, block=Block.LANGUAGES, facet=True),
@@ -197,8 +201,8 @@ SECTIONS: tuple[str, ...] = tuple(spec.key for spec in SECTION_SPECS)
 
 #: The sections every page carries whatever else happens: the product thesis.
 #: The hero and the broad stories are why a reader comes, the two blind spots
-#: are the claim no competitor makes, a single voice is the niche the
-#: broad-coverage ranking would otherwise suppress, and `latest` is the
+#: are the claim no competitor makes, a single voice and the debates are the
+#: pieces the event ranking would otherwise never show, and `latest` is the
 #: catch-all that guarantees placement.
 SKELETON: tuple[str, ...] = tuple(spec.key for spec in SECTION_SPECS if not spec.facet)
 

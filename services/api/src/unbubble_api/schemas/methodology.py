@@ -93,6 +93,19 @@ class SingletonParameters(DisplaySchema):
     max_per_run: int
 
 
+class DebateParameters(DisplaySchema):
+    """When opinion pieces with no event behind them become a story (decision 0012)."""
+
+    min_newsrooms: int
+    window_days: int
+    open_days: int
+    topic_min: float
+    #: The model that labels every fetched article as report or opinion, and
+    #: how much of the text it reads after headline and teaser.
+    classifier_model: str
+    classifier_lead_chars: int
+
+
 class CommentaryParameters(DisplaySchema):
     """When an article is linked as commentary rather than counted as coverage."""
 
@@ -165,6 +178,7 @@ class MethodologyParameters(DisplaySchema):
     clustering: ClusteringParameters
     tracking: StoryTrackingParameters
     story_gate: StoryGateParameters
+    debates: DebateParameters
     singletons: SingletonParameters
     commentary: CommentaryParameters
     frontpage: FrontpageParameters

@@ -83,6 +83,8 @@ Rolling 7-day window over a sparse kNN graph from Qdrant. Thresholds are config 
 
 **Track first, discover second** ([decision 0011](decisions/0011-track-then-discover.md)). Before any cluster is built, every article in the window that belongs to no story is tested against the *open* stories: Qdrant proposes the stories whose members it retrieves, and the cross-encoder scores it against each story's **anchors** — the reporting members of its first release — both directions, averaged over the three closest. It joins its single best story at or above `story_attach_threshold`, or none. Only what attached nowhere is clustered, so a discovery cluster holds articles about events no story covers yet. A story is open while its newest member is younger than `story_open_days` and its earliest younger than `story_max_age_days`; a closed story never reopens, and a later article about the subject starts a new story. Clustering, tracking and the gate see one article per text: syndicated copies and a newsroom's own re-headlined versions (`update_chain_edges`) follow their primary into the membership.
 
+**Debates are the second story kind** ([decision 0012](decisions/0012-opinion-label-and-debates.md)). Every fetched primary is labelled report or opinion by a light model call on headline, teaser and opening (`opinion.py`, asset `classify_opinion`); Stage 1's whole-text judgement wins where both exist. Opinion pieces first attach to an open event story as commentary. What no event claimed is grouped by subject cosine (`clustering/debates.py`), and pieces from `debate_min_newsrooms` newsrooms within `debate_window_days` found a story of kind `debate`, or join an open one whose founding pieces they are closest to. The same-event gate never sees them, tracking of event stories never claims them, and the commentary linker never links to them. A debate is synthesised by its own prompt (`prompts/debate.md`), comparing positions and arguments, and lands only in the front page's «Meinungen im Vergleich» section or the catch-all.
+
 This replaced rebuilding the window and recognising stories by article overlap. Measured on production a week after the story table was rebuilt (2026-09-14): any event larger than `cluster_max_size` split into fragments every hour, a fragment overlapping its story below 50 % was minted as a new one, and the same cluster matched two stories and fed both — 35 published stories for one election, 368 of 2974 memberships in more than one story, 44 published pairs sharing half their articles. The merge proposals the old path logged had no reader. With assignment as a function, an article is in one story or none, and merging two live stories is an operator's decision (`ops merge`), which keeps the loser's URL as a redirect.
 
 Retrieval and discrimination are **separate stages with separate models**: a bi-encoder retrieves candidates into Qdrant, and a cross-encoder reranker (`BAAI/bge-reranker-v2-m3`) decides which candidate pairs are actually the same event. This split is not an optimisation, it is the difference between working and not working. Cosine similarity cannot make the second decision at all: measured over real clusters it scores genuine pairs 0.845 and junk pairs 0.843. The reranker scores the same sets 0.835 and 0.032. Adding it took cross-language stories from 5 to 18 and eliminated every incoherent cluster.
@@ -230,7 +232,8 @@ article
   url (unique), canonical_url
   title, teaser                    display-safe, public preview <= 400 chars
   language, published_at, fetched_at
-  is_opinion                       classified by Apertus Mini
+  is_opinion                       report or opinion; Stage 1 for members, the
+                                   `classify_opinion` call for everything else
   paywalled                        what the publisher does, NOT "we got little"
   is_syndication_primary           the copy chosen to represent its group
   syndication_group_id             nullable
@@ -292,6 +295,11 @@ story_release       immutable public version; one atomic pointer switch makes
 story_release_source
   release_id, article_id, is_commentary
   topic_similarity, event_score   present only for commentary
+
+  kind                             'event' | 'debate' (decision 0012): reports of
+                                   one event, or opinion pieces on one subject
+                                   with no event behind them; decides the prompt
+                                   and the front-page section
 
 story_merge         record of merges an operator executed ("these two stories
                     are one event"); the merged story keeps its row and slug,

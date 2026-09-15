@@ -12,7 +12,7 @@ from test_coverage import SETTINGS, make_article, make_outlet
 
 from unbubble_api.mappers import story_summary
 from unbubble_api.routers.balance import _scope
-from unbubble_core.enums import Language
+from unbubble_core.enums import Language, StoryKind
 
 
 class _Story:
@@ -29,6 +29,8 @@ class _Story:
         # Read by `story_summary` for the sitemap's `lastmod`. Here rather than set
         # per-test, because a story always has the attribute even when empty.
         self.last_activity_at = None
+        # Every story has a kind; the balance audit counts event stories.
+        self.kind = StoryKind.EVENT
         sources = [
             SimpleNamespace(
                 article=article,

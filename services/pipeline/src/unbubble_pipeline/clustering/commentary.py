@@ -30,7 +30,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings
-from unbubble_core.enums import StoryStatus
+from unbubble_core.enums import StoryKind, StoryStatus
 from unbubble_core.models import Article, Story, StoryArticle, StoryCommentary
 from unbubble_core.rerank import Reranker
 from unbubble_core.sources import is_confirmed_commentary
@@ -295,6 +295,12 @@ def link_commentary(
 
 
 def published_stories(session: Session) -> list[Story]:
+    """Event stories a commentary can be attached to.
+
+    Debates are excluded: their members are the opinion pieces, and a
+    commentary on a debate would be a fourth voice, which joins it as a member
+    in `discover_debates` instead.
+    """
     return list(
         session.scalars(
             select(Story)
@@ -302,7 +308,7 @@ def published_stories(session: Session) -> list[Story]:
                 selectinload(Story.story_articles).selectinload(StoryArticle.article),
                 selectinload(Story.commentary),
             )
-            .where(Story.status == StoryStatus.PUBLISHED)
+            .where(Story.status == StoryStatus.PUBLISHED, Story.kind == StoryKind.EVENT)
         ).unique()
     )
 

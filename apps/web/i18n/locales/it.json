@@ -208,8 +208,8 @@
     "forTheLeftHint": "Coperto dal centro e da destra, da nessuna redazione classificata a sinistra.",
     "forTheRight": "Non coperta a destra",
     "forTheRightHint": "Coperto dal centro e da sinistra, da nessuna redazione classificata a destra.",
-    "mostContested": "Le più distanti",
-    "mostContestedHint": "Qui le posizioni delle redazioni che coprono la storia sono le più distanti.",
+    "opinions": "Opinioni a confronto",
+    "opinionsHint": "Commenti ed editoriali di più redazioni su una questione senza un singolo evento alle spalle: che cosa chiedono e come lo motivano.",
     "latest": "Le ultime",
     "allThree": "Oltre i tre confini linguistici",
     "allThreeHint": "Storie trattate in tedesco, francese e italiano.",
@@ -546,7 +546,8 @@
       "p": [
         "Una storia compare non appena almeno {minNewsrooms} redazioni indipendenti tra loro ne hanno parlato, cioè redazioni di editori diversi. Su ogni storia compaiono entrambi i numeri: «X articoli, Y redazioni».",
         "Due eccezioni abbassano la soglia a {oneSidedMinNewsrooms} redazioni. Primo: tutta la copertura classificata si trova su un solo lato dello spettro. Un tema di cui scrivono solo testate classificate a destra è esattamente il punto cieco per cui unbubble esiste. Non appena ne parla anche il centro, torna a valere la soglia normale. Secondo: una storia è comparsa in una sola regione linguistica.",
-        "Un articolo che nessun altro ha ripreso può comparire come voce isolata. A condizione che provenga da una testata che raramente finisce in un gruppo, che abbia un legame di contenuto con l'attualità e che sia disponibile per intero. La WOZ esce una volta alla settimana. Se contasse solo chi ha compagnia, un settimanale non comparirebbe mai qui."
+        "Un articolo che nessun altro ha ripreso può comparire come voce isolata. A condizione che provenga da una testata che raramente finisce in un gruppo, che abbia un legame di contenuto con l'attualità e che sia disponibile per intero. La WOZ esce una volta alla settimana. Se contasse solo chi ha compagnia, un settimanale non comparirebbe mai qui.",
+        "Commenti, editoriali e saggi non sono resoconti di un evento, e la verifica dell'evento non li raggruppa quindi mai in una storia. Se riguardano un evento che ha già la sua storia, vi compaiono come commenti. I pezzi d'opinione che restano, che non corrispondono a nessun evento ma trattano lo stesso tema, formano una storia propria appena almeno {debateMinNewsrooms} redazioni ne hanno scritto entro {debateWindowDays} giorni. Il testo comparativo confronta allora posizioni e argomenti anziché la rappresentazione di un evento. Se un articolo sia un resoconto o un pezzo d'opinione lo decide un modello linguistico per ogni articolo in base a titolo, sommario e inizio del testo."
       ],
       "sport": "Lasciamo fuori lo sport. I trasferimenti calcistici superano ogni soglia senza sforzo e non contribuiscono in nulla a guardare oltre la propria bolla."
     },
@@ -624,6 +625,10 @@
         "llmValueSame": "{modelSynthesis} per note, testo comparativo e approvazione",
         "gate": "Soglia per una storia",
         "gateValue": "{minNewsrooms} redazioni, {oneSidedMinNewsrooms} in caso di copertura unilaterale",
+        "debates": "Opinioni a confronto",
+        "debatesValue": "da {debateMinNewsrooms} redazioni entro {debateWindowDays} giorni, vicinanza tematica da {debateTopicMin}",
+        "classifier": "Resoconto o opinione",
+        "classifierValue": "{classifierModel}, da titolo, sommario e dai primi {classifierLeadChars} caratteri",
         "cut": "Taglio sinistra/destra",
         "cutValue": "±{leanCut} (scala fög)",
         "quote": "Lunghezza delle citazioni",

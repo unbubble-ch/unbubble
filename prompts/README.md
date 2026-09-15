@@ -50,6 +50,7 @@ one the next run will use, even if nothing has been generated with it yet.
 | `slug.md` | `slugs.py` | the permanent German URL slug, naming the event rather than an article |
 | `review.md` | `synthesis/triage.py` | the triage verdict: `block` and `note` issues per language, German summary |
 | `synthesis_alpha.md` | `synthesis/policy.py` | the private-alpha Stage 2 variant, no perspective cards |
+| `debate.md` | `synthesis/policy.py` | Stage 2 for a debate story: positions and arguments compared, not framings of an event |
 | `framing_evidence.md` | `synthesis/framing.py` | evidence before interpretation, per article |
 | `framing_perspective.md` | `synthesis/policy.py` | the reader-facing framing card |
 | `framing_verify_card.md` | `experiments/framing_eval.py` | fact-check of a proposed card against the whole source |

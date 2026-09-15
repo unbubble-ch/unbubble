@@ -119,6 +119,20 @@ class StoryStatus(StrEnum):
     MERGED = "merged"
 
 
+class StoryKind(StrEnum):
+    """What a story's members have in common (docs/decisions/0012).
+
+    An *event* story holds reports of one thing that happened, gathered by the
+    same-event gate. A *debate* holds opinion pieces from several newsrooms on
+    one subject with no event behind them, which the same-event gate can never
+    form. The kind decides the synthesis prompt and the front-page section;
+    counts, releases and URLs work the same for both.
+    """
+
+    EVENT = "event"
+    DEBATE = "debate"
+
+
 class SynthesisStatus(StrEnum):
     DRAFT = "draft"
     PUBLISHED = "published"

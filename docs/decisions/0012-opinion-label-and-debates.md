@@ -1,7 +1,7 @@
 # 0012 — Every article gets an opinion label; opinion pieces without an event become a debate story
 
 Date: 2026-09-14
-Status: proposed (decisions taken with the owner on 2026-09-14; implementation pending)
+Status: accepted — decisions taken with the owner on 2026-09-14, implemented 2026-09-15
 
 ## Context
 

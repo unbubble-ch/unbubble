@@ -562,6 +562,26 @@ class Settings(BaseSettings):
     #: have been the same event by the pipeline's own definition.
     story_max_age_days: int = 7
 
+    # --- Debate stories (docs/decisions/0012) ---------------------------------
+    #: Opinion pieces that fit no event story form a debate when this many
+    #: newsrooms argue one subject. The same bar as an event story: three
+    #: voices are a comparison, two are a disagreement.
+    debate_min_newsrooms: int = 3
+    #: How far back a debate looks for its voices. Twice the clustering window,
+    #: because weeklies argue slowly: a WOZ Thursday answers the week before,
+    #: and a seven-day window would hold one issue of it.
+    debate_window_days: int = 14
+    #: Days after its newest piece during which a debate still takes pieces,
+    #: and after its earliest piece after which it takes none. A debate can
+    #: run for a month around a vote; it should not run for a season.
+    debate_open_days: int = 14
+    debate_max_age_days: int = 28
+    #: Cosine floor for "same subject" between two opinion pieces, and for a
+    #: new piece joining a debate. The same measured floor as
+    #: `commentary_topic_min`: it is the same question asked of two essays
+    #: instead of an essay and a report.
+    debate_topic_min: float = 0.56
+
     # --- Single-article stories --------------------------------------------
     #: How far back to look for an article that could stand alone.
     #:

@@ -1,0 +1,117 @@
+"""Debate stories: opinion pieces from several newsrooms on one subject, no event.
+
+The same-event gate cannot form these, and the measured poles publish mostly
+this kind of piece (docs/decisions/0012). The cases here are the boundaries:
+what counts as a voice, how many make a debate, and that a report or a digest
+never slips in under the heading.
+"""
+
+from __future__ import annotations
+
+import uuid
+from types import SimpleNamespace
+
+import numpy as np
+
+from unbubble_core.config import Settings
+from unbubble_pipeline.clustering.debates import anchor_scores, decide, topic_edges
+from unbubble_pipeline.clustering.rerank_edges import ordered
+from unbubble_pipeline.clustering.tracking import OpenStory, assign
+
+SETTINGS = Settings(_env_file=None)  # type: ignore[call-arg]
+
+
+def _piece(
+    newsroom: uuid.UUID | None = None,
+    *,
+    opinion: bool | None = True,
+    title: str = "Kommentar: Neutral ist nicht neutral",
+) -> SimpleNamespace:
+    nid = newsroom or uuid.uuid4()
+    outlet = SimpleNamespace(newsroom_id=nid)
+    return SimpleNamespace(
+        id=uuid.uuid4(),
+        outlet=outlet,
+        is_opinion=opinion,
+        title=title,
+        syndication_group_id=None,
+        published_at=None,
+    )
+
+
+def test_three_newsrooms_arguing_one_subject_are_a_debate() -> None:
+    verdict = decide([_piece(), _piece(), _piece()], settings=SETTINGS)  # type: ignore[arg-type]
+    assert verdict.promote and verdict.reason == "promoted" and len(verdict.newsrooms) == 3
+
+
+def test_three_pieces_from_two_newsrooms_are_not() -> None:
+    shared = uuid.uuid4()
+    verdict = decide([_piece(shared), _piece(shared), _piece()], settings=SETTINGS)  # type: ignore[arg-type]
+    assert not verdict.promote and verdict.reason == "below_floor"
+
+
+def test_a_report_among_the_voices_disqualifies_the_group() -> None:
+    """The section's heading claims opinion pieces; one report makes it false."""
+    verdict = decide([_piece(), _piece(), _piece(opinion=False)], settings=SETTINGS)  # type: ignore[arg-type]
+    assert not verdict.promote and verdict.reason == "not_opinion"
+    unlabelled = decide([_piece(), _piece(), _piece(opinion=None)], settings=SETTINGS)  # type: ignore[arg-type]
+    assert unlabelled.reason == "not_opinion"
+
+
+def test_a_digest_is_not_a_voice() -> None:
+    digest = _piece(title="AfD siegt. Polizei gelobt. ETH will Kernkraft. Diplomatin sorgt sich.")
+    verdict = decide([_piece(), _piece(), digest], settings=SETTINGS)  # type: ignore[arg-type]
+    assert not verdict.promote and verdict.reason == "digest"
+
+
+def test_a_standing_column_head_is_allowed() -> None:
+    """«Kommentar:» is exactly the head an opinion piece recurs under; the event
+    gate's standing-column rule would reject every one of them."""
+    pieces = [
+        _piece(title="Kommentar: Erstens"),
+        _piece(title="Kommentar: Zweitens"),
+        _piece(title="Kommentar: Drittens"),
+    ]
+    assert decide(pieces, settings=SETTINGS).promote  # type: ignore[arg-type]
+
+
+def test_subject_edges_link_only_above_the_floor() -> None:
+    a, b, c = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    vectors = {a: [1.0, 0.0], b: [0.9, 0.44], c: [0.0, 1.0]}
+    edges, scores = topic_edges([a, b, c], vectors, floor=0.56, neighbours=5)
+    pairs = {frozenset((e.a, e.b)) for e in edges}
+    assert frozenset((a, b)) in pairs
+    assert frozenset((a, c)) not in pairs
+    assert scores[ordered(a, b)] > 0.85
+    # Both directions of one pair yield one edge.
+    assert len(edges) == len(pairs)
+
+
+def test_a_fourth_voice_joins_the_debate_it_is_closest_to() -> None:
+    """Joining goes through the same one-story-or-none rule as event tracking,
+    with subject similarity in place of the cross-encoder."""
+    anchors_a, anchors_b = [uuid.uuid4(), uuid.uuid4()], [uuid.uuid4(), uuid.uuid4()]
+    newcomer, stranger = uuid.uuid4(), uuid.uuid4()
+    v = {
+        anchors_a[0]: [1.0, 0.0, 0.0],
+        anchors_a[1]: [0.95, 0.3, 0.0],
+        anchors_b[0]: [0.0, 1.0, 0.0],
+        anchors_b[1]: [0.0, 0.95, 0.3],
+        newcomer: [0.9, 0.1, 0.0],
+        stranger: [0.0, 0.0, 1.0],
+    }
+    a = OpenStory(story_id=uuid.uuid4(), anchors=tuple(anchors_a), members=frozenset(anchors_a))
+    b = OpenStory(story_id=uuid.uuid4(), anchors=tuple(anchors_b), members=frozenset(anchors_b))
+    scores = anchor_scores([newcomer, stranger], [*anchors_a, *anchors_b], v)
+
+    chosen = assign(
+        {newcomer: [a.story_id, b.story_id], stranger: [a.story_id, b.story_id]},
+        {a.story_id: a, b.story_id: b},
+        scores,
+        threshold=SETTINGS.debate_topic_min,
+    )
+
+    assert chosen == {newcomer: a.story_id}
+    assert np.isclose(
+        scores[ordered(newcomer, anchors_a[0])], 0.9 / np.linalg.norm([0.9, 0.1, 0.0])
+    )
