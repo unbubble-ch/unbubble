@@ -74,6 +74,14 @@ const teaser = computed(() => article.value.teaser?.trim() || null)
 const abstractIsTeaser = computed(() => Boolean(teaser.value) && article.value.language === locale.value)
 const abstract = computed(() => (abstractIsTeaser.value ? teaser.value : article.value.gist || teaser.value) ?? null)
 
+/** The same abstract rule for the desk's further pieces, which are not `article`. */
+function abstractOf(item: NonNullable<StorySource['article']>): { text: string, lang: string } | null {
+  const own = item.teaser?.trim() || null
+  if (own && item.language === locale.value) return { text: own, lang: item.language }
+  const text = item.gist || own
+  return text ? { text, lang: item.gist ? locale.value : item.language } : null
+}
+
 const copies = computed(() =>
   props.article.id === props.source.article?.id ? props.source.syndicated_copies ?? [] : []
 )
@@ -270,6 +278,15 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
             @click="markArticle(item.id)"
             @auxclick="markArticle(item.id)"
           >{{ item.title_translated || item.title }}</a>
+          <!-- The piece's abstract, a step below the lead's, under the same rule. -->
+          <p
+            v-if="abstractOf(item)"
+            class="prose-serif mt-1 text-note"
+            :class="isArticleRead(item.id) ? 'text-muted' : 'text-default'"
+            :lang="abstractOf(item)?.lang"
+          >
+            {{ abstractOf(item)?.text }}
+          </p>
         </li>
       </ul>
     </div>
