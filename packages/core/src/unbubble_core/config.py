@@ -577,10 +577,15 @@ class Settings(BaseSettings):
     debate_open_days: int = 14
     debate_max_age_days: int = 28
     #: Cosine floor for "same subject" between two opinion pieces, and for a
-    #: new piece joining a debate. The same measured floor as
-    #: `commentary_topic_min`: it is the same question asked of two essays
-    #: instead of an essay and a report.
-    debate_topic_min: float = 0.56
+    #: new piece joining a debate. Higher than `commentary_topic_min` (0.56),
+    #: which asks the question of an essay and a report: two essays share
+    #: vocabulary the way two reports do not. Measured on 369 unhomed opinion
+    #: pieces from one fortnight of production: at 0.56 five groups passed the
+    #: gate, two of them grab-bags of general Swiss-economy essays chained
+    #: through Le Temps columns; at 0.62 the two grab-bags and a loose AfD trio
+    #: fell apart and the genuine pharma-pricing debate (Tages-Anzeiger, WOZ,
+    #: Blick) survived; at 0.66 it did not. Debates are rare by construction.
+    debate_topic_min: float = 0.62
 
     # --- Single-article stories --------------------------------------------
     #: How far back to look for an article that could stand alone.

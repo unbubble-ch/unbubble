@@ -58,7 +58,13 @@ retrain and explain. About 500 primaries a day currently go unlabelled.
    least three newsrooms cluster by subject within **14 days** — the bar of an
    event story, twice the window, because weeklies argue slowly and a WOZ
    Thursday answers the previous week. Cosine for the subject, as the
-   commentary linker already uses it; no same-event requirement. `Story.kind`
+   commentary linker already uses it, but at a higher floor: 0.62 instead of
+   the linker's 0.56, because two essays share vocabulary the way an essay
+   and a report do not. Measured on 369 unhomed opinion pieces from one
+   production fortnight, 0.56 admitted two grab-bags of general Swiss-economy
+   essays beside two real debates; 0.62 kept the pharma-pricing debate
+   (Tages-Anzeiger, WOZ, Blick) and dropped the grab-bags; 0.66 dropped the
+   debate too. No same-event requirement. `Story.kind`
    distinguishes `event` from `debate`; a debate's members are `story_article`
    rows like any story's, so the gate, the counts and the releases carry over.
 4. **A debate is written up with its own prompt on the same page.** The
