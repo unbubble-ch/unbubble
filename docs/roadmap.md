@@ -524,6 +524,15 @@ after the quote failures were removed from the retry trigger, so what remains is
 insight and blind-spot failures buying a second attempt. Phase 6's report should
 say which of the two dominates before anyone touches it.
 
+**Re-measured 2026-09-15** over two production weeks
+(`docs/evaluations/2026-09-15-synthesis-spend.md`): $5.70 a day, 87 % of it
+writing, cards and review; 2325 of 3328 re-writes came within six hours of the
+previous one at about two cents each, and cards were three quarters of all
+calls, rewritten on every version. PR #23 raised the cooldown to six hours,
+defers re-writes of released stories out of DeepSeek's peak hours and copies
+cards whose prompt did not change; the same three ledger queries are the
+follow-up after a week.
+
 Two observations worth carrying:
 
 - **Backfills are cheap.** Re-synthesising all 181 stories in three languages
@@ -546,7 +555,7 @@ growth is worthless.
 
 | Table | Size | Growth | Note |
 |---|---:|---|---|
-| `pair_score` | 27 MB | ~200 MB/month | a cache, valid only inside the 7-day window |
+| `pair_score` | 27 MB | ~200 MB/month | a cache, valid only inside the 7-day window; purged past 30 days since 2026-09-15, with `directed_score` beside it |
 | `synthesis` | 6 MB | ~66 MB/month | append-only; most of it rejected versions |
 | `article` | 6 MB | ~34 MB/month | keep |
 | `article_content` | 7.4 MB | plateaus | 30-day purge works (105 purged) |

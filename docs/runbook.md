@@ -244,39 +244,32 @@ never-attempted stories first. **A prompt edit goes through this on a sample
 before it reaches the corpus** — a changed prompt hash makes every published
 story eligible again, and at 366 stories that is about CHF 20 per edit.
 
-### Current generation model
+### Current generation model and providers
 
-> **These three passages disagree and it has not been resolved (noted
-> 2026-09-11).** The paragraph below names DeepSeek's own API and V4.1 Flash;
-> *Costs and provider routing* immediately after names Scaleway's
-> OpenAI-compatible endpoint and `deepseek-v4-flash-0731`;
-> `docs/evaluations/2026-08-27-operations-audit.md` records OpenRouter, which is
-> the oldest of the three. `.env.example` currently configures Scaleway. Check
-> `UNBUBBLE_LLM_API_BASE` on the box before trusting any of them, and fix all
-> three in one pass when you do.
+Verified on the box on 2026-09-15 (`UNBUBBLE_LLM_API_BASE`,
+`UNBUBBLE_MODEL_*` in `/opt/unbubble/.env`): production writes, reviews and
+revises with DeepSeek V4 Flash through DeepSeek's official API, the same model
+for extraction, synthesis and review. Embeddings use OVHcloud BGE-M3 via its
+raw `/api/text2vec` endpoint, one text per request, checked against the
+configured 1024 dimensions. Reranking uses Infomaniak's Cohere-compatible
+endpoint with `BAAI/bge-reranker-v2-m3`, paced to the account's 60 requests a
+minute. Earlier passages here named Scaleway and OpenRouter; those were
+previous providers, and `docs/evaluations/2026-08-27-operations-audit.md`
+records the OpenRouter period as history.
 
+Structured calls have bounded output, schema validation, retry repair and
+token accounting. Thinking is disabled for extraction and synthesis. Prompt
+prefixes and conversation history are kept stable so DeepSeek's automatic
+cache applies; a revision continues the writer's conversation for that reason
+(decision 0013). The ledger prices each call from the provider's token and
+cache-hit counts under its peak/off-peak tariff (`unbubble_core.llm.pricing`),
+because the response carries no billed amount, and the synthesis lane asks the
+same module before re-writing a released story in peak hours. Changing a model
+or prompt version is measured against validation failures, latency, cache hits
+and `llm_call.cost_usd` before any broad backfill; the spend baseline is in
+`docs/evaluations/2026-09-15-synthesis-spend.md`.
 
-The private-alpha deployment uses DeepSeek V4.1 Flash through DeepSeek's
-official API. Structured calls have bounded output, schema validation, retry
-repair, and token accounting. Thinking is disabled for extraction and
-synthesis; the official Chat Completions API's JSON Object mode is followed by
-local Pydantic validation. Prompt prefixes and chat history are kept stable so
-DeepSeek's automatic cache can apply. The ledger calculates cost from the
-provider's token and cache-hit counts using its peak/off-peak tariff because
-the response does not include a billed-dollar field. Changing a model or
-prompt version should be measured against validation failures, latency, cache
-hits, and `llm_call.cost_usd` before broad backfilling.
-
-### Costs and provider routing
-
-Production generation uses Scaleway's OpenAI-compatible endpoint and the
-DeepSeek v4 Flash 0731 model. Embeddings use OVHcloud BGE-M3 via its raw
-`/api/text2vec` endpoint; the client sends one text per request and verifies
-the configured 1024-dimensional result. Reranking uses Infomaniak's
-Cohere-compatible endpoint with `BAAI/bge-reranker-v2-m3`.
-
-Every model response is recorded in `llm_call` with token usage and the
-provider-reported cost when available. `UNBUBBLE_LLM_DAILY_SPEND_CAP_USD`
+Every model response is recorded in `llm_call`. `UNBUBBLE_LLM_DAILY_SPEND_CAP_USD`
 protects the generation budget, while `make ops ARGS="backfill --max-usd X"`
 limits an individual backfill. The release contract check exercises all three
 providers before a migration or image activation.
