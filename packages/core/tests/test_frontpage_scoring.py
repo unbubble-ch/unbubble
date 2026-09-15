@@ -554,3 +554,18 @@ def test_a_debate_has_one_home_and_the_catch_all() -> None:
 
     event = _story(left=1, right=1, centre=1)
     assert fits(event, now=NOW, settings=SETTINGS)["opinions"] == 0.0
+
+
+def test_fresh_pool_keeps_a_debate_dated_by_its_first_piece() -> None:
+    """A debate's first piece is up to two weeks old when the third newsroom
+    speaks; the daily window would retire it on the day it formed."""
+    from unbubble_core.frontpage import fresh_pool
+
+    fresh = [_story(centre=3, hours_old=float(h + 1)) for h in range(SETTINGS.frontpage_min_pool)]
+    debate = _story(left=1, right=1, centre=1, hours_old=240.0).model_copy(
+        update={"kind": "debate"}
+    )
+    stale_event = _story(left=1, right=1, centre=1, hours_old=240.0)
+    kept = {s.id for s in fresh_pool([*fresh, debate, stale_event], now=NOW, settings=SETTINGS)}
+    assert debate.id in kept
+    assert stale_event.id not in kept
