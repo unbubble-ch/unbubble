@@ -21,6 +21,8 @@ publishes without a tap.
 from __future__ import annotations
 
 import json
+import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -47,9 +49,30 @@ REVIEWER_PREFIX = "llm:"
 LANGUAGES = ("de", "fr", "it")
 
 
+#: The ways the reviewer says "I checked this and it is fine" inside an entry
+#: it nevertheless filed as a problem. Matched against the entry's closing
+#: clause only, so a real finding that merely *mentions* a correct part
+#: ("... ist korrekt, aber die Zahl fehlt") is kept.
+_NO_PROBLEM = re.compile(
+    r"(kein problem|kein blockierendes problem|kein widerspruch|ist korrekt|ist zulässig|"
+    r"zulässig|korrekt|belegt|stimmt überein|entspricht dem extrakt)\s*[.!]?\s*$",
+    re.IGNORECASE,
+)
+
+
+def concludes_no_problem(text: str) -> bool:
+    """Whether an issue's text ends by saying there is no issue."""
+    return bool(_NO_PROBLEM.search(text.strip()))
+
+
 class Issue(BaseModel):
     severity: Literal["block", "note"]
     text: str = Field(min_length=1, max_length=400)
+    #: The offending words, copied from the version under review. A block
+    #: that cannot point at a sentence is an impression, not a finding, and
+    #: `grounded` drops it; the model that raised 98% of stories produced
+    #: most of its blocks without one.
+    sentence: str | None = None
 
 
 class LanguageVerdict(BaseModel):
@@ -65,13 +88,25 @@ class ReviewVerdict(BaseModel):
     summary: str = Field(min_length=1, max_length=400)
 
     def blocking(self) -> dict[str, list[str]]:
-        """Blocking issues by language; empty when the story may publish."""
+        """Blocking issues by language; empty when the story may publish.
+
+        An entry whose own text concludes there is nothing wrong is not an
+        issue, whatever severity the model attached to it. Measured over one
+        week of production reviews, 503 of 13076 `block` entries ended in
+        «kein Problem», «ist korrekt» or «zulässig» -- the reviewer narrating
+        a check it had passed -- and each one raised a story. The prompt
+        forbids the shape; this is the rule that holds when the prompt does not.
+        """
         out: dict[str, list[str]] = {}
         for code in LANGUAGES:
             verdict = getattr(self, code)
             if verdict is None:
                 continue
-            texts = [i.text for i in verdict.issues if i.severity == "block"]
+            texts = [
+                i.text
+                for i in verdict.issues
+                if i.severity == "block" and not concludes_no_problem(i.text)
+            ]
             if texts:
                 out[code] = texts
         return out
@@ -79,6 +114,41 @@ class ReviewVerdict(BaseModel):
     @property
     def approve(self) -> bool:
         return not self.blocking()
+
+    def grounded(self, drafts: Mapping[str, str]) -> ReviewVerdict:
+        """The same verdict with every ungrounded block demoted to a note.
+
+        ``drafts`` maps a language to the text the reviewer was shown. A block
+        stays a block only if its ``sentence`` is at least twelve characters
+        long and occurs in that language's text, whitespace and case aside.
+        Everything else is kept as a note: visible on the card, no longer a
+        reason to raise.
+        """
+        updated: dict[str, LanguageVerdict | None] = {}
+        for code in LANGUAGES:
+            verdict = getattr(self, code)
+            if verdict is None:
+                updated[code] = None
+                continue
+            haystack = _normalise(drafts.get(code, ""))
+            issues = []
+            for issue in verdict.issues:
+                if issue.severity == "block" and not _grounded_in(issue.sentence, haystack):
+                    issue = issue.model_copy(update={"severity": "note"})
+                issues.append(issue)
+            updated[code] = LanguageVerdict(issues=issues)
+        return self.model_copy(update=updated)
+
+
+def _normalise(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def _grounded_in(sentence: str | None, haystack: str) -> bool:
+    if not sentence:
+        return False
+    needle = _normalise(sentence)
+    return len(needle) >= 12 and needle in haystack
 
 
 @dataclass(frozen=True)
@@ -121,6 +191,12 @@ def _entry_lines(entry: dict[str, Any]) -> list[str]:
         f"Titel: {entry.get('title')}",
     ]
     extraction = entry.get("extraction") or {}
+    # What the writer had to work with. A missing perspective for a source
+    # that only ever had a preview is the pipeline declining to guess, not an
+    # omission, and the reviewer cannot tell the two apart without this line.
+    scope = (extraction.get("input") or {}).get("scope")
+    if scope:
+        lines.append(f"Textgrundlage: {_SCOPE_LABELS.get(str(scope), str(scope))}")
     for key in ("frame", "tone", "key_claims", "notable_quote", "omissions", "diction"):
         value = extraction.get(key)
         if value in (None, "", [], {}):
@@ -130,8 +206,27 @@ def _entry_lines(entry: dict[str, Any]) -> list[str]:
             lines.extend(f"  - {item}" for item in value)
         else:
             lines.append(f"{key}: {value}")
+    # The perspective cards are written from these findings, not from the
+    # key claims. Reviewed without them, 2350 of 13076 blocking entries in one
+    # week called a card "not in the extract" for describing exactly what the
+    # findings describe -- narrator voice, emphasis, attribution.
+    framing = extraction.get("framing")
+    if framing:
+        lines.append(
+            "Framing-Befunde (Inferenzen aus dem Text; Grundlage der Perspektive dieser "
+            f"Redaktion): {json.dumps(framing, ensure_ascii=False, sort_keys=True)}"
+        )
     lines.append("")
     return lines
+
+
+_SCOPE_LABELS = {
+    "retrieved_text": "Volltext",
+    "teaser_or_title": "nur Vorschau (Titel und Teaser)",
+    "public_preview": "nur öffentliche Vorschau",
+    "truncated_text": "gekürzter Text",
+    "full_text": "Volltext",
+}
 
 
 def _extracts_block(snapshot: dict[str, Any]) -> str:
@@ -278,6 +373,7 @@ def triage_story(
         return _review_unavailable(session, story, drafts, model_name, alpha=alpha)
     record(session, purpose="review", model=model, subject_id=story.id, result=result)
 
+    verdict = verdict.grounded({code: draft.output_md for code, draft in drafts.items()})
     blocking = verdict.blocking()
     decision = "approve" if verdict.approve else "raise"
     publish = alpha or (verdict.approve and settings.review_auto_publish and unattended)

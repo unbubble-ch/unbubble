@@ -53,10 +53,15 @@
     "firstReporter": "Prima a riferire",
     "assessmentUnavailable": "Nessuna analisi",
     "assessmentUnavailableHint": "Questa versione non contiene un'analisi sufficientemente fondata per questo articolo.",
-    "noAssessmentCommentary": "Non un resoconto dell'evento ma un contributo sul tema – perciò senza analisi.",
-    "sameNewsroomNote": "Altro articolo di questa redazione – l'analisi sopra vale per tutta la sua copertura.",
     "share": "Condividi",
-    "linkCopied": "Link copiato"
+    "linkCopied": "Link copiato",
+    "paywalledHint": "Questo articolo è dietro un paywall. Non lo aggiriamo: abbiamo letto solo titolo e sommario, che l'editore stesso mostra pubblicamente.",
+    "opinionHint": "Un pezzo d'opinione: commento, editoriale o rubrica in cui la redazione sostiene una posizione. Conta nella copertura di questa redazione.",
+    "firstToReportHint": "Questa redazione è stata la prima, tra quelle mostrate qui, a riferire dell'evento.",
+    "commentaryAssessment": "La nostra lettura del commento",
+    "moreFromNewsroom": "{n} altro articolo di questa redazione | {n} altri articoli di questa redazione",
+    "deskReadingNote": "Una lettura per tutti i {n} articoli di questa redazione.",
+    "assessmentUnavailablePaywalled": "Dietro il paywall avevamo solo titolo e sommario – troppo poco per una lettura affidabile."
   },
   "outlet": {
     "owner": "Proprietario",

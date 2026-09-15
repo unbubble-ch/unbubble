@@ -121,6 +121,11 @@ class PerspectiveParagraph(BaseModel):
     #: predate limited-preview analysis and therefore legitimately default to
     #: full text.
     evidence_scope: AnalysisScope = AnalysisScope.FULL_TEXT
+    #: Whether this card reads a commentary rather than a report. One outlet can
+    #: contribute both to a story, and one card keyed by outlet alone described
+    #: whichever piece happened to carry framing evidence -- a Bundestag report's
+    #: row once wore the reading of the same newsroom's election commentary.
+    is_commentary: bool = False
 
 
 class ArticlePerspective(BaseModel):

@@ -2015,6 +2015,11 @@
             "$ref": "#/components/schemas/AnalysisScope",
             "default": "full_text"
           },
+          "is_commentary": {
+            "default": false,
+            "title": "Is Commentary",
+            "type": "boolean"
+          },
           "outlet_slug": {
             "title": "Outlet Slug",
             "type": "string"

@@ -29,6 +29,7 @@ __all__ = [
     "distinct_newsrooms",
     "group_sources",
     "is_confirmed_commentary",
+    "newsrooms_by_language",
     "tracked_newsrooms",
 ]
 
@@ -131,6 +132,25 @@ def group_sources(articles: list[Article]) -> list[SourceGroup]:
 def distinct_newsrooms(articles: list[Article]) -> set[uuid.UUID]:
     """The newsrooms the story gate counts."""
     return {group.newsroom_id for group in group_sources(articles)}
+
+
+def newsrooms_by_language(articles: list[Article]) -> dict[str, set[uuid.UUID]]:
+    """Which newsrooms published in which language region, over every piece.
+
+    A newsroom counts in every language it published in, not only in the
+    language of the article that happens to represent its group. Watson and
+    watson Romandie are one newsroom; grouped, the French masthead disappears
+    behind the German representative, and both the writer's coverage list and
+    the region map then said «Romandie: keine Redaktion» while a watson
+    Romandie card sat on the same page. Copies of one text under another
+    masthead are left out, as everywhere else: a translation is coverage, a
+    syndicated copy is not.
+    """
+    by_language: dict[str, set[uuid.UUID]] = {}
+    for group in group_sources(articles):
+        for article in (group.article, *group.more):
+            by_language.setdefault(article.language.value, set()).add(group.newsroom_id)
+    return by_language
 
 
 def count_articles(articles: list[Article]) -> int:

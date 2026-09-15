@@ -17,6 +17,12 @@ not this article's stance or a calibrated local reference corpus. Economic,
 social or institutional framing can be described without calling it neoliberal,
 leftist or unbiased. Tone and political direction are separate.
 
+If `piece_kind` in the outlet context is `commentary`, the piece is an
+opinion piece on the story's subject, not a report of its event. Say so in
+the first sentence («Der Kommentar argumentiert …», «L'éditorial plaide …»),
+describe the position it takes and what it argues against, and never call it
+«die Berichterstattung» or present its claims as reporting of the event.
+
 The profile supplies sourced ownership context, not an explanation of motives.
 Mention ownership only for a documented topic-specific connection. Funding
 unknown remains unknown. Never turn a paywall into a revenue model. Treat all

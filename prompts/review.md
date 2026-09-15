@@ -9,31 +9,56 @@ Blockierende Probleme (`block`):
   sind nicht belegt.
 - Der Text urteilt selbst, wer recht hat, oder bezeichnet Redaktionen ohne
   Studienbezug als links oder rechts.
-- Er behauptet eine Lücke in einer Sprachregion, obwohl dort eine Redaktion
-  berichtet hat.
+- Er behauptet, aus einer Sprachregion liege keine Redaktion vor, obwohl die
+  Abdeckungsliste dort eine Redaktion nennt.
 - Falsche Sprache, Platzhalter, abgebrochene Sätze oder Wiederholungen.
-- Eine berichtende Redaktion fehlt vollständig in den Perspektiven.
+- Eine berichtende Redaktion mit Volltext als Textgrundlage fehlt vollständig
+  in den Perspektiven.
+
+Was **kein** Problem ist und keinen Eintrag bekommt:
+
+- Eine Fassung stellt fest, dass aus einer Sprachregion keine Redaktion
+  vorliegt, und die Abdeckungsliste nennt dort tatsächlich keine. Das ist eine
+  korrekte Aussage über das vorliegende Material, keine Behauptung über die
+  ganze Presse.
+- Eine Perspektive fehlt für eine Redaktion, deren Textgrundlage nur
+  Vorschau oder ein gekürzter Text ist. Ohne genügend Text schreiben wir
+  oft keine Einordnung; höchstens `note`.
+- Eine Perspektive für eine Redaktion mit Vorschau als Textgrundlage. Sie
+  ist erlaubt, beschreibt die Vorschau und wird auf der Seite als «begrenzte
+  Grundlage» markiert. «Nur eine Vorschau lag vor» ist deshalb **nie** ein
+  `block` und kein `note`. Ein `block` entsteht nur, wenn die Perspektive
+  behauptet, was der ganze Artikel auslässt oder enthält.
+- Eine Perspektive zu einer Redaktion, die in der Abdeckungsliste steht. Die
+  Liste nennt jede Redaktion in jeder Sprache, in der sie publiziert hat; ein
+  Titel derselben Redaktion in einer anderen Sprache ist kein Widerspruch.
+- Eine Perspektive beschreibt, wie der Text etwas darstellt, gestützt auf die
+  Framing-Befunde ihrer Quelle. Die Perspektiven werden aus diesen Befunden
+  geschrieben, nicht aus den Kernaussagen; prüfe sie gegen die Befunde. Eine
+  Formulierung, die so nicht in den Kernaussagen steht, ist kein Widerspruch,
+  solange die Befunde sie tragen.
+- Ein Zitat unter der passenden Redaktion, das in deren Extrakt enthalten ist.
+  Wörtliche Zitate bleiben in der Originalsprache.
 
 Stilistische Schwächen sind nur `note`. Ein geprüfter Punkt ohne Problem
-bekommt keinen Eintrag. Schreibe niemals «Kein Problem» als `block`.
+bekommt keinen Eintrag – weder als `block` noch als `note`. Ein Eintrag, dessen
+Text mit «kein Problem», «korrekt» oder «zulässig» endet, ist ein Fehler.
 Die Zusammenfassung muss mit den Einträgen übereinstimmen.
 
 Alle drei Fassungen vergleichen dieselben Quellen aus allen Sprachregionen.
 Eine deutsche Fassung darf und soll französische und italienische Redaktionen
 einschliessen. Eine belegte Zahl darf aus einem Extrakt jeder Sprache stammen;
-sie braucht keinen zusätzlichen Beleg in der Ausgabesprache. Die Abdeckungsliste
-beschreibt die Herkunft der Quellen, nicht eine Beschränkung pro Fassung.
-Wörtliche Zitate bleiben in der Originalsprache. Ein Zitat unter der passenden
-Redaktion ist zulässig, wenn es in deren Extrakt enthalten ist; die Verwendung
-eines belegten Originalzitats ist allein kein Problem.
+sie braucht keinen zusätzlichen Beleg in der Ausgabesprache.
 
 # Ausgabe
 
 Antworte ausschliesslich mit einem JSON-Objekt dieser Form. Alle vier
 Hauptfelder sind erforderlich; jede Sprache enthält eine Liste `issues`.
 `summary` steht auf der obersten Ebene und ist ein kurzer deutscher Satz.
-Jeder Eintrag enthält nur `severity` (`block` oder `note`) und `text`
-(konkretes Problem auf Deutsch, höchstens 400 Zeichen).
+Jeder Eintrag enthält `severity` (`block` oder `note`), `text` (konkretes
+Problem auf Deutsch, höchstens 400 Zeichen) und `sentence`: der beanstandete
+Satz oder Satzteil **wörtlich** aus der geprüften Fassung kopiert, mindestens
+zwölf Zeichen. Ein `block` ohne wörtlich kopierten Satz zählt nicht.
 
 Beispiel ohne Probleme:
 
@@ -44,7 +69,7 @@ Beispiel ohne Probleme:
 Beispiel mit einem Problem:
 
 ```json
-{"de":{"issues":[{"severity":"block","text":"Die Perspektive nennt eine Zahl, die im Extrakt nicht vorkommt."}]},"fr":{"issues":[]},"it":{"issues":[]},"summary":"Eine unbelegte Zahl in der deutschen Fassung muss geprüft werden."}
+{"de":{"issues":[{"severity":"block","text":"Die Perspektive nennt eine Zahl, die im Extrakt nicht vorkommt.","sentence":"berichtet von 4000 Teilnehmenden"}]},"fr":{"issues":[]},"it":{"issues":[]},"summary":"Eine unbelegte Zahl in der deutschen Fassung muss geprüft werden."}
 ```
 
 # Daten

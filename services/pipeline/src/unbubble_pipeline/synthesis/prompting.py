@@ -22,7 +22,7 @@ from unbubble_core.config import Settings
 from unbubble_core.enums import AnalysisScope, Language, RatingDimension
 from unbubble_core.models import Outlet, Story
 from unbubble_core.ratings import bucket_of
-from unbubble_core.sources import group_sources, is_confirmed_commentary
+from unbubble_core.sources import is_confirmed_commentary, newsrooms_by_language
 from unbubble_pipeline.synthesis.framing_inputs import profile_for, stable
 
 log = structlog.get_logger(__name__)
@@ -342,10 +342,13 @@ def coverage_breakdown(story: Story) -> tuple[str, set[str]]:
     """
     articles = [membership.article for membership in story.story_articles]
     articles += [link.article for link in story.commentary if is_confirmed_commentary(link.article)]
-    groups = group_sources(articles)
+    # One rule with the API's region map (`unbubble_core.sources`): a newsroom
+    # counts in every language it published in, so a second masthead in
+    # another language cannot vanish behind the group's representative.
+    names = {a.outlet.newsroom_id: a.outlet.newsroom.name for a in articles}
     by_region: dict[str, list[str]] = {code: [] for code in REGION_NAMES}
-    for group in groups:
-        by_region.setdefault(group.article.language.value, []).append(group.outlet.newsroom.name)
+    for code, newsroom_ids in newsrooms_by_language(articles).items():
+        by_region.setdefault(code, []).extend(names[n] for n in newsroom_ids if n in names)
 
     lines = []
     for code, name in REGION_NAMES.items():

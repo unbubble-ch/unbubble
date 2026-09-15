@@ -91,6 +91,9 @@ class Perspective(DisplaySchema):
     #: In its original language, with a translation in the paragraph.
     quote: str | None = None
     evidence_scope: AnalysisScope = AnalysisScope.FULL_TEXT
+    #: The card reads a commentary on the subject, not a report of the event.
+    #: Older rows predate the distinction and default to a report.
+    is_commentary: bool = False
 
 
 class SynthesisRead(DisplaySchema):

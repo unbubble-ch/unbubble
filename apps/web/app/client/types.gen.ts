@@ -1277,6 +1277,10 @@ export type PaywallModel = 'free' | 'metered' | 'hard';
 export type Perspective = {
     evidence_scope?: AnalysisScope;
     /**
+     * Is Commentary
+     */
+    is_commentary?: boolean;
+    /**
      * Outlet Slug
      */
     outlet_slug: string;

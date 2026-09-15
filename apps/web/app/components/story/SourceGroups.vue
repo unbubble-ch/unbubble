@@ -154,21 +154,48 @@ const groups = computed<Group[]>(() => {
   })
 })
 
+interface Desk {
+  /** The article that leads the block: the newsroom's first row in this order. */
+  entry: StoryMember
+  /** Further pieces from the same newsroom, shown compactly under the lead. */
+  more: StoryMember[]
+  perspective?: ReturnType<typeof perspectiveFor>
+}
+
 /**
- * The reading is written once per newsroom, so it is shown once per newsroom
- * in a group -- on its first row -- and later rows of the same desk carry a
- * note instead. Repeating the identical paragraph under two Tages-Anzeiger
- * articles read as a per-article verdict that had been copied.
+ * One block per newsroom, not one row per article.
+ *
+ * The reading is written once per newsroom, so the page used to show it on
+ * the newsroom's first row and print a note on every later row of the same
+ * desk saying the reading above applied. Three Blick rows separated by rules,
+ * each with its own right-hand column, read as three verdicts of which two
+ * were missing. Here the desk is the unit: the lead article, its further
+ * pieces beneath it in a compact list, and one reading beside the whole
+ * block that says how many articles it covers.
+ *
+ * A commentary is a desk of its own with its own reading -- the pipeline
+ * writes a card for it from the position the piece argues, and hiding that
+ * card «by design» left the reader guessing what the commentary said.
  */
-function rows(group: Group): { entry: StoryMember, perspective?: ReturnType<typeof perspectiveFor>, followUp: boolean }[] {
-  const seen = new Set<string>()
-  return group.entries.map((entry) => {
-    if (entry.commentary) return { entry, followUp: false }
+function desks(group: Group): Desk[] {
+  const byNewsroom = new Map<string, Desk>()
+  const out: Desk[] = []
+  for (const entry of group.entries) {
+    if (entry.commentary) {
+      out.push({ entry, more: [], perspective: perspectiveFor(entry) })
+      continue
+    }
     const newsroom = entry.source.newsroom.id
-    const followUp = seen.has(newsroom)
-    seen.add(newsroom)
-    return { entry, perspective: followUp ? undefined : perspectiveFor(entry), followUp }
-  })
+    const desk = byNewsroom.get(newsroom)
+    if (desk) {
+      desk.more.push(entry)
+      continue
+    }
+    const fresh: Desk = { entry, more: [], perspective: perspectiveFor(entry) }
+    byNewsroom.set(newsroom, fresh)
+    out.push(fresh)
+  }
+  return out
 }
 
 // No fold. Five-then-«show more» hid Blick -- the lowest-rated title sorts
@@ -262,18 +289,18 @@ function rows(group: Group): { entry: StoryMember, perspective?: ReturnType<type
         <div class="divide-y divide-default">
           <template v-if="group.entries.length">
             <div
-              v-for="row in rows(group)"
-              :key="row.entry.key"
-              :class="passes(row.entry.source.outlet) ? '' : 'opacity-45 transition-opacity hover:opacity-100'"
+              v-for="desk in desks(group)"
+              :key="desk.entry.key"
+              :class="passes(desk.entry.source.outlet) ? '' : 'opacity-45 transition-opacity hover:opacity-100'"
             >
               <SourceEntry
-                :source="row.entry.source"
-                :article="row.entry.article"
-                :perspective="row.perspective"
+                :source="desk.entry.source"
+                :article="desk.entry.article"
+                :more="desk.more.map(m => m.article)"
+                :perspective="desk.perspective"
                 :show="lens === 'position' ? 'region' : lens === 'region' ? 'position' : 'both'"
-                :first="!row.entry.commentary && row.entry.article.id === firstReporterId"
-                :commentary="row.entry.commentary"
-                :follow-up="row.followUp"
+                :first="!desk.entry.commentary && (desk.entry.article.id === firstReporterId || desk.more.some(m => m.article.id === firstReporterId))"
+                :commentary="desk.entry.commentary"
               />
             </div>
           </template>

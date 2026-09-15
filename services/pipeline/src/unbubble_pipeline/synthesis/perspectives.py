@@ -33,7 +33,7 @@ PERSPECTIVE_MAX_OUTPUT_TOKENS = 512
 
 #: What one worker hands back: the newsroom, its answer and call result, why it
 #: failed if it did, and what the model was allowed to read.
-_Outcome = tuple[str, Any, Any, Exception | None, AnalysisScope | None]
+_Outcome = tuple[str, bool, Any, Any, Exception | None, AnalysisScope | None]
 
 
 def perspectives_for(
@@ -75,10 +75,10 @@ def perspectives_for(
     # Only the model calls run in threads. `record()` and the session stay on
     # the calling thread: a SQLAlchemy Session is not thread-safe, and the
     # ordering of the log rows is worth nothing next to the risk.
-    def call(slug: str, entries: list[dict[str, Any]]) -> _Outcome:
+    def call(slug: str, kind: bool, entries: list[dict[str, Any]]) -> _Outcome:
         request = policy.perspective_request(slug, entries, language)
         if request is None:
-            return slug, None, None, ValueError("No usable framing evidence"), None
+            return slug, kind, None, None, ValueError("No usable framing evidence"), None
         scope = request.scope
         # The paragraph must be in the requested language. GLM answered one
         # perspective in Chinese (2026-08-28) and nothing checked: the section
@@ -105,10 +105,10 @@ def perspectives_for(
                     ),
                 )
             except Exception as exc:  # noqa: BLE001  # handed back to the caller, which records it in llm_call
-                return slug, None, None, exc, scope
+                return slug, kind, None, None, exc, scope
             detected = detect(output.text)
             if detected is None or detected == language:
-                return slug, output, result, None, scope
+                return slug, kind, output, result, None, scope
             log.warning(
                 "perspective.wrong_language",
                 story=story.slug,
@@ -123,21 +123,30 @@ def perspectives_for(
         wrong = detected.value if detected is not None else "?"
         return (
             slug,
+            kind,
             None,
             None,
             RuntimeError(f"perspective in {wrong!r}, not {language.value!r}"),
             scope,
         )
 
-    work = [(slug, entries) for slug, entries in snapshot["outlets"].items() if entries]
+    # One card per outlet *and kind*: a newsroom's report and its commentary on
+    # the same story are different pieces read for different things, and one
+    # card for both described whichever happened to carry framing evidence.
+    work: list[tuple[str, bool, list[dict[str, Any]]]] = []
+    for slug, entries in snapshot["outlets"].items():
+        for kind in (False, True):
+            of_kind = [e for e in entries if bool(e.get("is_commentary")) is kind]
+            if of_kind:
+                work.append((slug, kind, of_kind))
     if not work:
         return []
 
     with ThreadPoolExecutor(max_workers=max(1, settings.llm_concurrency)) as pool:
-        done = list(pool.map(lambda pair: call(*pair), work))
+        done = list(pool.map(lambda item: call(*item), work))
 
     written: list[PerspectiveParagraph] = []
-    for slug, output, result, exc, scope in done:
+    for slug, kind, output, result, exc, scope in done:
         if exc is not None:
             record(
                 session,
@@ -155,6 +164,7 @@ def perspectives_for(
                 text=output.text,
                 quote=output.quote,
                 evidence_scope=scope or AnalysisScope.FULL_TEXT,
+                is_commentary=kind,
             )
         )
 

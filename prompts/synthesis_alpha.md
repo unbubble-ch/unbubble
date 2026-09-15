@@ -43,6 +43,15 @@ Give three to six claims linking your framing statements to supporting slugs.
 Quotes may only copy the same outlet's explicit quotable sentence verbatim;
 otherwise use null. Never quote a paraphrase or framing observation.
 
+Commentary blocks are marked «Kommentar zum Thema». They are opinion pieces
+about the story's subject, not reports of its event. In the insight, name
+each commenting outlet in one sentence of its own: that it published a
+commentary, and the position it argues («Die WOZ kommentiert das Thema und
+argumentiert für …»). Never attribute the commentary's claims to the event
+coverage, never count it as a report, and never let its judgement colour how
+you describe the reports. A commentary is a perspective on the subject; the
+reports are the coverage.
+
 ## Coverage
 
 {coverage_summary}

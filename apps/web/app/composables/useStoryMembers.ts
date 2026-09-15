@@ -86,10 +86,6 @@ export function useStoryMembers(story: Ref<StoryDetail | null | undefined>) {
   const opinionCount = computed(() => reports.value.filter(m => m.article.is_opinion).length)
   const paywalledCount = computed(() => reports.value.filter(m => m.article.paywalled).length)
 
-  const perspectiveBySlug = computed<Record<string, Perspective>>(() =>
-    Object.fromEntries((story.value?.synthesis?.perspectives ?? []).map(p => [p.outlet_slug, p]))
-  )
-
   /** Outlet slug -> newsroom id, for every masthead this story knows. */
   const newsroomOf = computed<Record<string, string>>(() => {
     const out: Record<string, string> = {}
@@ -107,11 +103,21 @@ export function useStoryMembers(story: Ref<StoryDetail | null | undefined>) {
    * newsroom.
    */
   function perspectiveFor(member: StoryMember): Perspective | undefined {
+    // A newsroom's report and its commentary get separate cards; a row takes
+    // the card of its own kind. Cards written before the distinction carry no
+    // kind and read as reports, so a commentary row falls back to them rather
+    // than to nothing.
+    const all = story.value?.synthesis?.perspectives ?? []
+    const ofKind = (candidates: Perspective[]) =>
+      candidates.find(p => Boolean(p.is_commentary) === member.commentary) ?? candidates[0]
     const own = member.article.outlet?.slug
-    const direct = (own && perspectiveBySlug.value[own]) || perspectiveBySlug.value[member.source.outlet.slug]
-    if (direct) return direct
+    const slugs = [own, member.source.outlet.slug].filter((s): s is string => Boolean(s))
+    for (const slug of slugs) {
+      const direct = ofKind(all.filter(p => p.outlet_slug === slug))
+      if (direct) return direct
+    }
     const newsroom = member.source.newsroom.id
-    return Object.values(perspectiveBySlug.value).find(p => newsroomOf.value[p.outlet_slug] === newsroom)
+    return ofKind(all.filter(p => newsroomOf.value[p.outlet_slug] === newsroom))
   }
 
   /**

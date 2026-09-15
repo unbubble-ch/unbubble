@@ -11,7 +11,12 @@ from datetime import UTC, datetime, timedelta
 
 from unbubble_core.enums import Cadence, Language, PaywallModel
 from unbubble_core.models import Article, Newsroom, Outlet, Owner
-from unbubble_core.sources import count_articles, distinct_newsrooms, group_sources
+from unbubble_core.sources import (
+    count_articles,
+    distinct_newsrooms,
+    group_sources,
+    newsrooms_by_language,
+)
 
 BASE = datetime(2026, 8, 21, 6, 0, tzinfo=UTC)
 
@@ -218,4 +223,21 @@ def test_a_newsrooms_own_update_is_not_counted_but_a_syndicated_copy_is() -> Non
     ]
 
     assert count_articles(articles) == 4
+    assert len(distinct_newsrooms(articles)) == 2
+
+
+def test_a_newsroom_counts_in_every_language_it_published_in() -> None:
+    """Watson and watson Romandie are one newsroom. Grouped, the French masthead
+    disappeared behind the German representative, and the coverage list said
+    «Romandie: keine Redaktion» beside a watson Romandie card."""
+    watson = make_outlet("watson", newsroom="watson")
+    romandie = make_outlet("watson-romandie", newsroom="watson")
+    romandie.language = Language.FR
+    nzz = make_outlet("nzz")
+    articles = [make_article(watson, 0), make_article(nzz, 5), make_article(romandie, 10)]
+    articles[2].language = Language.FR
+
+    regions = newsrooms_by_language(articles)
+
+    assert {code: len(ids) for code, ids in regions.items()} == {"de": 2, "fr": 1}
     assert len(distinct_newsrooms(articles)) == 2

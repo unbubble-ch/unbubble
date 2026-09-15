@@ -181,6 +181,12 @@ class PrivateAlphaPolicy(ReleasePolicy):
                     {
                         **representative.get("profile", {}),
                         "article_headline": representative["title"],
+                        # A commentary is read for the position it argues, a
+                        # report for how it frames the event; the card prompt
+                        # branches on this word (docs/decisions/0012).
+                        "piece_kind": (
+                            "commentary" if representative.get("is_commentary") else "report"
+                        ),
                     }
                 ),
                 language=LANGUAGE_NAMES[language],

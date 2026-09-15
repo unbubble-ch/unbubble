@@ -53,10 +53,15 @@
     "firstReporter": "Premier à couvrir",
     "assessmentUnavailable": "Pas d’analyse",
     "assessmentUnavailableHint": "Cette version ne contient pas d’analyse suffisamment étayée pour cet article.",
-    "noAssessmentCommentary": "Pas un compte rendu de l'événement mais une contribution au sujet – donc sans analyse.",
-    "sameNewsroomNote": "Autre article de cette rédaction – l'analyse ci-dessus vaut pour l'ensemble de sa couverture.",
     "share": "Partager",
-    "linkCopied": "Lien copié"
+    "linkCopied": "Lien copié",
+    "paywalledHint": "Cet article est derrière un mur payant. Nous ne le contournons pas : nous n'avons lu que le titre et le chapeau que l'éditeur montre lui-même publiquement.",
+    "opinionHint": "Un article d'opinion : commentaire, éditorial ou chronique dans lequel la rédaction défend une position. Il compte dans la couverture de cette rédaction.",
+    "firstToReportHint": "Cette rédaction a été la première, parmi celles montrées ici, à rapporter l'événement.",
+    "commentaryAssessment": "Notre lecture du commentaire",
+    "moreFromNewsroom": "{n} autre article de cette rédaction | {n} autres articles de cette rédaction",
+    "deskReadingNote": "Une lecture pour les {n} articles de cette rédaction.",
+    "assessmentUnavailablePaywalled": "Derrière le mur payant, nous n'avions que le titre et le chapeau – trop peu pour une lecture fiable."
   },
   "outlet": {
     "owner": "Propriétaire",

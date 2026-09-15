@@ -21,12 +21,23 @@ def test_alpha_publishes_despite_advisory_objection_or_outage(monkeypatch, failu
         source_revision=1,
         story_articles=[object(), object()],
     )
-    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1)
+    draft = SimpleNamespace(
+        id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1, output_md=""
+    )
     client = Mock()
+    # A block has to point at the words it objects to, or it is a note; the
+    # draft text is what the grounding check reads.
+    draft.output_md = "Die Interpretation der Zahlen ist strittig und wird nicht belegt."
     verdict = triage.ReviewVerdict(
         summary="Concern",
         de=triage.LanguageVerdict(
-            issues=[triage.Issue(severity="block", text="Interpretation disputed")]
+            issues=[
+                triage.Issue(
+                    severity="block",
+                    text="Interpretation disputed",
+                    sentence="Interpretation der Zahlen ist strittig",
+                )
+            ]
         ),
     )
     if failure:
@@ -70,7 +81,9 @@ def test_budget_cap_skips_advisory_not_publication():
         source_revision=1,
         story_articles=[object(), object()],
     )
-    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1)
+    draft = SimpleNamespace(
+        id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1, output_md=""
+    )
     client = Mock()
     result = triage.triage_story(
         Mock(),
@@ -92,7 +105,9 @@ def test_reviewed_mode_does_not_publish_on_advisory_outage(monkeypatch):
         source_revision=1,
         story_articles=[object(), object()],
     )
-    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1)
+    draft = SimpleNamespace(
+        id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1, output_md=""
+    )
     client = Mock()
     client.structured.side_effect = RuntimeError("Unavailable")
     monkeypatch.setattr(triage, "build_input", lambda *_: ("test", "version"))
@@ -114,7 +129,9 @@ def test_triage_refuses_drafts_from_an_older_source_set():
     story = SimpleNamespace(
         id=uuid.uuid4(), slug="test", status=StoryStatus.CANDIDATE, source_revision=2
     )
-    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1)
+    draft = SimpleNamespace(
+        id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1, output_md=""
+    )
     client = Mock()
 
     assert (
@@ -143,7 +160,9 @@ def test_a_single_voice_story_waits_for_a_person_even_in_alpha(monkeypatch):
         source_revision=1,
         story_articles=[object()],
     )
-    draft = SimpleNamespace(id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1)
+    draft = SimpleNamespace(
+        id=uuid.uuid4(), status=SynthesisStatus.DRAFT, source_revision=1, output_md=""
+    )
     client = Mock()
     client.structured.return_value = (
         triage.ReviewVerdict(summary="fine", de=triage.LanguageVerdict(issues=[])),

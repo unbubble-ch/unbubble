@@ -53,10 +53,15 @@
     "firstReporter": "Zuerst berichtet",
     "assessmentUnavailable": "Keine Einordnung",
     "assessmentUnavailableHint": "Für diesen Artikel liegt in dieser Fassung keine belastbare Einordnung vor.",
-    "noAssessmentCommentary": "Kein Bericht über das Ereignis, sondern ein Beitrag zum Thema – darum ohne Einordnung.",
-    "sameNewsroomNote": "Weiterer Artikel dieser Redaktion – die Einordnung oben gilt für ihre gesamte Berichterstattung.",
     "share": "Teilen",
-    "linkCopied": "Link kopiert"
+    "linkCopied": "Link kopiert",
+    "paywalledHint": "Dieser Artikel steht hinter einer Bezahlschranke. Wir umgehen sie nicht: gelesen haben wir nur Titel und Vorschautext, die der Verlag selbst öffentlich zeigt.",
+    "opinionHint": "Ein Meinungsbeitrag: Kommentar, Leitartikel oder Kolumne, in dem die Redaktion eine Haltung vertritt. Er zählt zur Berichterstattung dieser Redaktion.",
+    "firstToReportHint": "Diese Redaktion hat als erste aller hier gezeigten über das Ereignis berichtet.",
+    "commentaryAssessment": "Unsere Einordnung des Kommentars",
+    "moreFromNewsroom": "{n} weiterer Artikel dieser Redaktion | {n} weitere Artikel dieser Redaktion",
+    "deskReadingNote": "Eine Einordnung für alle {n} Artikel dieser Redaktion.",
+    "assessmentUnavailablePaywalled": "Hinter der Bezahlschranke lagen uns nur Titel und Vorschau vor – zu wenig für eine belastbare Einordnung."
   },
   "outlet": {
     "owner": "Eigentümer",
