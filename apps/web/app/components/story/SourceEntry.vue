@@ -218,92 +218,60 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
            a rule between them: one desk, one reading. Its commentary sits in
            the same list, tagged, so a reader sees the newsroom's reporting and
            its opinion together without the two being counted alike. -->
-      <!-- One tone down from the lead: regular-weight serif in the muted ink,
-           no label. The indent and the rule say "same desk"; a caps label on
-           top competed with the lead headline for attention (owner, 2026-09-15). -->
-      <div
+      <!-- The desk's further pieces follow the lead's own anatomy one size
+           down: a meta line with the tags at the left and the age at the right
+           edge, then the headline in the serif. Each piece carries its own
+           short rule with a gap to the next, so they read as distinct items,
+           and nothing is greyed -- on this page grey means "already read". -->
+      <ul
         v-if="more.length || commentaries.length"
-        class="mt-4 border-l border-default pl-4"
+        class="mt-4 space-y-3"
       >
-        <ul
-          v-if="more.length"
-          class="space-y-2"
+        <li
+          v-for="item in [...more, ...commentaries]"
+          :key="item.id"
+          class="border-l border-default pl-4"
         >
-          <li
-            v-for="item in more"
-            :key="item.id"
-            class="text-read leading-snug"
-          >
-            <a
-              :href="item.url"
-              target="_blank"
-              rel="noopener"
-              class="prose-serif hover:underline decoration-1 underline-offset-4"
-              :class="isArticleRead(item.id) ? 'text-dimmed' : 'text-ink-700'"
-              :lang="item.title_translated ? locale : item.language"
-              @click="markArticle(item.id)"
-              @auxclick="markArticle(item.id)"
-            >{{ item.title_translated || item.title }}</a>
-            <span class="ml-2 inline-flex items-baseline gap-2 whitespace-nowrap align-baseline">
-              <UTooltip
-                v-if="item.is_opinion"
-                :text="$t('story.opinionHint')"
-              >
-                <span :class="`${TAG} text-muted`">{{ $t('story.opinion') }}</span>
-              </UTooltip>
-              <UTooltip
-                v-if="item.paywalled"
-                :text="$t('story.paywalledHint')"
-              >
-                <span :class="`${TAG} text-muted`">{{ $t('story.paywalled') }}</span>
-              </UTooltip>
-              <span
-                v-if="ageOf(item)"
-                class="text-meta tabular-nums text-muted"
-              >{{ ageOf(item) }}</span>
-            </span>
-          </li>
-        </ul>
-        <!-- The commentary follows the reports after a breath; its tag says
-             what it is, so it needs no heading of its own. -->
-        <ul
-          v-if="commentaries.length"
-          class="space-y-2"
-          :class="more.length ? 'mt-3' : ''"
-        >
-          <li
-            v-for="item in commentaries"
-            :key="item.id"
-            class="text-read leading-snug"
-          >
-            <a
-              :href="item.url"
-              target="_blank"
-              rel="noopener"
-              class="prose-serif hover:underline decoration-1 underline-offset-4"
-              :class="isArticleRead(item.id) ? 'text-dimmed' : 'text-ink-700'"
-              :lang="item.title_translated ? locale : item.language"
-              @click="markArticle(item.id)"
-              @auxclick="markArticle(item.id)"
-            >{{ item.title_translated || item.title }}</a>
-            <span class="ml-2 inline-flex items-baseline gap-2 whitespace-nowrap align-baseline">
-              <UTooltip :text="$t('story.commentaryHint')">
-                <span :class="`${TAG} text-muted`">{{ $t('story.commentary') }}</span>
-              </UTooltip>
-              <UTooltip
-                v-if="item.paywalled"
-                :text="$t('story.paywalledHint')"
-              >
-                <span :class="`${TAG} text-muted`">{{ $t('story.paywalled') }}</span>
-              </UTooltip>
-              <span
-                v-if="ageOf(item)"
-                class="text-meta tabular-nums text-muted"
-              >{{ ageOf(item) }}</span>
-            </span>
-          </li>
-        </ul>
-      </div>
+          <div class="flex items-center gap-x-2 text-meta text-muted">
+            <UTooltip
+              v-if="commentaries.includes(item)"
+              :text="$t('story.commentaryHint')"
+            >
+              <span :class="TAG">{{ $t('story.commentary') }}</span>
+            </UTooltip>
+            <UTooltip
+              v-else-if="item.is_opinion"
+              :text="$t('story.opinionHint')"
+            >
+              <span :class="TAG">{{ $t('story.opinion') }}</span>
+            </UTooltip>
+            <UTooltip
+              v-if="item.paywalled"
+              :text="$t('story.paywalledHint')"
+            >
+              <span :class="TAG">{{ $t('story.paywalled') }}</span>
+            </UTooltip>
+            <span
+              v-if="isArticleRead(item.id)"
+              class="text-dimmed"
+            >{{ $t('story.read') }}</span>
+            <span
+              v-if="ageOf(item)"
+              class="ml-auto shrink-0 tabular-nums"
+            >{{ ageOf(item) }}</span>
+          </div>
+          <a
+            :href="item.url"
+            target="_blank"
+            rel="noopener"
+            class="headline mt-1 block text-read hover:underline decoration-1 underline-offset-4"
+            :class="isArticleRead(item.id) ? 'text-muted' : 'text-default'"
+            :lang="item.title_translated ? locale : item.language"
+            @click="markArticle(item.id)"
+            @auxclick="markArticle(item.id)"
+          >{{ item.title_translated || item.title }}</a>
+        </li>
+      </ul>
     </div>
 
     <!-- unbubble's reading, beside it and labelled. -->
