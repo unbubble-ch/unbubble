@@ -59,10 +59,8 @@
     "opinionHint": "Un article d'opinion : commentaire, éditorial ou chronique dans lequel la rédaction défend une position. Il compte dans la couverture de cette rédaction.",
     "firstToReportHint": "Cette rédaction a été la première, parmi celles montrées ici, à rapporter l'événement.",
     "commentaryAssessment": "Notre lecture du commentaire",
-    "moreFromNewsroom": "{n} autre article de cette rédaction | {n} autres articles de cette rédaction",
     "deskReadingNote": "Une lecture pour les {n} articles de cette rédaction.",
-    "assessmentUnavailablePaywalled": "Derrière le mur payant, nous n'avions que le titre et le chapeau – trop peu pour une lecture fiable.",
-    "commentaryFromNewsroom": "{n} commentaire de cette rédaction | {n} commentaires de cette rédaction"
+    "assessmentUnavailablePaywalled": "Derrière le mur payant, nous n'avions que le titre et le chapeau – trop peu pour une lecture fiable."
   },
   "outlet": {
     "owner": "Propriétaire",

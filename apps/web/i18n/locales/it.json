@@ -59,10 +59,8 @@
     "opinionHint": "Un pezzo d'opinione: commento, editoriale o rubrica in cui la redazione sostiene una posizione. Conta nella copertura di questa redazione.",
     "firstToReportHint": "Questa redazione è stata la prima, tra quelle mostrate qui, a riferire dell'evento.",
     "commentaryAssessment": "La nostra lettura del commento",
-    "moreFromNewsroom": "{n} altro articolo di questa redazione | {n} altri articoli di questa redazione",
     "deskReadingNote": "Una lettura per tutti i {n} articoli di questa redazione.",
-    "assessmentUnavailablePaywalled": "Dietro il paywall avevamo solo titolo e sommario – troppo poco per una lettura affidabile.",
-    "commentaryFromNewsroom": "{n} commento di questa redazione | {n} commenti di questa redazione"
+    "assessmentUnavailablePaywalled": "Dietro il paywall avevamo solo titolo e sommario – troppo poco per una lettura affidabile."
   },
   "outlet": {
     "owner": "Proprietario",
