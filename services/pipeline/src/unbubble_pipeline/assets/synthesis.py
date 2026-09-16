@@ -31,7 +31,7 @@ from unbubble_pipeline.assets._common import CAP_REACHED, budget_left, fail_if_n
 from unbubble_pipeline.assets.clustering import discover_debates, link_commentary, story_gate
 from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 from unbubble_pipeline.resources import LlmResource, PostgresResource
-from unbubble_pipeline.review import newest_drafts, review_queue
+from unbubble_pipeline.review import newest_drafts, review_queue, standing_versions
 from unbubble_pipeline.synthesis import revision, selection, stage1, stage2, triage
 
 log = structlog.get_logger(__name__)
@@ -350,6 +350,14 @@ def _triage_slug(
     if story is None:
         return "vanished", ""
     drafts = newest_drafts(story)
+    if not drafts:
+        return "skipped", ""
+    # A draft in one language beside published versions in the others is a
+    # complete set for the reviewer: the standing versions fill the gaps.
+    # Left incomplete, such a story was skipped every hour and sat in the
+    # queue until a re-write happened to replace all three (27 stories on the
+    # morning of 2026-09-16, left behind by the previous night's rollbacks).
+    drafts = {**standing_versions(story), **drafts}
     if set(drafts) != {language.value for language in ALL_LANGUAGES}:
         return "skipped", ""
     if triage.already_triaged(drafts):

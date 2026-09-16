@@ -59,6 +59,26 @@ def newest_drafts(story: Story) -> dict[str, Synthesis]:
     return {key: draft for key, draft in drafts.items() if draft.version > published.get(key, 0)}
 
 
+def standing_versions(story: Story) -> dict[str, Synthesis]:
+    """The newest published version per language at the story's current sources.
+
+    Beside `newest_drafts`, this completes a review set: a revision that
+    rewrote one language leaves the other two standing as published versions,
+    and the reviewer must see all three. A set assembled this way is what the
+    release takes as well.
+    """
+    standing: dict[str, Synthesis] = {}
+    for synthesis in story.syntheses:
+        if synthesis.source_revision != story.source_revision:
+            continue
+        if synthesis.status != SynthesisStatus.PUBLISHED:
+            continue
+        key = synthesis.language.value
+        if key not in standing or synthesis.version > standing[key].version:
+            standing[key] = synthesis
+    return standing
+
+
 def draft_fingerprint(drafts: Mapping[str, Synthesis]) -> str:
     """A short digest of exactly which drafts were shown.
 
