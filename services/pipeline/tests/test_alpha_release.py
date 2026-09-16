@@ -179,3 +179,77 @@ def test_a_single_voice_story_waits_for_a_person_even_in_alpha(monkeypatch):
     assert not outcome.published
     assert draft.status == SynthesisStatus.DRAFT
     assert story.status == StoryStatus.CANDIDATE
+
+
+class TestRevisionKeepsTheDraftSetComplete:
+    """A revision that touches two of three languages must not hand the release
+    a two-language set. On the first night, that refusal rolled back the whole
+    story transaction, alpha publication included, and 76 stories sat in the
+    queue by morning, re-triaged and rolled back every hour."""
+
+    def test_unrevised_languages_keep_their_standing_drafts(self, monkeypatch, settings) -> None:  # type: ignore[no-untyped-def]
+        from types import SimpleNamespace
+
+        from unbubble_pipeline.assets import synthesis as asset
+        from unbubble_pipeline.synthesis.triage import Issue, TriageOutcome
+
+        old = {code: SimpleNamespace(language=code, version=1) for code in ("de", "fr", "it")}
+        new_de = SimpleNamespace(language="de", version=2)
+        story = SimpleNamespace(slug="s", syntheses=[])
+        # Only the German draft was revised; `newest_drafts` therefore knows only it.
+        monkeypatch.setattr(asset, "newest_drafts", lambda _story: {"de": new_de})
+        monkeypatch.setattr(
+            asset.revision,
+            "revise_story",
+            lambda *_a, **_k: [SimpleNamespace(kept=True, language="de")],
+        )
+        seen: list[dict[str, object]] = []
+
+        def fake_triage(_session, _story, drafts, *_a, **_k):  # type: ignore[no-untyped-def]
+            seen.append(drafts)
+            return TriageOutcome("s", "approve", True, "fixed")
+
+        monkeypatch.setattr(asset.triage, "triage_story", fake_triage)
+        session = SimpleNamespace(flush=lambda: None, refresh=lambda _s: None)
+        first = TriageOutcome(
+            "s",
+            "raise",
+            True,
+            "one block",
+            blocks={
+                "de": [Issue(severity="block", text="x", sentence="Ein Satz, der falsch ist.")]
+            },
+        )
+
+        rounds, outcome, drafts = asset._revise_until_approved(
+            session,  # type: ignore[arg-type]
+            story,  # type: ignore[arg-type]
+            old,  # type: ignore[arg-type]
+            first,
+            client=None,  # type: ignore[arg-type]
+            settings=settings(),
+            advisory_enabled=True,
+        )
+
+        assert (rounds, outcome.verdict) == (1, "approve")
+        assert set(drafts) == {"de", "fr", "it"}, "complete, so the release can take it"
+        assert drafts["de"] is new_de and drafts["fr"] is old["fr"]
+        assert seen[0] is not old and set(seen[0]) == {"de", "fr", "it"}
+
+    def test_a_published_standing_draft_is_still_triageable(self) -> None:
+        """The unrevised languages were published by the previous round under
+        the alpha policy; the next round must be allowed to review the set."""
+        from types import SimpleNamespace
+
+        from unbubble_core.enums import StoryStatus, SynthesisStatus
+        from unbubble_pipeline.synthesis.triage import _is_triageable
+
+        story = SimpleNamespace(status=StoryStatus.PUBLISHED, source_revision=3)
+        drafts = {
+            "de": SimpleNamespace(status=SynthesisStatus.DRAFT, source_revision=3),
+            "fr": SimpleNamespace(status=SynthesisStatus.PUBLISHED, source_revision=3),
+            "it": SimpleNamespace(status=SynthesisStatus.PUBLISHED, source_revision=3),
+        }
+        assert _is_triageable(story, drafts)  # type: ignore[arg-type]
+        drafts["it"] = SimpleNamespace(status=SynthesisStatus.REJECTED, source_revision=3)
+        assert not _is_triageable(story, drafts)  # type: ignore[arg-type]

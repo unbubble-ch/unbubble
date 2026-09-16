@@ -317,12 +317,15 @@ def _is_triageable(story: Story, drafts: dict[str, Synthesis]) -> bool:
     """Whether these drafts are the current, reviewable set for this story.
 
     A held or retracted story is never revived by a review, and a draft set that
-    is partly published or describes an older source revision is not what the
-    reviewer would be looking at.
+    contains a rejected version or describes an older source revision is not
+    what the reviewer would be looking at.
     """
     if story.status in (StoryStatus.HELD, StoryStatus.RETRACTED):
         return False
-    if not drafts or any(d.status != SynthesisStatus.DRAFT for d in drafts.values()):
+    # A revision round reviews the revised languages beside the standing
+    # drafts of the others, which the previous round may already have
+    # published under the alpha policy; a rejected draft is never reviewed.
+    if not drafts or any(d.status == SynthesisStatus.REJECTED for d in drafts.values()):
         return False
     return all(d.source_revision == story.source_revision for d in drafts.values())
 
