@@ -14,10 +14,12 @@ import type { StorySummary } from '~/client'
  * band for single voices, a 2-1-2-1 rhythm for the latest. The header grammar
  * stays the same throughout; the variety is in the bodies.
  *
- * `carousel` is the fallback rather than a choice a section makes: it catches
+ * `spread` is the fallback rather than a choice a section makes: it catches
  * a lone blind-spot side, which renders full width instead of as a pair, and
  * any section key the API starts sending that the page has no layout for yet
- * (`pages/index.vue`).
+ * (`pages/index.vue`). There is no carousel: nothing on the home page scrolls
+ * sideways or hides behind an arrow (owner, 2026-09-16), and a fixed-width
+ * card row left a lone card on a phone with an empty row beside it.
  *
  * No "and N more" in the heads, and no fold either (owner, 2026-09-02):
  * nothing on the home page hides behind a click. A block shows everything it
@@ -28,8 +30,8 @@ const props = defineProps<{
   title: string
   hint?: string
   stories: StorySummary[]
-  layout?: 'carousel' | 'feature' | 'spread' | 'trilingual' | 'voices' | 'rhythm'
-  /** Show preview images on the tiles (carousel, rhythm; feature has its own rule). */
+  layout?: 'feature' | 'spread' | 'trilingual' | 'voices' | 'rhythm'
+  /** Show preview images on the tiles (rhythm; feature has its own rule). */
   image?: boolean
   /** Head the column with the map: one region lit, or all three ('all'). */
   region?: Locale | 'all'
@@ -42,7 +44,7 @@ const regionShare = computed(() => {
   return Object.fromEntries(codes.map(code => [code, 1]))
 })
 
-const layout = computed(() => props.layout ?? 'carousel')
+const layout = computed(() => props.layout ?? 'spread')
 
 /**
  * Grid sections size their columns to what they actually hold. A four-column
@@ -133,17 +135,6 @@ const rhythmRows = computed<StorySummary[][]>(() => {
     />
 
     <div
-      v-else-if="layout === 'spread'"
-      class="divide-y divide-default"
-    >
-      <StorySpreadRow
-        v-for="story in stories.slice(0, 5)"
-        :key="story.id"
-        :story="story"
-      />
-    </div>
-
-    <div
       v-else-if="layout === 'trilingual'"
       class="grid gap-10 [&>*+*]:border-l [&>*+*]:border-default [&>*+*]:pl-8 [&>*]:-ml-1"
       :class="gridFor(Math.min(stories.length, 4))"
@@ -207,10 +198,16 @@ const rhythmRows = computed<StorySummary[][]>(() => {
       </div>
     </div>
 
-    <StoryCarousel
+    <!-- Spread rows, also the fallback: full width, the poles named. -->
+    <div
       v-else
-      :stories="stories"
-      :image="image"
-    />
+      class="divide-y divide-default"
+    >
+      <StorySpreadRow
+        v-for="story in stories.slice(0, 5)"
+        :key="story.id"
+        :story="story"
+      />
+    </div>
   </section>
 </template>
