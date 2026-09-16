@@ -97,6 +97,8 @@ class DebateParameters(DisplaySchema):
     """When opinion pieces with no event behind them become a story (decision 0012)."""
 
     min_newsrooms: int
+    #: Two newsrooms suffice when they stand on different measured sides (decision 0014).
+    two_sides_suffice: bool
     window_days: int
     open_days: int
     #: A debate closes later than an event story: weeklies argue slowly.

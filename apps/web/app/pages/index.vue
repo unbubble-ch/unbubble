@@ -64,12 +64,16 @@ function hintFor(key: string): string | undefined {
 
 /**
  * Each block in the form its data asks for. The API's own `layout` hint
- * (carousel / list) is the fallback for anything not named here.
+ * (spread rows) is the fallback for anything not named here.
  */
-const LAYOUT: Record<string, 'feature' | 'spread' | 'trilingual' | 'voices' | 'carousel' | 'rhythm'> = {
+const LAYOUT: Record<string, 'feature' | 'spread' | 'trilingual' | 'voices' | 'rhythm'> = {
   top: 'feature',
   all_three_languages: 'trilingual',
   unique_perspective: 'voices',
+  // Debates as full-width rows with the two poles named beside them: the
+  // spread row was built for the section this one replaced and says exactly
+  // what a debate is, who stands furthest apart.
+  opinions: 'spread',
   // A steady 2-1-2-1 cadence: the classic one-line list read as an
   // afterthought, and the picture-led feature split looked wrong without
   // pictures -- which stay reserved for the lead and the broad block
@@ -490,7 +494,7 @@ const balanceRows = computed(() =>
           :title="$t(`home.${sectionKey(row.sections[0]!.key)}`)"
           :hint="hintFor(row.sections[0]!.key)"
           :stories="row.sections[0]!.stories ?? []"
-          :layout="LAYOUT[row.sections[0]!.key] ?? 'carousel'"
+          :layout="LAYOUT[row.sections[0]!.key] ?? 'spread'"
           :image="IMAGES[row.sections[0]!.key] ?? false"
         />
       </template>

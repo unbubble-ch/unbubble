@@ -24,6 +24,7 @@ import numpy as np
 
 from unbubble_core.config import Settings
 from unbubble_core.models import Article
+from unbubble_core.ratings import bucket_of
 from unbubble_core.sources import distinct_newsrooms
 from unbubble_pipeline.clustering.grouping import Edge
 from unbubble_pipeline.clustering.rerank_edges import Pair, ordered
@@ -114,9 +115,36 @@ def decide(articles: list[Article], *, settings: Settings) -> DebateVerdict:
         return DebateVerdict(False, "not_opinion", newsrooms)
     if any(looks_like_digest(a.title) for a in articles):
         return DebateVerdict(False, "digest", newsrooms)
-    if len(newsrooms) < settings.debate_min_newsrooms:
-        return DebateVerdict(False, "below_floor", newsrooms)
-    return DebateVerdict(True, "promoted", newsrooms)
+    if len(newsrooms) >= settings.debate_min_newsrooms:
+        return DebateVerdict(True, "promoted", newsrooms)
+    two_sided = settings.debate_two_sides_suffice and across_sides(articles, settings)
+    if len(newsrooms) == 2 and two_sided:
+        return DebateVerdict(True, "promoted", newsrooms)
+    return DebateVerdict(False, "below_floor", newsrooms)
 
 
-__all__ = ["DebateReason", "DebateVerdict", "anchor_scores", "decide", "topic_edges"]
+def across_sides(articles: list[Article], settings: Settings) -> bool:
+    """Whether the pieces come from at least two different measured sides.
+
+    Two newsrooms are not three, but two newsrooms on different sides of the
+    measured scale are the comparison this section exists to show. Measured on
+    the production pool on 2026-09-16 (295 unhomed opinion pieces, floor 0.62):
+    the three-newsroom rule formed nothing new, while twelve two-newsroom groups
+    waited, eleven of them across two sides or two languages -- Le Temps against
+    the Tages-Anzeiger on assisted dying, the WOZ against Blick on health
+    premiums, the NZZ against the Tages-Anzeiger on teachers' pay. An unrated
+    title is no side: two unrated newsrooms, or one rated and one not, are not
+    a measured contrast and still need a third voice.
+    """
+    sides = {bucket_of(a.outlet, settings) for a in articles if a.outlet is not None}
+    return len(sides - {None}) >= 2
+
+
+__all__ = [
+    "DebateReason",
+    "DebateVerdict",
+    "across_sides",
+    "anchor_scores",
+    "decide",
+    "topic_edges",
+]

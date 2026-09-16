@@ -583,6 +583,12 @@ class Settings(BaseSettings):
     #: newsrooms argue one subject. The same bar as an event story: three
     #: voices are a comparison, two are a disagreement.
     debate_min_newsrooms: int = 3
+    #: Two newsrooms found a debate when they stand on different measured
+    #: sides of the scale (decision 0014). Off, three newsrooms are needed
+    #: whatever their sides. Measured 2026-09-16: at the topic floor the
+    #: three-newsroom rule formed nothing new while twelve two-newsroom groups
+    #: waited, eleven across two sides or two languages.
+    debate_two_sides_suffice: bool = True
     #: How far back a debate looks for its voices. Twice the clustering window,
     #: because weeklies argue slowly: a WOZ Thursday answers the week before,
     #: and a seven-day window would hold one issue of it.
