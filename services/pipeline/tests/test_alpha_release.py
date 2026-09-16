@@ -253,3 +253,37 @@ class TestRevisionKeepsTheDraftSetComplete:
         assert _is_triageable(story, drafts)  # type: ignore[arg-type]
         drafts["it"] = SimpleNamespace(status=SynthesisStatus.REJECTED, source_revision=3)
         assert not _is_triageable(story, drafts)  # type: ignore[arg-type]
+
+
+def test_standing_versions_complete_a_review_set() -> None:
+    """A revised draft in one language beside published versions in the others
+    is a complete set once the standing versions fill the gaps; an older
+    source revision and a rejected version are not standing."""
+    from types import SimpleNamespace
+
+    from unbubble_core.enums import Language, SynthesisStatus
+    from unbubble_pipeline.review.queue import newest_drafts, standing_versions
+
+    def row(
+        lang: Language, version: int, status: SynthesisStatus, revision: int = 2
+    ) -> SimpleNamespace:
+        return SimpleNamespace(
+            language=lang, version=version, status=status, source_revision=revision
+        )
+
+    story = SimpleNamespace(
+        source_revision=2,
+        syntheses=[
+            row(Language.DE, 3, SynthesisStatus.PUBLISHED),
+            row(Language.DE, 4, SynthesisStatus.DRAFT),  # the revision
+            row(Language.FR, 3, SynthesisStatus.PUBLISHED),
+            row(Language.FR, 2, SynthesisStatus.PUBLISHED),  # older, same revision
+            row(Language.IT, 3, SynthesisStatus.PUBLISHED),
+            row(Language.IT, 9, SynthesisStatus.PUBLISHED, revision=1),  # older sources
+            row(Language.IT, 4, SynthesisStatus.REJECTED),
+        ],
+    )
+    drafts = newest_drafts(story)  # type: ignore[arg-type]
+    assert set(drafts) == {"de"}
+    complete = {**standing_versions(story), **drafts}  # type: ignore[arg-type]
+    assert {code: s.version for code, s in complete.items()} == {"de": 4, "fr": 3, "it": 3}

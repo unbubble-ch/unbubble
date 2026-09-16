@@ -13,6 +13,7 @@ from unbubble_pipeline.review.queue import (
     draft_fingerprint,
     newest_drafts,
     review_queue,
+    standing_versions,
 )
 
 __all__ = [
@@ -22,5 +23,6 @@ __all__ = [
     "newest_drafts",
     "reject_story",
     "review_queue",
+    "standing_versions",
     "unpublish_story",
 ]
