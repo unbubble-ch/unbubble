@@ -269,3 +269,16 @@ class TestClusterParamsCompleteness:
             "fetch_batch_size": 3,
         }.items():
             assert self._params(**{name: value}).hash() == baseline, name
+
+
+def test_a_cosine_a_hair_above_one_is_a_zero_distance_not_a_crash() -> None:
+    """Two near-identical essays scored 1.0000001 on 2026-09-16 and scipy's
+    linkage refused the negative distance, taking the whole grouping down."""
+    from unbubble_pipeline.clustering.grouping import pair_distances
+
+    a, b, c = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    members = [a, b, c]
+    scores = {tuple(sorted((a, b), key=str)): 1.0000001, tuple(sorted((b, c), key=str)): 0.4}
+    condensed = pair_distances(members, scores)  # type: ignore[arg-type]
+    assert (condensed >= 0).all()
+    assert split_blob(members, condensed, distance_cut=0.5, max_cluster_size=15)

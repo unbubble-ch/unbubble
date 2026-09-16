@@ -70,6 +70,11 @@ const LAYOUT: Record<string, 'feature' | 'spread' | 'trilingual' | 'voices' | 'c
   top: 'feature',
   all_three_languages: 'trilingual',
   unique_perspective: 'voices',
+  // Debates as full-width rows with the two poles named beside them: the
+  // spread row was built for the section this one replaced and says exactly
+  // what a debate is, who stands furthest apart. The carousel fallback put a
+  // lone 19rem card on a phone and left the rest of the row empty.
+  opinions: 'spread',
   // A steady 2-1-2-1 cadence: the classic one-line list read as an
   // afterthought, and the picture-led feature split looked wrong without
   // pictures -- which stay reserved for the lead and the broad block

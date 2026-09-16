@@ -135,6 +135,7 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
         ),
         debates=DebateParameters(
             min_newsrooms=settings.debate_min_newsrooms,
+            two_sides_suffice=settings.debate_two_sides_suffice,
             window_days=settings.debate_window_days,
             open_days=settings.debate_open_days,
             max_age_days=settings.debate_max_age_days,

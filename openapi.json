@@ -735,6 +735,10 @@
             "title": "Topic Min",
             "type": "number"
           },
+          "two_sides_suffice": {
+            "title": "Two Sides Suffice",
+            "type": "boolean"
+          },
           "window_days": {
             "title": "Window Days",
             "type": "integer"
@@ -742,6 +746,7 @@
         },
         "required": [
           "min_newsrooms",
+          "two_sides_suffice",
           "window_days",
           "open_days",
           "max_age_days",

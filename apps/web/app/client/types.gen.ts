@@ -478,6 +478,10 @@ export type DebateParameters = {
      */
     topic_min: number;
     /**
+     * Two Sides Suffice
+     */
+    two_sides_suffice: boolean;
+    /**
      * Window Days
      */
     window_days: number;

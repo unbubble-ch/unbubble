@@ -142,7 +142,11 @@ def pair_distances(
         i, j = index.get(a), index.get(b)
         if i is None or j is None:
             continue
-        distance = 1.0 - float(score)
+        # A cosine between unit vectors lands a rounding error above 1.0 for a
+        # near-duplicate pair, and scipy's linkage refuses a negative distance
+        # outright. Seen on the debate pool (2026-09-16): two essays at 1.0000001
+        # took the whole grouping down. Zero is the honest distance for them.
+        distance = max(0.0, 1.0 - float(score))
         matrix[i, j] = matrix[j, i] = distance
 
     from scipy.spatial.distance import squareform

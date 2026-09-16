@@ -26,9 +26,18 @@ def _piece(
     *,
     opinion: bool | None = True,
     title: str = "Kommentar: Neutral ist nicht neutral",
+    lean: float | None = None,
 ) -> SimpleNamespace:
+    """A piece from a newsroom; ``lean`` is its title's measured fög position, if any."""
+    from unbubble_core.enums import RatingDimension
+
     nid = newsroom or uuid.uuid4()
-    outlet = SimpleNamespace(newsroom_id=nid)
+    ratings = (
+        [SimpleNamespace(dimension=RatingDimension.LEFT_RIGHT, value=lean, side=None)]
+        if lean is not None
+        else []
+    )
+    outlet = SimpleNamespace(newsroom_id=nid, ratings=ratings)
     return SimpleNamespace(
         id=uuid.uuid4(),
         outlet=outlet,
@@ -42,6 +51,28 @@ def _piece(
 def test_three_newsrooms_arguing_one_subject_are_a_debate() -> None:
     verdict = decide([_piece(), _piece(), _piece()], settings=SETTINGS)  # type: ignore[arg-type]
     assert verdict.promote and verdict.reason == "promoted" and len(verdict.newsrooms) == 3
+
+
+def test_two_newsrooms_on_two_measured_sides_are_a_debate() -> None:
+    """Two newsrooms are not three, but two sides of the scale are the
+    comparison the section exists for: WOZ against Blick on health premiums,
+    Le Temps against the Tages-Anzeiger on assisted dying (decision 0014)."""
+    left, centre = _piece(lean=-79.0), _piece(lean=-14.0)
+    verdict = decide([left, centre], settings=SETTINGS)
+    assert verdict.promote and verdict.reason == "promoted"
+
+
+def test_two_newsrooms_on_one_side_still_need_a_third_voice() -> None:
+    verdict = decide([_piece(lean=40.0), _piece(lean=59.0)], settings=SETTINGS)
+    assert not verdict.promote and verdict.reason == "below_floor"
+
+
+def test_an_unrated_title_is_no_side() -> None:
+    """One rated and one unrated newsroom is not a measured contrast."""
+    verdict = decide([_piece(lean=-79.0), _piece()], settings=SETTINGS)
+    assert not verdict.promote
+    off = Settings(_env_file=None, debate_two_sides_suffice=False)  # type: ignore[call-arg]
+    assert not decide([_piece(lean=-79.0), _piece(lean=59.0)], settings=off).promote
 
 
 def test_three_pieces_from_two_newsrooms_are_not() -> None:
