@@ -12,6 +12,15 @@ algorithm was expressed in terms of HTTP output and its tests had to fabricate
 response-shaped objects to call it.
 """
 
+from unbubble_api.schemas.ai import (
+    AiReport,
+    CorpusScale,
+    CostComparison,
+    FootprintEstimate,
+    ModelUse,
+    PromptFile,
+    TokenUsage,
+)
 from unbubble_api.schemas.balance import (
     AnalysisBreakdown,
     BalanceReport,
@@ -50,18 +59,22 @@ from unbubble_api.schemas.methodology import (
 from unbubble_api.schemas.page import Health, HomePage, Section
 
 __all__ = [
+    "AiReport",
     "AnalysisBreakdown",
     "BalanceReport",
     "BalanceScope",
     "ClusteringParameters",
     "CommentaryParameters",
+    "CorpusScale",
     "CorpusStats",
     "CostByPurpose",
+    "CostComparison",
     "CostStats",
     "DebateParameters",
     "EmbeddingMap",
     "EmbeddingParameters",
     "EmbeddingPoint",
+    "FootprintEstimate",
     "FrontpageParameters",
     "GuardrailFailure",
     "GuardrailStats",
@@ -71,8 +84,10 @@ __all__ = [
     "LeanBreakdown",
     "MethodologyParameters",
     "MethodologyReport",
+    "ModelUse",
     "OutletTally",
     "PairRelationship",
+    "PromptFile",
     "RegionBreakdown",
     "RelationshipSample",
     "Section",
@@ -83,5 +98,6 @@ __all__ = [
     "StoryTrackingParameters",
     "SynthesisParameters",
     "SynthesisStats",
+    "TokenUsage",
     "TriageStats",
 ]

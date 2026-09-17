@@ -10,12 +10,15 @@ import type { OutletRead } from '~/client'
  *
  * The unit of the whole product is the newsroom ("7 Artikel, 3 Redaktionen"),
  * and here the newsroom is the glyph: five dots are five newsrooms, seen rather
- * than counted. Two kinds of knowledge stay distinguishable at no cost -- a
- * **filled** dot is a title fög measured (its value against the site's ±15
- * cut), a **hollow** dot is a title unbubble only classified to a side, so a
- * classification never looks like a measurement (docs/product.md 1.3). A title with
- * no rating at all appears in none of the three fields; its count is in the
- * hover. Every dot carries the newsroom's name and its source in the hover.
+ * than counted. Every dot is filled, because in a tally a mark means "this
+ * newsroom reported". A hollow dot for a title unbubble classified itself was
+ * read by testers as an *unfilled* one -- an unchecked box, a newsroom on that
+ * side that stayed silent -- which inverts the one fact the tally exists to
+ * carry. Where the classification comes from is a property of the newsroom,
+ * not of its coverage, so it is said in words in the hover, in the legend
+ * under the instrument, and in full on the newsroom's own page
+ * (docs/product.md 1.3) -- never by weakening the mark. A title with no rating
+ * at all appears in none of the three fields; its count is in the hover.
  *
  * An empty field is visibly empty: a short dim dash, the same dash whether or
  * not the server's blind-spot predicate flagged that side. A dotted variant
@@ -78,11 +81,16 @@ const gap = computed(() => ({
   right: isBlindSpot(props.flags, 'right')
 }))
 
-/** «NZZ · rechts · +20» for a measured title, «Le Courrier · links» for a classified one. */
+/**
+ * «NZZ · rechts · +20» for a measured title, «Le Courrier · links · Einstufung
+ * unbubble, ohne Zahl» for one we classified ourselves. Since the dots no
+ * longer differ, this is where the two kinds of knowledge stay apart, in the
+ * same words the Spectrum uses on the newsroom's own page.
+ */
 function title(point: SpectrumPoint): string {
   const side = t(`coverage.${zoneOf(point, model.value)}`)
   if (point.value != null) return `${point.name} · ${side} · ${formatLean(point.value)}`
-  return `${point.name} · ${side}`
+  return `${point.name} · ${side} · ${t('spectrum.editorial')}`
 }
 
 function fieldTitle(zone: Zone): string {
@@ -138,9 +146,8 @@ const aria = computed(() => {
         <i
           v-for="point in fields[zone]"
           :key="point.key"
-          class="tip block rounded-full"
-          :class="point.measured ? 'bg-current' : 'border border-current'"
-          :style="{ width: `${dims.dot}px`, height: `${dims.dot}px`, borderWidth: point.measured ? 0 : size === 'sm' ? '1.25px' : '1.5px' }"
+          class="tip block rounded-full bg-current"
+          :style="{ width: `${dims.dot}px`, height: `${dims.dot}px` }"
           :data-tip="title(point)"
         />
       </div>

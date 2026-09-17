@@ -13,7 +13,6 @@ import { clampDescription } from '~/utils/seo'
 
 const ZONES: LeanSide[] = ['left', 'centre', 'right']
 
-/** One dot per newsroom: filled when fög measured it, hollow when unbubble classified it. */
 /**
  * Long headlines step down rather than being cut: a card that ends in an
  * ellipsis has lost the one thing it exists to carry.
@@ -24,20 +23,20 @@ function titleSizeFor(title: string): number {
   return 54
 }
 
-function dot(point: SpectrumPoint): OgNode {
-  return el('div', {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: point.measured ? INK : 'transparent',
-    border: point.measured ? 'none' : `2.5px solid ${INK}`
-  })
+/**
+ * One newsroom that reported, as one filled dot -- the same tally as the page.
+ * A card has no hover and no legend, so the measured/classified distinction the
+ * page carries in words cannot be drawn here at all; a hollow dot would read as
+ * a newsroom that stayed silent, which is the opposite of what the mark means.
+ */
+function dot(): OgNode {
+  return el('div', { width: 18, height: 18, borderRadius: 9, backgroundColor: INK })
 }
 
 /** The field's tally, or a dash where nobody is -- dotted when the absence is a claim. */
 function field(points: SpectrumPoint[], gap: boolean, label: string): OgNode {
   const body = points.length
-    ? el('div', { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, maxWidth: 6 * 26, padding: '0 8px' }, points.map(dot))
+    ? el('div', { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, maxWidth: 6 * 26, padding: '0 8px' }, points.map(() => dot()))
     // The same plain dash as the page: satori knows only solid and dashed
     // borders, and a dotted one threw on every story with a flagged side.
     // The claim is carried by the marker on the label below.

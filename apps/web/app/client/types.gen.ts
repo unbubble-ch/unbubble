@@ -5,6 +5,42 @@ export type ClientOptions = {
 };
 
 /**
+ * AiReport
+ *
+ * Everything `/ai` needs that is a fact about the running system.
+ */
+export type AiReport = {
+    corpus?: CorpusScale;
+    cost: CostComparison;
+    footprint: FootprintEstimate;
+    /**
+     * Fulltext Retention Days
+     */
+    fulltext_retention_days: number;
+    /**
+     * Generated At
+     */
+    generated_at: string;
+    /**
+     * Human Approves Every Text
+     */
+    human_approves_every_text: boolean;
+    /**
+     * Models
+     */
+    models?: Array<ModelUse>;
+    /**
+     * Prompts
+     */
+    prompts?: Array<PromptFile>;
+    /**
+     * Quote Max Words
+     */
+    quote_max_words: number;
+    usage: TokenUsage;
+};
+
+/**
  * AnalysisBreakdown
  *
  * How much source material supports the within-article bias checks.
@@ -308,6 +344,34 @@ export type CommentaryParameters = {
 };
 
 /**
+ * CorpusScale
+ *
+ * How much there is to read, which is the argument for using a model at all.
+ *
+ * Served here rather than read from the methodology report so the page makes
+ * its own case from its own request: a sentence claiming the work is beyond a
+ * person should carry a number fetched at the moment it is read.
+ */
+export type CorpusScale = {
+    /**
+     * Articles Last 7D
+     */
+    articles_last_7d?: number;
+    /**
+     * Newsrooms
+     */
+    newsrooms?: number;
+    /**
+     * Outlets
+     */
+    outlets?: number;
+    /**
+     * Stories In Window
+     */
+    stories_in_window?: number;
+};
+
+/**
  * CorpusStats
  *
  * The corpus right now, and what arrived in the last 24 hours.
@@ -352,6 +416,34 @@ export type CostByPurpose = {
      * Purpose
      */
     purpose: string;
+};
+
+/**
+ * CostComparison
+ *
+ * What we paid, and what one named alternative would have cost.
+ */
+export type CostComparison = {
+    /**
+     * Alternative Chf
+     */
+    alternative_chf: number;
+    /**
+     * Alternative Input Rate Chf
+     */
+    alternative_input_rate_chf: number;
+    /**
+     * Alternative Model
+     */
+    alternative_model: string;
+    /**
+     * Alternative Output Rate Chf
+     */
+    alternative_output_rate_chf: number;
+    /**
+     * Paid Usd
+     */
+    paid_usd: number;
 };
 
 /**
@@ -592,6 +684,44 @@ export type ErrorDetail = {
      * What was not found, in one sentence.
      */
     detail: string;
+};
+
+/**
+ * FootprintEstimate
+ *
+ * Energy, water and carbon behind the window.
+ *
+ * Single figures, not ranges. The published spans they are drawn from run
+ * about a factor of ten wide; `unbubble_core.llm.footprint` takes the middle
+ * of each and the page says so in a sentence, because a reader cannot use
+ * "12 to 850 litres" and the range tempted the page into talking about its
+ * own uncertainty instead of giving a number.
+ */
+export type FootprintEstimate = {
+    /**
+     * Beef Grams
+     */
+    beef_grams?: number;
+    /**
+     * Billed Prompt Tokens
+     */
+    billed_prompt_tokens?: number;
+    /**
+     * Grams Co2
+     */
+    grams_co2?: number;
+    /**
+     * Kwh
+     */
+    kwh?: number;
+    /**
+     * Litres
+     */
+    litres?: number;
+    /**
+     * Streaming Hours
+     */
+    streaming_hours?: number;
 };
 
 /**
@@ -944,6 +1074,26 @@ export type MethodologyReport = {
     guardrails: GuardrailStats;
     parameters: MethodologyParameters;
     triage: TriageStats;
+};
+
+/**
+ * ModelUse
+ *
+ * One pipeline job and the model that does it, from the live settings.
+ */
+export type ModelUse = {
+    /**
+     * Job
+     */
+    job: string;
+    /**
+     * Model
+     */
+    model: string;
+    /**
+     * Served As
+     */
+    served_as?: string | null;
 };
 
 /**
@@ -1336,6 +1486,34 @@ export type PreviewImage = {
      * Url
      */
     url: string;
+};
+
+/**
+ * PromptFile
+ *
+ * One prompt, in full, as the pipeline loads it.
+ */
+export type PromptFile = {
+    /**
+     * Digest
+     */
+    digest: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Reader Facing
+     */
+    reader_facing: boolean;
+    /**
+     * Stage
+     */
+    stage: string;
+    /**
+     * Text
+     */
+    text: string;
 };
 
 /**
@@ -2064,6 +2242,37 @@ export type SynthesisStats = {
 };
 
 /**
+ * TokenUsage
+ *
+ * Exactly what we sent and received over the window.
+ *
+ * The only numbers on this page that are counted rather than estimated, and
+ * the ones every other figure here is derived from.
+ */
+export type TokenUsage = {
+    /**
+     * Cached Prompt Tokens
+     */
+    cached_prompt_tokens: number;
+    /**
+     * Calls
+     */
+    calls: number;
+    /**
+     * Completion Tokens
+     */
+    completion_tokens: number;
+    /**
+     * Prompt Tokens
+     */
+    prompt_tokens: number;
+    /**
+     * Window Days
+     */
+    window_days: number;
+};
+
+/**
  * TriageStats
  *
  * What the LLM triage decided over the reporting window.
@@ -2168,6 +2377,36 @@ export type GetReadinessResponses = {
 };
 
 export type GetReadinessResponse = GetReadinessResponses[keyof GetReadinessResponses];
+
+export type GetAiReportData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Window Days
+         */
+        window_days?: number;
+    };
+    url: '/v1/ai';
+};
+
+export type GetAiReportErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetAiReportError = GetAiReportErrors[keyof GetAiReportErrors];
+
+export type GetAiReportResponses = {
+    /**
+     * Successful Response
+     */
+    200: AiReport;
+};
+
+export type GetAiReportResponse = GetAiReportResponses[keyof GetAiReportResponses];
 
 export type SubmitStoryFeedbackData = {
     body: StoryFeedback;

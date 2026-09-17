@@ -29,3 +29,7 @@ still need a decision or a verification. Each of those should end up here.
 | [0010](0010-defensive-code.md) | Failures are loud; every swallow is approved in writing | accepted |
 | [0011](0011-track-then-discover.md) | Track first, discover second: stories absorb coverage, anchored and closing | accepted — calibrated by replay 2026-09-14 |
 | [0012](0012-opinion-label-and-debates.md) | Every article gets an opinion label; opinion pieces without an event become a debate story; «Am weitesten auseinander» becomes «Meinungen im Vergleich» | proposed |
+| [0013](0013-revise-before-raising.md) | A raised story goes back to the writer before it goes to a person | accepted |
+| [0014](0014-two-sided-debates.md) | Two newsrooms on different measured sides found a debate | accepted |
+| [0015](0015-prompt-language.md) | Prompt instructions are English; output language is named | accepted |
+| [0016](0016-open-weights-cheapest-provider.md) | Open weights, cheapest provider; the sovereign stack is traded away | accepted |

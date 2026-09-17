@@ -1,4 +1,5 @@
-import type { BalanceReport, MethodologyReport, OutletDetail, OutletRead, PublisherDetail, RatingRead } from '~/client'
+import type { AiReport, BalanceReport, MethodologyReport, OutletDetail, OutletRead, PublisherDetail, RatingRead } from '~/client'
+import { ROW_PROMPTS } from '#shared/domain/aiPrompts'
 import { formatLean, outletZone } from '#shared/domain/spectrum'
 import { LANGUAGES, type Locale } from '#shared/domain/locales'
 import de from '../../i18n/locales/de.json'
@@ -97,7 +98,9 @@ export function outletsMarkdown(outlets: OutletRead[], locale: Locale, site: str
   for (const o of sorted) {
     out.push(`| [${o.name}](${site}/${locale}/outlet/${o.slug}.md) | ${o.language.toUpperCase()} | ${o.newsroom.name} | [${o.newsroom.owner.name}](${site}/${locale}/publisher/${o.newsroom.owner.slug}.md) | ${sideLabel(locale, o)} |`)
   }
-  out.push('', msg(locale, 'spectrum.legend'))
+  // `spectrum.legend` explains the dots, and this table has none: the column
+  // states a side, so what it needs said is where that side comes from.
+  out.push('', msg(locale, 'spectrum.sourceNote'))
   return [...out, ...footer(locale)].join('\n')
 }
 
@@ -354,6 +357,141 @@ export function methodologyMarkdown(report: MethodologyReport | null, outlets: O
     out.push(...paperSection(section, params, { triage, sport: sport && key === 'story' }))
   }
   out.push(...technikLines(locale, params), ...referenceLines(locale))
+  return [...out, ...footer(locale)].join('\n')
+}
+
+/**
+ * `/ai` as Markdown: the argument, the inventory, the numbers, and every
+ * prompt in full.
+ *
+ * The prompts are the reason this twin matters more than the others. An agent
+ * reading the site can take the exact instructions we send a model, including
+ * the digest that ties a published paragraph to the wording behind it, without
+ * expanding seventeen `<details>` elements in a browser.
+ */
+export function aiMarkdown(report: AiReport | null, locale: Locale, site: string): string {
+  const usage = report?.usage
+  const dash = '…'
+  const millions = (value: number | undefined) =>
+    value === undefined ? dash : (value / 1_000_000).toFixed(1)
+  const num = (value: number | undefined, digits = 0) =>
+    value === undefined ? dash : value.toFixed(digits)
+  const storyCount = Math.max(1, report?.corpus?.stories_in_window ?? 1)
+  const fp = report?.footprint
+  const per = (value: number | undefined, factor: number) =>
+    value === undefined ? undefined : (value * factor) / storyCount
+  const params: Params = {
+    windowDays: usage?.window_days ?? dash,
+    calls: usage?.calls ?? dash,
+    promptTokens: millions(usage?.prompt_tokens),
+    cachedTokens: millions(usage?.cached_prompt_tokens),
+    completionTokens: millions(usage?.completion_tokens),
+    cacheShare: usage?.prompt_tokens
+      ? Math.round((usage.cached_prompt_tokens / usage.prompt_tokens) * 100)
+      : dash,
+    paidUsd: report ? report.cost.paid_usd.toFixed(2) : dash,
+    alternativeModel: report?.cost.alternative_model ?? dash,
+    alternativeChf: report ? report.cost.alternative_chf.toFixed(2) : dash,
+    inRate: report ? report.cost.alternative_input_rate_chf.toFixed(2) : dash,
+    outRate: report ? report.cost.alternative_output_rate_chf.toFixed(2) : dash,
+    retentionDays: report?.fulltext_retention_days ?? dash,
+    quoteMaxWords: report?.quote_max_words ?? dash,
+    billedTokens: millions(fp?.billed_prompt_tokens),
+    kwh: num(fp?.kwh, 1),
+    litres: num(fp?.litres),
+    co2: num(fp?.grams_co2 === undefined ? undefined : fp.grams_co2 / 1000, 1),
+    streamingHours: num(fp?.streaming_hours),
+    beefGrams: num(fp?.beef_grams, 1),
+    outlets: report?.corpus?.outlets ?? dash,
+    newsrooms: report?.corpus?.newsrooms ?? dash,
+    articles7d: report?.corpus?.articles_last_7d ?? dash,
+    synthesisModel: (() => {
+      const use = report?.models?.find(m => m.job === 'synthesis')
+      return use?.served_as ?? use?.model ?? dash
+    })(),
+    storiesInWindow: report?.corpus?.stories_in_window ?? dash,
+    costPerStory: report ? (report.cost.paid_usd / storyCount).toFixed(2) : dash,
+    costPerDay: report?.usage.window_days ? (report.cost.paid_usd / report.usage.window_days).toFixed(2) : dash,
+    whPerStory: num(per(fp?.kwh, 1000)),
+    mlPerStory: num(per(fp?.litres, 1000)),
+    streamingMinutesPerStory: num(per(fp?.streaming_hours, 60)),
+    promptCount: report?.prompts?.length ?? dash
+  }
+  const section = (key: string) => {
+    const node_ = node(locale, `ai.${key}`) as { title?: string, p?: string[] } | undefined
+    if (!node_?.title) return []
+    const out = [`## ${node_.title}`, '']
+    for (const paragraph of node_.p ?? []) out.push(fill(paragraph, params), '')
+    return out
+  }
+
+  const out: string[] = [
+    `# ${msg(locale, 'ai.title')}`,
+    '',
+    `> ${msg(locale, 'ai.subtitle')} · ${site}/${locale}/ai`,
+    '',
+    ...section('abwaegung'),
+    ...section('wo')
+  ]
+
+  // Grouped exactly as the page groups it, and with each prompt's full text
+  // inline: the Markdown twin has no dialog to open, and its readers are the
+  // ones most likely to want the wording.
+  const rows = (node(locale, 'ai.wo.rows') as { what: string, who: string, group: string }[]) ?? []
+  const byName = new Map((report?.prompts ?? []).map(p => [p.name, p]))
+  // `extract.md` backs three rows and `synthesis.md` two, so the text goes in
+  // once, under the first step that uses it; later rows name it instead.
+  const printed = new Set<string>()
+  let group = ''
+  rows.forEach((row, index) => {
+    if (row.group !== group) {
+      group = row.group
+      out.push('', `### ${msg(locale, `ai.wo.group.${group}.title`)}`, '',
+        `_${msg(locale, `ai.wo.group.${group}.note`)}_`, '')
+    }
+    out.push(`- **${fill(row.what, params)}** ${fill(row.who, params)}`)
+    for (const name of ROW_PROMPTS[index] ?? []) {
+      const prompt = byName.get(name)
+      if (!prompt) continue
+      const title = msg(locale, `ai.prompts.item.${name}.title`)
+      if (printed.has(name)) {
+        out.push(`  ${title}: \`${prompt.name}.md\``)
+        continue
+      }
+      printed.add(name)
+      out.push('', `#### ${title}`, '',
+        `\`${prompt.name}.md\` · \`${prompt.digest}\``, '', '```', prompt.text.trimEnd(), '```', '')
+    }
+  })
+  out.push('')
+  for (const paragraph of (node(locale, 'ai.wo.instructions') as string[]) ?? []) {
+    out.push(fill(paragraph, params), '')
+  }
+  out.push(msg(locale, 'ai.wo.marks'), '', msg(locale, 'ai.wo.bounds'), '')
+
+  out.push(...section('nicht'), ...section('modelle'))
+  for (const use of report?.models ?? []) {
+    const served = use.served_as ? `${use.served_as} (\`${use.model}\`)` : `\`${use.model}\``
+    out.push(`- ${msg(locale, `ai.modelle.job.${use.job}`)}: ${served}`)
+  }
+  if ((report?.models ?? []).some(m => m.served_as)) out.push('', msg(locale, 'ai.modelle.aliasNote'))
+  out.push('', `## ${msg(locale, 'ai.kosten.title')}`, '', `_${fill(msg(locale, 'ai.kosten.window'), params)}_`, '')
+  for (const paragraph of (node(locale, 'ai.kosten.p') as string[]) ?? []) out.push(fill(paragraph, params), '')
+  out.push(...section('verbrauch'), `_${fill(msg(locale, 'ai.verbrauch.window'), params)}_`, '')
+  for (const key of ['kwh', 'streamingHours', 'litres', 'beefGrams', 'co2'] as const) {
+    out.push(`- ${msg(locale, `ai.verbrauch.row.${key}`)}: ${params[key]} ${msg(locale, `ai.verbrauch.unit.${key}`)}`)
+  }
+  out.push('', fill(msg(locale, 'ai.verbrauch.perStory'), params), '', msg(locale, 'ai.verbrauch.comparisonCaveat'), '')
+  out.push(`**${msg(locale, 'ai.verbrauch.sourcesTitle')}**`, '')
+  for (const source of (node(locale, 'ai.verbrauch.sources') as string[]) ?? []) out.push(`- ${source}`)
+  out.push('')
+
+  out.push(...section('fehler'))
+  out.push(
+    msg(locale, report?.human_approves_every_text ? 'ai.fehler.reviewHuman' : 'ai.fehler.reviewTriage'),
+    ''
+  )
+  out.push(...section('widerspruch'))
   return [...out, ...footer(locale)].join('\n')
 }
 

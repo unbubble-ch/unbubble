@@ -1,21 +1,22 @@
-# Überarbeitung nach der Qualitätskontrolle
+# Revision after quality control
 
-Deine Fassung oben wurde gegen die Quellen geprüft. Die Prüfung beanstandet
-genau die folgenden Stellen, jede mit dem wörtlich zitierten Satz und dem
-Grund:
+Your version above was checked against the sources. The check objects to
+exactly the following places, each with the sentence quoted verbatim and the
+reason. The findings are written in German because a person reads them on the
+review card; the text you are revising is not necessarily German, and your
+output language does not change.
 
 {findings}
 
-Überarbeite **nur diese Stellen**. Für jede gilt:
+Revise **only these places**. For each:
 
-- Stützt die Quelle die Aussage in anderer Form, formuliere den Satz so um,
-  dass er belegt ist.
-- Stützt keine Quelle die Aussage, streiche den Satz. Ersetze ihn nicht durch
-  eine neue Behauptung.
-- Eine Aussage über alle Texte («keine der Redaktionen …») wird zu einer
-  Aussage über die Auszüge, die du dafür gelesen hast, mit deren Namen.
+- If the source supports the statement in another form, rewrite the sentence so
+  that it is supported.
+- If no source supports the statement, delete the sentence. Do not replace it
+  with a new claim.
+- A statement about all texts («keine der Redaktionen …») becomes a statement
+  about the extracts you actually read for it, naming them.
 
-Alles andere bleibt wörtlich, wie es war: dieselben Sätze, dieselbe
-Reihenfolge, dieselben Felder. Erfinde nichts hinzu, um eine Stelle zu
-retten. Gib das vollständige JSON derselben Form zurück, in derselben
-Sprache wie zuvor.
+Everything else stays verbatim as it was: the same sentences, the same order,
+the same fields. Invent nothing to save a passage. Return the complete JSON of
+the same shape, in the same language as before.

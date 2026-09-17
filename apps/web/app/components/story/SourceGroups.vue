@@ -22,9 +22,9 @@ import type { StoryMember } from '~/composables/useStoryMembers'
  *
  * Grouping by position follows the same three kinds of knowledge the Spectrum
  * draws: measured (fög value against the site's cut), classified without a
- * number (our own side, drawn hollow), and unmeasured (no rating at all). The
- * list and the instrument above it must not disagree, so both derive from the
- * rating in the same way.
+ * number (our own side), and unmeasured (no rating at all). The list and the
+ * instrument above it must not disagree, so both derive from the rating in the
+ * same way.
  */
 const props = defineProps<{ story: StoryDetail }>()
 

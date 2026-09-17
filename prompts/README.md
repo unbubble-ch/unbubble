@@ -62,6 +62,21 @@ one the next run will use, even if nothing has been generated with it yet.
 
 The last four run only in the framing experiment.
 
+## One language for instructions
+
+Every prompt is written in English, and every prompt that produces text names
+its output language explicitly at the end. The two are separate choices, and
+conflating them is what made this directory look arbitrary: three files were
+written wholly in German because the fields they produce are German, so a
+reader comparing `review.md` with `extract.md` saw two conventions and no rule.
+
+The German fields are still German -- `review.md`'s `text` and `summary` are
+read by a person on the review card, and `revise.md` quotes them verbatim into
+the writer's next turn. What changed is that the file now *says* so in English
+instead of demonstrating it. `revise.md` also revises the French and Italian
+versions, so its instructions were German for a French rewrite; that is the
+case the rule exists for. See `docs/decisions/0015-prompt-language.md`.
+
 ## Cache-friendly ordering
 
 Everything that varies per call sits at the **end** of the prompt. The

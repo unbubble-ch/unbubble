@@ -1,6 +1,74 @@
 {
   "components": {
     "schemas": {
+      "AiReport": {
+        "additionalProperties": false,
+        "description": "Everything `/ai` needs that is a fact about the running system.",
+        "properties": {
+          "corpus": {
+            "$ref": "#/components/schemas/CorpusScale",
+            "default": {
+              "articles_last_7d": 0,
+              "newsrooms": 0,
+              "outlets": 0,
+              "stories_in_window": 0
+            }
+          },
+          "cost": {
+            "$ref": "#/components/schemas/CostComparison"
+          },
+          "footprint": {
+            "$ref": "#/components/schemas/FootprintEstimate"
+          },
+          "fulltext_retention_days": {
+            "title": "Fulltext Retention Days",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "human_approves_every_text": {
+            "title": "Human Approves Every Text",
+            "type": "boolean"
+          },
+          "models": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ModelUse"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "prompts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PromptFile"
+            },
+            "title": "Prompts",
+            "type": "array"
+          },
+          "quote_max_words": {
+            "title": "Quote Max Words",
+            "type": "integer"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/TokenUsage"
+          }
+        },
+        "required": [
+          "usage",
+          "cost",
+          "footprint",
+          "human_approves_every_text",
+          "fulltext_retention_days",
+          "quote_max_words",
+          "generated_at"
+        ],
+        "title": "AiReport",
+        "type": "object"
+      },
       "AnalysisBreakdown": {
         "additionalProperties": false,
         "description": "How much source material supports the within-article bias checks.\n\nThese are coverage counts, not scores for how biased an article is. Textual\nomissions and framing observations are contextual findings and cannot be\nadded together as though unlike claims were one quantity.",
@@ -476,6 +544,34 @@
         "title": "CommentaryParameters",
         "type": "object"
       },
+      "CorpusScale": {
+        "additionalProperties": false,
+        "description": "How much there is to read, which is the argument for using a model at all.\n\nServed here rather than read from the methodology report so the page makes\nits own case from its own request: a sentence claiming the work is beyond a\nperson should carry a number fetched at the moment it is read.",
+        "properties": {
+          "articles_last_7d": {
+            "default": 0,
+            "title": "Articles Last 7D",
+            "type": "integer"
+          },
+          "newsrooms": {
+            "default": 0,
+            "title": "Newsrooms",
+            "type": "integer"
+          },
+          "outlets": {
+            "default": 0,
+            "title": "Outlets",
+            "type": "integer"
+          },
+          "stories_in_window": {
+            "default": 0,
+            "title": "Stories In Window",
+            "type": "integer"
+          }
+        },
+        "title": "CorpusScale",
+        "type": "object"
+      },
       "CorpusStats": {
         "additionalProperties": false,
         "description": "The corpus right now, and what arrived in the last 24 hours.",
@@ -560,6 +656,41 @@
           "purpose"
         ],
         "title": "CostByPurpose",
+        "type": "object"
+      },
+      "CostComparison": {
+        "additionalProperties": false,
+        "description": "What we paid, and what one named alternative would have cost.",
+        "properties": {
+          "alternative_chf": {
+            "title": "Alternative Chf",
+            "type": "number"
+          },
+          "alternative_input_rate_chf": {
+            "title": "Alternative Input Rate Chf",
+            "type": "number"
+          },
+          "alternative_model": {
+            "title": "Alternative Model",
+            "type": "string"
+          },
+          "alternative_output_rate_chf": {
+            "title": "Alternative Output Rate Chf",
+            "type": "number"
+          },
+          "paid_usd": {
+            "title": "Paid Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "paid_usd",
+          "alternative_model",
+          "alternative_chf",
+          "alternative_input_rate_chf",
+          "alternative_output_rate_chf"
+        ],
+        "title": "CostComparison",
         "type": "object"
       },
       "CostStats": {
@@ -889,6 +1020,44 @@
           "detail"
         ],
         "title": "ErrorDetail",
+        "type": "object"
+      },
+      "FootprintEstimate": {
+        "additionalProperties": false,
+        "description": "Energy, water and carbon behind the window.\n\nSingle figures, not ranges. The published spans they are drawn from run\nabout a factor of ten wide; `unbubble_core.llm.footprint` takes the middle\nof each and the page says so in a sentence, because a reader cannot use\n\"12 to 850 litres\" and the range tempted the page into talking about its\nown uncertainty instead of giving a number.",
+        "properties": {
+          "beef_grams": {
+            "default": 0.0,
+            "title": "Beef Grams",
+            "type": "number"
+          },
+          "billed_prompt_tokens": {
+            "default": 0,
+            "title": "Billed Prompt Tokens",
+            "type": "integer"
+          },
+          "grams_co2": {
+            "default": 0.0,
+            "title": "Grams Co2",
+            "type": "number"
+          },
+          "kwh": {
+            "default": 0.0,
+            "title": "Kwh",
+            "type": "number"
+          },
+          "litres": {
+            "default": 0.0,
+            "title": "Litres",
+            "type": "number"
+          },
+          "streaming_hours": {
+            "default": 0.0,
+            "title": "Streaming Hours",
+            "type": "number"
+          }
+        },
+        "title": "FootprintEstimate",
         "type": "object"
       },
       "FrontpageParameters": {
@@ -1383,6 +1552,37 @@
           "generated_at"
         ],
         "title": "MethodologyReport",
+        "type": "object"
+      },
+      "ModelUse": {
+        "additionalProperties": false,
+        "description": "One pipeline job and the model that does it, from the live settings.",
+        "properties": {
+          "job": {
+            "title": "Job",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "served_as": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Served As"
+          }
+        },
+        "required": [
+          "job",
+          "model"
+        ],
+        "title": "ModelUse",
         "type": "object"
       },
       "NewsroomRead": {
@@ -2090,6 +2290,41 @@
           "article_url"
         ],
         "title": "PreviewImage",
+        "type": "object"
+      },
+      "PromptFile": {
+        "additionalProperties": false,
+        "description": "One prompt, in full, as the pipeline loads it.",
+        "properties": {
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reader_facing": {
+            "title": "Reader Facing",
+            "type": "boolean"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "digest",
+          "stage",
+          "reader_facing",
+          "text"
+        ],
+        "title": "PromptFile",
         "type": "object"
       },
       "PublisherDetail": {
@@ -3284,6 +3519,41 @@
         "title": "SynthesisStats",
         "type": "object"
       },
+      "TokenUsage": {
+        "additionalProperties": false,
+        "description": "Exactly what we sent and received over the window.\n\nThe only numbers on this page that are counted rather than estimated, and\nthe ones every other figure here is derived from.",
+        "properties": {
+          "cached_prompt_tokens": {
+            "title": "Cached Prompt Tokens",
+            "type": "integer"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "completion_tokens": {
+            "title": "Completion Tokens",
+            "type": "integer"
+          },
+          "prompt_tokens": {
+            "title": "Prompt Tokens",
+            "type": "integer"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window_days",
+          "calls",
+          "prompt_tokens",
+          "cached_prompt_tokens",
+          "completion_tokens"
+        ],
+        "title": "TokenUsage",
+        "type": "object"
+      },
       "TriageStats": {
         "additionalProperties": false,
         "description": "What the LLM triage decided over the reporting window.",
@@ -3427,6 +3697,51 @@
         "summary": "Get Readiness",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/v1/ai": {
+      "get": {
+        "operationId": "get_ai_report",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "window_days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Window Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "How unbubble uses language models",
+        "tags": [
+          "ai"
         ]
       }
     },

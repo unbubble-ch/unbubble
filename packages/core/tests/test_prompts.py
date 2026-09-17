@@ -183,3 +183,41 @@ def test_a_centre_clause_ends_the_previous_claim() -> None:
         {"blick": "centre", "srf-news": "centre", "tages-anzeiger": "centre"},
     )
     assert problems == ["calls 'Blick' droite where fög measures it centre"], problems
+
+
+def test_every_prompt_file_is_described() -> None:
+    """`/ai` publishes all of them, so all of them need a role.
+
+    The page's promise is completeness. A prompt added without a registry entry
+    would still be served -- under the `other` stage -- but it would be served
+    with nothing said about what it does, which is the quiet version of not
+    publishing it at all.
+    """
+    from unbubble_core.llm.prompts import PROMPT_ROLES, prompt_names
+
+    undescribed = sorted(set(prompt_names()) - set(PROMPT_ROLES))
+    assert not undescribed, f"add a PROMPT_ROLES entry for: {undescribed}"
+
+    stale = sorted(set(PROMPT_ROLES) - set(prompt_names()))
+    assert not stale, f"PROMPT_ROLES names prompts that no longer exist: {stale}"
+
+
+def test_prompt_instructions_are_english() -> None:
+    """Decision 0015. The rule is invisible in any one file.
+
+    Three prompts were German because the fields they produce are German. Those
+    fields still are; the instructions around them are not. Checked by a few
+    German function words that no English prompt would contain, which is crude
+    and catches exactly the regression it is aimed at -- a whole file written
+    in the language of its output again.
+    """
+    from unbubble_core.llm.prompts import prompt_names
+
+    # Words that appear only in German *instructions*. `review.md` still quotes
+    # German example JSON and names German output, so the check looks for the
+    # imperative voice a German-language prompt is written in.
+    german_instructions = ("Prüfe die", "Überarbeite nur", "Antworte ausschliesslich")
+    for name in prompt_names():
+        text, _ = load_prompt(name)
+        found = [word for word in german_instructions if word in text]
+        assert not found, f"{name}.md gives instructions in German: {found}"

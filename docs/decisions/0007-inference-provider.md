@@ -20,7 +20,9 @@
 > One thing in this file outlives the provider: sovereignty was a product
 > argument, not only a procurement one (see `docs/product.md` 1.3), and moving
 > generation off a Swiss-hosted Swiss model is a change to what unbubble can
-> claim. That trade has not been written down anywhere as a decision.
+> claim. **That trade is now recorded in `0016-open-weights-cheapest-provider.md`**,
+> which also corrects the product and legal documents that still asserted the
+> Swiss stack, and is stated to readers on `/ai`.
 
 Date: 2026-08-19
 Status: accepted for development; revisit for production

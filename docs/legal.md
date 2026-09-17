@@ -85,6 +85,6 @@ images specifically rather than in passing.
 
 ### 2.3 Publisher relations
 
-Before or at launch, send short letters to all covered publishers: what unbubble is, that it links out and does not republish, a contact for concerns, an offer to talk. unbubble's pitch to publishers is genuinely friendly ("we send readers to your best work, built on the Swiss sovereign stack"). Written permission from even two or three houses turns gray zones into non-issues. CH Media and SRF are plausible first movers.
+Before or at launch, send short letters to all covered publishers: what unbubble is, that it links out and does not republish, a contact for concerns, an offer to talk. unbubble's pitch to publishers is genuinely friendly ("we send readers to your best work, and every instruction we give a model is published at /ai"). It said "built on the Swiss sovereign stack" until 2026-09-16; generation had moved off a Swiss-hosted model well before that, so the sentence would have gone out in writing to the newsrooms we cover and been false (docs/decisions/0016). Written permission from even two or three houses turns gray zones into non-issues. CH Media and SRF are plausible first movers.
 
 ---

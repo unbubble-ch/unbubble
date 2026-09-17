@@ -137,3 +137,51 @@ def cost_usd(
         + cached * _DEEPSEEK_CACHE_HIT_RATE * multiplier
         + completion_tokens * per_million_out * multiplier
     ) / 1_000_000
+
+
+#: The alternative `/ai` prices us against: the open-weight model we would most
+#: plausibly run instead, on a Swiss-hosted endpoint.
+#:
+#: The 397B rather than the 122B this compared against until 2026-09-17. A
+#: comparison is only worth printing if the two sides could do the same job,
+#: and the smaller Qwen is not in the same class as the model we actually run.
+#: Pricing ourselves against it flattered us.
+COMPARISON_MODEL = "Qwen/Qwen3.5-397B-A17B-FP8"
+
+#: Infomaniak's published CHF rates per million tokens for that model, input
+#: then output.
+COMPARISON_RATES_CHF = (0.80, 3.60)
+
+
+def flat_cost(
+    prompt_tokens: int,
+    completion_tokens: int,
+    rates: tuple[float, float] = COMPARISON_RATES_CHF,
+) -> float:
+    """Price a window of tokens at a flat two-rate tariff, with no cache.
+
+    Deliberately ignores `cached_prompt_tokens`. The counterfactual is an
+    endpoint that has no automatic prompt cache, so every prompt token is paid
+    in full -- which is the largest part of why the bill differs and must not
+    be quietly discounted away.
+    """
+    per_million_in, per_million_out = rates
+    return (prompt_tokens * per_million_in + completion_tokens * per_million_out) / 1_000_000
+
+
+#: Provider aliases whose name is not the model that answers.
+#:
+#: DeepSeek serves `deepseek-v4-flash` with V4.1 Flash. We keep sending the
+#: alias, because that is what the endpoint documents and what a rollback would
+#: need, but a transparency page that printed the alias would name a model that
+#: never ran. Both are shown, the served one first.
+SERVED_AS: dict[str, str] = {
+    "deepseek-v4-flash": "DeepSeek V4.1 Flash",
+    "deepseek-flash": "DeepSeek V4.1 Flash",
+    "deepseek-v4-flash-0731": "DeepSeek V4.1 Flash",
+}
+
+
+def served_as(model: str) -> str | None:
+    """The model a provider alias actually resolves to, or None if it is one."""
+    return SERVED_AS.get(_canonical(model))

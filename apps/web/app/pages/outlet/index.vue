@@ -82,8 +82,9 @@ const ownerCount = computed(() => new Set((outlets.value ?? []).map(o => o.newsr
             labels
           />
         </div>
-        <!-- The legend is the whole explanation; every dot names its
-             newsroom on hover. -->
+        <!-- The legend is the whole explanation: the dots are uniform, so
+             every dot names its newsroom and where its classification comes
+             from on hover, and the table below says it in full. -->
         <p class="mt-3 text-xs text-muted">
           {{ $t('spectrum.legend') }}
         </p>

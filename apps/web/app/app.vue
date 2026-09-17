@@ -97,7 +97,8 @@ const nav = computed(() => [
   { label: t('nav.feed'), to: localePath('/') },
   { label: t('nav.outlets'), to: localePath('/outlet') },
   { label: t('nav.balance'), to: localePath('/balance') },
-  { label: t('nav.methodology'), to: localePath('/methodik') }
+  { label: t('nav.methodology'), to: localePath('/methodik') },
+  { label: t('nav.ai'), to: localePath('/ai') }
 ])
 
 /**
@@ -237,6 +238,12 @@ useReadMarks()
                 class="block text-sm text-default hover:underline"
               >
                 {{ $t('nav.methodology') }}
+              </NuxtLink>
+              <NuxtLink
+                :to="localePath('/ai')"
+                class="block text-sm text-default hover:underline"
+              >
+                {{ $t('nav.ai') }}
               </NuxtLink>
               <NuxtLink
                 :to="localePath('/impressum')"
