@@ -173,6 +173,10 @@ const gapSides = computed(() => blindSpotSides(flags.value))
             <StoryShare :title="story.title" />
           </span>
         </p>
+        <!-- No «KI» mark here. The headline is the synthesis's own text and
+             machine-written whenever one exists, but a mark on display type
+             was either loud or meaningless; the inventory on /ai says the
+             headline is written by a model. -->
         <h1 class="headline max-w-[840px] text-3xl sm:text-4xl lg:text-[2.7rem]">
           {{ story.title }}
         </h1>
@@ -194,8 +198,10 @@ const gapSides = computed(() => blindSpotSides(flags.value))
               labels
             />
           </div>
-          <!-- The legend beneath the instrument it explains; every dot also
-               names its newsroom on hover. -->
+          <!-- The legend beneath the instrument it explains. It carries what
+               the marks deliberately no longer do: one dot is one newsroom,
+               and where its classification comes from is in the hover and on
+               the newsroom's page. -->
           <p class="mt-3 text-xs text-muted">
             {{ $t('spectrum.legend') }}
           </p>
@@ -256,7 +262,7 @@ const gapSides = computed(() => blindSpotSides(flags.value))
                 {{ $t('story.sharedFacts') }}
               </h2>
               <p class="prose-serif text-feature text-default">
-                {{ story.synthesis.shared_facts }}
+                {{ story.synthesis.shared_facts }}<AiMark />
               </p>
             </section>
             <StoryInsight
@@ -328,8 +334,11 @@ const gapSides = computed(() => blindSpotSides(flags.value))
                 >
                   <mark>{{ $t(side === 'left' ? 'spectrum.gapLeft' : 'spectrum.gapRight') }}.</mark>{{ ' ' }}
                 </template>
+                <!-- The side nobody reported from is counted, not written, so
+                     the mark follows the model's sentences and not the whole
+                     paragraph. -->
                 <template v-if="story.synthesis?.blind_spots">
-                  {{ story.synthesis.blind_spots }}
+                  {{ story.synthesis.blind_spots }}<AiMark size="sm" />
                 </template>
               </p>
             </div>

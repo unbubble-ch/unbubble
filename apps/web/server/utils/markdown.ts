@@ -42,6 +42,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     noVerdict: 'unbubble beurteilt nicht, wer recht hat; es beschreibt, wie unterschiedlich berichtet wird. Politische Einstufungen stammen aus der fög-Studie (Universität Zürich) und sind mit Quelle auf der Seite jedes Titels belegt.',
     stories: 'Aktuelle Storys',
     methodology: 'Methodik',
+    ai: 'KI',
     imprint: 'Impressum',
     outlets: 'Unsere Quellen'
   },
@@ -70,6 +71,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     noVerdict: 'unbubble ne juge pas qui a raison; il décrit les différences de traitement. Les positionnements politiques proviennent de l\'étude du fög (Université de Zurich) et sont sourcés sur la page de chaque titre.',
     stories: 'Sujets actuels',
     methodology: 'Méthodologie',
+    ai: 'IA',
     imprint: 'Impressum',
     outlets: 'Nos sources'
   },
@@ -98,6 +100,7 @@ const LABELS: Record<Locale, Record<string, string>> = {
     noVerdict: 'unbubble non giudica chi ha ragione; descrive come la copertura differisce. Le classificazioni politiche provengono dallo studio fög (Università di Zurigo) e sono documentate con fonte sulla pagina di ogni testata.',
     stories: 'Storie attuali',
     methodology: 'Metodologia',
+    ai: 'IA',
     imprint: 'Impressum',
     outlets: 'Le nostre fonti'
   }
@@ -202,7 +205,7 @@ export function homeMarkdown(stories: StorySummary[], locale: Locale, site: stri
   const out: string[] = [
     `# ${L.site}`,
     '',
-    `> ${site}/${locale} · [${L.methodology}](${site}/${locale}/methodik) · [${L.outlets}](${site}/${locale}/outlet) · [${L.imprint}](${site}/${locale}/impressum)`,
+    `> ${site}/${locale} · [${L.methodology}](${site}/${locale}/methodik) · [${L.ai}](${site}/${locale}/ai) · [${L.outlets}](${site}/${locale}/outlet) · [${L.imprint}](${site}/${locale}/impressum)`,
     '',
     `## ${L.stories}`,
     ''
@@ -232,6 +235,7 @@ export function llmsTxt(stories: StorySummary[], site: string): string {
   out.push(
     `- [Methodology (de, full paper)](${site}/de/methodik): every threshold and model, read live from the running system`,
     `- [Sources](${site}/de/outlet): every title read, with its measured position`,
+    `- [AI use](${site}/de/ai): what a model wrote, what it cost, and every prompt verbatim`,
     `- [Imprint, privacy, crawler policy](${site}/de/impressum)`,
     `- [Sitemap](${site}/sitemap.xml)`,
     '',

@@ -126,7 +126,7 @@ const segments = computed<Segment[]>(() => {
           class="font-semibold underline decoration-hairline underline-offset-3 hover:decoration-current"
         >{{ segment.value }}</ULink>
         <span v-else>{{ segment.value }}</span>
-      </span>
+      </span><AiMark />
     </p>
   </section>
 </template>

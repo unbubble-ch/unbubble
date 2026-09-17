@@ -10,7 +10,8 @@
     "methodology": "Méthodologie",
     "imprint": "Impressum",
     "language": "Langue",
-    "balance": "Équilibre"
+    "balance": "Équilibre",
+    "ai": "IA"
   },
   "feed": {
     "title": "Sujets du moment"
@@ -178,7 +179,8 @@
     "aria": "Position politique des rédactions ayant couvert le sujet : {measured} mesurées, {unmeasured} non mesurées",
     "title": "Rédactions ayant couvert le sujet, par classement",
     "scale": "fög, de −100 à +100",
-    "legend": "● mesuré par le fög · ○ classé par unbubble",
+    "legend": "Un point représente une rédaction. L'origine de son classement, l'étude fög ou unbubble, s'affiche en survolant le point et sur la page de la rédaction.",
+    "sourceNote": "Classement issu de l'étude fög là où un titre a été mesuré. Sinon établi par unbubble, sans valeur.",
     "classified": "classé"
   },
   "outlets": {
@@ -716,6 +718,325 @@
       "legendFilled": "plein = même sujet",
       "legendHollow": "creux = non regroupés",
       "legendDashed": "pointillé = seuils utilisés"
+    }
+  },
+  "ai": {
+    "mark": "IA",
+    "markHint": {
+      "text": "Un modèle de langage a écrit ce texte. Notre page IA explique comment.",
+      "assessment": "Un modèle de langage a écrit cette analyse. Notre page IA explique comment."
+    },
+    "eyebrow": "unbubble.ch · IA",
+    "title": "Ce qu'une machine écrit ici",
+    "subtitle": "Un modèle de langage rédige les textes de comparaison, traduit les titres et classe chaque article. Cette page dit où cela se produit, ce que cela apporte, ce que cela coûte et où nous laissons la machine dehors.",
+    "generatedAt": "État au {date}",
+    "toc": "Sommaire",
+    "abwaegung": {
+      "title": "La mise en balance",
+      "p": [
+        "unbubble veut montrer à quel point les rédactions suisses écrivent différemment sur un même événement. Par-delà les frontières linguistiques, par-delà les camps politiques. Cela demande énormément de lecture. Nous suivons {outlets} titres issus de {newsrooms} rédactions, et rien que ces sept derniers jours nous avons récupéré {articles7d} articles. Chacun d'eux, quelqu'un doit le lire, le rattacher à un événement et le comparer aux autres, en trois langues.",
+        "Il faut pour cela soit beaucoup de gens qui y travaillent jour et nuit, soit une machine qui en prend la plus grande part. unbubble n'a ni subvention ni rédaction. C'est pourquoi nous avons décidé de confier les analyses à des modèles d'IA.",
+        "Nous savons que les modèles de langage ont mauvaise réputation. Une bonne part à juste titre. Ils consomment de l'électricité et de l'eau. On les a entraînés sur des textes pour lesquels personne n'a demandé d'autorisation et personne n'a été payé, y compris des textes journalistiques. Ils menacent des emplois, surtout chez les gens qui vivent de l'écriture. Ils inventent des choses et les affirment avec la même assurance que ce qui est établi. Et certains modèles sont délibérément orientés politiquement, comme on l'a vu publiquement avec Grok.",
+        "Nous croyons malgré tout que cette technique peut servir à quelque chose, à condition de l'employer en conscience et avec soin. En conscience veut dire : nous écrivons noir sur blanc à quoi nous l'employons et à quoi nous ne l'employons pas. Avec soin veut dire : elle ne reçoit que des tâches dont le résultat peut être vérifié contre une source.",
+        "Nous utilisons donc le modèle de langage pour ce qu'il est, un modèle de langue. Nous nous servons de sa capacité à analyser un texte et à suivre une instruction avec précision. Nous ne nous appuyons pas sur ses connaissances du monde, et il ne doit jamais émettre d'avis. Cela réduit nettement le nombre d'informations inventées, car tout ce qui peut figurer dans le résultat doit se trouver dans les textes que nous fournissons.",
+        "Nous écrivons les tâches de façon si serrée qu'il reste peu de place pour une interprétation propre. Chaque réponse doit entrer dans un schéma fixe que nous imposons : quels champs, quel type, quelle longueur. Ce qui n'y entre pas, nous le refusons. Les informations inventées et les biais du modèle ne disparaissent pas pour autant, et nous ne le prétendons pas.",
+        "Presque chaque usage de l'IA apporte à la fois un avantage et un inconvénient. Nos traductions le montrent bien. Nous transposons le titre et le chapeau d'un article alémanique en français, et inversement. L'avantage est qu'une lectrice romande voit enfin ce que la Suisse alémanique écrit sur un sujet. C'est exactement cette bulle que nous voulons réduire. L'inconvénient est qu'une traduction automatique perd plus facilement des nuances qu'une traduction humaine professionnelle. Le titre se présente alors peut-être autrement que la journaliste ne l'avait voulu. Nous estimons ici l'avantage plus grand, et nous traduisons donc les titres par machine.",
+        "Pour le texte lui-même, le même arbitrage tombe de l'autre côté. Si nous traduisions l'article alémanique en entier et l'affichions chez nous, une lectrice romande pourrait le lire complètement au lieu du seul titre, comme aujourd'hui. Cela rend accessible un texte qui reste sinon inaccessible. En même temps, nous retirerions à la rédaction le clic et le revenu qui en dépend. Le vrai travail derrière unbubble, ce sont les journalistes qui font ces textes, les cherchent et les écrivent. C'est à eux d'en vivre, nous voulons seulement leur amener des lectrices et des lecteurs. C'est pourquoi nous ne traduisons pas le texte.",
+        "Ces arbitrages, nous les rendons un par un, au lieu de chercher une règle pour tout. Ils ne tombent pas toujours du même côté. Les sections qui suivent montrent, pour chaque usage, comment nous avons tranché.",
+        "Plus lourde que la phrase fausse isolée pèse une inquiétude qui reste même quand tout fonctionne : notre résumé pourrait remplacer l'article dont il parle. Le travail dont nous parlons ici, des journalistes l'ont fait. Si plus personne n'ouvre leurs articles parce que nos textes suffisent, nous aurons nui au journalisme que nous voulions rendre visible. C'est pourquoi aucun texte de comparaison ne raconte la nouvelle à nouveau. Il montre où les récits divergent. Les liens vers les originaux sont ce qu'il y a de plus important sur chaque page de sujet."
+      ]
+    },
+    "wo": {
+      "title": "Où une machine écrit",
+      "p": [
+        "À la lecture, on ne voit pas toujours ce qui sort d'un modèle et ce qui n'en sort pas. Voici la liste complète.",
+        "Deux termes y reviennent plusieurs fois. Un article est un texte publié par une rédaction. Un sujet est l'ensemble des articles qui portent sur le même événement, et donc ce qu'une page d'unbubble montre ; c'est pourquoi on y lit souvent quelque chose comme « 7 articles, 3 rédactions ». La liste suit le chemin qu'un article parcourt chez nous, pour qu'on voie chaque fois à partir de quoi l'étape suivante travaille."
+      ],
+      "rows": [
+        {
+          "what": "La mention « Opinion ».",
+          "who": "Le modèle de langage reçoit le nom de la rédaction, le titre, le chapeau et le début du texte d'un seul article, et décide si cet article rend compte d'un événement ou défend une position.",
+          "group": "ingest"
+        },
+        {
+          "what": "Quels articles appartiennent à un sujet.",
+          "who": "Un premier modèle convertit le titre, le chapeau et le début du texte d'un article en une suite de nombres, qui permet de retrouver des articles proches par-delà les frontières linguistiques. Un second évalue les articles deux par deux et rend un nombre disant à quel point ils portent sur le même événement. Aucun des deux ne produit de texte, ils décident quels articles forment un sujet.",
+          "group": "cluster"
+        },
+        {
+          "what": "L'adresse internet d'un sujet.",
+          "who": "Le modèle de langage reçoit les titres de tous les articles qui appartiennent à ce sujet et en nomme l'événement en trois à huit mots allemands. Ces mots terminent l'adresse internet sous laquelle le sujet reste accessible en permanence. Les noms et les chiffres, il ne peut les reprendre que de ces titres, et l'adresse est attribuée une fois et n'est plus modifiée ensuite.",
+          "group": "cluster"
+        },
+        {
+          "what": "Les notes de lecture d'un article.",
+          "who": "Le modèle de langage reçoit le titre et le texte d'un seul article et en écrit des notes : les affirmations centrales, l'angle, le ton, le choix des mots, les omissions possibles et une phrase citable. Si l'article est derrière un mur payant, il reçoit le chapeau et rien d'autre. Ces notes n'apparaissent nulle part sur le site, mais tout le reste travaille avec elles, et aucun modèle ne voit le texte de l'article après cette étape.",
+          "group": "read"
+        },
+        {
+          "what": "Le chapeau sous un titre.",
+          "who": "Si le chapeau de la rédaction existe dans votre langue, nous l'affichons tel quel. Sinon apparaît la ligne que le modèle de langage a écrite pour cet article dans les trois langues nationales.",
+          "group": "read"
+        },
+        {
+          "what": "Le titre d'un article dans votre langue.",
+          "who": "Le modèle de langage reçoit le titre original d'un article, sa langue et la langue cible, et le traduit. Il doit conserver l'accent et l'intensité de l'original. Le texte et le chapeau de l'article, il ne les reçoit pas pour cela.",
+          "group": "read"
+        },
+        {
+          "what": "Le titre d'un sujet.",
+          "who": "Le modèle de langage reçoit les notes de lecture de tous les articles du sujet et en écrit un titre pour le sujet, douze mots au maximum, un par langue nationale. Il doit nommer l'événement et ne pas reprendre le titre d'une seule rédaction. Tant qu'aucun texte de comparaison n'existe, c'est le titre d'un article du sujet qui figure là.",
+          "group": "write"
+        },
+        {
+          "what": "« De quoi il s'agit », « Ce qui frappe », « Ce qui manque ».",
+          "who": "La même requête produit aussi ces trois sections, également une fois par langue nationale. Le modèle de langage reçoit en plus une liste de couverture qui nomme, pour chacune des trois régions linguistiques, les rédactions qui ont couvert ce sujet. « Ce qui manque » peut appeler une région un manque lorsqu'aucune rédaction n'y figure.",
+          "group": "write"
+        },
+        {
+          "what": "« Notre analyse » à côté de chaque article.",
+          "who": "Un premier modèle de langage reçoit le texte d'un seul article et relève les passages où son point de vue apparaît. Un second reçoit ces relevés, le titre de l'article et les données de propriété de la rédaction, et en écrit deux à quatre phrases. Les autres articles du sujet, il ne les reçoit pas pour cela.",
+          "group": "write"
+        },
+        {
+          "what": "La citation dans « Notre analyse ».",
+          "who": "Les notes de lecture de chaque article contiennent une phrase que le modèle de langage a reprise mot pour mot du texte, de {quoteMaxWords} mots au maximum et vérifiée par le programme contre cet article. Dans la version actuellement en ligne, les analyses n'utilisent pas cette phrase, aucune citation n'apparaît donc.",
+          "group": "write"
+        },
+        {
+          "what": "Le contrôle des versions finies.",
+          "who": "Un modèle de langage relit les trois versions linguistiques d'un sujet contre les notes de lecture et la liste de couverture, et signale ce qu'une personne doit regarder. Les phrases contestées repartent au modèle qui a écrit, qui peut modifier ces phrases et rien d'autre. De cette étape, rien ne paraît sur le site.",
+          "group": "check"
+        },
+        {
+          "what": "Période, nombre d'articles et de rédactions, régions linguistiques, articles payants.",
+          "who": "Ces indications, le programme les compte par sujet dans la base de données. Aucun modèle n'y participe.",
+          "group": "none"
+        },
+        {
+          "what": "Le classement politique d'une rédaction.",
+          "who": "L'étude du fög, ou, là où elle n'a pas mesuré une rédaction, nous-mêmes avec une justification. Aucun modèle n'y participe.",
+          "group": "none"
+        },
+        {
+          "what": "L'évaluation de qualité en étoiles.",
+          "who": "Le classement de qualité des médias MQR-24. Aucun modèle n'y participe.",
+          "group": "none"
+        },
+        {
+          "what": "Rubriques, explications, cette page.",
+          "who": "Écrites à la main.",
+          "group": "none"
+        },
+        {
+          "what": "Évaluations et essais.",
+          "who": "Quatre autres instructions ne s'exécutent que lorsque nous mesurons la qualité des analyses. Elles vérifient une analyse proposée contre l'article entier, corrigent les points contestés un à un et cherchent les angles absents d'un ensemble d'articles. Pour un sujet publié, aucune ne s'exécute.",
+          "group": "eval"
+        }
+      ],
+      "marks": "Là où un modèle a écrit le texte, un petit signe « IA » l'indique. Sur la page d'accueil, il manque. Il y figurerait sur presque chaque vignette, et une mention qui figure partout ne distingue plus rien.",
+      "showPrompt": "Instruction : {name}",
+      "bounds": "Nous n'employons aucun agent IA. Au-delà de cette liste, le modèle n'a aucune capacité dans notre système. Il ne peut pas chercher sur internet, ni écrire ou modifier des articles, ni appeler quoi que ce soit, ni déclencher quoi que ce soit. Il reçoit un texte et une instruction, et rend du texte dans un schéma imposé.",
+      "group": {
+        "ingest": {
+          "title": "À la collecte",
+          "note": "S'exécute pour chaque article dès que nous l'avons récupéré."
+        },
+        "cluster": {
+          "title": "Au regroupement",
+          "note": "Décide quels articles forment un sujet et comment il s'appelle."
+        },
+        "read": {
+          "title": "À la lecture",
+          "note": "S'exécute pour chaque article d'un sujet, dans sa langue d'origine."
+        },
+        "write": {
+          "title": "À la rédaction",
+          "note": "S'exécute par sujet, une fois par langue nationale."
+        },
+        "check": {
+          "title": "Au contrôle",
+          "note": "S'exécute avant qu'une version paraisse."
+        },
+        "none": {
+          "title": "Sans modèle",
+          "note": "Compté, consulté ou écrit à la main."
+        },
+        "eval": {
+          "title": "Uniquement en évaluation",
+          "note": "Ne s'exécute jamais pour un sujet publié."
+        }
+      },
+      "instructions": [
+        "Derrière la plupart de ces étapes se trouve une instruction que nous envoyons au modèle. « Instruction » à côté d'une ligne l'ouvre mot pour mot, intégralement et sans modification. Ce qu'un modèle fait sur ce site est déterminé par ces fichiers et par rien d'autre.",
+        "Les instructions sont écrites en anglais, les textes qui en naissent non. Chacune nomme à la fin la langue de la réponse. Avec chaque texte produit, nous enregistrons en plus une empreinte de l'instruction qui l'a produit, afin de pouvoir retrouver plus tard la version exacte."
+      ]
+    },
+    "nicht": {
+      "title": "Là où nous renonçons délibérément à l'IA",
+      "p": [
+        "Nous ne traduisons pas les articles. Le titre et le chapeau oui, l'article lui-même non. Cela a un prix, et il frappe exactement les gens à qui cette offre est destinée. Une lectrice lit chez nous un titre traduit de Suisse alémanique, le trouve intéressant, clique, et se retrouve devant un texte en allemand. La barrière linguistique que nous venions d'ouvrir est de nouveau là.",
+        "À cela s'ajoutent deux raisons qui n'ont rien à voir avec le clic. C'est la rédaction qui décide si son article paraît en français, pas nous. Et sur un article entier, la traduction fait perdre bien plus que sur un titre. Qui veut comparer la façon dont les rédactions formulent, et se sert pour cela de traductions, compare au bout du compte les traductions.",
+        "Nous ne produisons pas d'images. Les photos viennent des éditeurs et sont signalées comme leur matériel.",
+        "Nous n'entraînons pas non plus de modèle avec les articles que nous lisons. Le texte intégral est traité, supprimé après {retentionDays} jours et jamais publié. En revanche, nous envoyons le texte de l'article au fournisseur qui exploite le modèle, parce qu'un modèle ne peut pas lire un texte autrement. De quel fournisseur il s'agit, la section suivante le dit."
+      ]
+    },
+    "modelle": {
+      "title": "Les modèles",
+      "p": [
+        "Nous n'utilisons que des modèles dont les poids sont sous licence ouverte et qui tournent chez plusieurs fournisseurs. Si un fournisseur devient plus cher ou ferme, nous changeons sans que le résultat change.",
+        "Au début, il y a eu Apertus, le modèle ouvert suisse. Un modèle suisse pour une offre sur les médias suisses, c'est ce que nous aurions préféré. Pour cette tâche, il n'a pas suffi.",
+        "Nous avons ensuite essayé plusieurs modèles ouverts et retenu {synthesisModel}. Aucun autre modèle ne coûte aussi peu à qualité comparable.",
+        "Il tourne chez DeepSeek même, à cause du cache. Nos instructions sont longues et changent peu d'une requête à l'autre ; les textes d'instruction répétés, le fournisseur les tire de sa mémoire au lieu de les recalculer. Cela y coûte une fraction du prix, et cela consomme moins d'électricité et moins d'eau.",
+        "Le prix à payer, c'est que le traitement n'a pas lieu en Suisse. Nous voulions initialement autre chose. Comme les poids sont ouverts, l'exploitation pourrait revenir en Suisse sans reconstruire le produit."
+      ],
+      "job": {
+        "extraction": "Lire les articles",
+        "synthesis": "Écrire le texte de comparaison",
+        "review": "Contrôler les versions",
+        "embedding": "Trouver les articles proches",
+        "reranker": "Confirmer le même événement"
+      },
+      "aliasNote": "Le modèle qui répond vient en premier. Derrière lui, l'identifiant que nous envoyons à l'interface. DeepSeek sert cet identifiant avec la version plus récente, et nous l'utilisons parce que c'est ainsi que l'interface le documente."
+    },
+    "kosten": {
+      "title": "Ce que cela coûte",
+      "calls": "requêtes aux modèles",
+      "promptTokens": "mio de tokens envoyés",
+      "completionTokens": "mio de tokens reçus",
+      "paid": "payés",
+      "p": [
+        "Les chiffres ci-dessus valent pour les {windowDays} derniers jours. Sur les {promptTokens} millions de tokens envoyés aux modèles, {cachedTokens} millions venaient du cache du fournisseur, soit {cacheShare} pour cent. Pour ceux-là, nous payons une fraction du prix normal.",
+        "Durant ces {windowDays} jours, {storiesInWindow} sujets ont paru. Les {paidUsd} dollars font donc environ {costPerStory} dollar par sujet, ou {costPerDay} dollars par jour.",
+        "La même quantité de tokens coûte {alternativeChf} francs chez {alternativeModel} via le fournisseur suisse Infomaniak, à {inRate} francs le million de tokens envoyés et {outRate} francs le million de tokens reçus. Là, il n'y a pas de cache, chaque token est facturé plein tarif."
+      ],
+      "window": "{windowDays} derniers jours, {storiesInWindow} sujets publiés"
+    },
+    "verbrauch": {
+      "title": "Ce que cela consomme",
+      "p": [
+        "Combien d'électricité et d'eau cela a coûté, nous ne le savons pas exactement. Nous savons combien de tokens les modèles ont calculés, et nous poursuivons avec des moyennes publiées.",
+        "Ont été calculés {billedTokens} millions de tokens envoyés et {completionTokens} millions reçus. Les tokens venus du cache ne comptent pas : ils sont stockés chez le fournisseur et ne repassent pas par les processeurs graphiques.",
+        "Les valeurs qui suivent sont des estimations. Nous ne savons pas dans quel centre de données nos requêtes ont été traitées, avec quelle efficacité il refroidit, ni d'où vient son électricité. Selon la réponse à ces questions, la valeur réelle peut être plusieurs fois supérieure ou inférieure."
+      ],
+      "row": {
+        "kwh": "Électricité",
+        "streamingHours": "De quoi regarder des films en streaming pendant",
+        "litres": "Eau",
+        "beefGrams": "Cette quantité d'eau permettrait de produire ce poids de bœuf",
+        "co2": "Gaz à effet de serre"
+      },
+      "unit": {
+        "kwh": "kWh",
+        "streamingHours": "heures",
+        "litres": "litres",
+        "beefGrams": "grammes",
+        "co2": "kg CO₂"
+      },
+      "sourcesTitle": "D'où viennent les estimations",
+      "sources": [
+        "Luccioni, Jernite et Strubell (2024), Power Hungry Processing : énergie par requête, mesurée sur différents types de tâches et tailles de modèles.",
+        "Des mesures plus récentes sur des modèles déployés (2025), nettement inférieures aux valeurs de laboratoire de 2024.",
+        "Li, Yang, Islam et Ren (2023), Making AI Less Thirsty : eau par kilowattheure consommé par un centre de données.",
+        "Carbon Trust et DIMPACT (2021), kilowattheures par heure de streaming vidéo.",
+        "Water Footprint Network, eau par kilogramme de bœuf."
+      ],
+      "window": "Les mêmes {windowDays} jours que ci-dessus, les mêmes {storiesInWindow} sujets",
+      "perStory": "Ramené à un seul sujet, cela fait {whPerStory} wattheures d'électricité et {mlPerStory} millilitres d'eau. C'est aussi ce que consomme quelqu'un qui regarde un film en streaming pendant {streamingMinutesPerStory} minutes.",
+      "comparisonCaveat": "La comparaison avec le bœuf boite sur un point. L'eau derrière un kilo de bœuf est en grande partie de la pluie qui tombe sur les pâturages et les cultures fourragères. Un centre de données prélève de l'eau dans un réseau qui sert aussi à autre chose."
+    },
+    "prompts": {
+      "readerFacing": "paraît sur le site",
+      "read": "Afficher",
+      "item": {
+        "classify_opinion": {
+          "title": "Compte rendu ou opinion",
+          "desc": "Décide pour chaque article s'il rend compte d'un événement ou s'il défend une position."
+        },
+        "debate": {
+          "title": "Comparaison d'opinions",
+          "desc": "La même chose pour un sujet fait de commentaires, où la comparaison porte sur des positions."
+        },
+        "extract": {
+          "title": "Notes de lecture",
+          "desc": "Lit un article et note ce qu'il affirme, comment il le raconte et quelle phrase serait citable."
+        },
+        "framing_evidence": {
+          "title": "Indices de cadrage",
+          "desc": "Relève les passages où le point de vue d'un article se manifeste, avant toute interprétation."
+        },
+        "framing_gaps": {
+          "title": "Angles absents",
+          "desc": "Cherche les points de vue qui n'apparaissent nulle part dans un ensemble d'articles. Ne tourne que dans les évaluations."
+        },
+        "framing_perspective": {
+          "title": "Analyse à partir des indices",
+          "desc": "Transforme les indices relevés en l'analyse affichée à côté de l'article."
+        },
+        "framing_repair_card": {
+          "title": "Correction ciblée",
+          "desc": "Corrige exactement les points contestés d'une analyse. Ne tourne que dans les évaluations."
+        },
+        "framing_verify_card": {
+          "title": "Contre-vérification d'une analyse",
+          "desc": "Vérifie une analyse proposée contre l'article entier. Ne tourne que dans les évaluations."
+        },
+        "framing_verify_evidence": {
+          "title": "Contre-vérification des indices",
+          "desc": "Vérifie chaque indice contre l'article. Ne tourne que dans les évaluations."
+        },
+        "perspective": {
+          "title": "Analyse d'une rédaction",
+          "desc": "Rédige le court paragraphe placé à côté d'un article, sans connaître les autres articles du sujet."
+        },
+        "review": {
+          "title": "Contrôle qualité",
+          "desc": "Vérifie les trois versions linguistiques contre les sources et dit ce qu'une personne doit regarder."
+        },
+        "revise": {
+          "title": "Correction",
+          "desc": "Soumet à nouveau les phrases contestées. Seul ce qui est contesté change."
+        },
+        "revise_perspective": {
+          "title": "Correction d'une analyse",
+          "desc": "La même chose pour une seule analyse placée à côté d'un article."
+        },
+        "slug": {
+          "title": "Adresse internet d'un sujet",
+          "desc": "Nomme l'événement en quelques mots. L'adresse permanente du sujet en découle."
+        },
+        "synthesis": {
+          "title": "Texte de comparaison",
+          "desc": "Rédige « De quoi il s'agit », « Ce qui frappe » et « Ce qui manque », une fois par langue."
+        },
+        "synthesis_alpha": {
+          "title": "Texte de comparaison, phase de test",
+          "desc": "La variante du texte de comparaison pour la phase de test fermée, sans analyses."
+        },
+        "translate_headline": {
+          "title": "Traduction d'un titre",
+          "desc": "Transpose un titre dans une autre langue nationale en gardant son accent et son intensité."
+        }
+      }
+    },
+    "fehler": {
+      "title": "Ce qui peut mal tourner",
+      "p": [
+        "L'erreur la plus fréquente : un texte de comparaison affirme quelque chose qui ne figure dans aucune source. Une série de contrôles automatiques s'y oppose. Chaque rédaction nommée doit figurer parmi les sources. Chaque citation doit se trouver mot pour mot dans l'article dont elle est censée provenir et ne peut dépasser {quoteMaxWords} mots. Aucune phrase ne peut attribuer à une rédaction une position politique qui n'a pas été mesurée. Si un texte échoue à ces contrôles, il est réécrit ; s'il échoue encore, nous l'écartons, et le sujet paraît sans texte de comparaison. Ce que ces contrôles ne repèrent pas, c'est une formulation qui sonne plausible et ne peut pourtant pas être étayée.",
+        "L'erreur qui nous préoccupe le plus est autre. Avant qu'un texte existe, deux modèles décident quels articles portent sur le même événement. S'ils en manquent un, une rédaction manque dans le sujet. La phrase « la gauche n'en a pas parlé » devient alors une affirmation sur un silence qui n'a jamais eu lieu. Le piège : la phrase elle-même est correcte, elle décrit seulement une image fausse.",
+        "S'y ajoute que la traduction peut déplacer le ton. Un titre incisif dans l'original sonnera peut-être neutre en français, et inversement. Qui mesure l'écart entre deux rédactions sur notre traduction nous mesure en partie nous.",
+        "La mention « Opinion » est un jugement automatique, déduit du titre, du chapeau et du début du texte. La plupart du temps, il est juste. Parfois non."
+      ],
+      "reviewHuman": "Chaque version est lue par une personne avant publication, qui la valide ou la refuse. Le site paraît donc plus lentement qu'il ne le pourrait.",
+      "reviewTriage": "Chaque version est contrôlée avant publication par un second modèle de langage contre les sources, qui ne soumet à une personne que les cas signalés. Tous les textes publiés n'ont donc pas été lus par un humain."
+    },
+    "widerspruch": {
+      "title": "Si quelque chose est faux",
+      "p": [
+        "Si un texte dit ici quelque chose de faux sur votre travail ou sur un événement, écrivez-nous. Nous retirons le sujet du site tant que la question est ouverte, puis nous le corrigeons ou le supprimons.",
+        "Cela vaut aussi pour les rédactions qui figurent ici sans nous avoir jamais rien demandé. Qui ne souhaite pas que nous renvoyions vers ses articles et les analysions nous le dit, et nous retirons le titre."
+      ],
+      "methodologyLink": "Comment unbubble fonctionne dans son ensemble"
     }
   }
 }

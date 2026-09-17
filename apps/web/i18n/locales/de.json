@@ -10,7 +10,8 @@
     "methodology": "Methodik",
     "imprint": "Impressum",
     "language": "Sprache",
-    "balance": "Ausgewogenheit"
+    "balance": "Ausgewogenheit",
+    "ai": "KI"
   },
   "feed": {
     "title": "Aktuelle Storys"
@@ -178,7 +179,8 @@
     "aria": "Politische Position der berichtenden Redaktionen: {measured} gemessen, {unmeasured} nicht gemessen",
     "title": "Berichtende Redaktionen nach Einstufung",
     "scale": "fög, −100 bis +100",
-    "legend": "● fög gemessen · ○ unbubble eingestuft",
+    "legend": "Ein Punkt ist eine Redaktion. Woher ihre Einstufung stammt, aus der fög-Studie oder von uns, steht beim Zeigen auf den Punkt und auf der Seite der Redaktion.",
+    "sourceNote": "Einstufung aus der fög-Studie, wo ein Titel gemessen wurde. Sonst von unbubble, ohne Zahl.",
     "classified": "eingestuft"
   },
   "outlets": {
@@ -717,5 +719,324 @@
         ]
       }
     ]
+  },
+  "ai": {
+    "mark": "KI",
+    "markHint": {
+      "text": "Diesen Text hat ein Sprachmodell geschrieben. Mehr dazu auf unserer KI-Seite.",
+      "assessment": "Diese Einordnung hat ein Sprachmodell geschrieben. Mehr dazu auf unserer KI-Seite."
+    },
+    "eyebrow": "unbubble.ch · KI",
+    "title": "Was hier eine Maschine schreibt",
+    "subtitle": "Ein Sprachmodell schreibt die Vergleichstexte, übersetzt Schlagzeilen und ordnet jeden Artikel ein. Diese Seite sagt, wo das geschieht, was es bringt, was es kostet und wo wir die Maschine draussen lassen.",
+    "generatedAt": "Stand: {date}",
+    "toc": "Inhalt",
+    "abwaegung": {
+      "title": "Die Abwägung",
+      "p": [
+        "unbubble will zeigen, wie unterschiedlich Schweizer Redaktionen über dasselbe Ereignis schreiben. Über Sprachgrenzen hinweg, über politische Lager hinweg. Das verlangt eine Menge Lektüre. Wir verfolgen {outlets} Titel aus {newsrooms} Redaktionen, und allein in den letzten sieben Tagen haben wir {articles7d} Artikel abgeholt. Jeden davon muss jemand lesen, einem Ereignis zuordnen und mit den übrigen vergleichen, in drei Sprachen.",
+        "Dafür braucht es entweder viele Menschen, die Tag und Nacht daran arbeiten, oder eine Maschine, die den grössten Teil übernimmt. unbubble hat keine Förderung und keine Redaktion. Deshalb haben wir uns entschieden, die Analysen von KI-Modellen machen zu lassen.",
+        "Wir wissen, dass Sprachmodelle keinen guten Ruf haben. Vieles daran zu Recht. Sie verbrauchen Strom und Wasser. Sie sind auf Texten trainiert, für die niemand um Erlaubnis gefragt und niemand bezahlt wurde, auch auf journalistischen. Sie bedrohen Arbeitsplätze, gerade bei Leuten, die vom Schreiben leben. Sie erfinden Dinge und behaupten sie mit derselben Sicherheit wie Belegtes. Und manche Modelle werden gezielt politisch gedreht, wie bei Grok öffentlich zu beobachten war.",
+        "Trotzdem glauben wir, dass sich diese Technik sinnvoll einsetzen lässt, wenn man es bewusst und sorgfältig tut. Bewusst heisst: Wir schreiben auf, wofür wir sie verwenden und wofür nicht. Sorgfältig heisst: Sie bekommt nur Aufgaben, deren Ergebnis sich gegen eine Quelle prüfen lässt.",
+        "Wir benutzen das Sprachmodell darum als das, was es ist, nämlich ein Modell für Sprache. Wir nutzen seine Fähigkeit, einen Text zu analysieren und einer Anweisung genau zu folgen. Auf sein eingebautes Wissen über die Welt verlassen wir uns nicht, und eine Meinung soll es nie äussern. Das senkt die Zahl erfundener Angaben deutlich, denn alles, was im Ergebnis stehen darf, muss in den Texten stehen, die wir mitliefern.",
+        "Die Aufgaben schreiben wir so eng, dass wenig Raum für eigene Deutung bleibt. Jede Antwort muss in ein festes Schema passen, das wir vorgeben: welche Felder, welcher Typ, wie lang. Was nicht hineinpasst, weisen wir zurück. Erfundene Angaben und die Voreingenommenheiten des Modells verschwinden dadurch nicht vollständig, und wir behaupten das auch nicht.",
+        "Fast jeder Einsatz von KI bringt einen Vorteil und einen Nachteil zugleich. Unsere Übersetzungen zeigen das gut. Wir übertragen Schlagzeile und Vorschautext eines französischsprachigen Artikels ins Deutsche, und umgekehrt. Der Vorteil ist, dass eine Deutschschweizer Leserin überhaupt sieht, was die Romandie zu einem Thema schreibt. Genau diese Bubble wollen wir abbauen. Der Nachteil ist, dass eine maschinelle Übersetzung eher Nuancen verliert als eine professionelle menschliche. Der Titel steht dann vielleicht anders da, als die Journalistin ihn gemeint hat. Wir halten den Vorteil hier für grösser und übersetzen die Titel deshalb maschinell.",
+        "Beim Text selbst fällt dieselbe Abwägung anders aus. Würden wir den ganzen französischen Artikel übersetzen und bei uns anzeigen, könnte ihn eine Deutschschweizer Leserin vollständig lesen statt wie heute nur den Titel. Das macht einen Text zugänglich, der sonst unzugänglich bleibt. Gleichzeitig nähmen wir der Redaktion damit den Klick und das Einkommen, das daran hängt. Die eigentliche Arbeit hinter unbubble machen die Journalistinnen und Journalisten, die diese Texte recherchieren und schreiben. Sie sollen daran verdienen, wir wollen ihnen nur Leserinnen und Leser bringen. Deshalb übersetzen wir den Text nicht.",
+        "Solche Abwägungen treffen wir einzeln, statt eine Regel für alles zu suchen. Sie fallen nicht jedes Mal gleich aus. Die folgenden Abschnitte zeigen bei jedem Einsatz, wie wir uns entschieden haben.",
+        "Schwerer als der einzelne falsche Satz wiegt eine Sorge, die auch dann bleibt, wenn alles funktioniert: Unsere Zusammenfassung könnte den Artikel ersetzen, über den sie schreibt. Die Arbeit, über die wir hier reden, haben Journalistinnen und Journalisten gemacht. Wenn niemand mehr ihre Artikel öffnet, weil unsere Texte genügen, haben wir dem Journalismus geschadet, den wir sichtbarer machen wollten. Darum erzählt kein Vergleichstext die Nachricht nach. Er zeigt, wo die Berichte auseinandergehen. Die Links zu den Originalen sind das Wichtigste auf jeder Story-Seite."
+      ]
+    },
+    "wo": {
+      "title": "Wo eine Maschine schreibt",
+      "p": [
+        "Beim Lesen sieht man nicht immer, was aus einem Modell kommt und was nicht. Hier die vollständige Liste.",
+        "Zwei Begriffe kommen darin mehrfach vor. Ein Artikel ist ein einzelner Text, den eine Redaktion veröffentlicht hat. Eine Story ist das Bündel von Artikeln, die vom selben Ereignis handeln, und damit das, was eine Seite auf unbubble zeigt; darum steht dort oft etwas wie «7 Artikel, 3 Redaktionen». Die Liste folgt dem Weg, den ein Artikel bei uns nimmt, damit sichtbar bleibt, woraus der nächste Schritt jeweils arbeitet."
+      ],
+      "rows": [
+        {
+          "what": "Die Markierung «Meinung».",
+          "who": "Das Sprachmodell bekommt Redaktionsname, Titel, Vorspann und Textanfang eines einzelnen Artikels und entscheidet, ob dieser Artikel ein Bericht über ein Ereignis oder ein Meinungsbeitrag ist.",
+          "group": "ingest"
+        },
+        {
+          "what": "Welche Artikel zu einer Story gehören.",
+          "who": "Ein erstes Modell rechnet Titel, Vorschautext und Textanfang eines Artikels in eine Zahlenreihe um, mit der sich über Sprachgrenzen hinweg ähnliche Artikel finden lassen. Ein zweites bewertet je zwei Artikel als Paar und gibt eine Zahl dafür zurück, wie stark sie vom selben Ereignis handeln. Beide geben keinen Text aus, sie entscheiden, welche Artikel eine Story bilden.",
+          "group": "cluster"
+        },
+        {
+          "what": "Die Internetadresse einer Story.",
+          "who": "Das Sprachmodell bekommt die Schlagzeilen aller Artikel, die zu dieser Story gehören, und benennt daraus das Ereignis in drei bis acht deutschen Wörtern. Diese Wörter stehen am Ende der Internetadresse, unter der die Story dauerhaft erreichbar bleibt. Namen und Zahlen darf es ausschliesslich aus diesen Schlagzeilen übernehmen, und die Adresse wird einmal vergeben und danach nicht mehr geändert.",
+          "group": "cluster"
+        },
+        {
+          "what": "Die Notizen zu einem Artikel.",
+          "who": "Das Sprachmodell bekommt Titel und Text eines einzelnen Artikels und schreibt daraus Notizen: Kernaussagen, Blickwinkel, Ton, Wortwahl, mögliche Auslassungen und einen zitierfähigen Satz. Liegt der Artikel hinter einer Bezahlschranke, bekommt es den Vorschautext und sonst nichts. Diese Notizen erscheinen nirgends auf der Seite, aber alles Weitere arbeitet mit ihnen, und den Artikeltext sieht danach kein Modell mehr.",
+          "group": "read"
+        },
+        {
+          "what": "Der Vorschautext unter einer Schlagzeile.",
+          "who": "Liegt der Vorschautext der Redaktion in Ihrer Sprache vor, zeigen wir ihn unverändert. Sonst erscheint die Zeile, die das Sprachmodell zu diesem Artikel in allen drei Landessprachen mitgeschrieben hat.",
+          "group": "read"
+        },
+        {
+          "what": "Die Schlagzeile eines Artikels in Ihrer Sprache.",
+          "who": "Das Sprachmodell bekommt die Original-Schlagzeile eines Artikels, ihre Sprache und die Zielsprache und übersetzt sie. Zuspitzung und Betonung des Originals soll es dabei halten. Den Text und den Vorschautext des Artikels bekommt es dafür nicht.",
+          "group": "read"
+        },
+        {
+          "what": "Die Schlagzeile einer Story.",
+          "who": "Das Sprachmodell bekommt die Notizen zu allen Artikeln der Story und schreibt daraus eine Schlagzeile für die Story, höchstens zwölf Wörter, je eine pro Landessprache. Sie soll das Ereignis benennen und nicht die Schlagzeile einer einzelnen Redaktion wiederholen. Liegt noch kein Vergleichstext vor, steht dort die Schlagzeile eines Artikels aus der Story.",
+          "group": "write"
+        },
+        {
+          "what": "«Worum es geht», «Was auffällt», «Was fehlt».",
+          "who": "Dieselbe Anfrage liefert auch diese drei Abschnitte, ebenfalls je einmal pro Landessprache. Das Sprachmodell bekommt dazu eine Abdeckungsliste, die für jede der drei Sprachregionen die Redaktionen nennt, die zu dieser Story berichtet haben. «Was fehlt» darf eine Region als Lücke bezeichnen, wenn dort keine einzige Redaktion steht.",
+          "group": "write"
+        },
+        {
+          "what": "«Unsere Einordnung» neben jedem Artikel.",
+          "who": "Ein erstes Sprachmodell bekommt den Text eines einzelnen Artikels und hält fest, an welchen Stellen sich dessen Sichtweise zeigt. Ein zweites bekommt diese Befunde, die Schlagzeile des Artikels und die Eigentümerangaben der Redaktion und schreibt daraus zwei bis vier Sätze. Die anderen Artikel der Story bekommt es dafür nicht.",
+          "group": "write"
+        },
+        {
+          "what": "Das Zitat in «Unsere Einordnung».",
+          "who": "In den Notizen zu jedem Artikel steht ein Satz, den das Sprachmodell wörtlich aus dem Artikeltext übernommen hat, höchstens {quoteMaxWords} Wörter lang und vom Programm gegen diesen Artikel geprüft. In der Fassung, die derzeit online ist, verwenden die Einordnungen diesen Satz nicht, es erscheint also kein Zitat.",
+          "group": "write"
+        },
+        {
+          "what": "Die Prüfung der fertigen Fassungen.",
+          "who": "Ein Sprachmodell liest die drei Sprachfassungen einer Story gegen die Notizen und die Abdeckungsliste und meldet, was ein Mensch ansehen muss. Beanstandete Sätze gehen an das schreibende Modell zurück, das genau diese Sätze ändern darf und sonst nichts. Auf der Seite erscheint von diesem Schritt nichts.",
+          "group": "check"
+        },
+        {
+          "what": "Zeitraum, Anzahl Artikel und Redaktionen, Sprachregionen, Bezahlartikel.",
+          "who": "Diese Angaben zählt das Programm je Story aus der Datenbank zusammen. Kein Modell ist daran beteiligt.",
+          "group": "none"
+        },
+        {
+          "what": "Die politische Einstufung einer Redaktion.",
+          "who": "Die fög-Studie, oder wo sie eine Redaktion nicht gemessen hat, wir selbst mit Begründung. Kein Modell ist daran beteiligt.",
+          "group": "none"
+        },
+        {
+          "what": "Die Qualitätsbewertung in Sternen.",
+          "who": "Das Medienqualitätsrating MQR-24. Kein Modell ist daran beteiligt.",
+          "group": "none"
+        },
+        {
+          "what": "Rubriken, Erklärungen, diese Seite.",
+          "who": "Von Hand geschrieben.",
+          "group": "none"
+        },
+        {
+          "what": "Auswertungen und Versuche.",
+          "who": "Vier weitere Anweisungen laufen nur, wenn wir messen, wie gut die Einordnungen sind. Sie prüfen eine vorgeschlagene Einordnung gegen den vollständigen Artikel, korrigieren einzelne beanstandete Stellen und suchen Blickwinkel, die in einer Sammlung von Artikeln fehlen. Für eine veröffentlichte Story läuft davon nichts.",
+          "group": "eval"
+        }
+      ],
+      "marks": "Wo ein Modell den Text geschrieben hat, steht ein kleines Zeichen «KI». Auf der Startseite fehlt es. Dort stünde es auf fast jeder Kachel, und ein Hinweis, der überall steht, unterscheidet nichts mehr.",
+      "showPrompt": "Anweisung: {name}",
+      "bounds": "KI-Agenten setzen wir keine ein. Über diese Liste hinaus hat das Modell in unserem System keine Fähigkeiten. Es kann nicht im Internet suchen, keine Artikel schreiben oder verändern, nichts aufrufen und nichts anstossen. Es bekommt einen Text und eine Anweisung und gibt Text in einem vorgegebenen Schema zurück.",
+      "group": {
+        "ingest": {
+          "title": "Beim Einlesen",
+          "note": "Läuft für jeden Artikel, sobald wir ihn abgeholt haben."
+        },
+        "cluster": {
+          "title": "Beim Zuordnen",
+          "note": "Entscheidet, welche Artikel eine Story bilden und wie sie heisst."
+        },
+        "read": {
+          "title": "Beim Lesen",
+          "note": "Läuft für jeden Artikel einer Story, in dessen Originalsprache."
+        },
+        "write": {
+          "title": "Beim Schreiben",
+          "note": "Läuft je Story, einmal pro Landessprache."
+        },
+        "check": {
+          "title": "Beim Prüfen",
+          "note": "Läuft, bevor eine Fassung erscheint."
+        },
+        "none": {
+          "title": "Ohne Modell",
+          "note": "Gezählt, nachgeschlagen oder von Hand geschrieben."
+        },
+        "eval": {
+          "title": "Nur in Auswertungen",
+          "note": "Läuft nie für eine veröffentlichte Story."
+        }
+      },
+      "instructions": [
+        "Hinter den meisten dieser Schritte steht eine Anweisung, die wir an das Modell schicken. «Anweisung» neben einer Zeile öffnet sie im Wortlaut, vollständig und unverändert. Was ein Modell auf dieser Seite tut, wird durch diese Dateien bestimmt und durch nichts sonst.",
+        "Die Anweisungen sind auf Englisch geschrieben, die Texte, die daraus entstehen, nicht. Jede nennt am Ende die Sprache, in der geantwortet werden soll. Zu jedem erzeugten Text speichern wir zusätzlich eine Prüfsumme der Anweisung mit, die ihn hervorgebracht hat, damit sich später die genaue Fassung nachvollziehen lässt."
+      ]
+    },
+    "nicht": {
+      "title": "Wo wir bewusst keine KI einsetzen",
+      "p": [
+        "Wir übersetzen die Artikel nicht. Schlagzeile und Vorschautext ja, den Artikel selbst nein. Das hat einen Preis, und er trifft genau die Leute, für die dieses Angebot gedacht ist. Eine Leserin liest bei uns eine übersetzte Schlagzeile aus der Romandie, findet sie interessant, klickt, und steht vor einem französischen Text. Die Sprachbarriere, die wir gerade geöffnet hatten, ist wieder da.",
+        "Dazu kommen zwei Gründe, die nichts mit dem Klick zu tun haben. Die Redaktion entscheidet, ob ihr Artikel auf Deutsch erscheint, nicht wir. Und über einen ganzen Artikel geht beim Übersetzen viel mehr verloren als über eine Schlagzeile. Wer vergleichen will, wie Redaktionen formulieren, und dafür Übersetzungen heranzieht, vergleicht am Ende die Übersetzungen.",
+        "Bilder erzeugen wir keine. Die Fotos stammen von den Verlagen und sind als deren Material gekennzeichnet.",
+        "Wir trainieren auch kein Modell mit den Artikeln, die wir lesen. Der Volltext wird verarbeitet, nach {retentionDays} Tagen gelöscht und nie veröffentlicht. Allerdings schicken wir den Artikeltext an den Anbieter, der das Modell betreibt, weil ein Modell einen Text anders nicht lesen kann. Welcher Anbieter das ist, steht im nächsten Abschnitt."
+      ]
+    },
+    "modelle": {
+      "title": "Die Modelle",
+      "p": [
+        "Wir setzen ausschliesslich Modelle ein, deren Gewichte offen lizenziert sind und die bei mehreren Anbietern laufen. Wird ein Anbieter teurer oder schaltet er ab, wechseln wir, ohne dass sich am Ergebnis etwas ändert.",
+        "Am Anfang stand Apertus, das offene Schweizer Modell. Ein Schweizer Modell für ein Angebot über Schweizer Medien wäre uns am liebsten gewesen. Für diese Aufgabe reichte es nicht.",
+        "Wir haben danach mehrere offene Modelle durchprobiert und uns für {synthesisModel} entschieden. Kein anderes Modell kostet bei vergleichbarer Qualität so wenig.",
+        "Betrieben wird es bei DeepSeek selbst, wegen des Zwischenspeichers. Unsere Anweisungen sind lang und ändern sich zwischen zwei Anfragen kaum; wiederholte Anweisungstexte holt der Anbieter aus dem Speicher, statt sie neu zu berechnen. Das kostet dort einen Bruchteil, und es verbraucht weniger Strom und weniger Wasser.",
+        "Der Preis dafür ist, dass die Verarbeitung nicht in der Schweiz stattfindet. Ursprünglich wollten wir das anders. Weil die Gewichte offen sind, liesse sich der Betrieb in die Schweiz zurückholen, ohne das Produkt neu zu bauen."
+      ],
+      "job": {
+        "extraction": "Artikel lesen",
+        "synthesis": "Vergleichstext schreiben",
+        "review": "Fassungen prüfen",
+        "embedding": "Ähnliche Artikel finden",
+        "reranker": "Dasselbe Ereignis bestätigen"
+      },
+      "aliasNote": "Zuerst steht das Modell, das antwortet. Dahinter die Kennung, die wir an die Schnittstelle schicken. DeepSeek bedient diese Kennung mit der neueren Fassung, und wir verwenden sie, weil die Schnittstelle sie so dokumentiert."
+    },
+    "kosten": {
+      "title": "Was es kostet",
+      "calls": "Anfragen an die Modelle",
+      "promptTokens": "Mio. Tokens hin",
+      "completionTokens": "Mio. Tokens zurück",
+      "paid": "bezahlt",
+      "p": [
+        "Die Zahlen oben gelten für die letzten {windowDays} Tage. Von den {promptTokens} Millionen Tokens, die wir an die Modelle geschickt haben, kamen {cachedTokens} Millionen aus dem Zwischenspeicher des Anbieters, also {cacheShare} Prozent. Für sie zahlen wir einen Bruchteil des normalen Preises.",
+        "In diesen {windowDays} Tagen sind {storiesInWindow} Storys erschienen. Die {paidUsd} Dollar sind damit rund {costPerStory} Dollar pro Story, oder {costPerDay} Dollar pro Tag.",
+        "Dieselbe Menge Tokens kostet bei {alternativeModel} über den Schweizer Anbieter Infomaniak {alternativeChf} Franken, zu {inRate} Franken je Million hingeschickter und {outRate} Franken je Million zurückgegebener Tokens. Dort gibt es keinen Zwischenspeicher, jedes Token wird voll verrechnet."
+      ],
+      "window": "Letzte {windowDays} Tage, {storiesInWindow} veröffentlichte Storys"
+    },
+    "verbrauch": {
+      "title": "Was es verbraucht",
+      "p": [
+        "Wie viel Strom und Wasser das gekostet hat, wissen wir nicht genau. Wir wissen, wie viele Tokens die Modelle gerechnet haben, und rechnen mit veröffentlichten Durchschnittswerten weiter.",
+        "Gerechnet wurden {billedTokens} Millionen hingeschickte Tokens und {completionTokens} Millionen zurückgegebene. Die Tokens aus dem Zwischenspeicher zählen wir nicht mit: Sie liegen beim Anbieter gespeichert und laufen nicht noch einmal durch die Grafikprozessoren.",
+        "Die folgenden Werte sind Schätzungen. Wir wissen nicht, in welchem Rechenzentrum unsere Anfragen bearbeitet wurden, wie gut es kühlt und woher sein Strom stammt. Je nach Antwort auf diese Fragen kann der wahre Wert ein Mehrfaches darüber oder darunter liegen."
+      ],
+      "row": {
+        "kwh": "Strom",
+        "streamingHours": "So lange könnte man dafür Filme streamen",
+        "litres": "Wasser",
+        "beefGrams": "So viel Rindfleisch liesse sich mit dieser Menge Wasser erzeugen",
+        "co2": "Treibhausgas"
+      },
+      "unit": {
+        "kwh": "kWh",
+        "streamingHours": "Stunden",
+        "litres": "Liter",
+        "beefGrams": "Gramm",
+        "co2": "kg CO₂"
+      },
+      "sourcesTitle": "Woher die Schätzwerte stammen",
+      "sources": [
+        "Luccioni, Jernite und Strubell (2024), Power Hungry Processing: Energie je Anfrage, gemessen über Aufgabentypen und Modellgrössen.",
+        "Neuere Messungen an ausgelieferten Modellen (2025), die deutlich tiefer liegen als die Laborwerte von 2024.",
+        "Li, Yang, Islam und Ren (2023), Making AI Less Thirsty: Wasser je Kilowattstunde Rechenzentrumsstrom.",
+        "Carbon Trust und DIMPACT (2021), Kilowattstunden je Stunde Video-Streaming.",
+        "Water Footprint Network, Wasser je Kilogramm Rindfleisch."
+      ],
+      "window": "Dieselben {windowDays} Tage wie oben, dieselben {storiesInWindow} Storys",
+      "perStory": "Auf eine einzelne Story heruntergerechnet sind das {whPerStory} Wattstunden Strom und {mlPerStory} Milliliter Wasser. So viel Strom braucht auch, wer {streamingMinutesPerStory} Minuten lang einen Film streamt.",
+      "comparisonCaveat": "Der Vergleich mit Rindfleisch hinkt an einer Stelle. Das Wasser hinter einem Kilo Rindfleisch ist grösstenteils Regen, der auf Weiden und Futterfelder fällt. Ein Rechenzentrum entnimmt Wasser aus einer Leitung, die auch für anderes gebraucht wird."
+    },
+    "prompts": {
+      "readerFacing": "steht auf der Website",
+      "read": "Anzeigen",
+      "item": {
+        "classify_opinion": {
+          "title": "Bericht oder Meinung",
+          "desc": "Entscheidet für jeden Artikel, ob er über ein Ereignis berichtet oder eine Haltung vertritt."
+        },
+        "debate": {
+          "title": "Meinungen im Vergleich",
+          "desc": "Dasselbe für eine Story aus Kommentaren, wo Positionen verglichen werden und keine Ereignisse."
+        },
+        "extract": {
+          "title": "Notizen zu einem Artikel",
+          "desc": "Liest einen Artikel und hält fest, was er behauptet, wie er es erzählt und welcher Satz zitierfähig wäre."
+        },
+        "framing_evidence": {
+          "title": "Belege für die Darstellung",
+          "desc": "Sammelt die Stellen, an denen sich die Sichtweise eines Artikels zeigt, bevor jemand sie deutet."
+        },
+        "framing_gaps": {
+          "title": "Lücken im Material",
+          "desc": "Sucht Blickwinkel, die in einer Sammlung von Artikeln gar nicht vorkommen. Läuft nur in Auswertungen."
+        },
+        "framing_perspective": {
+          "title": "Einordnung aus den Belegen",
+          "desc": "Formt aus den gesammelten Belegen die Einordnung, die neben dem Artikel steht."
+        },
+        "framing_repair_card": {
+          "title": "Gezielte Korrektur",
+          "desc": "Korrigiert genau die beanstandeten Stellen einer Einordnung. Läuft nur in Auswertungen."
+        },
+        "framing_verify_card": {
+          "title": "Gegenprüfung einer Einordnung",
+          "desc": "Prüft eine vorgeschlagene Einordnung gegen den vollständigen Artikel. Läuft nur in Auswertungen."
+        },
+        "framing_verify_evidence": {
+          "title": "Gegenprüfung der Belege",
+          "desc": "Prüft jeden einzelnen Beleg gegen den Artikel. Läuft nur in Auswertungen."
+        },
+        "perspective": {
+          "title": "Einordnung einer Redaktion",
+          "desc": "Schreibt den kurzen Absatz neben einem Artikel, ohne die anderen Artikel der Story zu kennen."
+        },
+        "review": {
+          "title": "Qualitätskontrolle",
+          "desc": "Prüft alle drei Sprachfassungen gegen die Quellen und sagt, was ein Mensch ansehen muss."
+        },
+        "revise": {
+          "title": "Überarbeitung",
+          "desc": "Legt die beanstandeten Sätze noch einmal vor. Geändert wird nur, was beanstandet ist."
+        },
+        "revise_perspective": {
+          "title": "Überarbeitung einer Einordnung",
+          "desc": "Dasselbe für eine einzelne Einordnung neben einem Artikel."
+        },
+        "slug": {
+          "title": "Internetadresse einer Story",
+          "desc": "Benennt das Ereignis in wenigen Wörtern. Daraus entsteht die dauerhafte Adresse der Story."
+        },
+        "synthesis": {
+          "title": "Vergleichstext",
+          "desc": "Schreibt «Worum es geht», «Was auffällt» und «Was fehlt» für eine Story, je einmal pro Sprache."
+        },
+        "synthesis_alpha": {
+          "title": "Vergleichstext, Testphase",
+          "desc": "Die Variante des Vergleichstexts für die geschlossene Testphase, ohne Einordnungen."
+        },
+        "translate_headline": {
+          "title": "Schlagzeile übersetzen",
+          "desc": "Überträgt eine Schlagzeile in eine andere Landessprache und behält Zuspitzung und Betonung."
+        }
+      }
+    },
+    "fehler": {
+      "title": "Was schiefgehen kann",
+      "p": [
+        "Der häufigste Fehler: Ein Vergleichstext behauptet etwas, das in keiner Quelle steht. Dagegen läuft eine Reihe automatischer Kontrollen. Jede genannte Redaktion muss unter den Quellen vorkommen. Jedes Zitat muss wörtlich in dem Artikel stehen, aus dem es stammen soll, und darf höchstens {quoteMaxWords} Wörter lang sein. Keine Aussage darf einer Redaktion eine politische Position zuschreiben, die nicht gemessen wurde. Scheitert ein Text daran, wird er neu geschrieben; scheitert er erneut, verwerfen wir ihn, und die Story erscheint ohne Vergleichstext. Was diese Kontrollen nicht erkennen, ist eine Formulierung, die plausibel klingt und sich trotzdem nicht belegen lässt.",
+        "Der Fehler, der uns am meisten beschäftigt, ist ein anderer. Bevor ein Text entsteht, entscheiden zwei Modelle, welche Artikel vom selben Ereignis handeln. Übersehen sie einen Artikel, fehlt eine Redaktion in der Story. Dann wird der Satz «Von links wurde nicht berichtet» zu einer Aussage über ein Schweigen, das es nie gab. Das Tückische daran: Der Satz selbst ist korrekt, er beschreibt nur ein falsches Bild.",
+        "Dazu kommt, dass die Übersetzung den Ton verschieben kann. Eine Schlagzeile, die im Original zugespitzt ist, klingt auf Deutsch vielleicht sachlich, und umgekehrt. Wer den Unterschied zwischen zwei Redaktionen an unserer Übersetzung misst, misst zum Teil uns.",
+        "Die Markierung «Meinung» ist ein maschinelles Urteil, das aus Titel, Vorspann und Textanfang abgeleitet wird. Meistens stimmt es. Manchmal nicht."
+      ],
+      "reviewHuman": "Jede Fassung wird vor der Veröffentlichung von einem Menschen gelesen und freigegeben oder zurückgewiesen. Die Seite erscheint deshalb langsamer, als sie könnte.",
+      "reviewTriage": "Jede Fassung wird vor der Veröffentlichung von einem zweiten Sprachmodell gegen die Quellen geprüft, das nur auffällige Fälle einem Menschen vorlegt. Nicht jeder veröffentlichte Text ist also von einem Menschen gelesen worden."
+    },
+    "widerspruch": {
+      "title": "Wenn etwas falsch ist",
+      "p": [
+        "Sagt ein Text hier etwas Falsches über Ihre Arbeit oder über ein Ereignis, schreiben Sie uns. Wir nehmen die Story vom Netz, solange die Sache offen ist, und korrigieren oder löschen sie danach.",
+        "Das gilt auch für Redaktionen, die hier vorkommen, ohne uns je um etwas gebeten zu haben. Wer nicht möchte, dass wir auf seine Artikel verlinken und sie einordnen, sagt es uns, und wir nehmen den Titel heraus."
+      ],
+      "methodologyLink": "Wie unbubble insgesamt funktioniert"
+    }
   }
 }

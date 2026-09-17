@@ -4,8 +4,8 @@ import { type _JSONValue, defineQueryOptions, type UseMutationOptions } from '@p
 
 import { serializeQueryKeyValue } from '../client';
 import { client } from '../client.gen';
-import { getBalanceReport, getEmbeddingMap, getFrontPage, getHealth, getMethodologyReport, getOutlet, getPairRelationships, getPublisher, getReadiness, getStory, listOutlets, listPublishers, listStories, type Options, submitStoryFeedback } from '../sdk.gen';
-import type { GetBalanceReportData, GetBalanceReportError, GetBalanceReportResponse, GetEmbeddingMapData, GetEmbeddingMapResponse, GetFrontPageData, GetFrontPageError, GetFrontPageResponse, GetHealthData, GetHealthError, GetHealthResponse, GetMethodologyReportData, GetMethodologyReportError, GetMethodologyReportResponse, GetOutletData, GetOutletError, GetOutletResponse, GetPairRelationshipsData, GetPairRelationshipsResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetReadinessData, GetReadinessError, GetReadinessResponse, GetStoryData, GetStoryError, GetStoryResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse, SubmitStoryFeedbackData, SubmitStoryFeedbackError, SubmitStoryFeedbackResponse } from '../types.gen';
+import { getAiReport, getBalanceReport, getEmbeddingMap, getFrontPage, getHealth, getMethodologyReport, getOutlet, getPairRelationships, getPublisher, getReadiness, getStory, listOutlets, listPublishers, listStories, type Options, submitStoryFeedback } from '../sdk.gen';
+import type { GetAiReportData, GetAiReportError, GetAiReportResponse, GetBalanceReportData, GetBalanceReportError, GetBalanceReportResponse, GetEmbeddingMapData, GetEmbeddingMapResponse, GetFrontPageData, GetFrontPageError, GetFrontPageResponse, GetHealthData, GetHealthError, GetHealthResponse, GetMethodologyReportData, GetMethodologyReportError, GetMethodologyReportResponse, GetOutletData, GetOutletError, GetOutletResponse, GetPairRelationshipsData, GetPairRelationshipsResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetReadinessData, GetReadinessError, GetReadinessResponse, GetStoryData, GetStoryError, GetStoryResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse, SubmitStoryFeedbackData, SubmitStoryFeedbackError, SubmitStoryFeedbackResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'path'> & {
@@ -73,6 +73,23 @@ export const getReadinessQuery = defineQueryOptions<Options<GetReadinessData>, G
     key: getReadinessQueryKey(options),
     query: async (context) => {
         const { data } = await getReadiness({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+export const getAiReportQueryKey = (options?: Options<GetAiReportData>) => createQueryKey('getAiReport', options);
+
+/**
+ * How unbubble uses language models
+ */
+export const getAiReportQuery = defineQueryOptions<Options<GetAiReportData>, GetAiReportResponse, GetAiReportError>((options?: Options<GetAiReportData>) => ({
+    key: getAiReportQueryKey(options),
+    query: async (context) => {
+        const { data } = await getAiReport({
             ...options,
             ...context,
             throwOnError: true

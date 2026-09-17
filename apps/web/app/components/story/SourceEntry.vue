@@ -317,7 +317,10 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
            is the secondary voice on this row and must not outweigh the
            article it reads. -->
       <p class="text-meta leading-[1.5] text-ink-700">
-        {{ leadPerspective.text }}
+        {{ leadPerspective.text }}<AiMark
+          kind="assessment"
+          size="sm"
+        />
       </p>
       <!-- Quotes stay in their original language on purpose. -->
       <blockquote
@@ -337,7 +340,10 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
           {{ $t('story.commentaryAssessment') }}
         </p>
         <p class="text-meta leading-[1.5] text-ink-700">
-          {{ commentaryPerspective.text }}
+          {{ commentaryPerspective.text }}<AiMark
+            kind="assessment"
+            size="sm"
+          />
         </p>
       </div>
     </div>

@@ -7,8 +7,11 @@ import type { OutletRead, RatingRead } from '~/client'
  * One point per *newsroom*, never per masthead or article: Blick and Blick
  * Romandie are one desk and one voice, exactly as the story gate counts them
  * (docs/sources.md 3.3). Points are then sorted into three kinds, because the three
- * kinds of knowledge we have about a title are different claims and must not
- * be drawn the same way (docs/product.md 1.3):
+ * kinds of knowledge we have about a title are different claims and must stay
+ * apart wherever a reader meets one (docs/product.md 1.3). How they are told
+ * apart is the instrument's business: on the Spectrum, whose subject is the
+ * position itself, the mark says it; on the tally, whose subject is who
+ * reported, the words do (see `LeanDots`).
  *
  * - **measured** — fög published a number. Drawn as a solid square in a bin.
  * - **classified** — unbubble assigned a side with no number

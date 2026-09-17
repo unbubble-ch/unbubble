@@ -1,5 +1,5 @@
 import { isLocale, type Locale } from '#shared/domain/locales'
-import { getBalanceReport, getMethodologyReport, getOutlet, getPublisher, getStory, listOutlets, listStories } from '~/client/sdk.gen'
+import { getAiReport, getBalanceReport, getMethodologyReport, getOutlet, getPublisher, getStory, listOutlets, listStories } from '~/client/sdk.gen'
 
 /**
  * Markdown for every reader-facing page.
@@ -12,7 +12,7 @@ import { getBalanceReport, getMethodologyReport, getOutlet, getPublisher, getSto
  * that carries a suffix, and content negotiation has to intercept the HTML
  * route's own path anyway.
  */
-const PAGE = /^\/(de|fr|it)(?:\/(story|outlet|publisher)\/([a-z0-9-]+?)|\/(outlet|balance|methodik|impressum))?(\.md)?$/
+const PAGE = /^\/(de|fr|it)(?:\/(story|outlet|publisher)\/([a-z0-9-]+?)|\/(outlet|balance|methodik|ai|impressum))?(\.md)?$/
 
 interface Route { locale: Locale, kind?: string, slug?: string, page?: string, site: string }
 
@@ -45,6 +45,10 @@ async function pageMarkdown({ locale, kind, slug, page, site }: Route): Promise<
       listOutlets({ client, throwOnError: true })
     ])
     return methodologyMarkdown(report.data, outlets.data, locale, site)
+  }
+  if (page === 'ai') {
+    const { data } = await getAiReport({ client, throwOnError: true })
+    return aiMarkdown(data, locale, site)
   }
   if (page === 'impressum') {
     const config = useRuntimeConfig()

@@ -11,6 +11,7 @@ import hashlib
 import os
 import re
 from collections.abc import Iterable
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
@@ -89,3 +90,51 @@ def unresolvable(stored: Iterable[str], ignore: Iterable[str] = ()) -> dict[str,
         if gone:
             missing[version] = gone
     return missing
+
+
+@dataclass(frozen=True)
+class PromptRole:
+    """Where a prompt runs and whether a reader ever meets its output.
+
+    The registry exists because `/ai` publishes every prompt, and a file with
+    no entry would be published with no explanation of what it does. The test
+    in `packages/core/tests/test_prompts.py` fails when a prompt is added
+    without one, so "we show you all of them" cannot quietly become "all the
+    ones somebody remembered to describe".
+    """
+
+    #: Pipeline stage, as a key the frontend translates -- not prose, because
+    #: this page exists in three languages and English labels would be a
+    #: fourth.
+    stage: str
+    #: Whether text this prompt produced reaches a reader, directly or as the
+    #: input another reader-facing call is written from.
+    reader_facing: bool
+
+
+#: Every file in ``prompts/``. Order is the order `/ai` lists them in: the
+#: reader's path through the pipeline, not the alphabet.
+PROMPT_ROLES: dict[str, PromptRole] = {
+    "classify_opinion": PromptRole("read", reader_facing=True),
+    "extract": PromptRole("read", reader_facing=True),
+    "framing_evidence": PromptRole("read", reader_facing=False),
+    "slug": PromptRole("name", reader_facing=True),
+    "translate_headline": PromptRole("translate", reader_facing=True),
+    "synthesis": PromptRole("write", reader_facing=True),
+    "debate": PromptRole("write", reader_facing=True),
+    "perspective": PromptRole("write", reader_facing=True),
+    "framing_perspective": PromptRole("write", reader_facing=True),
+    "synthesis_alpha": PromptRole("write", reader_facing=True),
+    "review": PromptRole("check", reader_facing=False),
+    "revise": PromptRole("check", reader_facing=False),
+    "revise_perspective": PromptRole("check", reader_facing=False),
+    "framing_verify_card": PromptRole("experiment", reader_facing=False),
+    "framing_verify_evidence": PromptRole("experiment", reader_facing=False),
+    "framing_repair_card": PromptRole("experiment", reader_facing=False),
+    "framing_gaps": PromptRole("experiment", reader_facing=False),
+}
+
+
+def prompt_names() -> list[str]:
+    """Every prompt file on disk, README excluded."""
+    return sorted(path.stem for path in _prompts_dir().glob("*.md") if path.stem != "README")

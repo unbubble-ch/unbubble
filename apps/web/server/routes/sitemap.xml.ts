@@ -30,7 +30,7 @@ import { LANGUAGES } from '#shared/domain/locales'
  * that is what the link says. A 404 inside a sitemap spends crawl budget and
  * shows up in Search Console as our error.
  */
-const PAGES = ['', '/outlet', '/balance', '/methodik', '/impressum'] as const
+const PAGES = ['', '/outlet', '/balance', '/methodik', '/ai', '/impressum'] as const
 
 function alternates(site: string, path: string): string {
   const links = LANGUAGES.map(
