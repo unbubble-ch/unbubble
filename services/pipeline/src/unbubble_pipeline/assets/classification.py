@@ -9,7 +9,12 @@ from sqlalchemy import func, select
 from unbubble_core.config import get_settings
 from unbubble_core.models import Article
 from unbubble_pipeline import opinion
-from unbubble_pipeline.assets._common import CAP_REACHED, budget_left, fail_if_nothing_worked
+from unbubble_pipeline.assets._common import (
+    CAP_REACHED,
+    budget_left,
+    fail_if_nothing_worked,
+    per_item,
+)
 from unbubble_pipeline.assets.ingestion import fetch_fulltext
 from unbubble_pipeline.resources import LlmResource, PostgresResource
 
@@ -49,8 +54,10 @@ def classify_opinion(
                 return False
             return opinion.classify_one(session, article, client, settings)
 
+    guarded = per_item(one, context=context, asset="classify_opinion", default=False)
+
     with ThreadPoolExecutor(max_workers=max(1, settings.llm_concurrency)) as pool:
-        for index, ok in enumerate(pool.map(one, article_ids), start=1):
+        for index, ok in enumerate(pool.map(guarded, article_ids), start=1):
             if ok:
                 done += 1
             else:

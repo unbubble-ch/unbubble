@@ -46,11 +46,17 @@ def test_only_unlabelled_primaries_with_text_are_asked() -> None:
     assert "LIMIT" in sql
 
 
-def _article(*, is_opinion: bool | None = None, body: str | None = "Ein Text.") -> SimpleNamespace:
+def _article(
+    *,
+    is_opinion: bool | None = None,
+    body: str | None = "Ein Text.",
+    title: str = "Kommentar: Die Neutralität ist kein Museum",
+    teaser: str = "Ein Plädoyer.",
+) -> SimpleNamespace:
     return SimpleNamespace(
         id=uuid.uuid4(),
-        title="Kommentar: Die Neutralität ist kein Museum",
-        teaser="Ein Plädoyer.",
+        title=title,
+        teaser=teaser,
         language=Language.DE,
         is_opinion=is_opinion,
         outlet=SimpleNamespace(name="WOZ"),
@@ -92,3 +98,29 @@ def test_a_failed_call_leaves_the_article_for_the_next_run(monkeypatch) -> None:
 
     assert article.is_opinion is None
     assert recorded and recorded[0]["error"] == "502"
+
+
+def test_an_article_whose_own_words_contain_braces_is_classified(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """The article that stopped ingestion on 2026-09-19, through the real prompt.
+
+    Corriere del Ticino reported on the Swiss {ai} Weeks -- the event's actual
+    name. Rendering it left a brace pair in the filled prompt, the leftover
+    scan called that an unfilled placeholder, and the raise happened before the
+    call and therefore before this function's error handling: no label, no
+    dead letter, and the same article back in the next batch half an hour later.
+    """
+    session = Mock()
+    client = Mock()
+    client.structured.return_value = (OpinionLabel(is_opinion=False, genre="report"), Mock())
+    monkeypatch.setattr(opinion, "record", lambda _s, **kw: None)
+    article = _article(
+        title="AI integrata o aperta: a Bioggio il confronto",
+        teaser="L'incontro è inserito nel calendario delle Swiss {ai} Weeks.",
+        body="Le Swiss {ai} Weeks portano a Bioggio due approcci all'intelligenza artificiale.",
+    )
+
+    assert opinion.classify_one(session, article, client, SETTINGS)  # type: ignore[arg-type]
+
+    assert article.is_opinion is False
+    user = client.structured.call_args.kwargs["user"]
+    assert "Swiss {ai} Weeks" in user

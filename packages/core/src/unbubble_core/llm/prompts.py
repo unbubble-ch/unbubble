@@ -36,20 +36,30 @@ def load_prompt(name: str) -> tuple[str, str]:
     return text, digest
 
 
+# Only bare identifiers count as a placeholder: the prompts contain JSON
+# examples whose braces wrap quoted keys, which this pattern does not match.
+_PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
+
+
 def render(template: str, **values: object) -> str:
-    """Minimal ``{placeholder}`` substitution -- no template engine needed."""
-    rendered = template
+    """Minimal ``{placeholder}`` substitution -- no template engine needed.
+
+    Both checks read the *template* only, and substitution is a single pass
+    that never looks at what it inserted. Article text is a publisher's prose
+    and may contain anything a newsroom writes: "Swiss {ai} Weeks" is a real
+    event whose name carries braces, and scanning the filled prompt for
+    leftovers read that as an unfilled placeholder. Because the check ran
+    before the model call and the classifier stores no label when it raises,
+    one such article was re-selected every half hour and failed the ingest run
+    each time. A prompt is ours and a headline is not; only ours is validated.
+    """
     unused = [key for key in values if "{" + key + "}" not in template]
     if unused:
         raise ValueError(f"render(): values with no placeholder in the template: {unused}")
-    for key, value in values.items():
-        rendered = rendered.replace("{" + key + "}", str(value))
-    # Only bare identifiers count: the prompts contain JSON examples whose
-    # braces wrap quoted keys, which this pattern does not match.
-    leftover = sorted(set(re.findall(r"\{([a-z_]+)\}", rendered)))
-    if leftover:
-        raise ValueError(f"render(): placeholders left unfilled: {leftover}")
-    return rendered
+    missing = sorted(set(_PLACEHOLDER.findall(template)) - set(values))
+    if missing:
+        raise ValueError(f"render(): placeholders left unfilled: {missing}")
+    return _PLACEHOLDER.sub(lambda match: str(values[match.group(1)]), template)
 
 
 def prompt_digests() -> dict[str, str]:

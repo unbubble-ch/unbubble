@@ -4,6 +4,8 @@ Small enough to inline and important enough not to: the rule below is the one
 that turns an invisible outage red, and two copies of it drift.
 """
 
+from collections.abc import Callable
+
 from dagster import AssetExecutionContext, Failure
 
 from unbubble_core.config import get_settings
@@ -49,6 +51,41 @@ def budget_left(
 MIN_FAILED_FOR_OUTAGE = 3
 
 
+def per_item[I, T](
+    work: Callable[[I], T], *, context: AssetExecutionContext, asset: str, default: T
+) -> Callable[[I], T]:
+    """Wrap one item's work so that item's failure is not the run's.
+
+    The batch assets each had a per-item function whose body was assumed not to
+    raise: the model call was guarded, everything around it was not. Building
+    the prompt sits outside that guard, and on 2026-09-19 a headline carrying
+    the real event name "Swiss {ai} Weeks" raised there, killed `classify_opinion`,
+    and -- because an article that raises stores no label -- came back in the
+    next batch half an hour later and did it again. Eighteen hours of no
+    ingestion, and therefore no new stories, out of one article.
+
+    Loudness is unaffected, because it was never per item that reported an
+    outage. A fault in the code rather than in one item hits every item, and
+    `fail_if_nothing_worked` still raises on a batch that achieved nothing;
+    what stops is a single bad row deciding for the rest. The ingestion assets
+    have worked this way per feed and per fetch all along, and triage already
+    does it for one story whose release is not ready -- this is that rule said
+    once instead of five times.
+    """
+
+    def guarded(item: I) -> T:
+        try:
+            return work(item)
+        # Logged with a traceback and the item's id, counted as that item's
+        # failure, and still red through `fail_if_nothing_worked` when every
+        # item does it -- which is the approval this blind catch needs.
+        except Exception:
+            context.log.exception("%s: %r failed; the rest of the batch continues", asset, item)
+            return default
+
+    return guarded
+
+
 def fail_if_nothing_worked(
     *, asset: str, done: int, failed: int, min_failed: int = MIN_FAILED_FOR_OUTAGE
 ) -> None:
@@ -82,4 +119,4 @@ def fail_if_nothing_worked(
         )
 
 
-__all__ = ["MIN_FAILED_FOR_OUTAGE", "fail_if_nothing_worked"]
+__all__ = ["MIN_FAILED_FOR_OUTAGE", "fail_if_nothing_worked", "per_item"]

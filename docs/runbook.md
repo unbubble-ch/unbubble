@@ -22,6 +22,7 @@ while the schedule is dead. Use `make ops ARGS="backfill ..."` or
 | want to know whether it is working | [Is it healthy?](#is-it-healthy) |
 | are shipping a change | [Deploy](#deploy) |
 | see runs queued and nothing running | [The queue is stuck](#the-queue-is-stuck) |
+| see one lane failing every tick | [A lane fails on every tick](#a-lane-fails-on-every-tick) |
 | see no new stories, or a story stuck unpublished | [Nothing is publishing](#nothing-is-publishing) |
 | changed a prompt or a model | [Re-synthesise in bulk](#re-synthesise-in-bulk) |
 | lost the database | [Restore from backup](#restore-from-backup) |
@@ -138,6 +139,61 @@ still carrying it before migrating. To look for stragglers by hand:
     docker ps -f label=unbubble.run
 
 A container here whose run is terminal in Dagster is a leak: `docker stop` it.
+
+---
+
+## A lane fails on every tick
+
+Containers healthy, the other lane green, and one job that has failed on every
+schedule tick since a particular minute. `make health` says only `last ingest
+success: Nh ago`, which is the symptom; the reason is in the run's event log,
+not in any container's stdout.
+
+### Read the failure
+
+```
+ssh <prod> 'cd /opt/unbubble && docker compose exec -T postgres \
+  psql -U unbubble -d unbubble_dagster -t -A -c "
+    SELECT run_id, pipeline_name, status, create_timestamp
+    FROM runs ORDER BY create_timestamp DESC LIMIT 20;"'
+```
+
+The first failure's timestamp is the question worth asking first: if it is not
+a deploy, nothing about the code changed and the trigger arrived in the data.
+Then, for the failing `run_id`:
+
+```
+… -c "SELECT step_key, event FROM event_logs
+      WHERE run_id='<id>' AND dagster_event_type='STEP_FAILURE';"
+```
+
+`event` is JSON; the exception is at `dagster_event.event_specific_data.error`,
+with the original under `cause`.
+
+### One bad row used to stop the lane (2026-09-19)
+
+Corriere del Ticino reported on the **Swiss {ai} Weeks**. That is the event's
+real name, braces included. `render()` filled the prompt and then scanned the
+*result* for `{placeholder}` pairs, so the publisher's own words read as a
+placeholder nobody had filled. It raised before the model call -- which is
+ahead of the per-article error handling -- so the article was never labelled,
+never dead-lettered, and came back in the next batch thirty minutes later.
+Eighteen hours of no ingestion, no new stories, and a front page whose newest
+story was 21 h old, out of one article.
+
+Two things were wrong and both are fixed. `render()` now validates the
+template and never re-reads what it substituted, because a prompt is ours and a
+headline is not. And every batch asset runs its items through
+`assets._common.per_item`, so an item that raises is that item's dead letter
+and not the run's failure -- `fail_if_nothing_worked` still turns a batch that
+achieved nothing red, which is what a real outage looks like.
+
+If a lane ever fails this way again, the article is findable directly:
+
+```
+… -d unbubble -c "SELECT id, title FROM article
+    WHERE is_opinion IS NULL AND published_at > now() - interval '14 days';"
+```
 
 ---
 

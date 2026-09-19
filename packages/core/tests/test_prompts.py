@@ -1,5 +1,7 @@
 """Prompt files are versioned artefacts and are loaded by hash."""
 
+import pytest
+
 from unbubble_core.llm.prompts import load_prompt, render
 
 
@@ -30,6 +32,42 @@ def test_synthesis_prompt_forbids_naming_absent_outlets() -> None:
 
 def test_render_substitutes_placeholders() -> None:
     assert render("Hello {name}", name="Zürich") == "Hello Zürich"
+
+
+def test_render_still_refuses_a_template_it_cannot_fill() -> None:
+    """The check this function exists for: a placeholder no caller supplies."""
+    with pytest.raises(ValueError, match=r"unfilled: \['teaser'\]"):
+        render("{title} -- {teaser}", title="Bioggio")
+
+    with pytest.raises(ValueError, match="no placeholder in the template"):
+        render("{title}", title="Bioggio", lead="…")
+
+
+def test_article_text_may_contain_braces() -> None:
+    """Taken from the article that stopped ingestion for eighteen hours.
+
+    "Swiss {ai} Weeks" is the event's actual name. Rendering it used to leave a
+    brace pair in the filled prompt, the leftover scan read that as a
+    placeholder nobody filled, and the opinion classifier raised before the
+    model call -- so the article kept its empty label, was re-selected on the
+    next half-hourly tick, and failed the ingest run again.
+    """
+    filled = render(
+        "{outlet_name}: {title}",
+        outlet_name="Corriere del Ticino",
+        title="A Bioggio le Swiss {ai} Weeks",
+    )
+    assert filled == "Corriere del Ticino: A Bioggio le Swiss {ai} Weeks"
+
+
+def test_substituted_text_is_not_itself_substituted() -> None:
+    """One pass, so a headline cannot name another field and be given it."""
+    filled = render(
+        "{title} // {teaser}",
+        title="Was steht im {teaser}?",
+        teaser="der Vorspann",
+    )
+    assert filled == "Was steht im {teaser}? // der Vorspann"
 
 
 def test_cache_sensitive_prompts_keep_varying_values_at_the_end() -> None:

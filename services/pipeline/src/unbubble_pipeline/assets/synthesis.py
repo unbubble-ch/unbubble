@@ -7,6 +7,7 @@ the whole product is about (docs/ARCHITECTURE.md 7.1).
 """
 
 import uuid
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
 import structlog
@@ -27,7 +28,12 @@ from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
 from unbubble_core.llm.client import LlmClient
 from unbubble_core.models import Article, Story, Synthesis
 from unbubble_core.releases import ReleaseNotReadyError, release_story
-from unbubble_pipeline.assets._common import CAP_REACHED, budget_left, fail_if_nothing_worked
+from unbubble_pipeline.assets._common import (
+    CAP_REACHED,
+    budget_left,
+    fail_if_nothing_worked,
+    per_item,
+)
 from unbubble_pipeline.assets.clustering import discover_debates, link_commentary, story_gate
 from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 from unbubble_pipeline.resources import LlmResource, PostgresResource
@@ -91,13 +97,15 @@ def extract_article(
                 return "vanished"
             return "done" if stage1.extract_one(session, article, client, settings) else "failed"
 
+    guarded = per_item(one, context=context, asset="extract_article", default="failed")
+
     # Articles are independent, so they run `llm_concurrency` abreast -- the
     # same pool the per-newsroom perspectives use. Sequential extraction made
     # the lane's duration a multiple of the provider's latency: at 35 s a call
     # (DeepSeek through OpenRouter's cheapest host) 300 articles took three
     # hours; the pool brings it back to minutes without touching the model.
     with ThreadPoolExecutor(max_workers=max(1, settings.llm_concurrency)) as pool:
-        for index, outcome in enumerate(pool.map(one, article_ids), start=1):
+        for index, outcome in enumerate(pool.map(guarded, article_ids), start=1):
             if outcome == "done":
                 done += 1
             elif outcome == "failed":
@@ -158,21 +166,36 @@ def translate_headlines(
         article_ids = [article.id for article in pending]
     context.log.info("filling headline gaps for %d articles", len(article_ids))
 
-    for article_id in article_ids:
+    def one(article_id: uuid.UUID) -> stage1.HeadlineFill | None:
         # One transaction per article: a provider failure late in the batch
         # keeps every headline already translated.
         with db.session() as session:
             article = session.get(Article, article_id)
             if article is None:
-                vanished += 1
-                continue
-            fill = stage1.fill_missing_headlines(article, client, model, session)
-            for language in fill.filled:
-                per_language[language.value] = per_language.get(language.value, 0) + 1
-                filled += 1
-            attempted += fill.attempted
-            provider_failures += fill.provider_failures
-            rejected += fill.rejected
+                return None
+            return stage1.fill_missing_headlines(article, client, model, session)
+
+    # A raise here counts as one attempt that the provider did not answer,
+    # which is what the outage guard below reads -- an article whose title
+    # breaks the call must not take the other gaps down with it.
+    guarded: Callable[[uuid.UUID], stage1.HeadlineFill | None] = per_item(
+        one,
+        context=context,
+        asset="translate_headlines",
+        default=stage1.HeadlineFill(filled=[], attempted=1, provider_failures=1),
+    )
+
+    for article_id in article_ids:
+        fill = guarded(article_id)
+        if fill is None:
+            vanished += 1
+            continue
+        for language in fill.filled:
+            per_language[language.value] = per_language.get(language.value, 0) + 1
+            filled += 1
+        attempted += fill.attempted
+        provider_failures += fill.provider_failures
+        rejected += fill.rejected
 
     with db.session() as session:
         remaining = len(stage1.articles_missing_headlines(session, 10_000))
@@ -253,11 +276,13 @@ def synthesize(
                 return "?", {"vanished": 1}
             return story.slug, stage2.synthesise_story(session, story, client, settings)
 
+    guarded = per_item(one, context=context, asset="synthesize", default=("?", {"failed": 1}))
+
     # Stories are independent, so several run abreast; each still fans its
     # perspectives out over `llm_concurrency` workers of its own.
     workers = max(1, settings.synthesis_story_concurrency)
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for index, (slug, counts) in enumerate(pool.map(one, story_ids), start=1):
+        for index, (slug, counts) in enumerate(pool.map(guarded, story_ids), start=1):
             for key, value in counts.items():
                 totals[key] = totals.get(key, 0) + value
             # Through `context.log`, not structlog, on purpose: this is the only
@@ -503,11 +528,13 @@ def triage_syntheses(
             context.log.warning("release blocked /%s: %s", slug, exc)
             return "release_blocked", str(exc)
 
+    guarded = per_item(one, context=context, asset="triage_syntheses", default=("failed", ""))
+
     # Stories are independent; one call each, `llm_concurrency` abreast.
     batch = queue[: settings.review_batch_size]
     with ThreadPoolExecutor(max_workers=max(1, settings.llm_concurrency)) as pool:
         for index, (slug, (outcome, summary)) in enumerate(
-            zip(batch, pool.map(one, batch), strict=True), 1
+            zip(batch, pool.map(guarded, batch), strict=True), 1
         ):
             revision_failed += outcome.endswith("_revision_failed")
             if outcome.startswith("approve"):
