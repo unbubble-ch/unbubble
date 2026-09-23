@@ -236,6 +236,18 @@ class StorySummary(DisplaySchema):
     #: was never exposed, so every `lastmod` silently fell back to
     #: `first_published_at`.
     last_activity_at: datetime | None = None
+    #: Since when at least `story_gate_min_newsrooms` newsrooms have been
+    #: writing about this, read off the public release
+    #: (`unbubble_core.frontpage.active_at`). Every front-page time rule reads
+    #: this instead of `first_published_at`, because a story that is still
+    #: being covered is not old.
+    #:
+    #: Measured 2026-09-23: the White House press ban was first published on
+    #: 09-18 and aged off the page at exactly 72 hours, while 32 of its 48
+    #: articles arrived after that. Eighteen stories older than 72 hours had
+    #: three or more titles writing within the last day, and none was shown
+    #: (docs/decisions/0017).
+    active_at: datetime | None = None
     outlets: list[OutletRead] = []
     coverage: Coverage = Coverage()
     #: A story carried by one newsroom and nobody else, promoted deliberately.

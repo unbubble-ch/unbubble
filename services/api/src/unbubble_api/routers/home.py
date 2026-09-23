@@ -185,12 +185,13 @@ def assemble(
     # loses to them eventually -- and a front page headed by last week reads as
     # abandoned however good the story is. Falling back to the best of any age
     # rather than leaving the hero empty: a quiet news day is not an error.
+    # Recent means recently *covered* (`active_at`): the day a treaty is signed,
+    # the story about its announcement four days earlier is today's news again.
     fresh = [
         summary
         for summary in ranked
-        if summary.first_published_at
-        and (now - summary.first_published_at)
-        <= timedelta(hours=settings.frontpage_lead_max_age_hours)
+        if summary.active_at
+        and (now - summary.active_at) <= timedelta(hours=settings.frontpage_lead_max_age_hours)
     ]
     preferred = fresh or ranked
     lead = preferred[0] if preferred else None

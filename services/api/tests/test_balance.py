@@ -6,6 +6,7 @@ invisible when they are.
 """
 
 import uuid
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 from test_coverage import SETTINGS, make_article, make_outlet
@@ -269,3 +270,29 @@ def test_unique_perspective_count_uses_reporting_newsrooms_and_commentary() -> N
 
     assert scope.unique_perspective_stories == 1
     assert scope.multiple_perspective_stories == 2
+
+
+def test_activity_is_read_from_the_release() -> None:
+    """`active_at` is the third-newest newsroom among what readers can see.
+
+    Articles in the working membership but not yet released must not move it:
+    the front page would rank a story on coverage its own page does not show.
+    """
+    now = datetime(2026, 9, 23, 12, tzinfo=UTC)
+    released = []
+    for slug, hours in (("a", 100), ("b", 30), ("c", 20), ("d", 10)):
+        article = make_article(make_outlet(slug, lean=0.0))
+        article.published_at = now - timedelta(hours=hours)
+        released.append(article)
+    unreleased = make_article(make_outlet("e", lean=0.0))
+    unreleased.published_at = now - timedelta(hours=1)
+    story = _Story(released)
+    story.slug = "growing"  # type: ignore[attr-defined]
+    story.status = "published"  # type: ignore[attr-defined]
+    story.first_published_at = now - timedelta(hours=100)  # type: ignore[attr-defined]
+    story.story_articles = [SimpleNamespace(article=unreleased)]  # type: ignore[attr-defined]
+
+    summary = story_summary(story, None, Language.DE, SETTINGS, {"de": 10})  # type: ignore[arg-type]
+
+    assert summary.first_published_at == now - timedelta(hours=100)
+    assert summary.active_at == now - timedelta(hours=30)

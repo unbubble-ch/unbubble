@@ -12,9 +12,7 @@ import type { StorySummary } from '~/client'
  */
 const props = defineProps<{ story: StorySummary }>()
 const localePath = useLocalePath()
-const { locale } = useI18n()
-const renderedAt = useRenderedAt()
-const age = computed(() => relativeAge(props.story.first_published_at, locale.value, renderedAt.value))
+const age = useStoryAge(() => props.story)
 const outlet = computed(() => props.story.outlets?.[0])
 const { isStorySeen } = useReadMarks()
 const seen = computed(() => isStorySeen(props.story.slug))

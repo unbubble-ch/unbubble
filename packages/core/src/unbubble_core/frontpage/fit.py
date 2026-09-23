@@ -164,7 +164,7 @@ def _latest(context: FitContext) -> float:
         max(
             0.01,
             recency(
-                context.summary.first_published_at,
+                context.summary.active_at,
                 now=context.now,
                 half_life_hours=context.settings.frontpage_recency_half_life_hours,
             ),

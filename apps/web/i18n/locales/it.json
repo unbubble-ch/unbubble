@@ -28,6 +28,7 @@
     "paywalled": "Articolo a pagamento",
     "commentary": "Commento",
     "commentaryHint": "Non un resoconto dell'evento, ma un contributo sul tema.",
+    "updatedAge": "aggiornato {age}",
     "firstToReport": "ne ha parlato per prima",
     "alsoAt": "Lo stesso testo anche su",
     "languageRegions": "Regioni linguistiche",
@@ -120,7 +121,7 @@
       {
         "h": "Come nasce la prima pagina",
         "p": [
-          "La prima pagina mostra volutamente poco: al massimo 42 storie. È candidata ogni storia pubblicata con una sintesi verificata; concorre per un posto nelle 72 ore successive alla pubblicazione. Per i punti ciechi e le voci singole non c'è alcun limite di tempo – queste riserve si riempiono troppo lentamente.",
+          "La prima pagina mostra volutamente poco: al massimo 42 storie. È candidata ogni storia pubblicata con una sintesi verificata; concorre per un posto per 72 ore, contate dall'ultima copertura di almeno tre redazioni. Per i punti ciechi e le voci singole non c'è alcun limite di tempo – queste riserve si riempiono troppo lentamente.",
           "La selezione non segue semplicemente la rilevanza. La pagina alterna le classi di copertura – coperto solo a sinistra, solo a destra, da entrambe le parti, solo al centro, non classificato – perché il volume di pubblicazione della testata più prolifica non detti l'agenda. Il bilancio di questa selezione è riportato in fondo a ogni prima pagina.",
           "Perché la pagina si rinnovi ogni giorno, ogni storia riceve per ogni giorno di calendario un piccolo valore casuale, calcolato in modo deterministico da storia e data. La pagina è uguale per tutti e stabile durante la giornata – nessuna personalizzazione; il giorno dopo vince una selezione diversa. Tutte le rubriche compaiono in ogni edizione, comprese «Una voce sola» e le due rubriche dedicate ai temi controversi e alle regioni linguistiche.",
           "I due punti ciechi sono garantiti: almeno due storie per colonna ogni volta che ne esistono altrettante nel corpus – se necessario più vecchie, perché un punto cieco non smette di esserlo dopo una settimana. Una storia esce dalla prima pagina quando la sua finestra scade o quando storie più fresche la sostituiscono; resta raggiungibile dalla sua pagina."
@@ -579,6 +580,7 @@
       "title": "La prima pagina",
       "p": [
         "La prima pagina mostra al massimo {storyCap} storie.",
+        "Una storia può comparire in prima pagina finché se ne parla. Si contano {maxAgeHours} ore dal momento in cui almeno {minNewsrooms} redazioni diverse ne hanno scritto per l'ultima volta. Se le redazioni riprendono un tema qualche giorno dopo – un accordo prima annunciato e poi firmato –, la storia torna in prima pagina. Un singolo articolo in ritardo non basta. Sulla scheda compare allora «aggiornato … fa» invece dell'età del primo articolo.",
         "Ogni storia compare una volta, nella rubrica a cui appartiene. I punti ciechi, le voci isolate e le opinioni a confronto mantengono il loro posto, se necessario con storie più vecchie, perché un punto cieco non smette di esserlo dopo una settimana. Nulla è personalizzato. La pagina è uguale per tutti durante il giorno e viene rimescolata ogni giorno.",
         "La piccola mappa accanto alle storie mostra da quali regioni linguistiche si è parlato. Chiaro significa: nessuna copertura. Più è scuro, più redazioni della regione ne hanno parlato. Ogni cantone è assegnato alla lingua della sua maggioranza."
       ]
@@ -650,7 +652,7 @@
         "crawler": "Identificativo del crawler",
         "crawlerValue": "{userAgent}",
         "frontpage": "Finestra della prima pagina",
-        "frontpageValue": "{maxAgeHours} h",
+        "frontpageValue": "{maxAgeHours} h dall'ultima copertura di {minNewsrooms} redazioni",
         "relevanceHalfLife": "Emivita di rilevanza",
         "relevanceHalfLifeValue": "{halfLife} h",
         "relevanceReach": "Ampiezza di rilevanza",

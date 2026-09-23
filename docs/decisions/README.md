@@ -33,3 +33,4 @@ still need a decision or a verification. Each of those should end up here.
 | [0014](0014-two-sided-debates.md) | Two newsrooms on different measured sides found a debate | accepted |
 | [0015](0015-prompt-language.md) | Prompt instructions are English; output language is named | accepted |
 | [0016](0016-open-weights-cheapest-provider.md) | Open weights, cheapest provider; the sovereign stack is traded away | accepted |
+| [0017](0017-age-from-coverage.md) | A story's age is measured from its coverage, not its first article | accepted |

@@ -1828,6 +1828,10 @@ export type StoryCommentaryRead = {
  */
 export type StoryDetail = {
     /**
+     * Active At
+     */
+    active_at?: string | null;
+    /**
      * Article Count
      */
     article_count: number;
@@ -2027,6 +2031,10 @@ export type StoryStatus = 'candidate' | 'published' | 'held' | 'retracted' | 'me
  * Feed item. The default feed shows the whole country, not one language.
  */
 export type StorySummary = {
+    /**
+     * Active At
+     */
+    active_at?: string | null;
     /**
      * Article Count
      */

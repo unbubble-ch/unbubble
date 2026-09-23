@@ -2801,6 +2801,18 @@
       "StoryDetail": {
         "additionalProperties": false,
         "properties": {
+          "active_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active At"
+          },
           "article_count": {
             "title": "Article Count",
             "type": "integer"
@@ -3151,6 +3163,18 @@
         "additionalProperties": false,
         "description": "Feed item. The default feed shows the whole country, not one language.",
         "properties": {
+          "active_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active At"
+          },
           "article_count": {
             "title": "Article Count",
             "type": "integer"

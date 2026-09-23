@@ -135,7 +135,10 @@ def fresh_pool[S: RankableStory](
     when it became true this week -- so scarcity beats recency here.
 
     The general window still governs everything else, because the decay term
-    cannot retire anything on its own.
+    cannot retire anything on its own. It is measured from `active_at`, not
+    from first publication: a story three newsrooms are still writing about is
+    not old, and dating it by its founding article took the week's most-covered
+    stories off the page while they were growing (docs/decisions/0017).
 
     If fewer than `frontpage_min_pool` stories survive, the newest stories fill
     the pool back up to that floor regardless of age: a pipeline outage or a
@@ -144,9 +147,9 @@ def fresh_pool[S: RankableStory](
     general = settings.frontpage_max_age_hours
 
     def age_hours(summary: S) -> float:
-        if summary.first_published_at is None:
+        if summary.active_at is None:
             return float("inf")
-        return (now - summary.first_published_at).total_seconds() / 3600.0
+        return (now - summary.active_at).total_seconds() / 3600.0
 
     kept = [s for s in summaries if _is_scarce(s) or age_hours(s) <= general]
     floor = settings.frontpage_min_pool
@@ -206,7 +209,7 @@ def _reserve_fresh_share[S: RankableStory](
     fresh_cutoff = now - timedelta(hours=settings.frontpage_fresh_max_age_hours)
 
     def is_fresh(summary: S) -> bool:
-        return bool(summary.first_published_at and summary.first_published_at >= fresh_cutoff)
+        return bool(summary.active_at and summary.active_at >= fresh_cutoff)
 
     available_fresh = sorted((s for s in summaries if is_fresh(s)), key=rank)
     target = min(limit, settings.frontpage_fresh_min, len(available_fresh))

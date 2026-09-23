@@ -28,6 +28,7 @@
     "paywalled": "Article payant",
     "commentary": "Commentaire",
     "commentaryHint": "Pas un compte rendu de l'événement, mais une contribution sur le sujet.",
+    "updatedAge": "mis à jour {age}",
     "firstToReport": "a publié en premier",
     "alsoAt": "Le même texte aussi chez",
     "languageRegions": "Régions linguistiques",
@@ -120,7 +121,7 @@
       {
         "h": "Comment se construit la une",
         "p": [
-          "La une montre volontairement peu: 42 sujets au plus. Tout sujet publié avec une synthèse vérifiée est candidat; il concourt pendant les 72 heures qui suivent sa publication. Les angles morts et les voix uniques n'ont pas de délai – ces réserves se remplissent trop lentement pour cela.",
+          "La une montre volontairement peu: 42 sujets au plus. Tout sujet publié avec une synthèse vérifiée est candidat; il concourt pendant 72 heures, comptées depuis la dernière couverture par au moins trois rédactions. Les angles morts et les voix uniques n'ont pas de délai – ces réserves se remplissent trop lentement pour cela.",
           "La sélection ne suit pas simplement la pertinence. La page alterne entre classes de couverture – couvert seulement à gauche, seulement à droite, des deux côtés, seulement au centre, non classé – afin que le volume de publication du titre le plus prolifique ne dicte pas l'agenda. Le bilan de cette sélection figure au bas de chaque une.",
           "Pour que la page se renouvelle chaque jour, chaque sujet reçoit par jour calendaire une petite valeur aléatoire, calculée de manière déterministe à partir du sujet et de la date. La page est identique pour tout le monde et stable au fil de la journée – aucune personnalisation; le lendemain, une autre sélection l'emporte. Toutes les rubriques figurent dans chaque édition, y compris «Une voix seule» et les deux rubriques consacrées aux sujets controversés et aux régions linguistiques.",
           "Les deux angles morts sont garantis: au moins deux sujets par colonne dès que ce nombre existe quelque part dans le corpus – au besoin des sujets plus anciens, car un angle mort ne cesse pas d'en être un après une semaine. Un sujet quitte la une quand sa fenêtre expire ou quand des sujets plus récents le remplacent; il reste accessible par sa propre page."
@@ -579,6 +580,7 @@
       "title": "La une",
       "p": [
         "La une affiche au plus {storyCap} sujets.",
+        "Un sujet peut figurer à la une tant qu'on en parle. On compte {maxAgeHours} heures à partir du moment où au moins {minNewsrooms} rédactions différentes en ont parlé pour la dernière fois. Si les rédactions reviennent sur un sujet quelques jours plus tard – un accord d'abord annoncé, puis signé –, le sujet revient à la une. Un seul article tardif n'y suffit pas. La vignette indique alors « mis à jour il y a … » au lieu de l'âge du premier article.",
         "Chaque sujet apparaît une fois, dans la rubrique à laquelle il appartient. Les angles morts, les voix isolées et les opinions comparées gardent leur place, au besoin avec des sujets plus anciens, car un angle mort ne cesse pas d'en être un après une semaine. Rien n'est personnalisé. La page est identique pour tout le monde durant la journée et se renouvelle chaque jour.",
         "La petite carte à côté des sujets montre dans quelles régions linguistiques on en a parlé. Clair signifie : aucune couverture. Plus c'est foncé, plus de rédactions de la région en ont parlé. Chaque canton est rattaché à la langue de sa majorité."
       ]
@@ -650,7 +652,7 @@
         "crawler": "Identifiant du robot",
         "crawlerValue": "{userAgent}",
         "frontpage": "Fenêtre de la une",
-        "frontpageValue": "{maxAgeHours} h",
+        "frontpageValue": "{maxAgeHours} h depuis la dernière couverture par {minNewsrooms} rédactions",
         "relevanceHalfLife": "Demi-vie de pertinence",
         "relevanceHalfLifeValue": "{halfLife} h",
         "relevanceReach": "Portée de pertinence",

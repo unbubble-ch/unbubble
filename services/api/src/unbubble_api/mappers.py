@@ -20,6 +20,7 @@ from unbubble_api.coverage import describe
 from unbubble_api.queries import release, released_sources
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language
+from unbubble_core.frontpage import active_at
 from unbubble_core.headlines import is_usable as is_usable_headline
 from unbubble_core.models import Article, Outlet, Story, StoryReleaseSource, Synthesis
 from unbubble_core.ratings import bucket_of
@@ -230,6 +231,15 @@ def story_summary(
         topic_tags=list(release(story).topic_tags),
         first_published_at=story.first_published_at,
         last_activity_at=story.last_activity_at,
+        # From the release, like everything else a reader sees: the working
+        # membership may already hold articles no reader can see yet
+        # (docs/ARCHITECTURE.md 6). Over `covering`, because a commentary from
+        # a newsroom that has not reported is still a newsroom writing about it.
+        active_at=active_at(
+            story.first_published_at,
+            ((article.published_at, article.outlet.newsroom_id) for article in covering),
+            newsrooms=settings.story_gate_min_newsrooms,
+        ),
         outlets=[outlet_read(outlet, settings) for outlet in outlets.values()],
         coverage=describe(covering, settings, tracked, unique_perspective=alone),
         preview_image=_preview(covering, settings),

@@ -106,6 +106,9 @@ class RankableStory(Protocol):
     def first_published_at(self) -> datetime | None: ...
 
     @property
+    def active_at(self) -> datetime | None: ...
+
+    @property
     def language_coverage(self) -> Sequence[str]: ...
 
     @property

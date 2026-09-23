@@ -28,6 +28,7 @@
     "paywalled": "Bezahlartikel",
     "commentary": "Kommentar",
     "commentaryHint": "Kein Bericht über das Ereignis, sondern ein Beitrag zum Thema.",
+    "updatedAge": "aktualisiert {age}",
     "firstToReport": "zuerst berichtet",
     "alsoAt": "Derselbe Text auch bei",
     "languageRegions": "Sprachregionen",
@@ -120,7 +121,7 @@
       {
         "h": "Wie die Startseite entsteht",
         "p": [
-          "Die Startseite zeigt bewusst wenig – höchstens 42 Storys. Kandidatin ist jede veröffentlichte Story mit geprüfter Synthese; um einen Platz konkurriert sie in den ersten 72 Stunden nach der Veröffentlichung. Für die blinden Flecken und die Einzelstimmen gilt keine Frist – diese Bestände füllen sich zu langsam dafür.",
+          "Die Startseite zeigt bewusst wenig – höchstens 42 Storys. Kandidatin ist jede veröffentlichte Story mit geprüfter Synthese; um einen Platz konkurriert sie 72 Stunden lang, gerechnet ab der jüngsten Berichterstattung von mindestens drei Redaktionen. Für die blinden Flecken und die Einzelstimmen gilt keine Frist – diese Bestände füllen sich zu langsam dafür.",
           "Ausgewählt wird nicht einfach nach Relevanz. Die Seite wechselt reihum zwischen Abdeckungsklassen – nur links berichtet, nur rechts, beide Seiten, nur Mitte, unbewertet –, damit das Publikationsvolumen des lautesten Titels nicht die Agenda setzt. Die Bilanz dieser Auswahl steht am Fuss jeder Startseite.",
           "Damit die Seite sich täglich erneuert, erhält jede Story pro Kalendertag einen kleinen, aus Story und Datum berechneten Zufallswert. Die Seite ist für alle gleich und über den Tag stabil – keine Personalisierung –, am nächsten Tag gewinnt eine andere Auswahl. Alle Rubriken erscheinen in jeder Ausgabe, auch «Eine Stimme allein» und die beiden Rubriken für Kontroversen und Sprachregionen.",
           "Die beiden blinden Flecken sind garantiert: mindestens zwei Storys pro Spalte, wann immer so viele qualifizieren – notfalls ältere, denn ein blinder Fleck hört nicht nach einer Woche auf, einer zu sein. Eine Story fällt von der Seite, wenn ihr Zeitfenster abläuft oder frischere sie verdrängen; über ihre eigene Seite bleibt sie erreichbar."
@@ -528,6 +529,7 @@
       "title": "Die Startseite",
       "p": [
         "Die Startseite zeigt höchstens {storyCap} Storys.",
+        "Eine Story kommt für die Startseite in Frage, solange über sie berichtet wird. Gezählt werden {maxAgeHours} Stunden ab dem Zeitpunkt, an dem zuletzt mindestens {minNewsrooms} verschiedene Redaktionen darüber geschrieben hatten. Greifen die Redaktionen ein Thema Tage später wieder auf – ein Abkommen wird erst angekündigt und dann unterzeichnet –, kehrt die Story zurück. Ein einzelner Nachzügler genügt dafür nicht. Auf der Kachel steht dann «aktualisiert vor …» statt des Alters des ersten Artikels.",
         "Jede Story erscheint einmal, in der Rubrik, zu der sie gehört. Die blinden Flecken, die Einzelstimmen und die Meinungen im Vergleich behalten ihre Plätze, notfalls mit älteren Storys, denn ein blinder Fleck hört nach einer Woche nicht auf, einer zu sein. Personalisiert wird nichts. Die Seite ist tagsüber für alle gleich und wird täglich neu gemischt.",
         "Die kleine Karte neben den Storys zeigt, aus welchen Sprachregionen berichtet wurde. Hell bedeutet: keine Berichterstattung. Je dunkler, desto mehr Redaktionen der Region haben berichtet. Jeder Kanton ist der Sprache seiner Mehrheit zugeordnet."
       ]
@@ -599,7 +601,7 @@
         "crawler": "Bot-Kennung",
         "crawlerValue": "{userAgent}",
         "frontpage": "Startseiten-Fenster",
-        "frontpageValue": "{maxAgeHours} Std.",
+        "frontpageValue": "{maxAgeHours} Std. ab der jüngsten Berichterstattung von {minNewsrooms} Redaktionen",
         "relevanceHalfLife": "Relevanz-Halbwertszeit",
         "relevanceHalfLifeValue": "{halfLife} Std.",
         "relevanceReach": "Relevanz-Breite",

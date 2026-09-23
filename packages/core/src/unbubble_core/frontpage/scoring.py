@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
+from collections.abc import Iterable
 from datetime import date, datetime
 
 from unbubble_core.config import Settings
@@ -22,6 +23,7 @@ from unbubble_core.ranking import RankableStory
 
 __all__ = [
     "QUALITY_SCALE_MAX",
+    "active_at",
     "daily_jitter",
     "prestige",
     "reach",
@@ -48,6 +50,42 @@ def recency(published: datetime | None, *, now: datetime, half_life_hours: float
         return 0.0
     hours = max(0.0, (now - published).total_seconds() / 3600.0)
     return float(0.5 ** (hours / half_life_hours))
+
+
+def active_at(
+    first_published_at: datetime | None,
+    members: Iterable[tuple[datetime | None, uuid.UUID]],
+    *,
+    newsrooms: int,
+) -> datetime | None:
+    """Since when at least `newsrooms` newsrooms have been writing about this.
+
+    `members` are (published_at, newsroom) pairs. Each newsroom counts once, at
+    its newest article, and the answer is the `newsrooms`-th most recent of
+    those -- so the story is as fresh as its coverage, not as its founding
+    article. Measuring from the founding article retired the White House press
+    ban at 72 hours while two thirds of its coverage was still to come.
+
+    The count of newsrooms, rather than the newest article, is what keeps one
+    straggler from reviving a story: a single late follow-up moves nothing, and
+    the story only reads as live again once as many newsrooms return as it
+    took to publish it. Fewer newsrooms than that in total -- a single voice, a
+    two-sided debate -- and the story is dated by its first publication, as
+    before; those have their own windows (`fresh_pool`).
+
+    Never earlier than first publication: an article dated before the story
+    existed (a back-issue that joined late) cannot make it older than it is.
+    """
+    latest: dict[uuid.UUID, datetime] = {}
+    for published, newsroom in members:
+        if published is not None and (newsroom not in latest or published > latest[newsroom]):
+            latest[newsroom] = published
+    if len(latest) < newsrooms or newsrooms < 1:
+        return first_published_at
+    since = sorted(latest.values(), reverse=True)[newsrooms - 1]
+    if first_published_at is None:
+        return since
+    return max(first_published_at, since)
 
 
 def prestige(summary: RankableStory, settings: Settings) -> float:
@@ -104,7 +142,7 @@ def relevance(summary: RankableStory, *, now: datetime, settings: Settings) -> f
     return (
         settings.frontpage_weight_recency
         * recency(
-            summary.first_published_at,
+            summary.active_at,
             now=now,
             half_life_hours=settings.frontpage_recency_half_life_hours,
         )

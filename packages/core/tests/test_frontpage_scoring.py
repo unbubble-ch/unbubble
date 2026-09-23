@@ -7,6 +7,7 @@ import pytest
 
 from unbubble_core.config import Settings
 from unbubble_core.frontpage import (
+    active_at,
     balance_class,
     balance_shortfall,
     fits,
@@ -31,6 +32,7 @@ def _story(
     unrated: int = 0,
     languages: dict[str, int] | None = None,
     hours_old: float = 1.0,
+    active_hours_old: float | None = None,
     quality: list[tuple[float, str]] | None = None,
     spread: float | None = None,
     public: int = 0,
@@ -41,6 +43,8 @@ def _story(
     # rating -- SRF, RTS and RSI. That is a different thing from a story with no
     # outlets at all, which correctly scores zero.
     measured: list[tuple[float, str] | None] = list(quality) if quality else [None]
+    # Unless a test says otherwise, the coverage is as old as the story.
+    active_hours = hours_old if active_hours_old is None else active_hours_old
     outlets = []
     for entry in measured:
         ratings = [] if entry is None else [rating_payload("quality", entry[0], entry[1])]
@@ -54,6 +58,7 @@ def _story(
         newsroom_count=left + centre + right + unrated,
         language_coverage=sorted(by_language),
         first_published_at=NOW - timedelta(hours=hours_old),
+        active_at=NOW - timedelta(hours=active_hours),
         outlets=outlets,
         coverage=Coverage(
             left=LeanBucket(newsrooms=left),
@@ -569,3 +574,71 @@ def test_fresh_pool_keeps_a_debate_dated_by_its_first_piece() -> None:
     kept = {s.id for s in fresh_pool([*fresh, debate, stale_event], now=NOW, settings=SETTINGS)}
     assert debate.id in kept
     assert stale_event.id not in kept
+
+
+# -- active_at -------------------------------------------------------------
+
+
+def _members(*hours_and_newsrooms: tuple[float, uuid.UUID]) -> list[tuple[datetime, uuid.UUID]]:
+    return [(NOW - timedelta(hours=hours), newsroom) for hours, newsroom in hours_and_newsrooms]
+
+
+def test_a_story_is_as_fresh_as_its_third_newest_newsroom() -> None:
+    """Three newsrooms writing today make a four-day-old story today's news."""
+    a, b, c, d = (uuid.uuid4() for _ in range(4))
+    born = NOW - timedelta(hours=100)
+    members = _members((100, a), (99, b), (98, c), (97, d), (5, a), (4, b), (3, c))
+    assert active_at(born, members, newsrooms=3) == NOW - timedelta(hours=5)
+
+
+def test_one_straggler_does_not_revive_a_story() -> None:
+    """A single late follow-up is not renewed coverage."""
+    a, b, c = (uuid.uuid4() for _ in range(3))
+    born = NOW - timedelta(hours=100)
+    members = _members((100, a), (99, b), (98, c), (1, a))
+    # a now counts at 1h, so the third-newest newsroom is b, still at 99h.
+    assert active_at(born, members, newsrooms=3) == NOW - timedelta(hours=99)
+
+
+def test_a_newsroom_counts_once_however_much_it_publishes() -> None:
+    """Blick filing six updates is one newsroom, not six."""
+    a, b = uuid.uuid4(), uuid.uuid4()
+    born = NOW - timedelta(hours=100)
+    members = _members((100, a), (99, b), *((float(h), a) for h in range(1, 7)))
+    assert active_at(born, members, newsrooms=3) == born
+
+
+def test_activity_never_predates_first_publication() -> None:
+    """A back-issue that joined late cannot make the story older than it is."""
+    a, b, c = (uuid.uuid4() for _ in range(3))
+    born = NOW - timedelta(hours=10)
+    members = _members((200, a), (190, b), (180, c))
+    assert active_at(born, members, newsrooms=3) == born
+
+
+def test_an_undated_article_is_ignored() -> None:
+    a, b, c = (uuid.uuid4() for _ in range(3))
+    born = NOW - timedelta(hours=50)
+    members = [*_members((5, a), (4, b)), (None, c)]
+    assert active_at(born, members, newsrooms=3) == born
+
+
+def test_fresh_pool_keeps_an_old_story_that_is_still_being_covered() -> None:
+    """The White House press ban aged off at 72 hours while two thirds of its
+    coverage was still to come (docs/decisions/0017)."""
+    from unbubble_core.frontpage import fresh_pool
+
+    fresh = [_story(centre=3, hours_old=float(h + 1)) for h in range(SETTINGS.frontpage_min_pool)]
+    growing = _story(centre=8, hours_old=110.0, active_hours_old=6.0)
+    finished = _story(centre=8, hours_old=110.0)
+    kept = {s.id for s in fresh_pool([*fresh, growing, finished], now=NOW, settings=SETTINGS)}
+    assert growing.id in kept
+    assert finished.id not in kept
+
+
+def test_recency_follows_the_coverage_not_the_founding_article() -> None:
+    growing = _story(centre=5, hours_old=96.0, active_hours_old=4.0)
+    finished = _story(centre=5, hours_old=96.0)
+    assert relevance(growing, now=NOW, settings=SETTINGS) > relevance(
+        finished, now=NOW, settings=SETTINGS
+    )

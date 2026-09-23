@@ -15,7 +15,7 @@ import type { StorySummary } from '~/client'
 const props = defineProps<{ story: StorySummary }>()
 
 const localePath = useLocalePath()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 const model = computed(() => spectrumModel(props.story.outlets))
 const ends = computed(() => {
@@ -25,8 +25,7 @@ const ends = computed(() => {
   const last = bins[bins.length - 1]!.points[0]!
   return first.key === last.key ? null : { left: first, right: last }
 })
-const renderedAt = useRenderedAt()
-const age = computed(() => relativeAge(props.story.first_published_at, locale.value, renderedAt.value))
+const age = useStoryAge(() => props.story)
 const to = computed(() => localePath(`/story/${props.story.slug}`))
 const { isStorySeen } = useReadMarks()
 const seen = computed(() => isStorySeen(props.story.slug))

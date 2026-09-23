@@ -712,7 +712,9 @@ class Settings(BaseSettings):
     #: not a decay: prestige and breadth outlive the recency term by design, so
     #: without a cut-off a strong two-week-old story lingers indefinitely and
     #: the page reads as abandoned. 72 hours keeps "what is Switzerland reading
-    #: now" literal.
+    #: now" literal. Measured from `StorySummary.active_at`, the time since which
+    #: `story_gate_min_newsrooms` newsrooms have been writing about the story,
+    #: not from its first publication (docs/decisions/0017).
     frontpage_max_age_hours: float = 72.0
     #: If the fresh pool falls below this, the page falls back to the newest
     #: stories regardless of the window. A pipeline outage or a quiet weekend
@@ -729,7 +731,8 @@ class Settings(BaseSettings):
     frontpage_fresh_min: int = 10
     #: What "fresh" means for the minimum above. Separate from the general 72h
     #: eligibility window: that window prevents an abandoned page, while this
-    #: one guarantees that a healthy pipeline is visibly moving.
+    #: one guarantees that a healthy pipeline is visibly moving. Also measured
+    #: from `active_at`.
     frontpage_fresh_max_age_hours: float = 24.0
     #: Weight of the day-seeded jitter added to relevance when selecting which
     #: stories reach the page. Deterministic per (story, day): the page is
@@ -765,12 +768,13 @@ class Settings(BaseSettings):
     #: story, because prestige and breadth outlive the recency term by design --
     #: and a front page headed by last week reads as abandoned however good the
     #: story is. If nothing qualifies the best of any age still leads: a quiet
-    #: news day is not an error state.
+    #: news day is not an error state. Measured from `active_at`.
     frontpage_lead_max_age_hours: float = 24.0
     #: Hours for a story's recency term to halve. Roughly a day and a half, so
     #: yesterday's news is still worth half of today's and last week's is
     #: negligible -- which is what keeps the page changing hourly without
-    #: throwing away a good story the moment something newer arrives.
+    #: throwing away a good story the moment something newer arrives. Decays
+    #: from `active_at`.
     frontpage_recency_half_life_hours: float = 36.0
     #: Newsrooms at which the "how mainstream is this" term saturates.
     #:

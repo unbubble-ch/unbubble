@@ -71,9 +71,8 @@ const rowClamp = computed(() =>
 /** A row shows its picture only when the publisher nominated one: no placeholder panel in a list. */
 const rowImage = computed(() => Boolean(props.image && props.story.preview_image))
 
-const { t, locale } = useI18n()
-const renderedAt = useRenderedAt()
-const age = computed(() => relativeAge(props.story.first_published_at, locale.value, renderedAt.value))
+const { t } = useI18n()
+const age = useStoryAge(() => props.story)
 const { isStorySeen } = useReadMarks()
 const seen = computed(() => isStorySeen(props.story.slug))
 

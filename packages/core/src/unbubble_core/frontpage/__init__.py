@@ -28,7 +28,7 @@ to change and a single suite to run:
 
 * `sections` -- the layout vocabulary. One table; every other structure the page
   needs is derived from it.
-* `scoring` -- recency, prestige, reach, relevance and the daily seed. Knows
+* `scoring` -- activity, recency, prestige, reach, relevance and the daily seed. Knows
   nothing about sections.
 * `selection` -- which stories reach the page at all, balanced across coverage
   classes. Knows nothing about sections either.
@@ -54,6 +54,7 @@ from unbubble_core.frontpage.distribution import (
 from unbubble_core.frontpage.fit import fits
 from unbubble_core.frontpage.scoring import (
     QUALITY_SCALE_MAX,
+    active_at,
     daily_jitter,
     prestige,
     reach,
@@ -104,6 +105,7 @@ __all__ = [
     "Placement",
     "Section",
     "SectionSpec",
+    "active_at",
     "active_sections",
     "admits",
     "balance_class",
