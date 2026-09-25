@@ -11,9 +11,9 @@ from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.models import Article
 from unbubble_pipeline.synthesis.framing_inputs import (
     Evidence,
-    source_data,
-    stable,
+    render_source,
     validate_references,
+    verified_terms,
 )
 from unbubble_pipeline.synthesis.framing_review import source_risk
 from unbubble_pipeline.synthesis.ledger import record
@@ -74,9 +74,7 @@ def enrich(session: Session, article: Article, client: LlmClient, settings: Sett
             system="Analyse media framing from evidence. Return JSON only.",
             user=render(
                 template,
-                article=stable(
-                    source_data(article.title, source.paragraphs, scope=source.scope.value)
-                ),
+                article=render_source(article.title, source.paragraphs, scope=source.scope.value),
             ),
             schema=Evidence,
             response_format="json_object" if is_scaleway(settings.llm_api_base) else "json_schema",
@@ -100,8 +98,10 @@ def enrich(session: Session, article: Article, client: LlmClient, settings: Sett
         data["framing"] = None
         ready = False
     else:
+        terms, dropped = verified_terms(evidence, source.paragraphs, article.title)
         data["framing_status"] = "ready"
-        data["framing"] = evidence.model_dump()
+        data["framing"] = evidence.model_copy(update={"terms": terms}).model_dump()
+        data["framing_terms_dropped"] = dropped
         ready = True
     article.extraction = data
     return ready

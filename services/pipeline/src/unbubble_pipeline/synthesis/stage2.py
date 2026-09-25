@@ -86,6 +86,8 @@ def synthesise_story(
         leans=prompting.outlet_leans(snapshot),
         covered_languages=covered_languages,
         quote_max_words=settings.quote_max_words,
+        terms=prompting.quotable_terms(snapshot),
+        term_languages=prompting.term_languages(snapshot),
     )
     counts = {
         "published": 0,
@@ -97,6 +99,7 @@ def synthesise_story(
         "blind_spots_dropped": 0,
         "quotes_dropped": 0,
         "lean_claims_stripped": 0,
+        "quoted_sentences_stripped": 0,
         "slugs_repaired": 0,
     }
 

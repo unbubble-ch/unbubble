@@ -21,6 +21,9 @@ from sqlalchemy.orm import Session
 
 from unbubble_core.enums import Language
 from unbubble_core.llm.client import LlmClient
+from unbubble_core.llm.guardrails.terms import INSIGHT_FAILURE, strip_unverified_terms
+from unbubble_core.llm.guardrails.text import SENTENCE_END
+from unbubble_core.llm.prompts import xml_element, xml_text
 from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
 from unbubble_core.llm.validation import (
     ValidationReport,
@@ -55,6 +58,10 @@ class Checks:
     leans: dict[str, str | None]
     covered_languages: set[str]
     quote_max_words: int
+    #: Slug -> the verified terms the insight may quote (`prompting.quotable_terms`).
+    terms: dict[str, list[str]] = field(default_factory=dict)
+    #: A term's `term_key` -> its article's language (`prompting.term_languages`).
+    term_languages: dict[str, str] = field(default_factory=dict)
 
     def run(self, candidate: StorySynthesis, language: Language) -> ValidationReport:
         return validate_synthesis(
@@ -66,6 +73,8 @@ class Checks:
             outlet_leans=self.leans,
             covered_languages=self.covered_languages,
             quote_max_words=self.quote_max_words,
+            quotable_terms=self.terms,
+            term_languages=self.term_languages,
         )
 
 
@@ -130,6 +139,15 @@ def check_and_repair(
     # most of them for exactly this, at a full second synthesis call each
     # (~45 s, ~$0.0012) -- so the strip moved in front of it.
     _strip_leans(result, language, checks, story_slug)
+    # The same reasoning, measured the same way, for an unprovable quotation:
+    # on 20 stories (2026-09-24) 40 of 44 first attempts that failed on a
+    # quotation failed on nothing else, and the retry cleared the quotation in
+    # about 10 of them. A second full call to maybe save one sentence is the
+    # wrong trade, so the sentence goes first and the retry is kept for faults
+    # it can fix. Unless the deletion would leave a stub: an insight cut to
+    # one sentence read worse than a retry costs, so below three sentences
+    # the retry gets its chance first.
+    _strip_terms(result, language, checks, story_slug, min_sentences=PRE_RETRY_MIN_SENTENCES)
 
     if result.report.wants_retry:
         retried = retry(
@@ -163,6 +181,9 @@ def check_and_repair(
     # After the retry, a misstated lean that is the *only* remaining hard
     # failure costs the sentence, not the synthesis (see strip_lean_claims).
     _strip_leans(result, language, checks, story_slug)
+    # And a retry that brought a new unprovable quotation costs that sentence,
+    # not the paragraph (see strip_unverified_terms).
+    _strip_terms(result, language, checks, story_slug)
 
     # An insight that fails its own quality bar is cleared, and the rest of
     # the synthesis publishes without it. Discarding good perspectives
@@ -210,6 +231,49 @@ def check_and_repair(
         result.note("quotes_dropped")
 
     return result
+
+
+#: The fewest sentences an insight may keep when a quotation is deleted instead
+#: of retried. The prompt asks for four to eight; three still compares.
+PRE_RETRY_MIN_SENTENCES = 3
+
+
+def _strip_terms(
+    result: Checked,
+    language: Language,
+    checks: Checks,
+    story_slug: str,
+    *,
+    min_sentences: int = 1,
+) -> None:
+    """Delete the sentences whose quotation marks cannot be proved, if that is all that is wrong.
+
+    Letting the insight quote a newsroom's own words invites it to quote more
+    than it may: on a 20-story sample (2026-09-24) the model put headlines and
+    whole sentences in quotation marks, the retry rarely removed them, and
+    clearing the paragraph for it cost readers «Was auffällt» on most languages
+    of the stories where it happened. The quotation is the risk, so its
+    sentence goes; the rest was checked and stands, and it is checked again
+    here before it is kept.
+    """
+    errors = result.report.insight_errors
+    if not errors or not all(e.startswith(INSIGHT_FAILURE) for e in errors):
+        return
+    insight = strip_unverified_terms(result.output.insight, checks.terms, checks.covering)
+    if len([s for s in SENTENCE_END.split(insight.strip()) if s]) < min_sentences:
+        return
+    stripped = result.output.model_copy(update={"insight": insight})
+    second = checks.run(stripped, language)
+    if second.insight_errors or not second.ok:
+        return
+    log.info(
+        "synthesis.quoted_sentences_stripped",
+        story=story_slug,
+        language=language.value,
+        removed=errors,
+    )
+    result.output, result.report = stripped, second
+    result.note("quoted_sentences_stripped")
 
 
 def _strip_leans(result: Checked, language: Language, checks: Checks, story_slug: str) -> None:
@@ -294,21 +358,20 @@ def retry_with_errors(
     Returns None on any provider trouble: a failed retry must leave the first
     attempt's verdict standing, never take the story down with it.
     """
-    complaint = "\n".join(f"- {error}" for error in errors)
+    complaint = "\n".join(xml_element("failure", xml_text(error)) for error in errors)
     names = ", ".join(sorted(covering.values()))
-    retry_user = (
-        f"{user}\n\n## Korrektur\n\n"
-        "Dein vorheriger Versuch wurde von der maschinellen Pruefung "
-        "abgelehnt:\n"
+    retry_user = f"{user}\n\n" + xml_element(
+        "correction",
+        "The automatic checks rejected your previous answer for these reasons:\n"
         f"{complaint}\n\n"
-        f"Die Redaktionen, die diese Geschichte abgedeckt haben, heissen genau: "
-        f"{names}.\n"
-        "Verwende in `insight` mindestens zwei dieser Namen wortwoertlich. "
-        "Wenn sich die Berichterstattung kaum unterscheidet, nenne die Namen "
-        "und schreibe, dass sie uebereinstimmen -- das ist eine gueltige "
-        "Aussage und verlangt keinen erfundenen Gegensatz.\n\n"
-        "Behebe genau diese Punkte. Alles andere bleibt wie beschrieben. "
-        "Erfinde nichts hinzu, um einen Punkt zu erfuellen."
+        f"The newsrooms that covered this story are named exactly: {xml_text(names)}.\n"
+        "Use at least two of these names verbatim in `insight`. If the coverage "
+        "barely differs, name them and say that they agree: that is a valid finding "
+        "and needs no invented contrast. A word may stand in quotation marks only if "
+        "it is listed in that newsroom's <verbatim_terms>, in a sentence that names "
+        "the newsroom.\n\n"
+        "Fix exactly these points and leave everything else as the instructions "
+        "describe. Do not invent anything to satisfy a point.",
     )
     try:
         retried, result = client.structured(

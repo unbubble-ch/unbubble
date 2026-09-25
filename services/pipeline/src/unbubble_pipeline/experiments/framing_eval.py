@@ -35,6 +35,7 @@ from unbubble_core.spend import spend_today, unpriced_today
 from unbubble_pipeline.synthesis.framing_inputs import (
     Evidence,
     profile_for,
+    render_source,
     source_data,
     stable,
     validate_references,
@@ -316,9 +317,11 @@ def main() -> None:
                 )
                 continue
             source = stable(source_data(title, paragraphs))
+            # The same rendering production uses, so the experiment measures
+            # the prompt as it runs; the verifiers below read the JSON form.
             prompt = render(
                 load_prompt("framing_evidence")[0],
-                article=source,
+                article=render_source(title, paragraphs, scope="retrieved article text"),
             )
             evidence = experiment.call(slug + ":evidence", prompt, thinking, Evidence)
             assert isinstance(evidence, Evidence)

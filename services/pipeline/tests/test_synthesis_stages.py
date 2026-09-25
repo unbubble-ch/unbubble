@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from xml.etree import ElementTree
 
 import pytest
 
@@ -18,6 +19,14 @@ from unbubble_pipeline.synthesis.prompting import (
     render_extracts,
 )
 from unbubble_pipeline.synthesis.selection import outgrown
+
+
+def regions(lines: str) -> dict[str, tuple[str | None, str | None]]:
+    """Code -> (newsroom count, names) from the rendered `<region>` elements."""
+    return {
+        str(region.get("code")): (region.get("newsrooms"), region.text)
+        for region in ElementTree.fromstring(f"<coverage>{lines}</coverage>")
+    }
 
 
 def snapshot(quote: str | None = "Das ist woertlich so gesagt worden.") -> dict:
@@ -53,16 +62,19 @@ def snapshot(quote: str | None = "Das ist woertlich so gesagt worden.") -> dict:
 
 def test_quotable_material_is_labelled_for_the_model() -> None:
     rendered = render_extracts(snapshot())
-    assert "Zitierfaehig (woertlich, nur dieser Satz):" in rendered
-    assert "Das ist woertlich so gesagt worden." in rendered
+    quotable = ElementTree.fromstring(rendered).find("source/quotable_sentence")
+    assert quotable is not None
+    assert quotable.text == "Das ist woertlich so gesagt worden."
 
 
 def test_an_outlet_with_nothing_verbatim_is_told_so() -> None:
     """Otherwise the model condenses our own paraphrased claims into
     plausible-looking quotes and attributes them to the newsroom."""
     rendered = render_extracts(snapshot(quote=None))
-    assert "Zitierfaehig: nichts" in rendered
-    assert "darf nicht zitiert werden" in rendered
+    quotable = ElementTree.fromstring(rendered).find("source/quotable_sentence")
+    assert quotable is not None
+    assert quotable.get("available") == "false"
+    assert not quotable.text
 
 
 def test_the_rating_reaches_the_model_as_a_label_and_never_as_a_number() -> None:
@@ -77,8 +89,10 @@ def test_the_rating_reaches_the_model_as_a_label_and_never_as_a_number() -> None
     its citation in the badge tooltip.
     """
     rendered = render_extracts(snapshot())
-    assert "Einstufung: rechts" in rendered
-    assert "fög" in rendered, "the study still travels with the label"
+    position = ElementTree.fromstring(rendered).find("source/position")
+    assert position is not None
+    assert position.text == "rechts / droite / destra"
+    assert position.get("study") == "fög", "the study still travels with the label"
     assert "17.0" not in rendered, "no raw score"
     assert "foeg_-100_100" not in rendered, "and no scale, which is numbers too"
 
@@ -98,7 +112,7 @@ def test_perspective_output_budget_is_bounded_independently() -> None:
 def test_claims_are_offered_but_never_as_quotable() -> None:
     rendered = render_extracts(snapshot(quote=None))
     assert "Die Vorlage kostet zwei Milliarden." in rendered
-    quotable_section = rendered.split("Zitierfaehig")[1]
+    quotable_section = rendered.split("<quotable_sentence")[1]
     assert "zwei Milliarden" not in quotable_section
 
 
@@ -274,8 +288,8 @@ def test_coverage_breakdown_names_only_regions_with_a_newsroom() -> None:
 
     lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
     assert covered == {"de", "fr"}
-    assert "italienischsprachige Schweiz: keine Redaktion" in lines
-    assert "Deutschschweiz: 1 Redaktion(en) -- srf" in lines
+    assert regions(lines)["it"] == ("0", None)
+    assert regions(lines)["de"] == ("1", "srf")
 
 
 def test_coverage_breakdown_collapses_syndication() -> None:
@@ -299,16 +313,17 @@ def test_coverage_breakdown_collapses_syndication() -> None:
 
     lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
     assert covered == {"de"}
-    assert "Deutschschweiz: 1 Redaktion(en)" in lines
+    assert regions(lines)["de"][0] == "1"
 
 
 def test_the_block_states_the_measured_bucket_and_region() -> None:
     """The prompt is asked to write "rechts eingestufte Medien wie X", which it
     can only ground if the block says which side X was measured on -- working
     it out from a raw score needs a threshold the model cannot see."""
-    rendered = render_extracts(snapshot())
-    assert "Einstufung: rechts" in rendered
-    assert "Sprachregion: Deutschschweiz" in rendered
+    source = ElementTree.fromstring(render_extracts(snapshot())).find("source")
+    assert source is not None
+    assert source.findtext("position") == "rechts / droite / destra"
+    assert source.get("region", "").startswith("Deutschschweiz")
 
 
 def test_an_unmeasured_outlet_is_marked_as_such() -> None:
@@ -316,7 +331,11 @@ def test_an_unmeasured_outlet_is_marked_as_such() -> None:
     payload = snapshot()
     payload["outlets"]["nzz"][0]["ratings"] = []
     rendered = render_extracts(payload)
-    assert "Einstufung: nicht eingestuft" in rendered
+    assert (
+        ElementTree.fromstring(rendered)
+        .findtext("source/position", "")
+        .startswith("nicht eingestuft")
+    )
 
 
 class TestOutageDetection:
@@ -687,7 +706,7 @@ def test_coverage_breakdown_counts_commentary_as_a_region_present() -> None:
     lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
 
     assert covered == {"de", "it"}, "an Italian commentary makes the region present"
-    assert "italienischsprachige Schweiz: keine Redaktion" not in lines
+    assert regions(lines)["it"][0] == "1"
 
 
 def test_coverage_breakdown_ignores_a_report_provisionally_linked_as_commentary() -> None:
@@ -708,7 +727,7 @@ def test_coverage_breakdown_ignores_a_report_provisionally_linked_as_commentary(
     lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
 
     assert covered == {"de"}
-    assert "Romandie: keine Redaktion" in lines
+    assert regions(lines)["fr"] == ("0", None)
 
 
 class TestOffPeakDeferral:

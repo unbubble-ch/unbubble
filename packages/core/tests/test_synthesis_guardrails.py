@@ -18,6 +18,8 @@ def make(**overrides: object) -> StorySynthesis:
     payload: dict[str, object] = {
         "language": Language.DE,
         "headline": "Parlament verabschiedet die Vorlage",
+        # Every synthesis has one now; an empty insight is itself flagged.
+        "insight": "Die NZZ rechnet die Vorlage in Franken, Le Temps in Brüssel.",
         "shared_facts": (
             "Das Parlament hat die Vorlage verabschiedet, und die Kosten sind umstritten."
         ),
@@ -768,3 +770,67 @@ def test_an_overlong_or_cut_off_perspective_fails_the_schema() -> None:
             assert expected in str(exc)
         else:  # pragma: no cover
             raise AssertionError("an overlong or cut-off perspective must not validate")
+
+
+# -- quoted terms -------------------------------------------------------------
+
+#: What Stage 1 proved against each article, as `prompting.quotable_terms` hands it on.
+TERMS = {"nzz": ["Kostenexplosion"], "le-temps": ["bras de fer"]}
+COVERING = {"nzz": "NZZ", "le-temps": "Le Temps"}
+
+
+def _insight(text: str) -> ValidationReport:
+    return validate(make(insight=text), covering_outlets=COVERING, quotable_terms=TERMS)
+
+
+def test_a_verified_term_may_be_quoted_with_its_translation() -> None:
+    """The case this exists for: a German reader told what a French word means."""
+    report = _insight(
+        "Le Temps spricht von einem «bras de fer» (Kräftemessen) mit Brüssel, "
+        "während die NZZ von einer «Kostenexplosion» schreibt."
+    )
+    assert not report.insight_errors
+
+
+def test_a_quoted_word_nobody_verified_clears_the_insight() -> None:
+    report = _insight("Die NZZ nennt die Vorlage «unbezahlbar», Le Temps bleibt sachlich.")
+    assert report.ok, "a bad insight must not veto the whole synthesis"
+    assert report.drop_insight
+    assert any("«unbezahlbar»" in error for error in report.insight_errors)
+
+
+def test_a_real_term_moved_to_another_newsroom_is_caught() -> None:
+    """The NZZ's word in a sentence about Le Temps is a moved quote."""
+    report = _insight("Le Temps warnt vor einer «Kostenexplosion». Die NZZ bleibt sachlich.")
+    assert any("does not name that newsroom" in error for error in report.insight_errors)
+
+
+def test_a_quoted_sentence_is_not_a_term() -> None:
+    report = _insight("Die NZZ schreibt, «die Vorlage kostet den Bund jährlich zwei Milliarden».")
+    assert any("words" in error for error in report.insight_errors)
+
+
+def test_without_verified_terms_every_quotation_mark_still_fails() -> None:
+    """Syntheses built from extractions that predate the terms keep the old rule."""
+    report = validate(make(insight="Die NZZ spricht von «Kostenexplosion»."))
+    assert report.drop_insight
+
+
+def test_an_empty_insight_is_flagged_so_it_is_retried() -> None:
+    """Every insight check reads the text, so an empty one used to pass them all."""
+    report = validate(make(insight=""))
+    assert report.ok, "a missing insight is a weakness, not a falsehood"
+    assert report.wants_retry
+    assert any("empty" in w for w in report.insight_warnings)
+
+
+def test_a_foreign_term_without_its_meaning_earns_a_retry_not_a_deletion() -> None:
+    report = validate(
+        make(insight="Le Temps spricht von einem «bras de fer» mit Brüssel."),
+        covering_outlets=COVERING,
+        quotable_terms=TERMS,
+        term_languages={"bras de fer": "fr"},
+    )
+    assert not report.insight_errors and not report.drop_insight
+    assert report.wants_retry
+    assert any("bras de fer" in w for w in report.insight_warnings)

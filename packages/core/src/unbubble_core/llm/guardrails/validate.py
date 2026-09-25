@@ -18,6 +18,7 @@ from unbubble_core.llm.guardrails import regions, text
 from unbubble_core.llm.guardrails.leans import misstated_leans
 from unbubble_core.llm.guardrails.outlets import names_outlet
 from unbubble_core.llm.guardrails.report import ValidationReport
+from unbubble_core.llm.guardrails.terms import INSIGHT_FAILURE, unglossed_terms, unverified_terms
 from unbubble_core.llm.schemas import StorySynthesis, repeated_sentences
 from unbubble_core.text import detect
 
@@ -115,6 +116,8 @@ def validate_synthesis(
     outlet_leans: Mapping[str, str | None] | None = None,
     covered_languages: Iterable[str] = (),
     quote_max_words: int = 25,
+    quotable_terms: Mapping[str, Iterable[str]] | None = None,
+    term_languages: Mapping[str, str] | None = None,
 ) -> ValidationReport:
     """Check a Stage 2 output against its own inputs.
 
@@ -131,6 +134,11 @@ def validate_synthesis(
     ``covered_languages`` are the language codes ('de'/'fr'/'it') with at least
     one genuinely covering article, from ``story.language_coverage`` -- not the
     model's opinion of its own input.
+
+    ``quotable_terms`` maps outlet slug to the verbatim terms Stage 1 proved
+    against that newsroom's article: the only words the insight may put in
+    quotation marks. None means no newsroom has any, so every quotation mark
+    in the insight is a failure.
     """
     report = ValidationReport()
 
@@ -215,8 +223,17 @@ def validate_synthesis(
     if not synthesis.blind_spots.strip():
         report.fail("blind_spots section is empty")
 
-    if insight_checks.contains_quotation_mark(synthesis.insight):
-        report.fail_insight("insight contains a quotation mark; quotes there cannot be verified")
+    # A quoted word in the insight carries no slug of its own, so it is proved
+    # twice over: it must be one of a newsroom's verified terms, and the
+    # sentence quoting it must name that newsroom. Anything else in quotation
+    # marks is unverifiable, and an unverifiable quotation in the most
+    # prominent text on the page is the failure the quote checks exist for.
+    for problem in unverified_terms(synthesis.insight, quotable_terms or {}, named_outlets):
+        report.fail_insight(f"{INSIGHT_FAILURE}{problem}")
+    for problem in unglossed_terms(
+        synthesis.insight, term_languages or {}, requested_language.value
+    ):
+        report.warn_insight(f"insight: {problem}")
     for name, section in (("insight", synthesis.insight), ("shared_facts", synthesis.shared_facts)):
         loops = repeated_sentences(section)
         if loops:
@@ -230,6 +247,14 @@ def validate_synthesis(
     undernamed = insight_checks.undernamed_newsrooms(synthesis.insight, named_outlets)
     if undernamed is not None:
         report.warn_insight(undernamed)
+    # An empty insight is a weakness, not a lie, so it is a warning: it earns
+    # the corrective retry and stays on the record if the retry is empty too.
+    # Nothing flagged it before, because every insight check reads the text and
+    # an empty string trivially passes them all. The schema lets the field be
+    # absent, and a prompt that did not name it as required got it back empty
+    # in 5 of 11 calls on one story (2026-09-24), silently.
+    if sources and not synthesis.insight.strip():
+        report.warn_insight("insight is empty; it is the first thing a reader sees and is required")
 
     # A blind spot must be true. The blind-spots text is already known to be in
     # ``requested_language`` by this point, or the language check above already

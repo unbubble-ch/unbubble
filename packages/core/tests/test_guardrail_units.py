@@ -14,6 +14,11 @@ import pytest
 
 from unbubble_core.enums import Language
 from unbubble_core.llm.guardrails import insight, leans, outlets, quotes, regions, report, text
+from unbubble_core.llm.guardrails.terms import (
+    strip_unverified_terms,
+    unglossed_terms,
+    unverified_terms,
+)
 from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis, SynthesisClaim
 
 
@@ -247,9 +252,9 @@ class TestInsightQuality:
     def test_a_quotation_mark_disqualifies_the_insight(self) -> None:
         """A quote there carries no slug, so nothing downstream can check who
         said it -- and it sits in the most prominent text on the page."""
-        assert insight.contains_quotation_mark('Die NZZ nennt es "Unsinn".')
-        assert insight.contains_quotation_mark("Die NZZ nennt es «Unsinn».")
-        assert not insight.contains_quotation_mark("Die NZZ nennt die Vorlage unsinnig.")
+        assert unverified_terms('Die NZZ nennt es "Unsinn".', {})
+        assert unverified_terms("Die NZZ nennt es «Unsinn».", {})
+        assert not unverified_terms("Die NZZ nennt die Vorlage unsinnig.", {})
 
     def test_naming_fewer_than_two_newsrooms_is_a_complaint(self) -> None:
         covering = {"srf-news": "SRF News", "weltwoche": "Weltwoche", "nzz": "NZZ"}
@@ -288,3 +293,59 @@ class TestReport:
         assert r.ok
         assert r.drop_quotes
         assert not r.wants_retry
+
+
+class TestQuotedTerms:
+    TERMS: ClassVar = {"le-courrier": ["belle"], "nzz": ["Chaos", "Diktat", "Zumutung"]}
+    COVERING: ClassVar = {"le-courrier": "Le Courrier", "nzz": "NZZ"}
+
+    def test_every_quotation_convention_is_read(self) -> None:
+        for sentence in (
+            "Die NZZ nennt es «Unsinn».",
+            "Die NZZ nennt es „Unsinn“.",  # the German convention under test
+            "Die NZZ nennt es “Unsinn”.",
+            'Die NZZ nennt es "Unsinn".',
+            "Die NZZ nennt es ‹Unsinn›.",
+        ):
+            assert unverified_terms(sentence, self.TERMS, self.COVERING), sentence
+
+    def test_french_spacing_and_case_do_not_matter(self) -> None:
+        assert not unverified_terms("Le Courrier parle d'une décision « Belle ».", self.TERMS)
+
+    def test_an_unpaired_mark_is_a_problem(self) -> None:
+        assert unverified_terms("Die NZZ spricht von «Chaos und Streit.", self.TERMS)
+
+    def test_a_third_term_from_one_newsroom_is_too_many(self) -> None:
+        problems = unverified_terms(
+            "Die NZZ spricht von «Chaos», «Diktat» und «Zumutung».", self.TERMS, self.COVERING
+        )
+        assert problems == ["3 terms quoted from 'nzz'; at most 2 per newsroom"]
+
+    def test_the_same_term_twice_counts_once(self) -> None:
+        assert not unverified_terms(
+            "Die NZZ spricht von «Chaos». Die NZZ wiederholt «Chaos».", self.TERMS, self.COVERING
+        )
+
+    def test_a_card_needs_no_name_beside_its_term(self) -> None:
+        """A card is about one newsroom by construction, so the caller omits `covering`."""
+        assert not unverified_terms("Der Artikel nennt den Entscheid «belle» (schön).", self.TERMS)
+
+    def test_the_strip_keeps_proved_sentences_and_drops_the_rest(self) -> None:
+        prose = (
+            "Die NZZ spricht von «Chaos». Die NZZ nennt es «Unsinn». "
+            "Die NZZ schreibt «Diktat» und «Zumutung». Die NZZ bleibt sachlich."
+        )
+        # The third sentence would take the NZZ over its cap, so it goes too.
+        assert strip_unverified_terms(
+            prose, {"nzz": ["Chaos", "Diktat", "Zumutung"]}, self.COVERING
+        ) == ("Die NZZ spricht von «Chaos». Die NZZ bleibt sachlich.")
+
+    def test_a_foreign_term_needs_its_meaning_and_a_native_one_does_not(self) -> None:
+        languages = {"belle": "fr", "zumutung": "de"}
+        assert unglossed_terms("Le Courrier nennt es «belle» (schön).", languages, "de") == []
+        assert unglossed_terms("Le Courrier nennt es «belle».", languages, "de")
+        assert unglossed_terms("Die NZZ spricht von «Zumutung».", languages, "de") == []
+
+    def test_a_term_written_without_its_accents_is_still_the_term(self) -> None:
+        terms = {"rts-info": ["gestion différenciée des risques"]}
+        assert not unverified_terms("RTS Info parle de «gestion differenciee des risques».", terms)

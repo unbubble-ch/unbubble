@@ -182,7 +182,12 @@
     "scale": "fög, −100 bis +100",
     "legend": "Ein Punkt ist eine Redaktion. Woher ihre Einstufung stammt, aus der fög-Studie oder von uns, steht beim Zeigen auf den Punkt und auf der Seite der Redaktion.",
     "sourceNote": "Einstufung aus der fög-Studie, wo ein Titel gemessen wurde. Sonst von unbubble, ohne Zahl.",
-    "classified": "eingestuft"
+    "classified": "eingestuft",
+    "initial": {
+      "left": "L",
+      "centre": "M",
+      "right": "R"
+    }
   },
   "outlets": {
     "title": "Unsere Quellen",
@@ -802,7 +807,7 @@
         },
         {
           "what": "Das Zitat in «Unsere Einordnung».",
-          "who": "In den Notizen zu jedem Artikel steht ein Satz, den das Sprachmodell wörtlich aus dem Artikeltext übernommen hat, höchstens {quoteMaxWords} Wörter lang und vom Programm gegen diesen Artikel geprüft. In der Fassung, die derzeit online ist, verwenden die Einordnungen diesen Satz nicht, es erscheint also kein Zitat.",
+          "who": "In den Notizen zu jedem Artikel steht ein Satz, den das Sprachmodell wörtlich aus dem Artikeltext übernommen hat, höchstens {quoteMaxWords} Wörter lang und vom Programm gegen diesen Artikel geprüft. In der Fassung, die derzeit online ist, verwenden die Einordnungen diesen Satz nicht, es erscheint also kein Zitat. Einzelne Wörter aus einem Artikel können dagegen in Anführungszeichen stehen, etwa «belle» (schön), mit der Übersetzung in Klammern. Auch diese Wörter prüft das Programm gegen den Artikeltext, bevor sie erscheinen.",
           "group": "write"
         },
         {

@@ -182,7 +182,12 @@
     "scale": "fög, de −100 à +100",
     "legend": "Un point représente une rédaction. L'origine de son classement, l'étude fög ou unbubble, s'affiche en survolant le point et sur la page de la rédaction.",
     "sourceNote": "Classement issu de l'étude fög là où un titre a été mesuré. Sinon établi par unbubble, sans valeur.",
-    "classified": "classé"
+    "classified": "classé",
+    "initial": {
+      "left": "G",
+      "centre": "C",
+      "right": "D"
+    }
   },
   "outlets": {
     "title": "Nos sources",
@@ -802,7 +807,7 @@
         },
         {
           "what": "La citation dans « Notre analyse ».",
-          "who": "Les notes de lecture de chaque article contiennent une phrase que le modèle de langage a reprise mot pour mot du texte, de {quoteMaxWords} mots au maximum et vérifiée par le programme contre cet article. Dans la version actuellement en ligne, les analyses n'utilisent pas cette phrase, aucune citation n'apparaît donc.",
+          "who": "Les notes de lecture de chaque article contiennent une phrase que le modèle de langage a reprise mot pour mot du texte, de {quoteMaxWords} mots au maximum et vérifiée par le programme contre cet article. Dans la version actuellement en ligne, les analyses n'utilisent pas cette phrase, aucune citation n'apparaît donc. Des mots isolés d'un article peuvent en revanche figurer entre guillemets, par exemple « schön » (beau), avec leur traduction entre parenthèses. Le programme vérifie aussi ces mots dans le texte de l'article avant qu'ils n'apparaissent.",
           "group": "write"
         },
         {

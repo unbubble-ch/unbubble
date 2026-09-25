@@ -1,10 +1,13 @@
 # Revision of one assessment after quality control
 
 Your assessment above was checked against the framing findings and the extract
-of this article. The objection is below, in German because a person reads it on
-the review card; your output language does not change.
+of this article. The objection is in `<findings>`, each with the `<sentence>`
+copied from your assessment and the `<reason>`, in German because a person
+reads it on the review card; your output language does not change.
 
+<findings>
 {findings}
+</findings>
 
 Revise only the sentences objected to. If the findings support the statement in
 another form, rewrite it so that it is supported; if they do not, delete the

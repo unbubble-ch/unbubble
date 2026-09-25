@@ -182,7 +182,12 @@
     "scale": "fög, da −100 a +100",
     "legend": "Un punto è una redazione. L'origine della sua classificazione, lo studio fög o unbubble, compare passando sul punto e sulla pagina della redazione.",
     "sourceNote": "Classificazione dallo studio fög dove un titolo è stato misurato. Altrimenti di unbubble, senza valore.",
-    "classified": "classificato"
+    "classified": "classificato",
+    "initial": {
+      "left": "S",
+      "centre": "C",
+      "right": "D"
+    }
   },
   "outlets": {
     "title": "Le nostre fonti",
@@ -802,7 +807,7 @@
         },
         {
           "what": "La citazione in «La nostra analisi».",
-          "who": "Negli appunti di lettura di ogni articolo c'è una frase che il modello linguistico ha ripreso alla lettera dal testo, lunga al massimo {quoteMaxWords} parole e verificata dal programma contro quell'articolo. Nella versione attualmente online le analisi non usano questa frase, quindi non compare alcuna citazione.",
+          "who": "Negli appunti di lettura di ogni articolo c'è una frase che il modello linguistico ha ripreso alla lettera dal testo, lunga al massimo {quoteMaxWords} parole e verificata dal programma contro quell'articolo. Nella versione attualmente online le analisi non usano questa frase, quindi non compare alcuna citazione. Singole parole di un articolo possono invece comparire tra virgolette, per esempio «schön» (bello), con la traduzione tra parentesi. Il programma verifica anche queste parole nel testo dell'articolo prima che compaiano.",
           "group": "write"
         },
         {

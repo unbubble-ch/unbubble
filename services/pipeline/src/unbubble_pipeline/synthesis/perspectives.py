@@ -15,12 +15,19 @@ from sqlalchemy.orm import Session
 from unbubble_core.config import Settings
 from unbubble_core.enums import AnalysisScope, Language
 from unbubble_core.llm.client import LlmClient, is_scaleway
+from unbubble_core.llm.guardrails.terms import (
+    strip_unverified_terms,
+    term_key,
+    unglossed_terms,
+    unverified_terms,
+)
+from unbubble_core.llm.prompts import xml_element, xml_text
 from unbubble_core.llm.schemas import ArticlePerspective, PerspectiveParagraph
 from unbubble_core.models import Story
 from unbubble_core.text import detect
 from unbubble_pipeline.synthesis.ledger import record
 from unbubble_pipeline.synthesis.policy import SYSTEM, ReleasePolicy
-from unbubble_pipeline.synthesis.prompting import LANGUAGE_NAMES
+from unbubble_pipeline.synthesis.prompting import LANGUAGE_NAMES, terms_of
 
 log = structlog.get_logger(__name__)
 
@@ -123,6 +130,12 @@ def perspectives_for(
         # arrives from its own call. One corrective retry, then the paragraph is
         # dropped -- a card in the wrong language is worse than no card.
         prompt = request.user
+        terms = {slug: terms_of(entries)}
+        source_language = str(entries[0].get("language") or "")
+        languages = {term_key(t): source_language for t in terms[slug]} if source_language else {}
+        failure: RuntimeError | None = None
+        #: The last answer whose only fault was its quotation marks, kept for the salvage.
+        quoted: tuple[ArticlePerspective, Any] | None = None
         for attempt in range(2):
             try:
                 output, result = client.structured(
@@ -143,29 +156,77 @@ def perspectives_for(
                 )
             except Exception as exc:  # noqa: BLE001  # handed back to the caller, which records it in llm_call
                 return slug, kind, None, None, exc, scope
+            # Two ways a card can be unpublishable and one retry fixes both.
+            # The paragraph must be in the requested language: GLM answered one
+            # perspective in Chinese (2026-08-28) and nothing checked. And a
+            # word in quotation marks must be one of the terms Stage 1 proved
+            # against this article, or the card attributes wording to a
+            # newsroom that may never have used it. A card in the wrong
+            # language after the retry is dropped: worse than no card. One that
+            # still quotes what it may not loses those sentences instead (below).
             detected = detect(output.text)
-            if detected is None or detected == language:
-                return slug, kind, output, result, None, scope
-            log.warning(
-                "perspective.wrong_language",
-                story=story.slug,
-                outlet=slug,
-                detected=detected.value,
-                attempt=attempt,
+            if detected is not None and detected != language:
+                log.warning(
+                    "perspective.wrong_language",
+                    story=story.slug,
+                    outlet=slug,
+                    detected=detected.value,
+                    attempt=attempt,
+                )
+                failure = RuntimeError(f"perspective in {detected.value!r}, not {language.value!r}")
+                correction = (
+                    f"Your previous answer was written in {detected.value!r}, not in "
+                    f"{LANGUAGE_NAMES[language]}. Write `text` in {LANGUAGE_NAMES[language]}."
+                )
+            else:
+                problems = unverified_terms(output.text, terms)
+                if problems:
+                    # Deleted, not retried, for the reason `guardrails._strip_terms`
+                    # gives: the retry rarely removes the quotation.
+                    stripped = strip_unverified_terms(output.text, terms)
+                    if stripped.strip() and not unverified_terms(stripped, terms):
+                        log.info(
+                            "perspective.quoted_sentences_stripped", story=story.slug, outlet=slug
+                        )
+                        output = output.model_copy(update={"text": stripped})
+                        problems = []
+                unglossed = unglossed_terms(output.text, languages, language.value)
+                if not problems and (not unglossed or attempt == 1):
+                    return slug, kind, output, result, None, scope
+                if not problems:
+                    # Only a translation is missing: worth one retry, never the card.
+                    correction = "\n".join(unglossed)
+                    prompt = f"{request.user}\n\n" + xml_element(
+                        "correction",
+                        "The automatic checks found a quoted word without its meaning:\n"
+                        f"{xml_text(correction)}\n"
+                        "Fix exactly this and change nothing else.",
+                    )
+                    continue
+                log.warning(
+                    "perspective.unverified_term", story=story.slug, outlet=slug, attempt=attempt
+                )
+                failure = RuntimeError(f"perspective quotes unverified wording: {problems[0]}")
+                quoted = (output, result)
+                correction = "\n".join(problems)
+            prompt = f"{request.user}\n\n" + xml_element(
+                "correction",
+                "The automatic checks rejected your previous answer:\n"
+                f"{xml_text(correction)}\n"
+                "Fix exactly this and change nothing else.",
             )
-            prompt = (
-                f"{request.user}\n\nDie vorige Antwort war auf {detected.value!r} statt "
-                f"{LANGUAGE_NAMES[language]}. Schreibe `text` in {LANGUAGE_NAMES[language]}."
-            )
-        wrong = detected.value if detected is not None else "?"
-        return (
-            slug,
-            kind,
-            None,
-            None,
-            RuntimeError(f"perspective in {wrong!r}, not {language.value!r}"),
-            scope,
-        )
+        # The retry left quotation marks the article cannot prove. Each one puts
+        # attribution at risk in its own sentence, so those sentences go and
+        # the rest of the card, which passed every other check, is kept. On a
+        # 20-story sample (2026-09-24) dropping the card instead cost 67 of 228
+        # cards, and six story-languages lost every card and were rejected.
+        if quoted is not None and failure is not None and "quotes unverified" in str(failure):
+            last, last_result = quoted
+            text = strip_unverified_terms(last.text, terms)
+            if text.strip() and not unverified_terms(text, terms):
+                log.info("perspective.quoted_sentences_stripped", story=story.slug, outlet=slug)
+                return slug, kind, last.model_copy(update={"text": text}), last_result, None, scope
+        return slug, kind, None, None, failure, scope
 
     # One card per outlet *and kind*: a newsroom's report and its commentary on
     # the same story are different pieces read for different things, and one

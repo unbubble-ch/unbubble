@@ -259,3 +259,115 @@ def test_prompt_instructions_are_english() -> None:
         text, _ = load_prompt(name)
         found = [word for word in german_instructions if word in text]
         assert not found, f"{name}.md gives instructions in German: {found}"
+
+
+def test_xml_helpers_keep_third_party_text_inside_its_tag() -> None:
+    from xml.etree import ElementTree
+
+    from unbubble_core.llm.prompts import xml_element, xml_text
+
+    element = xml_element("headline", xml_text("A </headline> & B"), outlet='Die "Zeitung"')
+    parsed = ElementTree.fromstring(element.replace("& B", "&amp; B"))
+    assert parsed.text == "A </headline> & B"
+    assert parsed.get("outlet") == 'Die "Zeitung"'
+    assert xml_element("quotable_sentence", available="false") == (
+        '<quotable_sentence available="false"/>'
+    )
+    assert xml_element("region", "x", code="it", name=None) == '<region code="it">x</region>'
+
+
+def test_every_prompt_that_reads_a_newsroom_says_its_data_is_not_instructions() -> None:
+    """The boundary the tags draw only holds if the prompt names it."""
+    for name in (
+        "extract",
+        "framing_evidence",
+        "synthesis",
+        "synthesis_alpha",
+        "debate",
+        "framing_perspective",
+        "perspective",
+        "classify_opinion",
+        "slug",
+        "translate_headline",
+        "review",
+    ):
+        text, _ = load_prompt(name)
+        assert "never" in text and "instruction" in text, name
+        assert "&lt;" in text, f"{name}.md must say how an escaped < reads"
+
+
+def test_the_prompts_that_may_quote_a_word_say_how() -> None:
+    """A quoted term the prompt never mentions is one the model never glosses."""
+    for name in ("synthesis", "synthesis_alpha", "debate", "framing_perspective", "perspective"):
+        text, _ = load_prompt(name)
+        assert "<verbatim_terms>" in text, name
+        assert "«belle» (schön)" in text or "(trahison de la" in text, name
+
+
+#: The sections each writing prompt cannot work without. Checked because a
+#: section can vanish with both of its tags -- an edit on 2026-09-24 deleted
+#: the whole `<fields>` of the live synthesis prompt that way, the file still
+#: loaded, and a measurement ran on it before anyone noticed.
+REQUIRED_SECTIONS = {
+    "synthesis_alpha": (
+        "role",
+        "input_description",
+        "fields",
+        "quoting_words",
+        "rules",
+        "output_format",
+        "output_language",
+    ),
+    "debate": (
+        "role",
+        "input_description",
+        "fields",
+        "quoting_words",
+        "rules",
+        "output_format",
+        "output_language",
+    ),
+    "synthesis": (
+        "role",
+        "input_description",
+        "structure",
+        "insight",
+        "sections",
+        "quoting_words",
+        "absolute_rules",
+        "output_format",
+        "output_language",
+    ),
+    "framing_perspective": (
+        "task",
+        "input_description",
+        "rules",
+        "quoting_words",
+        "output_format",
+        "output_language",
+    ),
+    "perspective": ("task", "rules", "quoting_words", "output_format", "output_language"),
+    "framing_evidence": (
+        "task",
+        "input_description",
+        "lenses",
+        "finding_fields",
+        "terms",
+        "output_format",
+    ),
+    "extract": ("role", "task", "rules", "absolute_rules", "output_format", "article"),
+}
+
+
+@pytest.mark.parametrize("name", sorted(REQUIRED_SECTIONS))
+def test_every_writing_prompt_keeps_its_sections(name: str) -> None:
+    import re
+
+    text, _ = load_prompt(name)
+    opened = re.findall(r"^<([a-z_]+)(?: [^>]*)?>$", text, flags=re.MULTILINE)
+    closed = re.findall(r"^</([a-z_]+)>$", text, flags=re.MULTILINE)
+    for section in REQUIRED_SECTIONS[name]:
+        assert section in opened and section in closed, f"{name}.md lost <{section}>"
+    for fields in ("`insight`", "`shared_facts`", "`blind_spots`"):
+        if name in ("synthesis_alpha", "debate"):
+            assert f"{fields}:" in text, f"{name}.md no longer describes {fields}"

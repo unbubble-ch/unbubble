@@ -167,23 +167,33 @@ def test_the_reviewer_reads_the_insight_and_may_quote_from_it() -> None:
 
 def test_the_reviewer_sees_the_framing_findings_and_the_text_basis() -> None:
     """The cards are written from the framing findings; a reviewer shown only the
-    key claims called them invented 2350 times in one week."""
-    from unbubble_pipeline.synthesis.triage import _entry_lines
+    key claims called them invented 2350 times in one week. The reviewer now
+    reads the writer's own rendering, from a snapshot as older code froze it."""
+    from xml.etree import ElementTree
 
-    lines = _entry_lines(
+    from unbubble_pipeline.synthesis.triage import _extracts_block
+
+    rendered = _extracts_block(
         {
-            "outlet_name": "NZZ",
-            "language": "de",
-            "lean_bucket": "right",
-            "is_commentary": False,
-            "title": "Titel",
-            "extraction": {
-                "key_claims": ["A"],
-                "framing": {"narrator": "nennt die Massnahme unumgänglich"},
-                "input": {"scope": "teaser_or_title"},
-            },
+            "outlets": {
+                "nzz": [
+                    {
+                        "outlet_name": "NZZ",
+                        "language": "de",
+                        "lean_bucket": "right",
+                        "is_commentary": False,
+                        "title": "Titel",
+                        "extraction": {
+                            "key_claims": ["A"],
+                            "framing": {"narrator": "nennt die Massnahme unumgänglich"},
+                            "input": {"scope": "teaser_or_title"},
+                        },
+                    }
+                ]
+            }
         }
     )
-    text = "\n".join(lines)
-    assert "Textgrundlage: nur Vorschau" in text
-    assert "Framing-Befunde" in text and "unumgänglich" in text
+    source = ElementTree.fromstring(rendered).find("source")
+    assert source is not None
+    assert source.find("analysis_basis").get("scope") == "teaser_or_title"  # type: ignore[union-attr]
+    assert "unumgänglich" in source.findtext("framing_observations", "")

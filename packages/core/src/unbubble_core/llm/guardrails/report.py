@@ -37,8 +37,9 @@ class ValidationReport:
     published.
 
     ``insight_errors`` disqualify the insight itself without touching the rest.
-    Only one thing lands here: a quotation mark, because a quote in that field
-    carries no slug and nothing can check who said it. Clearing the field
+    Only one thing lands here: a quotation the insight cannot prove. A quote in
+    that field carries no slug, so the only words it may put in quotation marks
+    are a newsroom's verified terms, in a sentence naming it. Clearing the field
     removes the risk, and vetoing the whole synthesis for it would throw away
     perfectly good perspectives, shared facts and blind spots -- the page falls
     back to the shared-facts section, exactly as it did before the field

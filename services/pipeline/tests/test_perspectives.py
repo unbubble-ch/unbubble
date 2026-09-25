@@ -157,3 +157,91 @@ def test_a_card_longer_than_the_cap_is_a_validation_error_not_a_truncation() -> 
     with pytest.raises(ValueError, match="write 2 to 3 sentences"):
         ArticlePerspective(text=long_text, quote=None)
     assert "maxLength" not in str(ArticlePerspective.model_json_schema())
+
+
+class _QuotingClient:
+    """Quotes a word the article never verified, then complies when told."""
+
+    def __init__(self) -> None:
+        self.prompts: list[str] = []
+
+    def structured(self, **kwargs: Any) -> tuple[ArticlePerspective, CallResult]:
+        self.prompts.append(kwargs["user"])
+        if len(self.prompts) == 1:
+            text = "Der Artikel nennt die Vorlage «unbezahlbar» und zitiert nur die Gegner."
+        else:
+            text = "Der Artikel spricht von einer «Zumutung» (Zumutung) und zitiert nur die Gegner."
+        return ArticlePerspective(text=text, quote=None), CallResult(model="openai/test")
+
+
+def test_a_card_quoting_an_unverified_word_is_asked_again(fake_session, settings) -> None:  # type: ignore[no-untyped-def]
+    """A card attributes wording to one newsroom, so its quotation marks are held
+    to that article's verified terms, with one corrective retry."""
+    snapshot = {
+        "outlets": {
+            "nzz": [
+                {
+                    "title": "Kosten",
+                    "is_commentary": False,
+                    "extraction": {"framing": {"terms": [{"text": "Zumutung"}]}},
+                }
+            ]
+        }
+    }
+    client = _QuotingClient()
+    cards = perspectives.perspectives_for(
+        fake_session(),
+        _story([]),  # type: ignore[arg-type]
+        snapshot,
+        Language.DE,
+        client,  # type: ignore[arg-type]
+        settings(llm_concurrency=1),
+        _Policy(),  # type: ignore[arg-type]
+    )
+    assert len(client.prompts) == 2
+    assert "«unbezahlbar»" in client.prompts[1] and "<correction>" in client.prompts[1]
+    assert [c.text for c in cards] == [
+        "Der Artikel spricht von einer «Zumutung» (Zumutung) und zitiert nur die Gegner."
+    ]
+
+
+class _StubbornClient:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def structured(self, **_kwargs: Any) -> tuple[ArticlePerspective, CallResult]:
+        self.calls += 1
+        text = (
+            "Der Artikel spricht von einer «Zumutung» für die Pendler. "
+            "Er nennt die Vorlage «völlig unbezahlbar und falsch». "
+            "Er zitiert nur die Gegner."
+        )
+        return ArticlePerspective(text=text, quote=None), CallResult(model="openai/test")
+
+
+def test_a_card_that_quotes_loses_the_sentence_without_a_retry(fake_session, settings) -> None:  # type: ignore[no-untyped-def]
+    snapshot = {
+        "outlets": {
+            "nzz": [
+                {
+                    "title": "Kosten",
+                    "is_commentary": False,
+                    "extraction": {"framing": {"terms": [{"text": "Zumutung"}]}},
+                }
+            ]
+        }
+    }
+    client = _StubbornClient()
+    cards = perspectives.perspectives_for(
+        fake_session(),
+        _story([]),  # type: ignore[arg-type]
+        snapshot,
+        Language.DE,
+        client,  # type: ignore[arg-type]
+        settings(llm_concurrency=1),
+        _Policy(),  # type: ignore[arg-type]
+    )
+    assert client.calls == 1, "deleting the sentence costs nothing; a retry rarely fixes it"
+    assert [c.text for c in cards] == [
+        "Der Artikel spricht von einer «Zumutung» für die Pendler. Er zitiert nur die Gegner."
+    ]

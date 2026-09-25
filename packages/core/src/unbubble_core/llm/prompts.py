@@ -62,6 +62,50 @@ def render(template: str, **values: object) -> str:
     return _PLACEHOLDER.sub(lambda match: str(values[match.group(1)]), template)
 
 
+def xml_text(value: object) -> str:
+    """Third-party text made safe to sit between two of our tags.
+
+    Every prompt wraps publisher text in named tags so the model can tell our
+    instructions from a newsroom's prose, and that boundary only holds if the
+    prose cannot close the tag itself: an article quoting `</article>` would
+    otherwise end the data early and let what follows read as ours.
+
+    Only `<` is escaped, because only `<` can open or close a tag. `&` is left
+    alone: "M&A" and "Procter & Gamble" occur in real headlines, several
+    prompts ask for text copied or translated from them, and a model shown
+    `&amp;` is liable to copy the entity into a headline a reader sees. So the
+    prompts are not strict XML, and nothing needs them to be; they are read by
+    a model, not a parser. A literal `&lt;` in an article is the one string
+    this makes ambiguous.
+    """
+    return str(value).replace("<", "&lt;")
+
+
+def xml_attr(value: object) -> str:
+    """An attribute value, quoted, on one line."""
+    flat = " ".join(str(value).split())
+    return '"' + flat.replace("<", "&lt;").replace('"', "&quot;") + '"'
+
+
+def xml_element(tag: str, content: object = "", /, **attributes: object) -> str:
+    """`<tag a="1">content</tag>`, with attributes in the order given.
+
+    ``content`` is inserted as it is, so a caller passing third-party text
+    wraps it in `xml_text` first and a caller nesting elements does not.
+    Attributes whose value is None are left out rather than rendered empty,
+    because `scope=""` reads to the model as a scope called nothing.
+    """
+    attrs = "".join(
+        f" {name}={xml_attr(value)}" for name, value in attributes.items() if value is not None
+    )
+    body = str(content)
+    if not body:
+        return f"<{tag}{attrs}/>"
+    if "\n" in body:
+        return f"<{tag}{attrs}>\n{body}\n</{tag}>"
+    return f"<{tag}{attrs}>{body}</{tag}>"
+
+
 def prompt_digests() -> dict[str, str]:
     """Every prompt file on disk, by its digest.
 

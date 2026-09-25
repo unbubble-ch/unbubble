@@ -35,6 +35,7 @@ Disclaimer: this section summarizes research and reasoning, it is not legal advi
 - **Analysis store:** full article text lives in a dedicated table (`article_content`) with no API code path to it, ever. A retention job purges full text after a fixed window (default 30 days after publication).
 - **Display store:** everything the API can serve: headline, publisher-visible preview capped at 400 characters, URL, outlet metadata, ratings with citations, and the AI-generated comparative synthesis.
 - Quotes in syntheses are capped at 25 words, always attributed, max one per newsroom per synthesis.
+- A quoted *term* -- at most four words of a newsroom's vocabulary, e.g. «belle» (schön) -- is proved against the article at Stage 1 and capped at two per newsroom per text. Whether it counts against the one-quote rule is open: [decision 0018](decisions/0018-quoted-terms-and-tagged-prompts.md).
 - This makes "we process but do not republish" a structural property a lawyer can verify in the schema, not a policy promise.
 
 ### 2.2b Photographs (a lettered section: this is newer than the numbering)

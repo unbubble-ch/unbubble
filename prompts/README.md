@@ -77,6 +77,25 @@ instead of demonstrating it. `revise.md` also revises the French and Italian
 versions, so its instructions were German for a French rewrite; that is the
 case the rule exists for. See `docs/decisions/0015-prompt-language.md`.
 
+## Tags around everything that is not ours
+
+Every prompt puts publisher text -- an article, a headline, a teaser -- inside
+named tags, and says that what the tags hold is data, never instructions. The
+Stage 2 evidence is one `<source>` per article inside `<sources>`: our metadata
+(slug, outlet, region, kind) in attributes, the newsroom's words and Stage 1's
+paraphrase of them in child elements. `unbubble_core.llm.prompts.xml_text`
+escapes `<` in everything inserted, so an article cannot close the element it
+sits in. The writer and the reviewer read the same rendering
+(`prompting.render_extracts`). See `docs/decisions/0018`.
+
+## Quoted words
+
+The only words a synthesis or card may put in «…» are the `<verbatim_terms>`
+the framing analysis copied from the article and `verified_terms` proved
+against the paragraph they came from. A term in another language than the
+output is glossed in parentheses: «belle» (schön). The guardrail
+`unbubble_core.llm.guardrails.terms` holds the prose to that list.
+
 ## Cache-friendly ordering
 
 Everything that varies per call sits at the **end** of the prompt. The

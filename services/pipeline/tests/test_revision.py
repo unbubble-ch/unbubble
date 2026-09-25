@@ -218,3 +218,49 @@ def test_a_revision_that_changes_more_than_asked_leaves_the_draft_alone(  # type
     assert not [row for row in session.added if hasattr(row, "output_md")], (
         "nothing persisted; the original stands"
     )
+
+
+def test_an_unprovable_quotation_costs_its_sentence_not_the_insight() -> None:
+    """The retry did not remove it, so the salvage does -- and only that sentence."""
+    from unbubble_core.enums import Language
+    from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
+
+    checks = guardrails.Checks(
+        sources={"watson": "", "nzz": ""},
+        foreign_outlet_names=[],
+        covering={"watson": "Watson", "nzz": "NZZ"},
+        leans={"watson": None, "nzz": None},
+        covered_languages={"de"},
+        quote_max_words=25,
+        terms={"watson": ["Chaos"], "nzz": []},
+    )
+    output = StorySynthesis(
+        language=Language.DE,
+        headline="Der Bundesrat entscheidet über die Vorlage",
+        insight=(
+            "Watson spricht von «Chaos» und stellt die Folgen für Pendler voran. "
+            "Die NZZ schreibt, «der Bundesrat habe die Lage völlig falsch eingeschätzt». "
+            "Die NZZ bleibt dabei bei den Kosten der Vorlage."
+        ),
+        shared_facts="Der Bundesrat hat am Dienstag über die Vorlage entschieden.",
+        blind_spots="Aus der Romandie und dem Tessin hat keine Redaktion berichtet.",
+        perspectives=[
+            PerspectiveParagraph(outlet_slug="watson", text="Der Artikel nennt Zahlen."),
+            PerspectiveParagraph(outlet_slug="nzz", text="Der Artikel nennt die Kosten."),
+        ],
+        claims=[],
+    )
+    result = guardrails.check_and_repair(
+        output=output,
+        language=Language.DE,
+        checks=checks,
+        paragraphs=output.perspectives,
+        retry=lambda _errors: None,
+        story_slug="bundesrat",
+    )
+    assert result.output.insight == (
+        "Watson spricht von «Chaos» und stellt die Folgen für Pendler voran. "
+        "Die NZZ bleibt dabei bei den Kosten der Vorlage."
+    )
+    assert result.counts.get("quoted_sentences_stripped") == 1
+    assert not result.report.insight_errors

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatLean, leanRating, outletZone, type LeanSide } from '#shared/domain/spectrum'
 import type { OutletRead } from '~/client'
 
 /**
@@ -10,6 +11,19 @@ import type { OutletRead } from '~/client'
  * piece itself. That is the whole point of the section: "the German-language
  * newsrooms emphasise the political angle" is unfalsifiable by a reader, and
  * the guardrails reject one, so every insight names newsrooms.
+ *
+ * Every mention links, not only the first (owner, 2026-09-24). The paragraph
+ * is read sentence by sentence, and a reader who reaches "…, während die NZZ
+ * …" in the fourth sentence wants the article there, not three lines up.
+ *
+ * Each linked name carries its side as a small letter in a ring -- L · M · R,
+ * localised -- because the insight groups newsrooms by measured position and
+ * a reader should not have to leave the sentence to check the grouping. The
+ * letter is only a pointer to the rating: its hover says whether the study
+ * measured the title and at what value, or that unbubble classified it
+ * without a number, exactly as the coverage dots do (docs/product.md 1.3). A
+ * title with no rating gets no letter, because an absent mark is the honest
+ * rendering of "nobody measured this". Ink only, no colour, like the dots.
  *
  * Set as a labelled paragraph, not a tinted box: on a page with two voices,
  * the label «Was auffällt» in the measured grotesk over a paragraph in the
@@ -26,6 +40,17 @@ const props = defineProps<{
 const localePath = useLocalePath()
 
 type Segment = { kind: 'text' | 'outlet', value: string, outlet?: OutletRead }
+
+const { t } = useI18n()
+
+/** The outlet's side and the words that attribute it, or null when it has no rating. */
+function sideOf(outlet: OutletRead): { side: LeanSide, tip: string } | null {
+  const zone = outletZone(outlet)
+  if (zone === 'unmeasured') return null
+  const value = leanRating(outlet)?.value
+  const source = value == null ? t('spectrum.editorial') : `fög ${formatLean(value)}`
+  return { side: zone, tip: `${outlet.name} · ${t(`spectrum.${zone}`)} · ${source}` }
+}
 
 /** Leading articles a newsroom's name may be written without. */
 const ARTICLE = /^(die|der|das|le|la|il|lo|the)\s+/i
@@ -81,14 +106,12 @@ const segments = computed<Segment[]>(() => {
   )
 
   const out: Segment[] = []
-  const decorated = new Set<string>()
   let cursor = 0
   for (const match of text.matchAll(pattern)) {
     const at = match.index ?? 0
     const hit = match[0]
     const found = aliases.find(a => a.alias.toLowerCase() === hit.toLowerCase())
-    if (!found || decorated.has(found.outlet.slug)) continue
-    decorated.add(found.outlet.slug)
+    if (!found) continue
     if (at > cursor) out.push({ kind: 'text', value: text.slice(cursor, at) })
     out.push({ kind: 'outlet', value: hit, outlet: found.outlet })
     cursor = at + hit.length
@@ -113,20 +136,56 @@ const segments = computed<Segment[]>(() => {
         v-for="(segment, index) in segments"
         :key="index"
       >
-        <a
-          v-if="segment.outlet && articleUrls?.[segment.outlet.slug]"
-          :href="articleUrls[segment.outlet.slug]"
-          target="_blank"
-          rel="noopener"
-          class="font-semibold underline decoration-hairline underline-offset-3 hover:decoration-current"
-        >{{ segment.value }}</a>
-        <ULink
-          v-else-if="segment.outlet"
-          :to="localePath(`/outlet/${segment.outlet.slug}`)"
-          class="font-semibold underline decoration-hairline underline-offset-3 hover:decoration-current"
-        >{{ segment.value }}</ULink>
+        <!-- nowrap so a line never starts with a lone ring. -->
+        <span
+          v-if="segment.outlet"
+          class="whitespace-nowrap"
+        >
+          <a
+            v-if="articleUrls?.[segment.outlet.slug]"
+            :href="articleUrls[segment.outlet.slug]"
+            target="_blank"
+            rel="noopener"
+            class="font-semibold underline decoration-hairline underline-offset-3 hover:decoration-current"
+          >{{ segment.value }}</a>
+          <ULink
+            v-else
+            :to="localePath(`/outlet/${segment.outlet.slug}`)"
+            class="font-semibold underline decoration-hairline underline-offset-3 hover:decoration-current"
+          >{{ segment.value }}</ULink>
+          <!-- Outside the link so the underline stops at the name. No space
+               before it: the ring belongs to the name, like a superscript. -->
+          <span
+            v-if="sideOf(segment.outlet)"
+            class="lean-ring tip"
+            :data-tip="sideOf(segment.outlet)?.tip"
+            data-testid="lean-ring"
+          ><span aria-hidden="true">{{ $t(`spectrum.initial.${sideOf(segment.outlet)?.side}`) }}</span><span class="sr-only">({{ $t(`spectrum.${sideOf(segment.outlet)?.side}`) }})</span></span>
+        </span>
         <span v-else>{{ segment.value }}</span>
       </span><AiMark />
     </p>
   </section>
 </template>
+
+<style scoped>
+/* A ring the height of a lowercase letter, set just above the baseline so it
+   reads as a note on the name and leaves the line height alone. Half-opaque
+   ink in both themes: present when you look for it, quiet when you read. */
+.lean-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35em;
+  height: 1.35em;
+  margin-left: 0.2em;
+  vertical-align: 0.12em;
+  border: 1px solid currentColor;
+  border-radius: 9999px;
+  font-size: 0.62em;
+  font-weight: 600;
+  line-height: 1;
+  opacity: 0.5;
+  cursor: help;
+}
+</style>

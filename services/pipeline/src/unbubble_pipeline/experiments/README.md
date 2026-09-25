@@ -13,6 +13,7 @@ Read the decision first. The script is the appendix, not the answer.
 | --- | --- | --- |
 | `export_pool.py` | Which multilingual embedding model, at which threshold | `docs/decisions/0002` |
 | `framing_eval.py` | Whether an evidence-first framing card can be verified well enough to publish | `docs/decisions/0007`, `docs/evaluations/2026-09-06-verifier-models.md` |
+| `prompt_ab.py` | Whether the tagged prompts of 0018 write better or worse than the ones they replaced, on the same stories | `docs/decisions/0018`, `docs/evaluations/2026-09-24-tagged-prompts-ab.md` |
 | `provider_check.py` | Does a freshly deployed release actually reach all three inference providers | `docs/runbook.md` |
 | `replay_tracking.py` | How many stories a week of real articles becomes under track-then-discover, against production's result over the same articles | `docs/decisions/0011`, `docs/evaluations/2026-09-14-track-then-discover-replay.md` |
 

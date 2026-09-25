@@ -8,7 +8,6 @@ the page with no analysis at all (docs/project-status.md 9, Phase 3).
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 
 from unbubble_core.llm.guardrails.outlets import mentions_outlet
@@ -25,20 +24,6 @@ _MIN_MEASURABLE_WORDS = 6
 #: The insight must name at least this many covering newsrooms, and the check
 #: only applies once at least this many exist to name.
 _MIN_NAMED_NEWSROOMS = 2
-
-
-def contains_quotation_mark(insight: str) -> bool:
-    """Whether the insight quotes, which nothing downstream can verify.
-
-    The quote checks verify every quotation against the extract of the newsroom
-    it is attributed to, but they can only do that for quotes carried in a
-    structured field with a slug beside them. A quoted sentence inside the
-    insight prose has no slug attached, so nothing can confirm who said it or
-    whether they said it at all. The prompt forbids quoting there; this makes it
-    mechanical, because an unverifiable quotation in the most prominent text on
-    the page is exactly the failure the quote checks exist to prevent.
-    """
-    return bool(re.search(r'["“”„«»]', insight))
 
 
 def restates_abstract(insight: str, shared_facts: str) -> float:

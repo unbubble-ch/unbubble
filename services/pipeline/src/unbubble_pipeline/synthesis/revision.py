@@ -32,7 +32,7 @@ from sqlalchemy.orm import Session
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language
 from unbubble_core.llm.client import LlmClient, is_scaleway
-from unbubble_core.llm.prompts import load_prompt, render
+from unbubble_core.llm.prompts import load_prompt, render, xml_element, xml_text
 from unbubble_core.llm.schemas import ArticlePerspective, PerspectiveParagraph, StorySynthesis
 from unbubble_core.models import Story, Synthesis
 from unbubble_pipeline.synthesis import guardrails, persist, prompting
@@ -62,7 +62,15 @@ class Revised:
 
 
 def _findings(issues: list[Issue]) -> str:
-    return "\n".join(f"- «{issue.sentence}»\n  Grund: {issue.text}" for issue in issues)
+    return "\n".join(
+        xml_element(
+            "finding",
+            xml_element("sentence", xml_text(issue.sentence))
+            + "\n"
+            + xml_element("reason", xml_text(issue.text)),
+        )
+        for issue in issues
+    )
 
 
 def _sentences(text: str) -> list[str]:
@@ -362,6 +370,8 @@ def revise_story(
         leans=prompting.outlet_leans(snapshot),
         covered_languages=covered_languages,
         quote_max_words=settings.quote_max_words,
+        terms=prompting.quotable_terms(snapshot),
+        term_languages=prompting.term_languages(snapshot),
     )
     results: list[Revised] = []
     for code, issues in blocks.items():

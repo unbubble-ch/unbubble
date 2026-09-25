@@ -20,6 +20,8 @@ from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
 from unbubble_core.enums import AnalysisScope, Language, RatingDimension
+from unbubble_core.llm.guardrails.terms import term_key
+from unbubble_core.llm.prompts import xml_element, xml_text
 from unbubble_core.models import Outlet, Story
 from unbubble_core.ratings import bucket_of
 from unbubble_core.sources import is_confirmed_commentary, newsrooms_by_language
@@ -29,7 +31,15 @@ log = structlog.get_logger(__name__)
 
 LANGUAGE_NAMES = {Language.DE: "Deutsch", Language.FR: "français", Language.IT: "italiano"}
 
-REGION_NAMES = {"de": "Deutschschweiz", "fr": "Romandie", "it": "italienischsprachige Schweiz"}
+#: The three language regions, named in all three output languages at once for
+#: the reason `BUCKET_LABELS` is: a model given only the German name has to
+#: translate it for two calls in three, and "Deutschschweiz" surfaced
+#: untranslated in French text.
+REGION_NAMES = {
+    "de": "Deutschschweiz / Suisse alémanique / Svizzera tedesca",
+    "fr": "Romandie / Suisse romande / Svizzera romanda",
+    "it": "italienischsprachige Schweiz / Suisse italienne / Svizzera italiana",
+}
 
 #: How a measured position is named to the model, so it can group outlets by
 #: it in prose without inventing a label of its own.
@@ -52,6 +62,7 @@ BUCKET_LABELS = {
     "right": "rechts / droite / destra",
 }
 REGION_LABELS = REGION_NAMES
+UNRATED_LABEL = "nicht eingestuft / non classé / non classificato"
 
 
 def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[str, str]] | None:
@@ -188,118 +199,184 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
 
 
 def render_extracts(snapshot: dict[str, Any]) -> str:
-    return "\n\n".join(
-        extract_block(slug, entry)
-        for slug, entries in snapshot["outlets"].items()
-        for entry in entries
-    )
+    """Every article's block inside one `<sources>` element, numbered.
+
+    The index is for the model's bookkeeping only; the slug is what every
+    output field refers back to.
+    """
+    blocks = [
+        extract_block(slug, entry, index=index)
+        for index, (slug, entry) in enumerate(
+            ((slug, entry) for slug, entries in snapshot["outlets"].items() for entry in entries),
+            1,
+        )
+    ]
+    return xml_element("sources", "\n\n".join(blocks))
 
 
-def extract_block(slug: str, entry: dict[str, Any]) -> str:
-    """One article's block, as the model sees it.
+def _lines(tag: str, items: list[Any], child: str) -> str:
+    return xml_element(tag, "\n".join(xml_element(child, xml_text(item)) for item in items))
+
+
+def extract_block(slug: str, entry: dict[str, Any], *, index: int | None = None) -> str:
+    """One article's `<source>` element, as the model sees it.
 
     Split out of `render_extracts` so a single article can be rendered on its
-    own: the per-newsroom paragraphs are now generated one call per article,
-    and that call must see exactly one of these and nothing else.
+    own: the per-newsroom paragraphs are generated one call per article, and
+    that call must see exactly one of these and nothing else.
+
+    What is ours and what is the newsroom's is carried by the markup, not by
+    prose around it: attributes are our metadata, element text is either the
+    newsroom's own words (`headline`, `term`, `quotable_sentence`) or Stage 1's
+    paraphrase of them, and all of it is escaped so no article can close a tag.
     """
     extraction = entry["extraction"]
-    rating = ""
-    if entry["ratings"]:
-        first = entry["ratings"][0]
-        citation = first.get("citation") or {}
-        bucket = BUCKET_LABELS.get(entry.get("lean_bucket") or "", "nicht eingestuft")
-        # The resolved label and the study, and deliberately **no number**.
-        #
-        # The raw score used to sit right here beside the label, and the model
-        # preferred it: told `Einstufung: Mitte` for outlets at 0, -2 and -6, it
-        # wrote "die als links gemessenen Redaktionen wie SRF und RTS sowie die
-        # Romandie-Le Temps" -- deriving a side from the sign of a number instead
-        # of reading the word next to it. Nothing downstream needs the figure:
-        # the prose is supposed to say "rechts eingestufte", never "+56", and the
-        # page carries the exact value with its citation in the badge tooltip.
-        # Removing it removes the temptation rather than policing it afterwards.
-        rating = (
-            f"\nEinstufung: {bucket} ({citation.get('study', 'fög')})"
-            # Spelled as a prohibition as well as a fact, because the failure
-            # was never ignorance of the label -- it was a paragraph that
-            # grouped this newsroom with the wrong side two hundred tokens
-            # later.
-            f"\nDiese Redaktion NIE einer anderen Seite zuordnen als: {bucket}"
+    # `.get` throughout: the reviewer renders snapshots frozen by older code.
+    ratings = entry.get("ratings") or []
+    rated = bool(ratings)
+    bucket = entry.get("lean_bucket") if rated else None
+    citation = (ratings[0].get("citation") or {}) if rated else {}
+    # The resolved label and the study, and deliberately **no number**.
+    #
+    # The raw score used to sit right beside the label, and the model preferred
+    # it: told `Mitte` for outlets at 0, -2 and -6, it wrote "die als links
+    # gemessenen Redaktionen wie SRF und RTS sowie die Romandie-Le Temps" --
+    # deriving a side from the sign of a number instead of reading the word
+    # next to it. Nothing downstream needs the figure: the prose is supposed to
+    # say "rechts eingestufte", never "+56", and the page carries the exact
+    # value with its citation in the badge tooltip.
+    if rated:
+        label = BUCKET_LABELS.get(bucket or "", UNRATED_LABEL)
+        # Spelled as a prohibition as well as a fact, because the failure was
+        # never ignorance of the label -- it was a paragraph that grouped this
+        # newsroom with the wrong side two hundred tokens later.
+        position = xml_element(
+            "position",
+            xml_text(label),
+            study=citation.get("study", "fög"),
+            rule=f"Never place this newsroom on any side other than: {label}",
         )
     else:
-        rating = "\nEinstufung: nicht eingestuft (von der Studie nicht gemessen)"
-    region = REGION_LABELS.get(entry["language"], entry["language"])
-    quote = extraction.get("notable_quote")
-    quotable_line = (
-        f"\nZitierfaehig (woertlich, nur dieser Satz): {quote}"
-        if quote
-        else "\nZitierfaehig: nichts - diese Redaktion darf nicht zitiert werden"
-    )
-    # Register and omissions are the evidence for two of the three
-    # axes the insight has to cover -- how a newsroom argues, and what
-    # it leaves out. Omitted from the block entirely when Stage 1 has
-    # nothing, rather than printed empty: a blank "Auslassungen:" line
-    # reads to the model as a finding of "nothing omitted", which is a
-    # different claim from "not analysed".
-    diction = extraction.get("diction")
-    diction_line = f"\nSprachlicher Duktus: {diction}" if diction else ""
-    omissions = extraction.get("omissions") or []
-    omissions_line = (
-        "\nAuslassungen:\n" + "\n".join(f"- {item}" for item in omissions) if omissions else ""
-    )
-    # Stated, not implied. A commentary is a full perspective and belongs in the
-    # comparison -- but calling an argument a report would misdescribe both it
-    # and the story, and the newsroom counts beside it deliberately exclude it
-    # (docs/ARCHITECTURE.md 6). Naming the kind lets the synthesis write "X kommentiert"
-    # rather than "X berichtet", which is the honest sentence in either case.
-    kind = (
-        "\nArt: Kommentar zum Thema (kein Bericht ueber das Ereignis; "
-        "zaehlt nicht zur Redaktionszahl)"
-        if entry.get("is_commentary")
-        else ""
-    )
-    # The scope qualifier rides with the framing observations rather than
-    # standing on its own: with no observations there is no claim whose
-    # evidence base needs bounding, and a lone scope line would tell the model
-    # about an analysis it was never given.
-    framing = extraction.get("framing")
-    framing_line = (
-        "\nFraming observations (inferences, not quotations): " + stable(framing) if framing else ""
-    )
-    framing_scope = str(extraction.get("framing_scope") or AnalysisScope.FULL_TEXT.value)
-    scope_line = ""
-    if framing:
-        scope_line = "\nFraming evidence scope: " + framing_scope
-        if framing_scope in (
-            AnalysisScope.PUBLIC_PREVIEW.value,
-            AnalysisScope.TRUNCATED_TEXT.value,
-        ):
-            scope_line += (
-                ". LIMITED INPUT: describe only what the supplied public preview or "
-                "bounded text shows; never infer what the complete article omits."
-            )
-    return (
-        f"### {slug} — {entry['outlet_name']} "
-        f"(Redaktion: {entry['newsroom']}, Sprachregion: {region}){rating}{kind}\n"
-        f"Schlagzeile: {entry['title']}\n"
-        f"Analysegrundlage: {extraction.get('input', {'scope': 'unknown'})}. "
-        "Bei Teaser, gekuerztem oder unbekanntem Text keine Auslassungen "
-        "des Gesamtartikels behaupten.\n"
-        f"Frame: {extraction.get('frame')}\n"
-        f"Ton: {extraction.get('tone')}"
-        f"{diction_line}\n"
-        f"Kernaussagen:\n"
-        + "\n".join(f"- {claim}" for claim in extraction.get("key_claims") or [])
-        + omissions_line
-        + framing_line
-        + scope_line
-        + (
-            "\nSourced outlet context (not evidence of article stance): " + stable(entry["profile"])
-            if entry.get("profile")
-            else ""
+        position = xml_element("position", UNRATED_LABEL, study="not measured by the study")
+
+    parts = [position, xml_element("headline", xml_text(entry["title"]))]
+    # What the analysis could read. A teaser or truncated body bounds every
+    # claim about what the article leaves out, and the prompts say so once
+    # rather than in every block.
+    basis = extraction.get("input") or {}
+    parts.append(
+        xml_element(
+            "analysis_basis",
+            scope=basis.get("scope", "unknown"),
+            chars=basis.get("chars"),
         )
-        + quotable_line
     )
+    parts.append(xml_element("frame", xml_text(extraction.get("frame") or "")))
+    parts.append(xml_element("tone", xml_text(extraction.get("tone") or "")))
+    # Register and omissions are the evidence for two of the three axes the
+    # insight has to cover -- how a newsroom argues, and what it leaves out.
+    # Omitted entirely when Stage 1 has nothing, rather than rendered empty: an
+    # empty `<omissions/>` reads to the model as a finding of "nothing
+    # omitted", which is a different claim from "not analysed".
+    if extraction.get("diction"):
+        parts.append(xml_element("diction", xml_text(extraction["diction"])))
+    parts.append(_lines("key_claims", extraction.get("key_claims") or [], "claim"))
+    if extraction.get("omissions"):
+        parts.append(_lines("omissions", extraction["omissions"], "omission"))
+    # The scope rides with the framing observations rather than standing on its
+    # own: with no observations there is no claim whose evidence base needs
+    # bounding, and a lone scope would describe an analysis never given.
+    framing = extraction.get("framing")
+    if framing:
+        scope = str(extraction.get("framing_scope") or AnalysisScope.FULL_TEXT.value)
+        limited = scope in (AnalysisScope.PUBLIC_PREVIEW.value, AnalysisScope.TRUNCATED_TEXT.value)
+        parts.append(
+            xml_element(
+                "framing_observations",
+                xml_text(stable(observations(framing))),
+                scope=scope,
+                limited="true" if limited else "false",
+            )
+        )
+        if framing.get("terms"):
+            parts.append(verbatim_terms(framing, entry["language"]))
+    if entry.get("profile"):
+        parts.append(xml_element("outlet_context", xml_text(stable(entry["profile"]))))
+    quote = extraction.get("notable_quote")
+    parts.append(
+        xml_element("quotable_sentence", xml_text(quote), language=entry["language"])
+        if quote
+        else xml_element("quotable_sentence", available="false")
+    )
+    return xml_element(
+        "source",
+        "\n".join(parts),
+        index=index,
+        slug=slug,
+        outlet=entry["outlet_name"],
+        newsroom=entry.get("newsroom"),
+        region=REGION_LABELS.get(entry["language"], entry["language"]),
+        language=entry["language"],
+        # Stated, not implied. A commentary is a full perspective and belongs in
+        # the comparison -- but calling an argument a report would misdescribe
+        # both it and the story, and the newsroom counts deliberately exclude it
+        # (docs/ARCHITECTURE.md 6).
+        kind="commentary" if entry.get("is_commentary") else "report",
+    )
+
+
+def observations(framing: dict[str, Any]) -> dict[str, Any]:
+    """The framing findings without their terms, which are rendered on their own."""
+    return {key: value for key, value in framing.items() if key != "terms"}
+
+
+def verbatim_terms(framing: dict[str, Any], language: str) -> str:
+    """The article's verified terms, the only words a writer may put in quotation marks.
+
+    Carries the article's language because the writer glosses a term only when
+    it differs from the output language: «belle» (schön) in German, plain
+    «belle» in French.
+    """
+    return xml_element(
+        "verbatim_terms",
+        "\n".join(
+            xml_element("term", xml_text(term["text"]), voice=term.get("voice"))
+            for term in framing.get("terms") or []
+        ),
+        language=language,
+    )
+
+
+def terms_of(entries: list[dict[str, Any]]) -> list[str]:
+    """The verified terms of one newsroom's articles, as the model was shown them."""
+    return [
+        str(term["text"])
+        for entry in entries
+        for term in (((entry.get("extraction") or {}).get("framing") or {}).get("terms") or [])
+    ]
+
+
+def term_languages(snapshot: dict[str, Any]) -> dict[str, str]:
+    """A term's `term_key` -> the language of the article it was copied from.
+
+    What the gloss check needs: a term is translated for the reader exactly
+    when this differs from the language the text is written in.
+    """
+    languages: dict[str, str] = {}
+    for entries in snapshot["outlets"].values():
+        for entry in entries:
+            for text in terms_of([entry]):
+                languages[term_key(text)] = str(entry["language"])
+    return languages
+
+
+def quotable_terms(snapshot: dict[str, Any]) -> dict[str, list[str]]:
+    """Slug -> the words each newsroom may be quoted with in the insight.
+
+    Read off the frozen snapshot, so the check holds the answer to exactly the
+    list the prompt carried, and a revision months later to the same one.
+    """
+    return {str(slug): terms_of(entries) for slug, entries in snapshot["outlets"].items()}
 
 
 _SCOPE_RANK = {
@@ -351,12 +428,17 @@ def coverage_breakdown(story: Story) -> tuple[str, set[str]]:
         by_region.setdefault(code, []).extend(names[n] for n in newsroom_ids if n in names)
 
     lines = []
-    for code, name in REGION_NAMES.items():
+    for code, name in REGION_LABELS.items():
         newsrooms = sorted(set(by_region.get(code, [])))
-        if newsrooms:
-            lines.append(f"- {name}: {len(newsrooms)} Redaktion(en) -- {', '.join(newsrooms)}")
-        else:
-            lines.append(f"- {name}: keine Redaktion")
+        lines.append(
+            xml_element(
+                "region",
+                xml_text(", ".join(newsrooms)),
+                code=code,
+                name=name,
+                newsrooms=len(newsrooms),
+            )
+        )
     covered = {code for code, newsrooms in by_region.items() if newsrooms}
     return "\n".join(lines), covered
 
@@ -371,14 +453,17 @@ def coverage_summary(story: Story) -> tuple[str, set[str]]:
     answer to.
     """
     region_lines, covered_languages = coverage_breakdown(story)
-    summary = (
-        f"{story.article_count} Artikel aus {story.newsroom_count} Redaktionen.\n\n"
-        f"Abdeckung nach Sprachregion (Syndizierung bereits zusammengefasst):\n"
-        f"{region_lines}\n\n"
-        f'Nenne eine Sprachregion in "Was fehlt" nur dann als Leerstelle, wenn '
-        f'sie oben mit "keine Redaktion" steht. Fuer eine Region mit '
-        f'mindestens einer Redaktion darfst du hoechstens "duenn" oder '
-        f'"nur eine Redaktion" schreiben, niemals "keine Berichterstattung".'
+    summary = xml_element(
+        "coverage",
+        region_lines,
+        articles=story.article_count,
+        newsrooms=story.newsroom_count,
+        syndication="collapsed",
+        rule=(
+            'Call a language region a blind spot only when its region element has newsrooms="0". '
+            "For a region with one newsroom or more, write at most that its coverage is thin "
+            "or comes from one newsroom, never that it did not report."
+        ),
     )
     return summary, covered_languages
 

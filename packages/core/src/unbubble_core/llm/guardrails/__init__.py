@@ -27,6 +27,11 @@ from unbubble_core.llm.guardrails.report import (
     only_lean_failures,
     shape_of,
 )
+from unbubble_core.llm.guardrails.terms import (
+    strip_unverified_terms,
+    unglossed_terms,
+    unverified_terms,
+)
 from unbubble_core.llm.guardrails.text import PLACEHOLDER, word_count
 from unbubble_core.llm.guardrails.validate import validate_synthesis
 
@@ -43,6 +48,9 @@ __all__ = [
     "restates_abstract",
     "shape_of",
     "strip_lean_claims",
+    "strip_unverified_terms",
+    "unglossed_terms",
+    "unverified_terms",
     "validate_synthesis",
     "word_count",
 ]
