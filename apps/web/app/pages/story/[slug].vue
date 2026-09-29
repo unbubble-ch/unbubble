@@ -128,12 +128,20 @@ const { markStory } = useReadMarks()
 onMounted(() => markStory(slug.value))
 watch(slug, value => markStory(value))
 
+// Which blocks readers reach, and whether they stayed long enough to read.
+const page = ref<HTMLElement | null>(null)
+useSectionsSeen('story-section-seen', page, story)
+useStoryEngaged(story)
+
 const flags = computed(() => story.value?.coverage?.flags ?? [])
 const gapSides = computed(() => blindSpotSides(flags.value))
 </script>
 
 <template>
-  <div class="py-6">
+  <div
+    ref="page"
+    class="py-6"
+  >
     <div
       v-if="isPending"
       class="space-y-4"
@@ -185,7 +193,10 @@ const gapSides = computed(() => blindSpotSides(flags.value))
       <!-- The instrument: where the covering newsrooms sit, and which language
            regions they come from. Above the text, because the shape of the
            coverage is what this page adds to the articles it links to. -->
-      <section class="grid gap-8 border-y border-ink-950 py-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-12">
+      <section
+        data-section="instrument"
+        class="grid gap-8 border-y border-ink-950 py-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-12"
+      >
         <div>
           <p class="eyebrow">
             {{ $t('spectrum.title') }}
@@ -257,7 +268,10 @@ const gapSides = computed(() => blindSpotSides(flags.value))
                  section name as an inverted tag. Column labels inside the
                  instrument row above stay plain caps -- tag = section, plain
                  caps = column. -->
-            <section class="section-bar pt-3">
+            <section
+              data-section="shared-facts"
+              class="section-bar pt-3"
+            >
               <h2 class="section-tag mb-4">
                 {{ $t('story.sharedFacts') }}
               </h2>
@@ -269,6 +283,7 @@ const gapSides = computed(() => blindSpotSides(flags.value))
               :insight="story.synthesis.insight ?? ''"
               :outlets="outlets"
               :article-urls="articleUrls"
+              data-section="insight"
             />
           </template>
         </div>
@@ -322,6 +337,7 @@ const gapSides = computed(() => blindSpotSides(flags.value))
                  from is stated first, in the marker. -->
             <div
               v-if="gapSides.length || story.synthesis?.blind_spots"
+              data-section="blind-spots"
               class="section-bar pt-3 text-default"
             >
               <h2 class="section-tag mb-3">
@@ -354,9 +370,15 @@ const gapSides = computed(() => blindSpotSides(flags.value))
         </aside>
       </div>
 
-      <SourceGroups :story="story" />
+      <SourceGroups
+        :story="story"
+        data-section="sources"
+      />
 
-      <p class="mt-10">
+      <p
+        class="mt-10"
+        data-section="end"
+      >
         <NuxtLink
           :to="localePath('/')"
           class="text-sm text-muted hover:text-default"

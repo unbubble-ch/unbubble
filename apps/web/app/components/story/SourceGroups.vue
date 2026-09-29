@@ -37,6 +37,7 @@ const {
 type Lens = 'position' | 'region' | 'time'
 const LENSES: Lens[] = ['position', 'region', 'time']
 const lens = ref<Lens>('position')
+watch(lens, value => track('lens-change', { lens: value }))
 
 const tablist = ref<HTMLElement | null>(null)
 

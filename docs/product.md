@@ -244,5 +244,5 @@ Layout: hero (most relevant **and at most 24 hours old**, because prestige and b
 - **Source filters** on ownership type and quality, persisted to the reader's browser. Filtered sources are **dimmed and sorted last, never removed**: a product whose thesis is that you should read across your bubble cannot ship a control that builds a tighter one. An empty filter means everything, and unrated titles pass a quality threshold unless the reader excludes them.
 - Outlet profiles: ownership, ratings with citations, what unbubble does and does not claim, recent articles. This doubles as the transparency layer and the answer to "who are you to call NZZ right-leaning" (answer: we do not, the study does).
 - Methodology page in three languages: the foeg scale, the newsroom gate, exactly what the AI does and does not do.
-- Impressum, privacy (nDSG; minimal or no analytics, self-hosted Plausible at most), contact, visible feedback channel.
+- Impressum, privacy (nDSG; anonymous, self-hosted analytics of page views and a fixed set of events, no identity and no reading history, see decision 0019 and [`analytics.md`](analytics.md)), contact, visible feedback channel.
 - Internal (authed): review UI (7.4), dead-letter queues, story merge proposals, weekly quality report.

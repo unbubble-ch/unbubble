@@ -16,7 +16,22 @@ import type { OwnershipType } from '~/client'
  * control that builds a tighter one, and the reader always keeps the evidence
  * that a source exists and what their own setting did to it.
  */
-const { filters, active, reset, toggleOwnership } = useSourceFilters()
+const { filters, active, reset: resetFilters, toggleOwnership: toggleOwnershipFilter } = useSourceFilters()
+
+// Which filters readers actually use, counted by what was touched, not by the
+// resulting set: the set is kept per browser and would count the same reader
+// again on every story.
+function toggleOwnership(type: OwnershipType) {
+  toggleOwnershipFilter(type)
+  track('source-filter', { action: 'ownership', value: type })
+}
+function reset() {
+  resetFilters()
+  track('source-filter', { action: 'reset' })
+}
+watch(() => filters.value.allowUnrated, (value) => {
+  track('source-filter', { action: 'unrated', value: String(value) })
+})
 
 /**
  * Every bucket, in the order they appear on a publisher page. Listed statically
@@ -53,10 +68,9 @@ const count = computed(() =>
 )
 
 function setQuality(value: number | null) {
-  filters.value = {
-    ...filters.value,
-    minQuality: filters.value.minQuality === value ? null : value
-  }
+  const next = filters.value.minQuality === value ? null : value
+  filters.value = { ...filters.value, minQuality: next }
+  track('source-filter', { action: 'quality', value: String(next) })
 }
 </script>
 

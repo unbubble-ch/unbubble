@@ -76,6 +76,7 @@ is wrong even if it passes the tests.
 | [`docs/sources.md`](docs/sources.md) | The outlets, their ratings and provenance, the story gate. |
 | [`docs/project-status.md`](docs/project-status.md) | Phase status, open items, definition of done. |
 | [`docs/roadmap.md`](docs/roadmap.md) | What is left, in what order, what "done" means per phase, and the measured running costs. |
+| [`docs/analytics.md`](docs/analytics.md) | What the site counts about readers, anonymously, and which Umami reports answer which question. |
 | [`docs/private-alpha.md`](docs/private-alpha.md) | The private-alpha release policy and how an operator withdraws a story. |
 | [`docs/runbook.md`](docs/runbook.md) | Operating the live pipeline, indexed by the task you have. |
 | [`docs/deployment.md`](docs/deployment.md) | Production layout, release path, secrets, backups. |

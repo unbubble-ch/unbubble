@@ -6,8 +6,10 @@ import { createSharedComposable, useLocalStorage } from '@vueuse/core'
  * Two kinds of mark: an **article** is read when the reader clicks out to it
  * (the outbound link is the product's one conversion, so it is also the one
  * honest signal), and a **story** is seen when its page is opened. Both live in
- * `localStorage` only -- no account, no server, nothing leaves the device
- * (docs/product.md 8.3: minimal or no analytics). Clearing site data clears them.
+ * `localStorage` only -- no account, no server, the list never leaves the
+ * device. The anonymous outbound count (useAnalytics) names the newsroom, never
+ * the article, so it cannot rebuild this list (decision 0019). Clearing site
+ * data clears them.
  *
  * The state starts empty on both server and client and is filled from storage
  * after mount, so server-rendered HTML never depends on it and hydration stays

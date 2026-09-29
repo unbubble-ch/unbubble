@@ -1483,6 +1483,10 @@ export type PreviewImage = {
      */
     outlet_name: string;
     /**
+     * Outlet Slug
+     */
+    outlet_slug: string;
+    /**
      * Url
      */
     url: string;

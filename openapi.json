@@ -2278,6 +2278,10 @@
             "title": "Outlet Name",
             "type": "string"
           },
+          "outlet_slug": {
+            "title": "Outlet Slug",
+            "type": "string"
+          },
           "url": {
             "title": "Url",
             "type": "string"
@@ -2287,6 +2291,7 @@
           "url",
           "credit",
           "outlet_name",
+          "outlet_slug",
           "article_url"
         ],
         "title": "PreviewImage",

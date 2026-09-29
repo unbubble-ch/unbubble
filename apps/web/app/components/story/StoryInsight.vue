@@ -141,13 +141,13 @@ const segments = computed<Segment[]>(() => {
           v-if="segment.outlet"
           class="whitespace-nowrap"
         >
-          <a
+          <OutboundLink
             v-if="articleUrls?.[segment.outlet.slug]"
-            :href="articleUrls[segment.outlet.slug]"
-            target="_blank"
-            rel="noopener"
+            :href="articleUrls[segment.outlet.slug]!"
+            :outlet="segment.outlet"
+            placement="insight"
             class="font-semibold underline decoration-hairline underline-offset-3 hover:decoration-current"
-          >{{ segment.value }}</a>
+          >{{ segment.value }}</OutboundLink>
           <ULink
             v-else
             :to="localePath(`/outlet/${segment.outlet.slug}`)"

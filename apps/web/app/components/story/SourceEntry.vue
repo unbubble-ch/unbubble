@@ -87,7 +87,7 @@ const copies = computed(() =>
 )
 const reruns = computed(() => props.article.republished_as ?? [])
 
-const { markArticle, isArticleRead } = useReadMarks()
+const { isArticleRead } = useReadMarks()
 const read = computed(() => isArticleRead(article.value.id))
 
 /** The small uppercase tag every marker on the meta line wears; hover explains it. */
@@ -158,13 +158,12 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
         >{{ age }}</span>
       </div>
 
-      <a
+      <OutboundLink
         :href="article.url"
-        target="_blank"
-        rel="noopener"
+        :outlet="source.outlet"
+        :article="article"
+        placement="lead"
         class="group mt-2 block"
-        @click="markArticle(article.id)"
-        @auxclick="markArticle(article.id)"
       >
         <!-- h3, not h4: the group label beside this is a paragraph, so the
              next heading level under «Die Artikel» (h2) is three. -->
@@ -175,7 +174,7 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
         >
           {{ article.title_translated || article.title }}
         </h3>
-      </a>
+      </OutboundLink>
 
       <!-- The article's own abstract, in its own language. -->
       <p
@@ -198,12 +197,13 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
           v-for="copy in copies"
           :key="copy.id"
           class="repost"
-        ><a
+        ><OutboundLink
           :href="copy.url"
-          target="_blank"
-          rel="noopener"
+          :outlet="copy.outlet"
+          :article="copy"
+          placement="copy"
           class="underline decoration-hairline underline-offset-2 hover:decoration-current"
-        >{{ copy.outlet.name }}</a></span>
+        >{{ copy.outlet.name }}</OutboundLink></span>
       </p>
       <p
         v-if="reruns.length"
@@ -214,12 +214,13 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
           v-for="rerun in reruns"
           :key="rerun.id"
           class="repost"
-        ><a
+        ><OutboundLink
           :href="rerun.url"
-          target="_blank"
-          rel="noopener"
+          :outlet="rerun.outlet"
+          :article="rerun"
+          placement="rerun"
           class="underline decoration-hairline underline-offset-2 hover:decoration-current"
-        >{{ rerun.title }}</a></span>
+        >{{ rerun.title }}</OutboundLink></span>
       </p>
 
       <!-- The newsroom's further pieces, inside the same block and without
@@ -268,16 +269,17 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
               class="ml-auto shrink-0 tabular-nums"
             >{{ ageOf(item) }}</span>
           </div>
-          <a
+          <OutboundLink
             :href="item.url"
-            target="_blank"
-            rel="noopener"
+            :outlet="item.outlet"
+            :article="item"
+            placement="more"
             class="headline mt-1 block text-read hover:underline decoration-1 underline-offset-4"
             :class="isArticleRead(item.id) ? 'text-muted' : 'text-default'"
             :lang="item.title_translated ? locale : item.language"
-            @click="markArticle(item.id)"
-            @auxclick="markArticle(item.id)"
-          >{{ item.title_translated || item.title }}</a>
+          >
+            {{ item.title_translated || item.title }}
+          </OutboundLink>
           <!-- The piece's abstract, a step below the lead's, under the same rule. -->
           <p
             v-if="abstractOf(item)"

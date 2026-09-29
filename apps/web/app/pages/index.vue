@@ -221,10 +221,20 @@ const balanceRows = computed(() =>
     .map(key => ({ key, count: data.value?.balance?.[key] ?? 0 }))
     .filter(row => row.count > 0)
 )
+
+// How far down the page readers get, and which block they open stories from.
+// Each block carries its key as `data-section`; see useAnalytics.
+const page = ref<HTMLElement | null>(null)
+useSectionsSeen('front-section-seen', page, data)
 </script>
 
 <template>
-  <div class="space-y-24 py-12">
+  <div
+    ref="page"
+    class="space-y-24 py-12"
+    @click="onStoryOpen"
+    @auxclick="onStoryOpen"
+  >
     <UAlert
       v-if="error"
       color="error"
@@ -256,6 +266,7 @@ const balanceRows = computed(() =>
            button, because a button says the reader is not there yet. -->
       <section
         v-if="data.lead"
+        data-section="lead"
         class="grid gap-10 border-b border-default pb-14"
         :class="showLeadImage ? 'md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]' : ''"
       >
@@ -306,6 +317,7 @@ const balanceRows = computed(() =>
         <PreviewImage
           v-if="showLeadImage"
           :image="data.lead.preview_image"
+          :outlets="data.lead.outlets"
           :to="localePath(`/story/${data.lead.slug}`)"
           :alt="data.lead.title"
           rounded="rounded-none"
@@ -323,6 +335,7 @@ const balanceRows = computed(() =>
              by side they are the comparison this product exists to make. -->
         <section
           v-if="row.kind === 'pair'"
+          data-section="blind-spots"
           class="section-bar pt-3"
         >
           <header class="flex flex-wrap items-center gap-x-4 gap-y-2 pb-6">
@@ -408,9 +421,11 @@ const balanceRows = computed(() =>
             :stories="row.trilingual.stories ?? []"
             layout="trilingual"
             region="all"
+            data-section="all_three_languages"
           />
           <section
             v-if="regionRowCount(row.sections) > 0"
+            data-section="language-borders"
             class="section-bar pt-3"
           >
             <header class="flex flex-wrap items-center gap-x-4 gap-y-2 pb-6">
@@ -496,6 +511,7 @@ const balanceRows = computed(() =>
           :stories="row.sections[0]!.stories ?? []"
           :layout="LAYOUT[row.sections[0]!.key] ?? 'spread'"
           :image="IMAGES[row.sections[0]!.key] ?? false"
+          :data-section="row.sections[0]!.key"
         />
       </template>
 
@@ -503,6 +519,7 @@ const balanceRows = computed(() =>
            can check is worth more than a promise on the methodology page. -->
       <footer
         v-if="balanceRows.length"
+        data-section="balance"
         class="section-rule flex flex-wrap items-baseline gap-x-6 gap-y-2 pt-4 text-meta"
       >
         <span class="font-semibold">{{ $t('home.balance') }}</span>

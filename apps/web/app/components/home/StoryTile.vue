@@ -121,6 +121,7 @@ const kicker = computed(() => {
       <PreviewImage
         v-if="rowImage"
         :image="story.preview_image"
+        :outlets="story.outlets"
         :placeholder="imagePlaceholder"
         :to="to"
         :alt="story.title"
@@ -204,6 +205,7 @@ const kicker = computed(() => {
     <PreviewImage
       v-if="image"
       :image="story.preview_image"
+      :outlets="story.outlets"
       :placeholder="imagePlaceholder"
       :to="to"
       :alt="story.title"

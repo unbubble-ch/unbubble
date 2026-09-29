@@ -33,7 +33,7 @@
  * was never an option either way: substituting one would misrepresent the
  * source.
  */
-import type { PreviewImage } from '~/client'
+import type { OutletRead, PreviewImage } from '~/client'
 
 const props = defineProps<{
   image?: PreviewImage | null
@@ -87,9 +87,12 @@ const props = defineProps<{
    * as a text row. Never set it on a tile that stands alone.
    */
   placeholder?: boolean
+  /** The story's newsrooms, so a click on the credit counts against the right one. */
+  outlets?: readonly OutletRead[]
 }>()
 
 const src = computed(() => props.image?.url ?? null)
+const outlet = computed(() => props.outlets?.find(o => o.slug === props.image?.outlet_slug))
 
 const failed = ref(false)
 watch(src, () => {
@@ -199,12 +202,15 @@ const framed = computed(() => shown.value || Boolean(props.placeholder))
           aria-hidden="true"
           class="text-ink-500"
         >·</span>
-        <a
+        <OutboundLink
           :href="image.article_url"
-          target="_blank"
+          :outlet="outlet"
+          placement="photo-credit"
           rel="noopener nofollow"
           class="min-w-0 break-words text-ink-300 hover:text-paper hover:underline decoration-1 underline-offset-2"
-        >{{ image.credit }}</a>
+        >
+          {{ image.credit }}
+        </OutboundLink>
       </figcaption>
     </div>
   </figure>

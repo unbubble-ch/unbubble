@@ -57,6 +57,8 @@ def test_an_uncredited_photograph_is_skipped_for_a_credited_one() -> None:
     assert found.url == "https://img/2"
     assert found.credit == "KEYSTONE / A. Anex"
     assert found.outlet_name == "SRF News"
+    # The credit is an outbound link; it is counted against the outlet by key.
+    assert found.outlet_slug == "srf-news"
 
 
 def test_a_story_whose_photographs_are_all_uncredited_shows_none() -> None:

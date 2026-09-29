@@ -202,6 +202,9 @@ class PreviewImage(DisplaySchema):
     #: because a tile about several newsrooms otherwise shows one newsroom's
     #: photograph with nothing saying which.
     outlet_name: str
+    #: The same newsroom as a key, so a click on the credit is counted against
+    #: the outlet like every other outbound link rather than by display name.
+    outlet_slug: str
     #: The article the photograph was published with. The credit links here, so
     #: the picture sends readers to the source rather than only inward
     #: (docs/product.md 1.3).

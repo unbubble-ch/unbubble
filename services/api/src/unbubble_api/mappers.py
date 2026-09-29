@@ -143,6 +143,7 @@ def _preview(articles: list[Article], settings: Settings) -> PreviewImage | None
                 url=article.preview_image_url,
                 credit=article.preview_image_credit,
                 outlet_name=article.outlet.name,
+                outlet_slug=article.outlet.slug,
                 article_url=article.canonical_url or article.url,
             )
     return None
@@ -158,6 +159,7 @@ def _article_preview(article: Article, settings: Settings) -> PreviewImage | Non
         url=article.preview_image_url,
         credit=article.preview_image_credit,
         outlet_name=article.outlet.name,
+        outlet_slug=article.outlet.slug,
         article_url=article.canonical_url or article.url,
     )
 

@@ -37,7 +37,16 @@ const { t } = useI18n()
 // `<NuxtPage>` a page key.
 const route = useRoute()
 const requestUrl = useRequestURL()
-const url = computed(() => new URL(route.fullPath, requestUrl.origin).href)
+//
+// `utm_source=share` marks the visits a share brings back, which is the only
+// way to tell word of mouth from someone typing the address. It is the query
+// Umami's UTM report already reads, and the canonical link ignores the query,
+// so the page stays one page to a crawler.
+const url = computed(() => {
+  const shared = new URL(route.fullPath, requestUrl.origin)
+  shared.searchParams.set('utm_source', 'share')
+  return shared.href
+})
 
 const { share, isSupported: canShare } = useShare(() => ({
   title: props.title,
@@ -66,13 +75,17 @@ async function pass() {
   if (canShare.value && navigator.canShare?.(data)) {
     try {
       await share()
+      track('share', { method: 'native' })
     } catch {
       // Dismissing the sheet rejects with AbortError. That is the reader
       // saying no, not a failure to report.
     }
     return
   }
-  if (canCopy.value) await copy(url.value)
+  if (canCopy.value) {
+    await copy(url.value)
+    track('share', { method: 'copy' })
+  }
 }
 </script>
 

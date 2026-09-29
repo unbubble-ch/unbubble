@@ -5,6 +5,11 @@ import type { Link } from '@unhead/vue'
 
 const { t, locale, locales } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
+
+function switchLanguage(code: Locale) {
+  track('language-switch', { from: locale.value, to: code })
+  navigateTo(switchLocalePath(code))
+}
 const localePath = useLocalePath()
 // `seo: false`: the module's alternates would be relative (it has no base
 // URL at runtime), and a relative hreflang is one a crawler ignores. The same
@@ -62,12 +67,15 @@ useHead({
   ],
   // The script is opt-in at build time. Empty values keep local development
   // and previews analytics-free while production can use the self-hosted,
-  // cookie-free Umami collector.
+  // cookie-free Umami collector. `data-performance` adds load and
+  // responsiveness timings (Core Web Vitals), which describe the page, not the
+  // reader.
   script: () => runtimeConfig.public.umamiScriptUrl && runtimeConfig.public.umamiWebsiteId
     ? [{
         'src': runtimeConfig.public.umamiScriptUrl,
         'defer': true,
-        'data-website-id': runtimeConfig.public.umamiWebsiteId
+        'data-website-id': runtimeConfig.public.umamiWebsiteId,
+        'data-performance': 'true'
       }]
     : []
 })
@@ -156,7 +164,7 @@ useReadMarks()
             :locale="locale"
             :locales="locales.map(l => ({ label: l.name ?? l.code, value: l.code as Locale }))"
             class="justify-self-end"
-            @change="(code: Locale) => navigateTo(switchLocalePath(code))"
+            @change="switchLanguage"
           />
         </header>
         <header
@@ -172,7 +180,7 @@ useReadMarks()
           <LanguageSwitch
             :locale="locale"
             :locales="locales.map(l => ({ label: l.name ?? l.code, value: l.code as Locale }))"
-            @change="(code: Locale) => navigateTo(switchLocalePath(code))"
+            @change="switchLanguage"
           />
         </header>
 

@@ -5,7 +5,7 @@ import type { StorySummary } from '~/client'
 function story(hasImage: boolean): StorySummary {
   return {
     preview_image: hasImage
-      ? { url: 'https://img.example/p.jpg', credit: 'KEYSTONE', outlet_name: 'SRF News', article_url: 'https://srf.ch/a' }
+      ? { url: 'https://img.example/p.jpg', credit: 'KEYSTONE', outlet_name: 'SRF News', outlet_slug: 'srf-news', article_url: 'https://srf.ch/a' }
       : null
   } as StorySummary
 }
