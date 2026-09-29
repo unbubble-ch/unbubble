@@ -351,6 +351,21 @@ class Settings(BaseSettings):
         ids = (part.strip() for part in self.telegram_allowed_chat_ids.split(","))
         return frozenset(int(part) for part in ids if part)
 
+    # --- Reader statistics (Umami) -----------------------------------------
+    #: The self-hosted Umami the site reports to, reached over the compose
+    #: network, and a *view-only* Umami account the daily `reader_stats` asset
+    #: reads it with (docs/analytics.md). All four or none: absent means the
+    #: asset does nothing and the statistics page has nothing to show; half of
+    #: them is a deployment that looks configured and reads nothing.
+    umami_api_base: str | None = None
+    umami_website_id: str | None = None
+    umami_username: str | None = None
+    umami_password: SecretStr | None = None
+
+    @property
+    def umami_configured(self) -> bool:
+        return self.umami_api_base is not None
+
     # --- Synthesis --------------------------------------------------------------
 
     #: Stories synthesised per run. Was 10, which capped throughput at 240 a day
@@ -909,6 +924,17 @@ class Settings(BaseSettings):
             raise ValueError("llm_fallback_api_base is set without llm_fallback_api_key")
         if self.telegram_bot_token is not None and not self.telegram_chat_allowlist:
             raise ValueError("telegram_bot_token is set but telegram_allowed_chat_ids is empty")
+        umami = {
+            "umami_api_base": self.umami_api_base,
+            "umami_website_id": self.umami_website_id,
+            "umami_username": self.umami_username,
+            "umami_password": self.umami_password,
+        }
+        if any(v is not None for v in umami.values()) and not all(
+            v is not None for v in umami.values()
+        ):
+            missing = ", ".join(k for k, v in umami.items() if v is None)
+            raise ValueError(f"Umami reader statistics are half configured; missing {missing}")
         return self
 
     # --- API ---------------------------------------------------------------

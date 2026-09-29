@@ -124,6 +124,28 @@ password (`OPS_BASICAUTH_PASSWORD` in the local env file). Umami uses its own
 administrator account at `analytics.unbubble.ch`; its collector endpoint is
 public so browsers can send events, while the dashboard/API use Umami login.
 
+The public statistics page (`/statistik`, decision 0020) is filled by the
+daily `reader_stats` asset, which reads Umami with a separate **view-only**
+account, never the administrator. To set it up once:
+
+1. In Umami, *Settings → Users*: create `unbubble-stats` with role *View only*.
+2. *Settings → Teams*: create a team, add `unbubble-stats` as *View only*,
+   and transfer the `unbubble.ch` website to that team. The administrator,
+   as team owner, keeps full access; the view-only account can read the
+   statistics and cannot rename, change or delete anything (checked
+   2026-09-29 against Umami 3.3.1).
+3. Set the four `UNBUBBLE_UMAMI_*` variables in `.env.production`
+   (`UNBUBBLE_UMAMI_API_BASE=http://umami:3000`, the website id, the account
+   and its password) and run `make prod-sync-env`. All four or none: a partial
+   set fails at startup.
+4. For the link to the full overview, create a public board or share in
+   Umami and set `NUXT_PUBLIC_ANALYTICS_SHARE_URL` to its URL. Never share
+   the *Sessions* or *Realtime* views, which list individual visits.
+
+The asset runs at 04:40 Zurich time. It also fails red if no page view at all
+reached Umami in the previous 24 hours, which is how a tracker blocked by the
+site's own CSP now shows up the next morning instead of weeks later.
+
 ## Backups and restore
 
 Backups are written to the Infomaniak S3-compatible bucket `unbubble-db` via

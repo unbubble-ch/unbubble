@@ -11,7 +11,8 @@
     "imprint": "Impressum",
     "language": "Lingua",
     "balance": "Equilibrio",
-    "ai": "IA"
+    "ai": "IA",
+    "statistics": "Statistiche"
   },
   "feed": {
     "title": "Storie del momento"
@@ -393,7 +394,7 @@
           "Questa dichiarazione segue la legge federale svizzera sulla protezione dei dati (LPD). Il responsabile è il gestore indicato sopra. unbubble.ch funziona senza account, senza cookie di tracciamento e senza pubblicità; non vendiamo né condividiamo dati.",
           "Registri del server: alla consultazione di una pagina il server registra indirizzo IP, ora, indirizzo richiesto e identificativo del browser. È tecnicamente necessario per servire il sito e riconoscere attacchi. I registri si trovano su un server in Svizzera e vengono sovrascritti continuamente.",
           "Memorizzato nel browser: la vostra scelta della lingua è conservata in un cookie funzionale ({cookie}), affinché il sito resti nella vostra lingua. Quali storie e articoli avete già letto e quali filtri sulle fonti avete impostato viene salvato localmente dal vostro browser. Questo elenco non lascia mai il vostro dispositivo e noi non lo leggiamo.",
-          "Statistiche: con un'istanza di Umami gestita da noi, sullo stesso server svizzero, contiamo quali pagine vengono aperte e che cosa vi succede: fin dove si legge, verso quale testata porta un link, se una storia viene condivisa, se si cambia lingua o si usa un filtro. Quale articolo preciso sia stato aperto non viene trasmesso. Umami non imposta cookie e non conserva indirizzi IP completi. Raggruppa in forma anonima le visite di uno stesso browser nell'arco di un mese civile, così vediamo per esempio quante lettrici e quanti lettori passano da una storia a un articolo. Non sappiamo chi siano, e il mese successivo lo stesso browser conta come una nuova visita.",
+          "Statistiche: con un'istanza di Umami gestita da noi, sullo stesso server svizzero, contiamo quali pagine vengono aperte e che cosa vi succede: fin dove si legge, verso quale testata porta un link, se una storia viene condivisa, se si cambia lingua o si usa un filtro. Quale articolo preciso sia stato aperto non viene trasmesso. Umami non imposta cookie e non conserva indirizzi IP completi. Raggruppa in forma anonima le visite di uno stesso browser nell'arco di un mese civile, così vediamo per esempio quante lettrici e quanti lettori passano da una storia a un articolo. Non sappiamo chi siano, e il mese successivo lo stesso browser conta come una nuova visita. Pubblichiamo dati aggregati nella pagina «Statistiche»; i numeri inferiori a dieci non vi compaiono.",
           "Contenuti di terzi: le immagini di anteprima e le icone delle testate vengono caricate dal vostro browser direttamente dal server del rispettivo editore. Questo editore vede così il vostro indirizzo IP, come quando visitate il suo sito. È una scelta deliberata: non copiamo immagini e l'editore ne mantiene il controllo. Caratteri e tutto il resto li serviamo noi; non vengono caricate risorse da reti pubblicitarie o di analisi.",
           "I vostri diritti: potete chiedere quali dati trattiamo su di voi ed esigerne la rettifica o la cancellazione. Poiché non teniamo account, la risposta onesta è di regola: nessuno, salvo registri del server effimeri. Richieste a {email}."
         ]
@@ -1045,5 +1046,68 @@
       ],
       "methodologyLink": "Come funziona unbubble nel suo insieme"
     }
+  },
+  "stats": {
+    "title": "Dove vanno le nostre lettrici e i nostri lettori",
+    "eyebrow": "Statistiche",
+    "lede": "unbubble deve portare agli articoli originali delle testate, non sostituirli. Questa pagina mostra se ci riesce.",
+    "period": "Ultimi 30 giorni (dal {start} al {end}), aggiornato ogni giorno.",
+    "headline": "{readers} delle {visitors} visitatrici e visitatori hanno aperto almeno un articolo presso una testata.",
+    "funnelTitle": "Dalla pagina iniziale all'articolo originale",
+    "funnelHint": "Quante persone hanno compiuto ogni passo, ogni volta entro un'ora.",
+    "funnel": {
+      "front": "hanno visitato la pagina iniziale di unbubble",
+      "opened": "hanno aperto una storia su unbubble",
+      "engaged": "sono rimaste almeno 15 secondi sulla storia",
+      "clicked": "hanno poi aperto un articolo presso una testata"
+    },
+    "outletsTitle": "Verso quali testate",
+    "outletsHint": "Quante volte un articolo della testata è stato aperto da unbubble. Tra parentesi: da quante persone diverse.",
+    "readers": "({n} persone)",
+    "paywalled": "{n} degli articoli aperti erano articoli a pagamento.",
+    "bordersTitle": "Oltre i confini",
+    "cross": "{n} dei {total} articoli aperti erano in una lingua diversa da quella della pagina su cui si leggeva.",
+    "zoneTitle": "Secondo la classificazione politica della testata",
+    "zoneHint": "Articoli aperti secondo la classificazione dello studio del fög, come nello spettro di ogni storia. «non misurato» significa che nessuno studio ha classificato la testata.",
+    "languageTitle": "In quale lingua si legge unbubble",
+    "languageHint": "Persone secondo la lingua della pagina. Chi cambia lingua conta in entrambe.",
+    "lang": {
+      "de": "tedesco",
+      "fr": "francese",
+      "it": "italiano"
+    },
+    "unitPeople": "persone",
+    "unitArticles": "articoli aperti",
+    "monthsTitle": "Per mese",
+    "month": "Mese",
+    "colVisitors": "Persone",
+    "colReadersOut": "di cui verso una testata",
+    "colArticles": "Articoli aperti",
+    "howTitle": "Come contiamo",
+    "privacy": "Maggiori informazioni nella dichiarazione sulla protezione dei dati",
+    "dashboard": "Tutti i dati nella dashboard Umami pubblica",
+    "empty": "Ancora nessun dato. I primi compaiono il giorno dopo l'inizio del conteggio.",
+    "withheld": "< {min}",
+    "outletTitle": "Lettrici e lettori arrivati da unbubble",
+    "outletLede": "Quante volte articoli di {name} sono stati aperti da unbubble.",
+    "outletClicks": "articoli aperti",
+    "outletReaders": "persone diverse",
+    "fromTitle": "In quale lingua si leggeva",
+    "fromHint": "La lingua della pagina di unbubble su cui la persona ha aperto l'articolo.",
+    "placementTitle": "Dove si trovava il link",
+    "placementHint": "In quale punto della storia è stato aperto l'articolo.",
+    "placement": {
+      "lead": "nell'elenco degli articoli della storia",
+      "more": "come altro articolo della stessa redazione",
+      "insight": "nella sezione «Cosa salta all'occhio»",
+      "copy": "come stesso testo presso un'altra testata",
+      "rerun": "come articolo ripubblicato",
+      "photo-credit": "nel credito fotografico"
+    },
+    "allStats": "Tutte le statistiche",
+    "outletEmpty": "In questo periodo nessun articolo di {name} è stato aperto da unbubble.",
+    "howCount": "Contiamo in forma anonima, senza cookie e senza account. Una persona è un browser nell'arco di un mese civile; chi torna il mese successivo conta di nuovo.",
+    "howWithheld": "Non mostriamo i valori inferiori a {min}, affinché nessuno sia riconoscibile. Al loro posto compare «{withheld}». A volte nascondiamo anche un secondo numero, altrimenti il primo si potrebbe calcolare.",
+    "periodSince": "Dall'inizio del conteggio (dal {start} al {end}), aggiornato ogni giorno."
   }
 }

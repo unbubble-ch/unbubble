@@ -25,6 +25,7 @@ from unbubble_pipeline.assets import (
     fetch_fulltext,
     link_commentary,
     methodology_figures,
+    reader_stats,
     retention_purge,
     rss_poll,
     sitemap_poll,
@@ -100,7 +101,7 @@ synthesis_job = define_asset_job(
 hourly_pipeline_job = define_asset_job(
     name="hourly_pipeline",
     selection=AssetSelection.all(include_sources=True)
-    - AssetSelection.assets(retention_purge, methodology_figures),
+    - AssetSelection.assets(retention_purge, methodology_figures, reader_stats),
     description="Everything except retention, in one run. Manual use.",
     tags={QUEUE_TAG: HOURLY_QUEUE, "unbubble/ingest": INGEST_QUEUE},
 )
@@ -204,6 +205,22 @@ methodology_figures_schedule = ScheduleDefinition(
     default_status=DefaultScheduleStatus.RUNNING,
 )
 
+reader_stats_job = define_asset_job(
+    name="reader_stats_refresh",
+    selection=AssetSelection.assets(reader_stats),
+    description="Copy the day's reader statistics from Umami for the statistics page.",
+)
+
+# After midnight in Zurich, so "the last thirty days" and "last month" are
+# complete days; after the methodology refresh, so the two never share a slot.
+reader_stats_schedule = ScheduleDefinition(
+    name="reader_stats_schedule",
+    job=reader_stats_job,
+    cron_schedule="40 4 * * *",
+    execution_timezone=SCHEDULE_TIMEZONE,
+    default_status=DefaultScheduleStatus.RUNNING,
+)
+
 # The deliberate backfill: the three LLM assets, nothing upstream, launched by
 # hand with a story limit and a franc ceiling (`make ops ARGS="backfill --limit
 # 20 --max-usd 2"`). Same queue key as the hourly run so the two never
@@ -226,6 +243,7 @@ ALL_JOBS = [
     observe_prompts_job,
     retention_job,
     methodology_figures_job,
+    reader_stats_job,
     synthesis_backfill_job,
 ]
 ALL_SCHEDULES = [
@@ -233,4 +251,5 @@ ALL_SCHEDULES = [
     synthesis_schedule,
     retention_schedule,
     methodology_figures_schedule,
+    reader_stats_schedule,
 ]

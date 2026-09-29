@@ -74,6 +74,44 @@ The site is a private alpha behind a password. Until it opens, every figure
 comes from a handful of testers, and any report quoting one should give its
 visitor count.
 
+## Published statistics
+
+`/statistik` and the section at the foot of every outlet page publish these
+counts ([decision 0020](decisions/0020-published-reader-statistics.md)). They
+come from the `reader_stats` table, which the daily `reader_stats` asset fills
+from Umami. Setting up the view-only account it reads with is in
+[`deployment.md`](deployment.md).
+
+| Figure | Umami call | Counts |
+|---|---|---|
+| visitors, visits, page views | `GET stats` | browsers, visits, views |
+| visitors per site language | `GET stats?path=re.^/de(/\|$)` | browsers |
+| funnel steps | `POST reports/funnel`, 60-minute window | browsers reaching each step in order |
+| readers who clicked out | `POST reports/goal` on `outbound` | distinct browsers |
+| clicks per outlet, zone, cross-language, paywalled | `GET event-data/values` | clicks |
+| readers per outlet | `POST reports/goal` filtered to `outlet = <slug>` | distinct browsers |
+| an outlet's clicks by site language and placement | `GET event-data/values` filtered to `outlet = <slug>` | clicks |
+
+Counts under 10 are published as "< 10", and when one part of a breakdown is
+withheld, the next-smallest goes with it (`unbubble_core.reader_stats`).
+Nothing reaches back before 2026-09-30, the first whole day with events
+(`COUNTING_SINCE`). Until thirty days have been counted, the window starts
+there and the page says "since".
+
+### How the numbers were checked
+
+On 2026-09-29, every call above ran against a throwaway Umami 3.3.1 with its
+own database. It was seeded through `/api/send` with visitors whose every step
+was known in advance: front-page views, story opens, reads, and outbound clicks
+with known outlets, languages and placements, some readers clicking the same
+outlet twice. Seeds of 60 and 600 visitors were used.
+
+Every figure matched the seed exactly, including distinct readers per outlet
+(5 clicks from 4 readers came back as 5 and 4). The asset was then run end to
+end into a migrated Postgres 17: it wrote a row per period and outlet,
+replaced the rolling rows on a rerun, and failed red against a website with no
+page views. After an Umami upgrade, repeat this check before trusting the page.
+
 To keep your own visits out of the numbers, run
 `localStorage.setItem('umami.disabled', 1)` once in the browser console on the
 site.

@@ -75,6 +75,9 @@ export default defineNuxtConfig({
       operatorEmail: 'kontakt@souverana.ch',
       umamiScriptUrl: '',
       umamiWebsiteId: '',
+      // Umami's public share link for the full overview, linked from
+      // /statistik. Empty hides the link.
+      analyticsShareUrl: '',
       // Set from the image's GIT_SHA build arg (apps/web/Dockerfile). Empty
       // in development, where there is no build to identify.
       buildSha: ''

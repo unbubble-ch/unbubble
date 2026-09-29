@@ -236,6 +236,12 @@ useReadMarks()
               >
                 {{ $t('nav.balance') }}
               </NuxtLink>
+              <NuxtLink
+                :to="localePath('/statistik')"
+                class="block text-sm text-default hover:underline"
+              >
+                {{ $t('nav.statistics') }}
+              </NuxtLink>
             </div>
             <div class="space-y-2">
               <p class="eyebrow">

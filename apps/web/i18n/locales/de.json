@@ -11,7 +11,8 @@
     "imprint": "Impressum",
     "language": "Sprache",
     "balance": "Ausgewogenheit",
-    "ai": "KI"
+    "ai": "KI",
+    "statistics": "Statistik"
   },
   "feed": {
     "title": "Aktuelle Storys"
@@ -712,7 +713,7 @@
           "Diese Erklärung folgt dem Schweizer Datenschutzgesetz (DSG). Verantwortlich ist der oben genannte Betreiber. unbubble.ch kommt ohne Konten, ohne Tracking-Cookies und ohne Werbung aus; wir verkaufen und teilen keine Daten.",
           "Server-Protokolle: Beim Aufruf einer Seite protokolliert der Server IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browser-Kennung. Das ist technisch nötig, um die Seite auszuliefern und Angriffe zu erkennen. Die Protokolle liegen auf einem Server in der Schweiz und werden fortlaufend überschrieben.",
           "Im Browser gespeichert: Ihre Sprachwahl liegt in einem funktionalen Cookie ({cookie}), damit die Seite in Ihrer Sprache bleibt. Welche Storys und Artikel Sie bereits gelesen haben und welche Quellenfilter Sie gesetzt haben, speichert Ihr Browser lokal. Diese Liste verlässt Ihr Gerät nie und wird von uns nicht gelesen.",
-          "Statistik: Mit einer selbst betriebenen Instanz von Umami, die auf demselben Schweizer Server läuft, zählen wir, welche Seiten aufgerufen werden und was darauf geschieht: wie weit gelesen wird, zu welchem Medium ein Link führt, ob eine Story geteilt, die Sprache gewechselt oder ein Filter benutzt wird. Welcher Artikel genau geöffnet wurde, wird nicht übermittelt. Umami setzt keine Cookies und speichert keine vollständigen IP-Adressen. Die Aufrufe eines Browsers fasst es für einen Kalendermonat anonym zusammen, damit wir zum Beispiel sehen, wie viele Leserinnen und Leser von einer Story zu einem Artikel weitergehen. Wer sie sind, sehen wir nicht, und im nächsten Monat zählt derselbe Browser als neuer Besuch.",
+          "Statistik: Mit einer selbst betriebenen Instanz von Umami, die auf demselben Schweizer Server läuft, zählen wir, welche Seiten aufgerufen werden und was darauf geschieht: wie weit gelesen wird, zu welchem Medium ein Link führt, ob eine Story geteilt, die Sprache gewechselt oder ein Filter benutzt wird. Welcher Artikel genau geöffnet wurde, wird nicht übermittelt. Umami setzt keine Cookies und speichert keine vollständigen IP-Adressen. Die Aufrufe eines Browsers fasst es für einen Kalendermonat anonym zusammen, damit wir zum Beispiel sehen, wie viele Leserinnen und Leser von einer Story zu einem Artikel weitergehen. Wer sie sind, sehen wir nicht, und im nächsten Monat zählt derselbe Browser als neuer Besuch. Zusammengefasste Zahlen veröffentlichen wir auf der Seite «Statistik», Zahlen unter zehn zeigen wir dort nicht.",
           "Inhalte Dritter: Vorschaubilder und Symbole der Medientitel lädt Ihr Browser direkt vom Server des jeweiligen Verlags. Dabei erfährt dieser Verlag Ihre IP-Adresse, so wie wenn Sie seine Seite besuchen. Wir tun das bewusst: Wir kopieren keine Bilder, und der Verlag behält die Kontrolle darüber. Schriften und alles andere liefern wir selbst aus; es werden keine Ressourcen von Werbe- oder Analysenetzwerken geladen.",
           "Ihre Rechte: Sie können Auskunft darüber verlangen, welche Daten wir über Sie bearbeiten, und deren Berichtigung oder Löschung fordern. Da wir keine Konten führen, ist die ehrliche Antwort in der Regel: keine, ausser flüchtigen Server-Protokollen. Anfragen an {email}."
         ]
@@ -1045,5 +1046,68 @@
       ],
       "methodologyLink": "Wie unbubble insgesamt funktioniert"
     }
+  },
+  "stats": {
+    "title": "Wohin unsere Leserinnen und Leser gehen",
+    "eyebrow": "Statistik",
+    "lede": "unbubble soll zu den Originalartikeln der Medien führen, nicht sie ersetzen. Diese Seite zeigt, ob das gelingt.",
+    "period": "Letzte 30 Tage ({start} bis {end}), täglich aktualisiert.",
+    "headline": "{readers} von {visitors} Besucherinnen und Besuchern haben mindestens einen Artikel bei einem Medium geöffnet.",
+    "funnelTitle": "Von der Startseite zum Originalartikel",
+    "funnelHint": "Wie viele Personen jeden Schritt gemacht haben, jeweils innerhalb einer Stunde.",
+    "funnel": {
+      "front": "haben die Startseite von unbubble besucht",
+      "opened": "haben eine Story auf unbubble geöffnet",
+      "engaged": "sind mindestens 15 Sekunden auf der Story geblieben",
+      "clicked": "haben danach einen Artikel bei einem Medium geöffnet"
+    },
+    "outletsTitle": "Zu welchen Medien",
+    "outletsHint": "Wie oft ein Artikel des Mediums über unbubble geöffnet wurde. In Klammern: von wie vielen verschiedenen Personen.",
+    "readers": "({n} Personen)",
+    "paywalled": "{n} der geöffneten Artikel waren Bezahlartikel.",
+    "bordersTitle": "Über Grenzen hinweg",
+    "cross": "{n} von {total} geöffneten Artikeln waren in einer anderen Sprache als die Seite, auf der gelesen wurde.",
+    "zoneTitle": "Nach politischer Einstufung des Mediums",
+    "zoneHint": "Geöffnete Artikel nach der Einstufung aus der fög-Studie, wie im Spektrum auf jeder Story. «nicht gemessen» heisst: Keine Studie hat das Medium eingestuft.",
+    "languageTitle": "In welcher Sprache unbubble gelesen wird",
+    "languageHint": "Personen nach Sprache der Seite. Wer die Sprache wechselt, zählt bei beiden.",
+    "lang": {
+      "de": "Deutsch",
+      "fr": "Französisch",
+      "it": "Italienisch"
+    },
+    "unitPeople": "Personen",
+    "unitArticles": "geöffnete Artikel",
+    "monthsTitle": "Nach Monaten",
+    "month": "Monat",
+    "colVisitors": "Personen",
+    "colReadersOut": "davon zu einem Medium",
+    "colArticles": "geöffnete Artikel",
+    "howTitle": "So zählen wir",
+    "privacy": "Mehr dazu in der Datenschutzerklärung",
+    "dashboard": "Alle Zahlen im öffentlichen Umami-Dashboard",
+    "empty": "Noch keine Zahlen. Die ersten erscheinen am Tag nach dem Start der Zählung.",
+    "withheld": "< {min}",
+    "outletTitle": "Leserinnen und Leser von unbubble",
+    "outletLede": "Wie oft Artikel von {name} über unbubble geöffnet wurden.",
+    "outletClicks": "geöffnete Artikel",
+    "outletReaders": "verschiedene Personen",
+    "fromTitle": "In welcher Sprache gelesen wurde",
+    "fromHint": "Die Sprache der unbubble-Seite, auf der die Person den Artikel geöffnet hat.",
+    "placementTitle": "Wo der Link stand",
+    "placementHint": "An welcher Stelle der Story der Artikel geöffnet wurde.",
+    "placement": {
+      "lead": "in der Artikelliste der Story",
+      "more": "als weiterer Artikel derselben Redaktion",
+      "insight": "im Abschnitt «Was auffällt»",
+      "copy": "als derselbe Text bei einem anderen Titel",
+      "rerun": "als erneut veröffentlichter Artikel",
+      "photo-credit": "im Bildnachweis"
+    },
+    "allStats": "Alle Statistiken",
+    "outletEmpty": "In diesem Zeitraum wurde kein Artikel von {name} über unbubble geöffnet.",
+    "howCount": "Wir zählen anonym, ohne Cookies und ohne Konten. Eine Person ist ein Browser innerhalb eines Kalendermonats; wer im nächsten Monat wiederkommt, zählt neu.",
+    "howWithheld": "Werte unter {min} zeigen wir nicht, damit niemand erkennbar wird. Dort steht «{withheld}». Manchmal verbergen wir auch eine zweite Zahl, sonst liesse sich die erste ausrechnen.",
+    "periodSince": "Seit Beginn der Zählung ({start} bis {end}), täglich aktualisiert."
   }
 }

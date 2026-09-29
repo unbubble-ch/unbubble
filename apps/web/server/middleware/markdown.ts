@@ -1,5 +1,5 @@
 import { isLocale, type Locale } from '#shared/domain/locales'
-import { getAiReport, getBalanceReport, getMethodologyReport, getOutlet, getPublisher, getStory, listOutlets, listStories } from '~/client/sdk.gen'
+import { getAiReport, getBalanceReport, getMethodologyReport, getOutlet, getPublisher, getStatistics, getStory, listOutlets, listStories } from '~/client/sdk.gen'
 
 /**
  * Markdown for every reader-facing page.
@@ -12,7 +12,7 @@ import { getAiReport, getBalanceReport, getMethodologyReport, getOutlet, getPubl
  * that carries a suffix, and content negotiation has to intercept the HTML
  * route's own path anyway.
  */
-const PAGE = /^\/(de|fr|it)(?:\/(story|outlet|publisher)\/([a-z0-9-]+?)|\/(outlet|balance|methodik|ai|impressum))?(\.md)?$/
+const PAGE = /^\/(de|fr|it)(?:\/(story|outlet|publisher)\/([a-z0-9-]+?)|\/(outlet|balance|statistik|methodik|ai|impressum))?(\.md)?$/
 
 interface Route { locale: Locale, kind?: string, slug?: string, page?: string, site: string }
 
@@ -38,6 +38,10 @@ async function pageMarkdown({ locale, kind, slug, page, site }: Route): Promise<
   if (page === 'balance') {
     const { data } = await getBalanceReport({ client, query: { lang: locale }, throwOnError: true })
     return balanceMarkdown(data, locale, site)
+  }
+  if (page === 'statistik') {
+    const { data } = await getStatistics({ client, throwOnError: true })
+    return statisticsMarkdown(data, locale, site)
   }
   if (page === 'methodik') {
     const [report, outlets] = await Promise.all([

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetAiReportData, GetAiReportErrors, GetAiReportResponses, GetBalanceReportData, GetBalanceReportErrors, GetBalanceReportResponses, GetEmbeddingMapData, GetEmbeddingMapResponses, GetFrontPageData, GetFrontPageErrors, GetFrontPageResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetMethodologyReportData, GetMethodologyReportErrors, GetMethodologyReportResponses, GetOutletData, GetOutletErrors, GetOutletResponses, GetPairRelationshipsData, GetPairRelationshipsResponses, GetPublisherData, GetPublisherErrors, GetPublisherResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetStoryData, GetStoryErrors, GetStoryResponses, ListOutletsData, ListOutletsResponses, ListPublishersData, ListPublishersResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses, SubmitStoryFeedbackData, SubmitStoryFeedbackErrors, SubmitStoryFeedbackResponses } from './types.gen';
+import type { GetAiReportData, GetAiReportErrors, GetAiReportResponses, GetBalanceReportData, GetBalanceReportErrors, GetBalanceReportResponses, GetEmbeddingMapData, GetEmbeddingMapResponses, GetFrontPageData, GetFrontPageErrors, GetFrontPageResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetMethodologyReportData, GetMethodologyReportErrors, GetMethodologyReportResponses, GetOutletData, GetOutletErrors, GetOutletResponses, GetOutletStatisticsData, GetOutletStatisticsErrors, GetOutletStatisticsResponses, GetPairRelationshipsData, GetPairRelationshipsResponses, GetPublisherData, GetPublisherErrors, GetPublisherResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetStatisticsData, GetStatisticsResponses, GetStoryData, GetStoryErrors, GetStoryResponses, ListOutletsData, ListOutletsResponses, ListPublishersData, ListPublishersResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses, SubmitStoryFeedbackData, SubmitStoryFeedbackErrors, SubmitStoryFeedbackResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -120,6 +120,16 @@ export const listPublishers = <ThrowOnError extends boolean = false>(options?: O
  * Publisher profile
  */
 export const getPublisher = <ThrowOnError extends boolean = false>(options: Options<GetPublisherData, ThrowOnError>): RequestResult<GetPublisherResponses, GetPublisherErrors, ThrowOnError> => (options.client ?? client).get<GetPublisherResponses, GetPublisherErrors, ThrowOnError>({ url: '/v1/publishers/{slug}', ...options });
+
+/**
+ * Reader statistics for the whole site
+ */
+export const getStatistics = <ThrowOnError extends boolean = false>(options?: Options<GetStatisticsData, ThrowOnError>): RequestResult<GetStatisticsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetStatisticsResponses, unknown, ThrowOnError>({ url: '/v1/statistics', ...options });
+
+/**
+ * Readers unbubble sent to one outlet
+ */
+export const getOutletStatistics = <ThrowOnError extends boolean = false>(options: Options<GetOutletStatisticsData, ThrowOnError>): RequestResult<GetOutletStatisticsResponses, GetOutletStatisticsErrors, ThrowOnError> => (options.client ?? client).get<GetOutletStatisticsResponses, GetOutletStatisticsErrors, ThrowOnError>({ url: '/v1/statistics/outlets/{slug}', ...options });
 
 /**
  * Story feed

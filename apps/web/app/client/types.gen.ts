@@ -813,6 +813,22 @@ export type FrontpageParameters = {
 };
 
 /**
+ * FunnelStep
+ *
+ * How many visitors got this far, in this order, within an hour.
+ */
+export type FunnelStep = {
+    /**
+     * Step
+     */
+    step: 'front' | 'opened' | 'engaged' | 'clicked';
+    /**
+     * Visitors
+     */
+    visitors: number | null;
+};
+
+/**
  * GuardrailFailure
  *
  * One recurring shape of mechanical guardrail failure.
@@ -1128,6 +1144,21 @@ export type NewsroomRead = {
 };
 
 /**
+ * OutletClicks
+ */
+export type OutletClicks = {
+    /**
+     * Clicks
+     */
+    clicks: number | null;
+    outlet: StatsOutlet;
+    /**
+     * Readers
+     */
+    readers: number | null;
+};
+
+/**
  * OutletDetail
  */
 export type OutletDetail = {
@@ -1287,6 +1318,57 @@ export type OutletRead = {
      * Wikidata Qid
      */
     wikidata_qid?: string | null;
+};
+
+/**
+ * OutletStatisticsReport
+ */
+export type OutletStatisticsReport = {
+    current: OutletStats | null;
+    /**
+     * Min Count
+     */
+    min_count: number;
+    /**
+     * Months
+     */
+    months: Array<OutletStats>;
+    outlet: StatsOutlet;
+};
+
+/**
+ * OutletStats
+ */
+export type OutletStats = {
+    /**
+     * Clicks
+     */
+    clicks: number | null;
+    /**
+     * Clicks By Placement
+     */
+    clicks_by_placement: {
+        [key: string]: number | null;
+    };
+    /**
+     * Clicks By Site Lang
+     */
+    clicks_by_site_lang: {
+        [key: string]: number | null;
+    };
+    /**
+     * Clicks Cross Language
+     */
+    clicks_cross_language: number | null;
+    /**
+     * Clicks Paywalled
+     */
+    clicks_paywalled: number | null;
+    period: StatsPeriod;
+    /**
+     * Readers
+     */
+    readers: number | null;
 };
 
 /**
@@ -1777,6 +1859,61 @@ export type SingletonParameters = {
 };
 
 /**
+ * SiteStats
+ */
+export type SiteStats = {
+    /**
+     * Clicks
+     */
+    clicks: number | null;
+    /**
+     * Clicks By Zone
+     */
+    clicks_by_zone: {
+        [key: string]: number | null;
+    };
+    /**
+     * Clicks Cross Language
+     */
+    clicks_cross_language: number | null;
+    /**
+     * Clicks Paywalled
+     */
+    clicks_paywalled: number | null;
+    /**
+     * Funnel
+     */
+    funnel: Array<FunnelStep>;
+    /**
+     * Outlets
+     */
+    outlets: Array<OutletClicks>;
+    /**
+     * Pageviews
+     */
+    pageviews: number | null;
+    period: StatsPeriod;
+    /**
+     * Readers Out
+     */
+    readers_out: number | null;
+    /**
+     * Visitors
+     */
+    visitors: number | null;
+    /**
+     * Visitors By Language
+     */
+    visitors_by_language: {
+        [key: string]: number | null;
+    };
+    /**
+     * Visits
+     */
+    visits: number | null;
+};
+
+/**
  * SourceStats
  *
  * The launch set, in numbers rather than a claim.
@@ -1794,6 +1931,61 @@ export type SourceStats = {
      * Owners
      */
     owners?: number;
+};
+
+/**
+ * StatisticsReport
+ */
+export type StatisticsReport = {
+    current: SiteStats | null;
+    /**
+     * Min Count
+     */
+    min_count: number;
+    /**
+     * Months
+     */
+    months: Array<SiteStats>;
+};
+
+/**
+ * StatsOutlet
+ */
+export type StatsOutlet = {
+    /**
+     * Language
+     */
+    language: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+};
+
+/**
+ * StatsPeriod
+ */
+export type StatsPeriod = {
+    /**
+     * Computed At
+     */
+    computed_at: string;
+    /**
+     * End
+     */
+    end: string;
+    /**
+     * Kind
+     */
+    kind: 'rolling_30d' | 'month';
+    /**
+     * Start
+     */
+    start: string;
 };
 
 /**
@@ -2709,6 +2901,56 @@ export type GetPublisherResponses = {
 };
 
 export type GetPublisherResponse = GetPublisherResponses[keyof GetPublisherResponses];
+
+export type GetStatisticsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/statistics';
+};
+
+export type GetStatisticsResponses = {
+    /**
+     * Successful Response
+     */
+    200: StatisticsReport;
+};
+
+export type GetStatisticsResponse = GetStatisticsResponses[keyof GetStatisticsResponses];
+
+export type GetOutletStatisticsData = {
+    body?: never;
+    path: {
+        /**
+         * Slug
+         */
+        slug: string;
+    };
+    query?: never;
+    url: '/v1/statistics/outlets/{slug}';
+};
+
+export type GetOutletStatisticsErrors = {
+    /**
+     * No such resource, or it is not published.
+     */
+    404: ErrorDetail;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetOutletStatisticsError = GetOutletStatisticsErrors[keyof GetOutletStatisticsErrors];
+
+export type GetOutletStatisticsResponses = {
+    /**
+     * Successful Response
+     */
+    200: OutletStatisticsReport;
+};
+
+export type GetOutletStatisticsResponse = GetOutletStatisticsResponses[keyof GetOutletStatisticsResponses];
 
 export type ListStoriesData = {
     body?: never;

@@ -1170,6 +1170,39 @@
         "title": "FrontpageParameters",
         "type": "object"
       },
+      "FunnelStep": {
+        "additionalProperties": false,
+        "description": "How many visitors got this far, in this order, within an hour.",
+        "properties": {
+          "step": {
+            "enum": [
+              "front",
+              "opened",
+              "engaged",
+              "clicked"
+            ],
+            "title": "Step",
+            "type": "string"
+          },
+          "visitors": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visitors"
+          }
+        },
+        "required": [
+          "step",
+          "visitors"
+        ],
+        "title": "FunnelStep",
+        "type": "object"
+      },
       "GuardrailFailure": {
         "additionalProperties": false,
         "description": "One recurring shape of mechanical guardrail failure.\n\n`shape` has its quoted literals (outlet slugs, language codes) replaced\nwith `X`, which is what turns two hundred one-off messages into a ranked\nlist of real causes (see `unbubble_core.llm.validation.shape_of`).",
@@ -1647,6 +1680,43 @@
         "title": "NewsroomRead",
         "type": "object"
       },
+      "OutletClicks": {
+        "additionalProperties": false,
+        "properties": {
+          "clicks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks"
+          },
+          "outlet": {
+            "$ref": "#/components/schemas/StatsOutlet"
+          },
+          "readers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readers"
+          }
+        },
+        "required": [
+          "outlet",
+          "clicks",
+          "readers"
+        ],
+        "title": "OutletClicks",
+        "type": "object"
+      },
       "OutletDetail": {
         "additionalProperties": false,
         "properties": {
@@ -2007,6 +2077,134 @@
           "lean_right_min"
         ],
         "title": "OutletRead",
+        "type": "object"
+      },
+      "OutletStatisticsReport": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutletStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "min_count": {
+            "title": "Min Count",
+            "type": "integer"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/OutletStats"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "outlet": {
+            "$ref": "#/components/schemas/StatsOutlet"
+          }
+        },
+        "required": [
+          "min_count",
+          "outlet",
+          "current",
+          "months"
+        ],
+        "title": "OutletStatisticsReport",
+        "type": "object"
+      },
+      "OutletStats": {
+        "additionalProperties": false,
+        "properties": {
+          "clicks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks"
+          },
+          "clicks_by_placement": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Clicks By Placement",
+            "type": "object"
+          },
+          "clicks_by_site_lang": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Clicks By Site Lang",
+            "type": "object"
+          },
+          "clicks_cross_language": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks Cross Language"
+          },
+          "clicks_paywalled": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks Paywalled"
+          },
+          "period": {
+            "$ref": "#/components/schemas/StatsPeriod"
+          },
+          "readers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readers"
+          }
+        },
+        "required": [
+          "period",
+          "clicks",
+          "readers",
+          "clicks_by_site_lang",
+          "clicks_by_placement",
+          "clicks_cross_language",
+          "clicks_paywalled"
+        ],
+        "title": "OutletStats",
         "type": "object"
       },
       "OutletTally": {
@@ -2731,6 +2929,149 @@
         "title": "SingletonParameters",
         "type": "object"
       },
+      "SiteStats": {
+        "additionalProperties": false,
+        "properties": {
+          "clicks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks"
+          },
+          "clicks_by_zone": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Clicks By Zone",
+            "type": "object"
+          },
+          "clicks_cross_language": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks Cross Language"
+          },
+          "clicks_paywalled": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks Paywalled"
+          },
+          "funnel": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelStep"
+            },
+            "title": "Funnel",
+            "type": "array"
+          },
+          "outlets": {
+            "items": {
+              "$ref": "#/components/schemas/OutletClicks"
+            },
+            "title": "Outlets",
+            "type": "array"
+          },
+          "pageviews": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pageviews"
+          },
+          "period": {
+            "$ref": "#/components/schemas/StatsPeriod"
+          },
+          "readers_out": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readers Out"
+          },
+          "visitors": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visitors"
+          },
+          "visitors_by_language": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Visitors By Language",
+            "type": "object"
+          },
+          "visits": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visits"
+          }
+        },
+        "required": [
+          "period",
+          "visitors",
+          "visits",
+          "pageviews",
+          "visitors_by_language",
+          "funnel",
+          "readers_out",
+          "clicks",
+          "clicks_cross_language",
+          "clicks_paywalled",
+          "clicks_by_zone",
+          "outlets"
+        ],
+        "title": "SiteStats",
+        "type": "object"
+      },
       "SourceStats": {
         "additionalProperties": false,
         "description": "The launch set, in numbers rather than a claim.",
@@ -2752,6 +3093,99 @@
           }
         },
         "title": "SourceStats",
+        "type": "object"
+      },
+      "StatisticsReport": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SiteStats"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "min_count": {
+            "title": "Min Count",
+            "type": "integer"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/SiteStats"
+            },
+            "title": "Months",
+            "type": "array"
+          }
+        },
+        "required": [
+          "min_count",
+          "current",
+          "months"
+        ],
+        "title": "StatisticsReport",
+        "type": "object"
+      },
+      "StatsOutlet": {
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "language"
+        ],
+        "title": "StatsOutlet",
+        "type": "object"
+      },
+      "StatsPeriod": {
+        "additionalProperties": false,
+        "properties": {
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "rolling_30d",
+              "month"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "start",
+          "end",
+          "computed_at"
+        ],
+        "title": "StatsPeriod",
         "type": "object"
       },
       "StoryCommentaryRead": {
@@ -4251,6 +4685,79 @@
         "summary": "Publisher profile",
         "tags": [
           "publishers"
+        ]
+      }
+    },
+    "/v1/statistics": {
+      "get": {
+        "operationId": "get_statistics",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatisticsReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Reader statistics for the whole site",
+        "tags": [
+          "statistics"
+        ]
+      }
+    },
+    "/v1/statistics/outlets/{slug}": {
+      "get": {
+        "operationId": "get_outlet_statistics",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutletStatisticsReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "No such resource, or it is not published."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Readers unbubble sent to one outlet",
+        "tags": [
+          "statistics"
         ]
       }
     },

@@ -100,6 +100,12 @@ x-python-env: &python-env
   # Hours of silence before the bot offers the next story unprompted.
   # 0 restores reply-only behaviour. Quiet hours default to 22-08 local.
   UNBUBBLE_TELEGRAM_NUDGE_HOURS: ${UNBUBBLE_TELEGRAM_NUDGE_HOURS:-4}
+  # Read access to Umami for the daily reader statistics (docs/analytics.md).
+  # A view-only account, never the admin: the asset only reads.
+  UNBUBBLE_UMAMI_API_BASE: ${UNBUBBLE_UMAMI_API_BASE:-}
+  UNBUBBLE_UMAMI_WEBSITE_ID: ${UNBUBBLE_UMAMI_WEBSITE_ID:-}
+  UNBUBBLE_UMAMI_USERNAME: ${UNBUBBLE_UMAMI_USERNAME:-}
+  UNBUBBLE_UMAMI_PASSWORD: ${UNBUBBLE_UMAMI_PASSWORD:-}
 
 # The public API reads the database and publishes configuration metadata, but
 # it never calls an inference provider or Telegram. Keeping those credentials
@@ -282,6 +288,7 @@ services:
       NUXT_PUBLIC_API_BASE: ${NUXT_PUBLIC_API_BASE:-https://unbubble.ch/api}
       NUXT_PUBLIC_UMAMI_SCRIPT_URL: ${NUXT_PUBLIC_UMAMI_SCRIPT_URL:-}
       NUXT_PUBLIC_UMAMI_WEBSITE_ID: ${NUXT_PUBLIC_UMAMI_WEBSITE_ID:-}
+      NUXT_PUBLIC_ANALYTICS_SHARE_URL: ${NUXT_PUBLIC_ANALYTICS_SHARE_URL:-}
       # Server-side rendering talks to the API over the Compose network.
       NUXT_API_INTERNAL_BASE: http://api:8000
       NUXT_PUBLIC_PRIVATE_ALPHA: ${UNBUBBLE_PRIVATE_ALPHA_UI:-false}

@@ -255,6 +255,11 @@ const qualityLabel = computed(() => {
           </p>
         </div>
       </section>
+
+      <OutletReaderStats
+        :slug="outlet.slug"
+        :name="outlet.name"
+      />
     </template>
   </div>
 </template>

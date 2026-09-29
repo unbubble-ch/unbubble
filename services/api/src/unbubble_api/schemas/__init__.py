@@ -57,6 +57,16 @@ from unbubble_api.schemas.methodology import (
     TriageStats,
 )
 from unbubble_api.schemas.page import Health, HomePage, Section
+from unbubble_api.schemas.statistics import (
+    FunnelStep,
+    OutletClicks,
+    OutletStatisticsReport,
+    OutletStats,
+    SiteStats,
+    StatisticsReport,
+    StatsOutlet,
+    StatsPeriod,
+)
 
 __all__ = [
     "AiReport",
@@ -76,6 +86,7 @@ __all__ = [
     "EmbeddingPoint",
     "FootprintEstimate",
     "FrontpageParameters",
+    "FunnelStep",
     "GuardrailFailure",
     "GuardrailStats",
     "Health",
@@ -85,6 +96,9 @@ __all__ = [
     "MethodologyParameters",
     "MethodologyReport",
     "ModelUse",
+    "OutletClicks",
+    "OutletStatisticsReport",
+    "OutletStats",
     "OutletTally",
     "PairRelationship",
     "PromptFile",
@@ -92,7 +106,11 @@ __all__ = [
     "RelationshipSample",
     "Section",
     "SingletonParameters",
+    "SiteStats",
     "SourceStats",
+    "StatisticsReport",
+    "StatsOutlet",
+    "StatsPeriod",
     "StoryGateParameters",
     "StoryStats",
     "StoryTrackingParameters",

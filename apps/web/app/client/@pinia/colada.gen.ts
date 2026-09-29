@@ -4,8 +4,8 @@ import { type _JSONValue, defineQueryOptions, type UseMutationOptions } from '@p
 
 import { serializeQueryKeyValue } from '../client';
 import { client } from '../client.gen';
-import { getAiReport, getBalanceReport, getEmbeddingMap, getFrontPage, getHealth, getMethodologyReport, getOutlet, getPairRelationships, getPublisher, getReadiness, getStory, listOutlets, listPublishers, listStories, type Options, submitStoryFeedback } from '../sdk.gen';
-import type { GetAiReportData, GetAiReportError, GetAiReportResponse, GetBalanceReportData, GetBalanceReportError, GetBalanceReportResponse, GetEmbeddingMapData, GetEmbeddingMapResponse, GetFrontPageData, GetFrontPageError, GetFrontPageResponse, GetHealthData, GetHealthError, GetHealthResponse, GetMethodologyReportData, GetMethodologyReportError, GetMethodologyReportResponse, GetOutletData, GetOutletError, GetOutletResponse, GetPairRelationshipsData, GetPairRelationshipsResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetReadinessData, GetReadinessError, GetReadinessResponse, GetStoryData, GetStoryError, GetStoryResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse, SubmitStoryFeedbackData, SubmitStoryFeedbackError, SubmitStoryFeedbackResponse } from '../types.gen';
+import { getAiReport, getBalanceReport, getEmbeddingMap, getFrontPage, getHealth, getMethodologyReport, getOutlet, getOutletStatistics, getPairRelationships, getPublisher, getReadiness, getStatistics, getStory, listOutlets, listPublishers, listStories, type Options, submitStoryFeedback } from '../sdk.gen';
+import type { GetAiReportData, GetAiReportError, GetAiReportResponse, GetBalanceReportData, GetBalanceReportError, GetBalanceReportResponse, GetEmbeddingMapData, GetEmbeddingMapResponse, GetFrontPageData, GetFrontPageError, GetFrontPageResponse, GetHealthData, GetHealthError, GetHealthResponse, GetMethodologyReportData, GetMethodologyReportError, GetMethodologyReportResponse, GetOutletData, GetOutletError, GetOutletResponse, GetOutletStatisticsData, GetOutletStatisticsError, GetOutletStatisticsResponse, GetPairRelationshipsData, GetPairRelationshipsResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetReadinessData, GetReadinessError, GetReadinessResponse, GetStatisticsData, GetStatisticsResponse, GetStoryData, GetStoryError, GetStoryResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse, SubmitStoryFeedbackData, SubmitStoryFeedbackError, SubmitStoryFeedbackResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'path'> & {
@@ -283,6 +283,40 @@ export const getPublisherQuery = defineQueryOptions<Options<GetPublisherData>, G
     key: getPublisherQueryKey(options),
     query: async (context) => {
         const { data } = await getPublisher({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+export const getStatisticsQueryKey = (options?: Options<GetStatisticsData>) => createQueryKey('getStatistics', options);
+
+/**
+ * Reader statistics for the whole site
+ */
+export const getStatisticsQuery = defineQueryOptions<Options<GetStatisticsData>, GetStatisticsResponse, Error>((options?: Options<GetStatisticsData>) => ({
+    key: getStatisticsQueryKey(options),
+    query: async (context) => {
+        const { data } = await getStatistics({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+export const getOutletStatisticsQueryKey = (options: Options<GetOutletStatisticsData>) => createQueryKey('getOutletStatistics', options);
+
+/**
+ * Readers unbubble sent to one outlet
+ */
+export const getOutletStatisticsQuery = defineQueryOptions<Options<GetOutletStatisticsData>, GetOutletStatisticsResponse, GetOutletStatisticsError>((options: Options<GetOutletStatisticsData>) => ({
+    key: getOutletStatisticsQueryKey(options),
+    query: async (context) => {
+        const { data } = await getOutletStatistics({
             ...options,
             ...context,
             throwOnError: true

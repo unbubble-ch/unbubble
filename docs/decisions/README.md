@@ -36,3 +36,4 @@ still need a decision or a verification. Each of those should end up here.
 | [0017](0017-age-from-coverage.md) | A story's age is measured from its coverage, not its first article | accepted |
 | [0018](0018-quoted-terms-and-tagged-prompts.md) | A newsroom's own words may be quoted if Stage 1 proved them; third-party text is tagged | proposed |
 | [0019](0019-reader-analytics-events.md) | Count what readers do, anonymously, not only which pages they open | accepted |
+| [0020](0020-published-reader-statistics.md) | Publish reader statistics on the site, per newsroom, with small counts withheld | accepted |

@@ -324,6 +324,15 @@ synthesis           versioned, per language, append-only, never overwritten
 synthesis_review    the eval harness
   id, synthesis_id -> synthesis
   reviewer, faithfulness (1-5), notes, created_at
+
+reader_stats        aggregate reader counts copied daily from Umami by the
+                    `reader_stats` asset; the public statistics page reads only
+                    this, and hides small counts on the way out (decision 0020)
+  id, period_kind ('rolling_30d' | 'month'), period_start, period_end
+  outlet_id -> outlet              null for the whole site
+  metrics jsonb                    counts only: visitors, clicks, readers and
+                                   their breakdowns; nothing per person
+  computed_at
 ```
 
 Rules the contractor must respect:

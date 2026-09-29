@@ -1,4 +1,4 @@
-import type { AiReport, BalanceReport, MethodologyReport, OutletDetail, OutletRead, PublisherDetail, RatingRead } from '~/client'
+import type { AiReport, BalanceReport, MethodologyReport, StatisticsReport, OutletDetail, OutletRead, PublisherDetail, RatingRead } from '~/client'
 import { ROW_PROMPTS } from '#shared/domain/aiPrompts'
 import { formatLean, outletZone } from '#shared/domain/spectrum'
 import { LANGUAGES, type Locale } from '#shared/domain/locales'
@@ -516,5 +516,52 @@ export function imprintMarkdown(operator: ImprintOperator, report: MethodologyRe
     out.push(`## ${section.h}`, '')
     for (const paragraph of section.p) out.push(fill(paragraph, params), '')
   }
+  return out.join('\n')
+}
+
+export function statisticsMarkdown(report: StatisticsReport, locale: Locale, site: string): string {
+  const withheld = fill(msg(locale, 'stats.withheld'), { min: report.min_count })
+  const n = (value: number | null | undefined) => (value === null || value === undefined ? withheld : String(value))
+  const known = (...values: (number | null | undefined)[]) => values.every(v => v !== null && v !== undefined)
+  const current = report.current
+  const out = [`# ${msg(locale, 'stats.title')}`, '', `> ${msg(locale, 'stats.lede')}`, '']
+  if (current) {
+    const days = (Date.parse(current.period.end) - Date.parse(current.period.start)) / 86_400_000 + 1
+    const periodKey = current.period.kind === 'rolling_30d' && days < 30 ? 'stats.periodSince' : 'stats.period'
+    out.push(fill(msg(locale, periodKey), { start: current.period.start, end: current.period.end }), '')
+    if (known(current.readers_out, current.visitors)) {
+      out.push(fill(msg(locale, 'stats.headline'), { readers: n(current.readers_out), visitors: n(current.visitors) }), '')
+    }
+    out.push(
+      ...figures(locale, 'stats.funnelTitle', 'stats.unitPeople', 'stats.funnelHint',
+        current.funnel.map(step => `- ${n(step.visitors)} ${msg(locale, `stats.funnel.${step.step}`)}`)),
+      '',
+      ...figures(locale, 'stats.outletsTitle', 'stats.unitArticles', 'stats.outletsHint',
+        current.outlets.map(row => `- [${row.outlet.name}](${site}/${locale}/outlet/${row.outlet.slug}.md): ${n(row.clicks)}`
+          + (row.readers != null ? ` ${fill(msg(locale, 'stats.readers'), { n: row.readers })}` : ''))),
+      ...(known(current.clicks_paywalled) ? ['', fill(msg(locale, 'stats.paywalled'), { n: n(current.clicks_paywalled) })] : []),
+      '', `## ${msg(locale, 'stats.bordersTitle')}`, '',
+      ...(known(current.clicks_cross_language, current.clicks)
+        ? [fill(msg(locale, 'stats.cross'), { n: n(current.clicks_cross_language), total: n(current.clicks) }), '']
+        : []),
+      ...figures(locale, 'stats.zoneTitle', 'stats.unitArticles', 'stats.zoneHint',
+        (['left', 'centre', 'right', 'unmeasured'] as const).map(zone =>
+          `- ${msg(locale, zone === 'unmeasured' ? 'spectrum.unmeasured' : `coverage.${zone}`)}: ${n(current.clicks_by_zone[zone])}`)),
+      '',
+      ...figures(locale, 'stats.languageTitle', 'stats.unitPeople', 'stats.languageHint',
+        LANGUAGES.map(code => `- ${msg(locale, `stats.lang.${code}`)}: ${n(current.visitors_by_language[code])}`))
+    )
+    if (report.months.length) {
+      out.push('', `## ${msg(locale, 'stats.monthsTitle')}`, '',
+        `| ${msg(locale, 'stats.month')} | ${msg(locale, 'stats.colVisitors')} | ${msg(locale, 'stats.colReadersOut')} | ${msg(locale, 'stats.colArticles')} |`,
+        '|---|---:|---:|---:|',
+        ...report.months.map(m => `| ${m.period.start.slice(0, 7)} | ${n(m.visitors)} | ${n(m.readers_out)} | ${n(m.clicks)} |`))
+    }
+  } else {
+    out.push(msg(locale, 'stats.empty'))
+  }
+  out.push('', `## ${msg(locale, 'stats.howTitle')}`, '',
+    msg(locale, 'stats.howCount'), '',
+    fill(msg(locale, 'stats.howWithheld'), { min: report.min_count, withheld }), '')
   return out.join('\n')
 }

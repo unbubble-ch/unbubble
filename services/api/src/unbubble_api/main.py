@@ -22,6 +22,7 @@ from unbubble_api.routers import (
     methodology,
     outlets,
     publishers,
+    statistics,
     stories,
 )
 from unbubble_core.config import get_settings
@@ -153,6 +154,7 @@ def create_app() -> FastAPI:
         outlets.router,
         publishers.router,
         feedback.router,
+        statistics.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
     return app
