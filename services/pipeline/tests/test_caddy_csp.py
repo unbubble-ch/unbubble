@@ -33,6 +33,24 @@ def test_script_src_allows_the_ssr_bootstrap() -> None:
     )
 
 
+def _directive(line: str, name: str) -> str:
+    assert f"{name} " in line, f"{name} missing from the CSP"
+    return line.split(f"{name} ", 1)[1].split(";", 1)[0]
+
+
+def test_the_analytics_collector_can_load_and_send() -> None:
+    """A CSP that omits the collector blocks it without any visible symptom.
+
+    The page renders and works; only the Umami dashboard shows it, as zero
+    visitors. That shipped once, from 2026-09-10 until it was noticed.
+    """
+    line = _csp()
+    for name in ("script-src", "connect-src"):
+        assert "https://{$ANALYTICS_DOMAIN}" in _directive(line, name), (
+            f"{name} must allow the Umami origin, or no page view is recorded"
+        )
+
+
 def test_the_policy_still_pins_the_obvious_things() -> None:
     """The relaxation above is narrow: the rest of the policy still holds."""
     line = _csp()

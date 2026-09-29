@@ -69,7 +69,12 @@
 		# the nonce threaded through the SSR render, which is a module, not a
 		# header. Until then script-src still pins the origin, and the
 		# directives below still hold.
-		Content-Security-Policy "default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		#
+		# The Umami collector is the one other origin: the browser loads
+		# script.js from it (script-src) and posts page views to its /api/send
+		# (connect-src). Without both, the page works and the dashboard quietly
+		# counts zero visitors.
+		Content-Security-Policy "default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://{$ANALYTICS_DOMAIN}; font-src 'self' data:; connect-src 'self' https://{$ANALYTICS_DOMAIN}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 		-Server
 	}
 
