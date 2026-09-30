@@ -39,7 +39,13 @@ T0 = datetime(2026, 9, 27, 8, 0, tzinfo=UTC)
 RESULT = CallResult(model="openai/deepseek-flash", prompt_tokens=1800, completion_tokens=48)
 
 
-def _article(title: str, *, hours: float = 0.0, lang: Language = Language.DE) -> SimpleNamespace:
+def _article(
+    title: str,
+    *,
+    hours: float = 0.0,
+    lang: Language = Language.DE,
+    url: str = "https://www.blick.ch/schweiz/artikel-id1.html",
+) -> SimpleNamespace:
     return SimpleNamespace(
         id=uuid.uuid4(),
         title=title,
@@ -47,6 +53,7 @@ def _article(title: str, *, hours: float = 0.0, lang: Language = Language.DE) ->
         language=lang,
         published_at=T0 + timedelta(hours=hours),
         outlet=SimpleNamespace(name="Blick"),
+        url=url,
     )
 
 
@@ -231,7 +238,40 @@ def test_only_candidates_without_a_verdict_are_asked(recorded: list[dict[str, An
     assert got == {seen.id: "same_event", new.id: "different_event"}
     user = client.structured.call_args.kwargs["user"]
     assert "Eptingen" in user and "Iran" not in user
-    assert 'hours_after_founding="+1"' in user
+    assert 'hours_after_first_founding="+1"' in user
+
+
+def test_a_candidate_is_timed_from_both_ends_of_the_founding_coverage(
+    recorded: list[dict[str, Any]],
+) -> None:
+    """A three-day debate is founded at its start; its decisions arrive at its end."""
+    anchors = [
+        _article("Ständerat beginnt EU-Debatte"),
+        _article("Ständerat debattiert weiter", hours=30),
+    ]
+    decisions = _article(
+        "Ständerat: Die wichtigsten Entscheide",
+        hours=50,
+        url="https://www.tagesanzeiger.ch/schweiz/staenderat-entscheide-123",
+    )
+    client = Mock()
+    client.structured.return_value = (_verdicts(("c1", "same_event")), RESULT)
+
+    confirm.check_attachments(
+        _session(), client, SETTINGS, story_id=uuid.uuid4(), anchors=anchors, candidates=[decisions]
+    )
+
+    user = client.structured.call_args.kwargs["user"]
+    assert 'hours_after_first_founding="+50"' in user
+    assert 'hours_after_latest_founding="+20"' in user
+    assert 'section="/schweiz/"' in user
+
+
+def test_the_section_is_the_address_without_the_slug() -> None:
+    nzz = "https://www.nzz.ch/meinung/kommentar/ein-text-ld.123"
+    assert confirm._section(nzz) == "/meinung/kommentar/"
+    assert confirm._section("https://www.letemps.ch/articles/un-titre") == "/articles/"
+    assert confirm._section("https://www.srf.ch/") == "/"
 
 
 def test_only_the_same_occurrence_attaches_and_a_failure_holds(

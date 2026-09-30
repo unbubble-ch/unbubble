@@ -38,6 +38,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 import structlog
 from pydantic import BaseModel
@@ -141,25 +142,42 @@ def separated_pairs(session: Session, article_ids: Sequence[uuid.UUID]) -> set[P
     return separated(([e["article_ids"] for e in events], unrelated) for events, unrelated in rows)
 
 
+def _section(url: str) -> str:
+    """The directories of an article's address, without the article's own slug.
+
+    `/meinung/kommentar/` or `/opinions/chroniques/` is a publisher's own
+    statement about what kind of piece it is, and it costs nothing to pass.
+    """
+    parts = [p for p in urlsplit(url).path.split("/") if p]
+    return "/" + "/".join(parts[:-1]) + "/" if len(parts) > 1 else "/"
+
+
 def _article_tag(
     tag: str,
     handle: str,
     article: Article,
     settings: Settings,
     *,
-    founded_at: datetime | None = None,
+    founding_span: tuple[datetime, datetime] | None = None,
 ) -> str:
     published = article.published_at
     when = f'published="{published:%Y-%m-%d %H:%M}"' if published else 'published="unknown"'
-    if founded_at is not None and published is not None:
-        # Stated rather than left to the model's date arithmetic: the policy
-        # turns on the first 48 hours after the founding coverage.
-        hours = (published - founded_at).total_seconds() / 3600
-        when += f' hours_after_founding="{hours:+.0f}"'
+    if founding_span is not None and published is not None:
+        # Stated rather than left to the model's date arithmetic. Both ends,
+        # because an occasion that runs for days -- a three-day Ständerat
+        # debate -- is founded at its start and concluded at its end: counted
+        # from the earliest founding article alone, the debate's own decisions
+        # read as a new step two days later.
+        first, latest = founding_span
+        when += (
+            f' hours_after_first_founding="{(published - first).total_seconds() / 3600:+.0f}"'
+            f' hours_after_latest_founding="{(published - latest).total_seconds() / 3600:+.0f}"'
+        )
     teaser = " ".join((article.teaser or "").split())[: settings.confirm_teaser_chars]
     return (
         f'<{tag} id="{handle}" newsroom="{xml_text(article.outlet.name)}" '
-        f'language="{article.language.value}" {when}>\n'
+        f'language="{article.language.value}" section="{xml_text(_section(article.url))}" '
+        f"{when}>\n"
         f"<headline>{xml_text(article.title)}</headline>\n"
         f"<teaser>{xml_text(teaser)}</teaser>\n</{tag}>"
     )
@@ -344,7 +362,7 @@ def check_attachments(
     if not ask:
         return known
     dated = [a.published_at for a in anchors if a.published_at is not None]
-    founded_at = min(dated) if dated else None
+    founding_span = (min(dated), max(dated)) if dated else None
     founding = handles_for(anchors, "f")
     handles = handles_for(ask, "c")
     template, version = load_prompt(ATTACH_PROMPT)
@@ -354,7 +372,7 @@ def check_attachments(
             _article_tag("article", h, a, settings) for h, a in zip(founding, anchors, strict=True)
         ),
         candidates="\n".join(
-            _article_tag("candidate", h, a, settings, founded_at=founded_at)
+            _article_tag("candidate", h, a, settings, founding_span=founding_span)
             for h, a in zip(handles, ask, strict=True)
         ),
     )

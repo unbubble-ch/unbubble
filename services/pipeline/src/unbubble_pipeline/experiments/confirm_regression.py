@@ -87,7 +87,9 @@ def run_events(session: Any, client: LlmClient, path: Path) -> Counter[str]:
     return tally
 
 
-def run_attachments(session: Any, client: LlmClient, path: Path) -> Counter[str]:
+def run_attachments(
+    session: Any, client: LlmClient, path: Path, *, show: bool = False
+) -> Counter[str]:
     settings = get_settings()
     rows = list(csv.DictReader(path.open()))
     tally: Counter[str] = Counter()
@@ -117,6 +119,8 @@ def run_attachments(session: Any, client: LlmClient, path: Path) -> Counter[str]
             tally["same_relation" if got == r["relation"] else "other_relation"] += 1
             member_label, member_got = r["relation"] == confirm.MEMBER, got == confirm.MEMBER
             tally["member_agrees" if member_label == member_got else "member_disagrees"] += 1
+            if show and got != r["relation"]:
+                print(f"  {r['relation']:>15} -> {got}: [{case}] {r['candidate_title']}")
     return tally
 
 
@@ -124,6 +128,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--events", action="store_true")
     parser.add_argument("--attachments", action="store_true")
+    parser.add_argument("--show", action="store_true", help="list every candidate judged otherwise")
     args = parser.parse_args()
     both = not (args.events or args.attachments)
     client = CountingClient(get_settings())
@@ -132,7 +137,8 @@ def main() -> None:
             if args.events or both:
                 print("events:", dict(run_events(session, client, EVENTS_CSV)))
             if args.attachments or both:
-                print("attachments:", dict(run_attachments(session, client, ATTACHMENTS_CSV)))
+                tally = run_attachments(session, client, ATTACHMENTS_CSV, show=args.show)
+                print("attachments:", dict(tally))
         finally:
             session.rollback()
     print(f"calls {CountingClient.calls}, USD {CountingClient.usd:.4f}")
