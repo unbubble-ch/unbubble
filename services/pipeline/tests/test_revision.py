@@ -115,7 +115,7 @@ class _Policy:
 def _quiet_prompting(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     monkeypatch.setattr(revision.prompting, "coverage_summary", lambda _s: ("Abdeckung", {"de"}))
     monkeypatch.setattr(revision.prompting, "render_extracts", lambda _snap: "Extrakte")
-    monkeypatch.setattr(revision, "policy_for", lambda _settings: _Policy())
+    monkeypatch.setattr(revision, "prompt_set", lambda: _Policy())
     monkeypatch.setattr(revision, "system_prompt", lambda _kind: "system")
 
 

@@ -205,43 +205,47 @@ def test_full_text_is_capped() -> None:
 
 def test_extraction_waits_for_pending_retrieval() -> None:
     from unbubble_core.enums import FulltextStatus
-    from unbubble_pipeline.synthesis.stage1 import needs_extraction
+    from unbubble_pipeline.synthesis.stage1 import needs_basic_extraction
 
     article = Article(title="Titel", fulltext_status=FulltextStatus.PENDING)
-    assert not needs_extraction(article)
+    assert not needs_basic_extraction(article)
     article.fulltext_status = FulltextStatus.TEASER_ONLY
-    assert needs_extraction(article)
+    assert needs_basic_extraction(article)
 
 
 def test_extraction_refreshes_when_fulltext_arrives_or_changes() -> None:
     from unbubble_core.enums import FulltextStatus
     from unbubble_core.models import ArticleContent
-    from unbubble_pipeline.synthesis.stage1 import input_metadata, needs_extraction
+    from unbubble_pipeline.synthesis.stage1 import input_metadata, needs_basic_extraction
 
     article = Article(title="Titel", teaser="Teaser", fulltext_status=FulltextStatus.TEASER_ONLY)
     article.extraction = {"input": input_metadata(article)}
-    assert not needs_extraction(article)
+    assert not needs_basic_extraction(article)
     article.fulltext_status = FulltextStatus.FETCHED
     article.content = ArticleContent(fulltext="Complete body")
-    assert needs_extraction(article)
+    assert needs_basic_extraction(article)
     article.extraction = {"input": input_metadata(article)}
-    assert not needs_extraction(article)
+    assert not needs_basic_extraction(article)
     article.content.fulltext += " More text"
-    assert needs_extraction(article)
+    assert needs_basic_extraction(article)
     article.content = None
     article.fulltext_status = FulltextStatus.PURGED
-    assert not needs_extraction(article)
+    assert not needs_basic_extraction(article)
 
 
 def test_legacy_extraction_refresh_and_truncation_scope() -> None:
     from unbubble_core.enums import FulltextStatus
     from unbubble_core.models import ArticleContent
-    from unbubble_pipeline.synthesis.stage1 import MAX_BODY_CHARS, input_metadata, needs_extraction
+    from unbubble_pipeline.synthesis.stage1 import (
+        MAX_BODY_CHARS,
+        input_metadata,
+        needs_basic_extraction,
+    )
 
     article = Article(title="Titel", fulltext_status=FulltextStatus.FETCHED)
     article.content = ArticleContent(fulltext="x" * (MAX_BODY_CHARS + 1))
     article.extraction = {"frame": "legacy"}
-    assert needs_extraction(article)
+    assert needs_basic_extraction(article)
     assert input_metadata(article)["truncated"] is True
 
 
@@ -649,6 +653,8 @@ class TestPromptVersions:
         healthy and report a version nothing reads, which is worse than not
         watching at all.
         """
+        import hashlib
+
         from unbubble_core.llm.prompts import load_prompt
         from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
         from unbubble_pipeline.synthesis import policy, stage1
@@ -660,13 +666,18 @@ class TestPromptVersions:
         assert synthesis_prompt.observe_fn is not None
         synthesis = synthesis_prompt.observe_fn()
         assert synthesis.value == stage2.current_prompt_version()
-        parts = synthesis.value.split("+")
-        assert parts == [
-            load_prompt(stage2.PROMPT)[1],
-            load_prompt(stage2.PERSPECTIVE_PROMPT)[1],
-            load_prompt(policy.DEBATE_PROMPT)[1],
-            stage2.INPUT_POLICY_VERSION,
-        ], "every Stage 2 prompt, in order: event, perspective, debate"
+        material = "|".join(
+            [
+                load_prompt(stage2.EVENT_PROMPT)[1],
+                load_prompt(policy.EVIDENCE_PROMPT)[1],
+                load_prompt(stage2.PERSPECTIVE_PROMPT)[1],
+                load_prompt(stage2.DEBATE_PROMPT)[1],
+                stage2.INPUT_POLICY_VERSION,
+            ]
+        )
+        assert synthesis.value == hashlib.sha256(material.encode()).hexdigest()[:32], (
+            "every Stage 2 prompt, in order: event, framing evidence, perspective, debate"
+        )
 
     def test_the_two_stages_are_separate_assets(self) -> None:
         """Stage 1 runs a model call per *article*, so marking it stale whenever

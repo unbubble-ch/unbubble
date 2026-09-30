@@ -26,7 +26,7 @@ from unbubble_core.llm.schemas import ArticlePerspective, PerspectiveParagraph
 from unbubble_core.models import Story
 from unbubble_core.text import detect
 from unbubble_pipeline.synthesis.ledger import record
-from unbubble_pipeline.synthesis.policy import SYSTEM, ReleasePolicy
+from unbubble_pipeline.synthesis.policy import SYSTEM, PromptSet
 from unbubble_pipeline.synthesis.prompting import LANGUAGE_NAMES, terms_of
 
 log = structlog.get_logger(__name__)
@@ -74,7 +74,7 @@ def perspectives_for(
     language: Language,
     client: LlmClient,
     settings: Settings,
-    policy: ReleasePolicy,
+    prompts: PromptSet,
     *,
     prompt_version: str | None = None,
     reused: list[PerspectiveParagraph] | None = None,
@@ -119,7 +119,7 @@ def perspectives_for(
     digests: dict[tuple[str, bool], str] = {}
 
     def call(slug: str, kind: bool, entries: list[dict[str, Any]]) -> _Outcome:
-        request = policy.perspective_request(slug, entries, language)
+        request = prompts.perspective_request(slug, entries, language)
         if request is None:
             return slug, kind, None, None, ValueError("No usable framing evidence"), None
         digests[(slug, kind)] = request.digest
@@ -239,7 +239,7 @@ def perspectives_for(
             of_kind = [e for e in entries if bool(e.get("is_commentary")) is kind]
             if not of_kind:
                 continue
-            request = policy.perspective_request(slug, of_kind, language)
+            request = prompts.perspective_request(slug, of_kind, language)
             previous = earlier.get((slug, kind, request.digest)) if request is not None else None
             if previous is not None:
                 copied.append(previous)

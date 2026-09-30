@@ -30,9 +30,8 @@ def _digest(*names: str) -> DataVersion:
     """One version over several prompt files, in the order given.
 
     The names come from the stage modules rather than being written out here,
-    so switching a stage to a different prompt -- `synthesis` to
-    `synthesis_alpha`, which a setting already does -- cannot leave this
-    watching a file the pipeline no longer reads.
+    so pointing a stage at a different prompt file cannot leave this watching
+    a file the pipeline no longer reads.
     """
     return DataVersion("+".join(load_prompt(name)[1] for name in names))
 
@@ -45,10 +44,11 @@ def extract_prompt() -> DataVersion:
 
 @observable_source_asset(group_name=GROUP)
 def synthesis_prompt() -> DataVersion:
-    """Stage 2's prompts -- the main call and the per-newsroom paragraphs.
+    """Stage 2's prompts -- the main call, the per-newsroom paragraphs and the
+    framing findings those paragraphs are written from.
 
-    Both, because a synthesis is not complete without its perspectives: an empty
-    Perspektiven section is a hard validation failure, so a change to either file
-    changes the artefact.
+    All of them, because a synthesis is not complete without its perspectives:
+    an empty Perspektiven section is a hard validation failure, so a change to
+    any of the files changes the artefact.
     """
     return DataVersion(stage2.current_prompt_version())

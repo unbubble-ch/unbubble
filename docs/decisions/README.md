@@ -40,3 +40,4 @@ still need a decision or a verification. Each of those should end up here.
 | [0021](0021-story-coherence.md) | What a story may hold, and how an operator repairs one that holds too much | proposed |
 | [0022](0022-confirm-membership.md) | A language model confirms story membership; short-cycle reactions are members | proposed — implemented behind two settings, off |
 | [0023](0023-article-kind.md) | Every article gets a kind: report, perspective or discard; only reports found stories, perspectives link and debate, discard goes nowhere | proposed — the kind is collected behind `classify_kind`, read by nothing yet |
+| [0024](0024-launch-on-the-alpha-prompts.md) | The public launch writes with the private-alpha prompts; the release policy chooses only the publication gate | accepted |

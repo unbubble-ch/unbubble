@@ -15,7 +15,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from unbubble_core.config import Settings, get_settings
+from unbubble_core.config import Settings
 from unbubble_core.enums import FulltextStatus, Language
 from unbubble_core.headlines import missing as missing_headlines
 from unbubble_core.headlines import usable as usable_headlines
@@ -90,7 +90,7 @@ def pending_articles(session: Session, limit: int) -> list[Article]:
     ).unique()
     selected = []
     for article in candidates:
-        if needs_extraction(article, get_settings()):
+        if needs_extraction(article):
             selected.append(article)
             if len(selected) >= limit:
                 break
@@ -159,9 +159,9 @@ def input_metadata(article: Article) -> dict[str, str | bool]:
     }
 
 
-def needs_extraction(article: Article, settings: Settings | None = None) -> bool:
-    """Whether either the basic extract or private-alpha framing needs work."""
-    return needs_basic_extraction(article) or needs_framing(article, settings)
+def needs_extraction(article: Article) -> bool:
+    """Whether either the basic extract or the framing findings need work."""
+    return needs_basic_extraction(article) or needs_framing(article)
 
 
 def needs_basic_extraction(article: Article) -> bool:
@@ -175,9 +175,9 @@ def needs_basic_extraction(article: Article) -> bool:
     return article.extraction.get("input") != input_metadata(article)
 
 
-def needs_framing(article: Article, settings: Settings | None) -> bool:
+def needs_framing(article: Article) -> bool:
     """Select a bounded framing repair without repeating the basic extract."""
-    if not settings or settings.release_policy != "private_alpha" or not article.extraction:
+    if not article.extraction:
         return False
     if article.fulltext_status in (FulltextStatus.PENDING, FulltextStatus.PURGED):
         return False
@@ -202,7 +202,7 @@ def extract_one(session: Session, article: Article, client: LlmClient, settings:
     if article.fulltext_status == FulltextStatus.PENDING:
         return False
     if article.extraction and not needs_basic_extraction(article):
-        if needs_framing(article, settings):
+        if needs_framing(article):
             from unbubble_pipeline.synthesis.framing import enrich
 
             return enrich(session, article, client, settings)
@@ -257,10 +257,11 @@ def extract_one(session: Session, article: Article, client: LlmClient, settings:
     if source["truncated"]:
         article.extraction = {**article.extraction, "omissions": []}
     fill_missing_headlines(article, client, model, session)
-    if settings.release_policy == "private_alpha":
-        from unbubble_pipeline.synthesis.framing import enrich
+    # The framing findings are what a newsroom's card is written from, so an
+    # article is not fully read until they exist.
+    from unbubble_pipeline.synthesis.framing import enrich
 
-        enrich(session, article, client, settings)
+    enrich(session, article, client, settings)
     return True
 
 

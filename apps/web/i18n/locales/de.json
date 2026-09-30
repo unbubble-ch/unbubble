@@ -918,10 +918,6 @@
           "title": "Einordnung aus den Belegen",
           "desc": "Formt aus den gesammelten Belegen die Einordnung, die neben dem Artikel steht."
         },
-        "perspective": {
-          "title": "Einordnung einer Redaktion",
-          "desc": "Schreibt den kurzen Absatz neben einem Artikel, ohne die anderen Artikel der Story zu kennen."
-        },
         "review": {
           "title": "Qualitätskontrolle",
           "desc": "Prüft alle drei Sprachfassungen gegen die Quellen und sagt, was ein Mensch ansehen muss."
@@ -938,13 +934,9 @@
           "title": "Internetadresse einer Story",
           "desc": "Benennt das Ereignis in wenigen Wörtern. Daraus entsteht die dauerhafte Adresse der Story."
         },
-        "synthesis": {
+        "synthesis_alpha": {
           "title": "Vergleichstext",
           "desc": "Schreibt «Worum es geht», «Was auffällt» und «Was fehlt» für eine Story, je einmal pro Sprache."
-        },
-        "synthesis_alpha": {
-          "title": "Vergleichstext, Testphase",
-          "desc": "Die Variante des Vergleichstexts für die geschlossene Testphase, ohne Einordnungen."
         },
         "translate_headline": {
           "title": "Schlagzeile übersetzen",

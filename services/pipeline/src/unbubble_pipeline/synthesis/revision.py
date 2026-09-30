@@ -37,7 +37,7 @@ from unbubble_core.llm.schemas import ArticlePerspective, PerspectiveParagraph, 
 from unbubble_core.models import Story, Synthesis
 from unbubble_pipeline.synthesis import guardrails, persist, prompting
 from unbubble_pipeline.synthesis.ledger import record
-from unbubble_pipeline.synthesis.policy import SYSTEM, policy_for, system_prompt
+from unbubble_pipeline.synthesis.policy import SYSTEM, prompt_set, system_prompt
 from unbubble_pipeline.synthesis.triage import Issue
 
 log = structlog.get_logger(__name__)
@@ -158,13 +158,13 @@ def _revise_card(
     settings: Settings,
 ) -> PerspectiveParagraph | None:
     """One card, revised in the conversation that wrote it. None keeps the old card."""
-    policy = policy_for(settings)
+    prompts = prompt_set()
     entries = [
         e
         for e in snapshot["outlets"].get(card.outlet_slug, [])
         if bool(e.get("is_commentary")) is card.is_commentary
     ]
-    request = policy.perspective_request(card.outlet_slug, entries, language) if entries else None
+    request = prompts.perspective_request(card.outlet_slug, entries, language) if entries else None
     if request is None:
         return None
     model = f"openai/{settings.model_synthesis}"
@@ -216,10 +216,9 @@ def _revise_body(
     None on provider trouble, which is recorded where the asset counts it.
     """
     model = f"openai/{settings.model_synthesis}"
-    policy = policy_for(settings)
     coverage, _covered = prompting.coverage_summary(story)
     user = render(
-        policy.synthesis_template(story.kind),
+        prompt_set().synthesis_template(story.kind),
         target_language=language.value,
         target_language_name=prompting.LANGUAGE_NAMES[language],
         coverage_summary=coverage,

@@ -918,10 +918,6 @@
           "title": "Analyse à partir des indices",
           "desc": "Transforme les indices relevés en l'analyse affichée à côté de l'article."
         },
-        "perspective": {
-          "title": "Analyse d'une rédaction",
-          "desc": "Rédige le court paragraphe placé à côté d'un article, sans connaître les autres articles du sujet."
-        },
         "review": {
           "title": "Contrôle qualité",
           "desc": "Vérifie les trois versions linguistiques contre les sources et dit ce qu'une personne doit regarder."
@@ -938,13 +934,9 @@
           "title": "Adresse internet d'un sujet",
           "desc": "Nomme l'événement en quelques mots. L'adresse permanente du sujet en découle."
         },
-        "synthesis": {
+        "synthesis_alpha": {
           "title": "Texte de comparaison",
           "desc": "Rédige « De quoi il s'agit », « Ce qui frappe » et « Ce qui manque », une fois par langue."
-        },
-        "synthesis_alpha": {
-          "title": "Texte de comparaison, phase de test",
-          "desc": "La variante du texte de comparaison pour la phase de test fermée, sans analyses."
         },
         "translate_headline": {
           "title": "Traduction d'un titre",

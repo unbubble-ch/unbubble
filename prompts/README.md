@@ -45,17 +45,15 @@ one the next run will use, even if nothing has been generated with it yet.
 | `classify_opinion.md` | `opinion.py` | report or opinion, for every fetched article, from headline, teaser and opening |
 | `classify_kind.md` | `article_kind.py` | report, perspective or discard, for every fetched article, from address, headline, teaser and opening; collected, read by nothing yet (decision 0023) |
 | `extract.md` | `synthesis/stage1.py` | Stage 1, per article: claims, frame, tone, quote, gists |
-| `synthesis.md` | `synthesis/policy.py` | Stage 2, per story per language: abstract, insight, blind spots, claims |
-| `perspective.md` | `synthesis/policy.py` | one newsroom's paragraph, written in isolation from the others |
 | `translate_headline.md` | `llm/translate.py` | one headline into one language, one slot per call |
 | `slug.md` | `slugs.py` | the permanent German URL slug, naming the event rather than an article |
 | `review.md` | `synthesis/triage.py` | the triage verdict: `block` and `note` issues per language, German summary |
 | `revise.md` | `synthesis/revision.py` | the user turn that continues the writer's conversation with the reviewer's quoted sentences; change those, nothing else |
 | `revise_perspective.md` | `synthesis/revision.py` | the same, for one perspective card in the conversation that wrote it |
-| `synthesis_alpha.md` | `synthesis/policy.py` | the private-alpha Stage 2 variant, no perspective cards |
+| `synthesis_alpha.md` | `synthesis/policy.py` | Stage 2, per story per language: headline, insight, shared facts, blind spots, claims; the newsroom cards come from `framing_perspective.md` |
 | `debate.md` | `synthesis/policy.py` | Stage 2 for a debate story: positions and arguments compared, not framings of an event |
 | `framing_evidence.md` | `synthesis/framing.py` | evidence before interpretation, per article |
-| `framing_perspective.md` | `synthesis/policy.py` | the reader-facing framing card |
+| `framing_perspective.md` | `synthesis/policy.py` | one newsroom's card, written from that article's framing findings alone |
 
 ## One language for instructions
 

@@ -11,7 +11,7 @@ version n+1; version n keeps its reviews so the two can be compared on numbers.
 This module is the coordinator only. Each step it calls is a module of its own,
 because they answer questions that change for different reasons:
 
-    policy       which prompts this release mode uses, and what they are shown
+    policy       which prompts Stage 2 asks, and what they are shown
     selection    which stories a batch spends itself on
     prompting    the frozen input snapshot and the prose built from it
     perspectives the per-newsroom paragraphs, one call each
@@ -34,12 +34,13 @@ from unbubble_pipeline.synthesis import guardrails, persist, prompting
 from unbubble_pipeline.synthesis.ledger import dead_letter, record
 from unbubble_pipeline.synthesis.perspectives import perspectives_for
 from unbubble_pipeline.synthesis.policy import (
+    DEBATE_PROMPT,
+    EVENT_PROMPT,
     INPUT_POLICY_VERSION,
     PERSPECTIVE_PROMPT,
-    PROMPT,
-    ReleasePolicy,
+    PromptSet,
     current_prompt_version,
-    policy_for,
+    prompt_set,
     system_prompt,
 )
 
@@ -47,12 +48,13 @@ log = structlog.get_logger(__name__)
 
 #: The prompt names and the version function are re-exported rather than moved
 #: out of reach: the Dagster observable source asset and the quality report ask
-#: "what version is Stage 2 producing", which is a question about the stage. That
-#: the answer depends on the release mode is this module's business, not theirs.
+#: "what version is Stage 2 producing", which is a question about the stage.
+#: Which files make up that version is `policy`'s business, not theirs.
 __all__ = [
+    "DEBATE_PROMPT",
+    "EVENT_PROMPT",
     "INPUT_POLICY_VERSION",
     "PERSPECTIVE_PROMPT",
-    "PROMPT",
     "current_prompt_version",
     "synthesise_story",
 ]
@@ -70,8 +72,8 @@ def synthesise_story(
         return {"skipped": 1}  # build_input logged the actual reason
 
     snapshot, sources = built
-    policy = policy_for(settings)
-    prompt_version = policy.prompt_version()
+    prompts = prompt_set()
+    prompt_version = prompts.prompt_version()
     coverage, covered_languages = prompting.coverage_summary(story)
     extracts = prompting.render_extracts(snapshot)
     checks = guardrails.Checks(
@@ -107,7 +109,7 @@ def synthesise_story(
             coverage=coverage,
             extracts=extracts,
             checks=checks,
-            policy=policy,
+            prompts=prompts,
             prompt_version=prompt_version,
             client=client,
             settings=settings,
@@ -126,7 +128,7 @@ def _synthesise_language(
     coverage: str,
     extracts: str,
     checks: guardrails.Checks,
-    policy: ReleasePolicy,
+    prompts: PromptSet,
     prompt_version: str,
     client: LlmClient,
     settings: Settings,
@@ -134,7 +136,7 @@ def _synthesise_language(
     """One language of one story, from the model call to the stored row."""
     model = f"openai/{settings.model_synthesis}"
     user = render(
-        policy.synthesis_template(story.kind),
+        prompts.synthesis_template(story.kind),
         target_language=language.value,
         target_language_name=prompting.LANGUAGE_NAMES[language],
         coverage_summary=coverage,
@@ -164,7 +166,7 @@ def _synthesise_language(
         language,
         client,
         settings,
-        policy,
+        prompts,
         prompt_version=prompt_version,
         reused=reused,
     )

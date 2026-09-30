@@ -359,6 +359,8 @@ Do NOT generate one language and translate. Instead:
 
 **Stage 2, per story, three calls** (Apertus 70B, one per output language): identical input each time, only the output language differs. Input: the story's Stage 1 extracts in their original languages (Apertus reads DE/FR/IT natively; original wording preserves nuance), plus outlet metadata and ratings with citations. Output: the synthesis in the target language plus the `claims` structure.
 
+**The prompts, as they run** ([decision 0024](decisions/0024-launch-on-the-alpha-prompts.md)): Stage 1 reads each article twice, once for the extract (`prompts/extract.md`) and once for its framing findings (`prompts/framing_evidence.md`). The main Stage 2 call is `prompts/synthesis_alpha.md`, or `prompts/debate.md` for a story of opinion pieces; each newsroom's paragraph is its own call, `prompts/framing_perspective.md`, written from that one article's findings and nothing else. There is one prompt set, `synthesis/policy.py`; the release policy chooses only whether a validated draft waits for a person (7.4), never what the model is asked.
+
 ### 7.2 Fixed output structure (enforced by prompt)
 
 1. **What it is about** (Worum es geht / De quoi il s'agit / Di cosa si tratta): 2-3 sentences of shared facts all outlets agree on.

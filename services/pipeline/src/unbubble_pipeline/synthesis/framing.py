@@ -1,4 +1,4 @@
-"""Persist source-scoped framing once per article for private-alpha synthesis."""
+"""Persist source-scoped framing findings once per article, for the newsroom cards."""
 
 from dataclasses import dataclass
 

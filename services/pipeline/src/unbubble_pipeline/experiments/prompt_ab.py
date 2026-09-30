@@ -48,8 +48,6 @@ def run(arm: str, sample_path: str, out_path: str) -> None:
     from unbubble_pipeline.synthesis.stage1 import extract_one
 
     settings = get_settings()
-    if settings.release_policy != "private_alpha":
-        raise SystemExit("set UNBUBBLE_RELEASE_POLICY=private_alpha: it is what production runs")
     client = LlmClient(settings)
     factory = get_session_factory()
     out = Path(out_path).open("w", encoding="utf-8")  # noqa: SIM115  # held for the whole run

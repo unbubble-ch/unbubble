@@ -918,10 +918,6 @@
           "title": "Analisi dagli indizi",
           "desc": "Trasforma gli indizi raccolti nell'analisi che compare accanto all'articolo."
         },
-        "perspective": {
-          "title": "Analisi di una redazione",
-          "desc": "Scrive il breve paragrafo accanto a un articolo, senza conoscere gli altri articoli della storia."
-        },
         "review": {
           "title": "Controllo qualità",
           "desc": "Verifica le tre versioni linguistiche contro le fonti e dice che cosa deve guardare una persona."
@@ -938,13 +934,9 @@
           "title": "Indirizzo internet di una storia",
           "desc": "Nomina l'evento in poche parole. Da lì nasce l'indirizzo permanente della storia."
         },
-        "synthesis": {
+        "synthesis_alpha": {
           "title": "Testo di confronto",
           "desc": "Scrive «Di che cosa si tratta», «Che cosa colpisce» e «Che cosa manca», una volta per lingua."
-        },
-        "synthesis_alpha": {
-          "title": "Testo di confronto, fase di test",
-          "desc": "La variante del testo di confronto per la fase di test chiusa, senza analisi."
         },
         "translate_headline": {
           "title": "Traduzione di un titolo",

@@ -436,7 +436,7 @@ export function aiMarkdown(report: AiReport | null, locale: Locale, site: string
   // ones most likely to want the wording.
   const rows = (node(locale, 'ai.wo.rows') as { what: string, who: string, group: string }[]) ?? []
   const byName = new Map((report?.prompts ?? []).map(p => [p.name, p]))
-  // `extract.md` backs three rows and `synthesis.md` two, so the text goes in
+  // `extract.md` backs three rows and `synthesis_alpha.md` two, so the text goes in
   // once, under the first step that uses it; later rows name it instead.
   const printed = new Set<string>()
   let group = ''

@@ -3,7 +3,11 @@
 The private-alpha policy deliberately auto-publishes technically validated
 drafts. Model review objections and outages are recorded, not publication
 blockers. Explicit operator holds/retractions and invalid generation remain
-blocked. The default `reviewed` policy is unchanged.
+blocked. The default `reviewed` policy holds every draft for a person instead.
+
+The policy chooses only the publication gate. Which prompts write a story does
+not depend on it: the public launch writes with the prompts described under
+"Framing workflow" below (decision 0024).
 
 ## Local setup
 
@@ -29,9 +33,10 @@ Automated triage cannot revive it. No public unpublish endpoint is exposed.
 
 ## Framing workflow
 
-Private alpha uses `framing_evidence` on retrieved source text, followed by
-`framing_perspective` for isolated outlet cards and `synthesis_alpha` for
-the comparison/gaps. The latter receives framing observations and sourced
+Every story, under either policy, uses `framing_evidence` on retrieved source
+text, followed by `framing_perspective` for isolated outlet cards and
+`synthesis_alpha` (or `debate`, for a story of opinion pieces) for the
+comparison/gaps. The latter receives framing observations and sourced
 ownership/position context across articles, rather than merely repeating the
 language-region map. Static prompt prefixes and language-last rendering retain
 cross-language prompt-cache compatibility.

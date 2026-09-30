@@ -190,7 +190,11 @@ class Settings(BaseSettings):
     #: Telegram queue and clean reviews publish automatically. A missing env
     #: var must never silently opt a deployment into publication.
     review_auto_publish: bool = False
-    # Explicit opt-in: advisory LLM reviews must not gate private-alpha release.
+    #: The publication gate, and nothing else: which prompts write a story does
+    #: not depend on it (docs/decisions/0024). `reviewed` holds a validated draft
+    #: for a person unless `review_auto_publish` is on; `private_alpha` releases
+    #: it and keeps the model review advisory. Explicit opt-in, so a missing
+    #: variable can never make a deployment publish on its own.
     release_policy: Literal["reviewed", "private_alpha"] = "reviewed"
     #: Stories triaged per synthesise run.
     review_batch_size: int = 100

@@ -28,8 +28,8 @@ def test_a_prompt_is_served_verbatim_with_the_digest_that_traces_it() -> None:
     a summarised or reflowed prompt beside a digest of the real one would make
     that lookup silently wrong.
     """
-    synthesis = next(p for p in _prompts() if p.name == "synthesis")
-    text, digest = load_prompt("synthesis")
+    synthesis = next(p for p in _prompts() if p.name == "synthesis_alpha")
+    text, digest = load_prompt("synthesis_alpha")
     assert synthesis.text == text
     assert synthesis.digest == digest
 
@@ -43,14 +43,14 @@ def test_an_undescribed_prompt_is_still_served() -> None:
     """
     from unbubble_api.routers import ai
 
-    with_unknown = sorted([*prompt_names(), "synthesis"])
+    with_unknown = sorted([*prompt_names(), "synthesis_alpha"])
     original = ai.prompt_names
     try:
         ai.prompt_names = lambda: with_unknown  # type: ignore[assignment]
         names = [p.name for p in _prompts()]
     finally:
         ai.prompt_names = original  # type: ignore[assignment]
-    assert names.count("synthesis") >= 1
+    assert names.count("synthesis_alpha") >= 1
 
 
 def test_models_name_the_jobs_that_decide_what_a_reader_sees() -> None:

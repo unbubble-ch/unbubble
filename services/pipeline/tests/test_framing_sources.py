@@ -6,7 +6,6 @@ from xml.etree import ElementTree
 import pytest
 from pydantic import ValidationError
 
-from unbubble_core.config import Settings
 from unbubble_core.enums import AnalysisScope, FulltextStatus
 from unbubble_core.models import Article, ArticleContent
 from unbubble_pipeline.synthesis.framing import (
@@ -76,15 +75,14 @@ def test_existing_failed_framing_gets_one_bounded_repair() -> None:
             "framing_prompt_version": "current",
         },
     )
-    settings = Settings(release_policy="private_alpha")
     # The prompt digest is environment-independent but intentionally not copied
     # into this fixture; a stale prompt is also a valid reason to repair.
-    assert needs_framing(item, settings)
+    assert needs_framing(item)
     item.extraction["framing_attempts"] = 1
     from unbubble_core.llm.prompts import load_prompt
 
     item.extraction["framing_prompt_version"] = load_prompt("framing_evidence")[1]
-    assert not needs_framing(item, settings)
+    assert not needs_framing(item)
 
 
 def test_representative_prefers_available_full_text_over_first_entry() -> None:
