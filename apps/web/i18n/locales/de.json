@@ -773,11 +773,6 @@
           "what": "Rubriken, Erklärungen, diese Seite.",
           "who": "Von Hand geschrieben.",
           "group": "none"
-        },
-        {
-          "what": "Auswertungen und Versuche.",
-          "who": "Vier weitere Anweisungen laufen nur, wenn wir messen, wie gut die Einordnungen sind. Sie prüfen eine vorgeschlagene Einordnung gegen den vollständigen Artikel, korrigieren einzelne beanstandete Stellen und suchen Blickwinkel, die in einer Sammlung von Artikeln fehlen. Für eine veröffentlichte Story läuft davon nichts.",
-          "group": "eval"
         }
       ],
       "marks": "Wo ein Modell den Text geschrieben hat, steht ein kleines Zeichen «KI». Auf der Startseite fehlt es. Dort stünde es auf fast jeder Kachel, und ein Hinweis, der überall steht, unterscheidet nichts mehr.",
@@ -807,10 +802,6 @@
         "none": {
           "title": "Ohne Modell",
           "note": "Gezählt, nachgeschlagen oder von Hand geschrieben."
-        },
-        "eval": {
-          "title": "Nur in Auswertungen",
-          "note": "Läuft nie für eine veröffentlichte Story."
         }
       },
       "instructions": [
@@ -923,25 +914,9 @@
           "title": "Belege für die Darstellung",
           "desc": "Sammelt die Stellen, an denen sich die Sichtweise eines Artikels zeigt, bevor jemand sie deutet."
         },
-        "framing_gaps": {
-          "title": "Lücken im Material",
-          "desc": "Sucht Blickwinkel, die in einer Sammlung von Artikeln gar nicht vorkommen. Läuft nur in Auswertungen."
-        },
         "framing_perspective": {
           "title": "Einordnung aus den Belegen",
           "desc": "Formt aus den gesammelten Belegen die Einordnung, die neben dem Artikel steht."
-        },
-        "framing_repair_card": {
-          "title": "Gezielte Korrektur",
-          "desc": "Korrigiert genau die beanstandeten Stellen einer Einordnung. Läuft nur in Auswertungen."
-        },
-        "framing_verify_card": {
-          "title": "Gegenprüfung einer Einordnung",
-          "desc": "Prüft eine vorgeschlagene Einordnung gegen den vollständigen Artikel. Läuft nur in Auswertungen."
-        },
-        "framing_verify_evidence": {
-          "title": "Gegenprüfung der Belege",
-          "desc": "Prüft jeden einzelnen Beleg gegen den Artikel. Läuft nur in Auswertungen."
         },
         "perspective": {
           "title": "Einordnung einer Redaktion",

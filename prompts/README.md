@@ -56,12 +56,6 @@ one the next run will use, even if nothing has been generated with it yet.
 | `debate.md` | `synthesis/policy.py` | Stage 2 for a debate story: positions and arguments compared, not framings of an event |
 | `framing_evidence.md` | `synthesis/framing.py` | evidence before interpretation, per article |
 | `framing_perspective.md` | `synthesis/policy.py` | the reader-facing framing card |
-| `framing_verify_card.md` | `experiments/framing_eval.py` | fact-check of a proposed card against the whole source |
-| `framing_verify_evidence.md` | `experiments/framing_eval.py` | independent check of the findings |
-| `framing_repair_card.md` | `experiments/framing_eval.py` | one targeted correction, not a reinterpretation |
-| `framing_gaps.md` | `experiments/framing_eval.py` | what the collected coverage leaves unexplored |
-
-The last four run only in the framing experiment.
 
 ## One language for instructions
 

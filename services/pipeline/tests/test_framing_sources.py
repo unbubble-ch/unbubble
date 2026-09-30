@@ -1,10 +1,25 @@
 import re
+from types import SimpleNamespace
+from typing import Any
 from xml.etree import ElementTree
+
+import pytest
+from pydantic import ValidationError
 
 from unbubble_core.config import Settings
 from unbubble_core.enums import AnalysisScope, FulltextStatus
 from unbubble_core.models import Article, ArticleContent
-from unbubble_pipeline.synthesis.framing import MAX_FRAMING_BODY_CHARS, framing_source
+from unbubble_pipeline.synthesis.framing import (
+    MAX_FRAMING_BODY_CHARS,
+    framing_source,
+    source_risk,
+)
+from unbubble_pipeline.synthesis.framing_inputs import (
+    Evidence,
+    Finding,
+    profile_for,
+    validate_references,
+)
 from unbubble_pipeline.synthesis.prompting import render_extracts, representative_with_framing
 from unbubble_pipeline.synthesis.stage1 import needs_framing
 
@@ -211,3 +226,57 @@ def test_the_headline_is_paragraph_zero_for_findings_and_terms() -> None:
         evidence, ["Der Entscheid wird vertagt."], "Bundesrat knickt ein"
     )
     assert [t.text for t in kept] == ["knickt ein"] and dropped == 0
+
+
+def test_only_a_standalone_excerpt_marker_signals_a_page_cut() -> None:
+    assert source_risk("Opening paragraph\n[…]\nRelated story")
+    assert source_risk("Opening\n[...]\nRelated story")
+    assert source_risk("The speaker said […] and continued the quotation.") is None
+    assert source_risk("The speaker said [...] and continued the quotation.") is None
+    assert source_risk("The official said … then clarified the point.") is None
+
+
+def finding() -> dict[str, Any]:
+    return {
+        "lens": "certainty",
+        "voice": "company",
+        "treatment": "neutral_attribution",
+        "observation": "Necessity attributed to management",
+        "paragraphs": [1],
+        "strength": "moderate",
+        "counterevidence": "Union criticism",
+        "counter_paragraphs": [2],
+    }
+
+
+def test_findings_require_attribution_and_counterevidence() -> None:
+    payload = finding()
+    payload.pop("treatment")
+    with pytest.raises(ValidationError):
+        Finding.model_validate(payload)
+
+
+def test_counterevidence_references_are_checked() -> None:
+    evidence = Evidence(findings=[Finding(**finding())], limits="Text only")
+    validate_references(evidence, 2)
+    with pytest.raises(ValueError, match="nonexistent paragraph"):
+        validate_references(evidence, 1)
+
+
+def test_lenses_do_not_accept_an_invented_ideology_score() -> None:
+    payload = {**finding(), "lean": "left"}
+    with pytest.raises(ValidationError):
+        Finding.model_validate(payload)
+
+
+def test_unsourced_ownership_is_not_supplied_to_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("unbubble_pipeline.synthesis.framing_inputs.bucket_of", lambda *_: None)
+    outlet = SimpleNamespace(
+        name="Test",
+        language=SimpleNamespace(value="de"),
+        ratings=[],
+        newsroom=SimpleNamespace(owner=SimpleNamespace(source_url=None)),
+    )
+    profile = profile_for(outlet, None)
+    assert profile["ownership"] == {"status": "unsourced; omitted"}
+    assert profile["funding_breakdown"] == "unknown"

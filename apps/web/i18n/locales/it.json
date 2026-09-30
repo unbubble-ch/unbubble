@@ -773,11 +773,6 @@
           "what": "Rubriche, spiegazioni, questa pagina.",
           "who": "Scritte a mano.",
           "group": "none"
-        },
-        {
-          "what": "Valutazioni e prove.",
-          "who": "Altre quattro istruzioni vengono eseguite solo quando misuriamo quanto sono buone le analisi. Verificano un'analisi proposta contro l'articolo intero, correggono i singoli punti contestati e cercano gli angoli assenti da un insieme di articoli. Per una storia pubblicata non ne gira nessuna.",
-          "group": "eval"
         }
       ],
       "marks": "Dove un modello ha scritto il testo compare un piccolo segno «IA». Sulla pagina iniziale manca. Lì starebbe su quasi ogni riquadro, e un'indicazione che sta ovunque non distingue più nulla.",
@@ -807,10 +802,6 @@
         "none": {
           "title": "Senza modello",
           "note": "Contato, consultato o scritto a mano."
-        },
-        "eval": {
-          "title": "Solo nelle valutazioni",
-          "note": "Non viene mai eseguita per una storia pubblicata."
         }
       },
       "instructions": [
@@ -923,25 +914,9 @@
           "title": "Indizi di inquadratura",
           "desc": "Raccoglie i passaggi in cui emerge il punto di vista di un articolo, prima di ogni interpretazione."
         },
-        "framing_gaps": {
-          "title": "Angoli assenti",
-          "desc": "Cerca i punti di vista che non compaiono in un insieme di articoli. Gira solo nelle valutazioni."
-        },
         "framing_perspective": {
           "title": "Analisi dagli indizi",
           "desc": "Trasforma gli indizi raccolti nell'analisi che compare accanto all'articolo."
-        },
-        "framing_repair_card": {
-          "title": "Correzione mirata",
-          "desc": "Corregge esattamente i punti contestati di un'analisi. Gira solo nelle valutazioni."
-        },
-        "framing_verify_card": {
-          "title": "Controprova di un'analisi",
-          "desc": "Verifica un'analisi proposta contro l'articolo intero. Gira solo nelle valutazioni."
-        },
-        "framing_verify_evidence": {
-          "title": "Controprova degli indizi",
-          "desc": "Verifica ogni singolo indizio contro l'articolo. Gira solo nelle valutazioni."
         },
         "perspective": {
           "title": "Analisi di una redazione",

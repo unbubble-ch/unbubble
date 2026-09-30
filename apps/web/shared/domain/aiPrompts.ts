@@ -30,7 +30,5 @@ export const ROW_PROMPTS: readonly (readonly string[])[] = [
   [], // Zeitraum, Anzahl Artikel und Redaktionen
   [], // Die politische Einstufung
   [], // Die Qualitätsbewertung
-  [], // Rubriken, Erklärungen, diese Seite
-  // Auswertungen und Versuche: the four that never run for a published story.
-  ['framing_verify_card', 'framing_verify_evidence', 'framing_repair_card', 'framing_gaps']
+  [] // Rubriken, Erklärungen, diese Seite
 ]

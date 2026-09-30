@@ -773,11 +773,6 @@
           "what": "Rubriques, explications, cette page.",
           "who": "Écrites à la main.",
           "group": "none"
-        },
-        {
-          "what": "Évaluations et essais.",
-          "who": "Quatre autres instructions ne s'exécutent que lorsque nous mesurons la qualité des analyses. Elles vérifient une analyse proposée contre l'article entier, corrigent les points contestés un à un et cherchent les angles absents d'un ensemble d'articles. Pour un sujet publié, aucune ne s'exécute.",
-          "group": "eval"
         }
       ],
       "marks": "Là où un modèle a écrit le texte, un petit signe « IA » l'indique. Sur la page d'accueil, il manque. Il y figurerait sur presque chaque vignette, et une mention qui figure partout ne distingue plus rien.",
@@ -807,10 +802,6 @@
         "none": {
           "title": "Sans modèle",
           "note": "Compté, consulté ou écrit à la main."
-        },
-        "eval": {
-          "title": "Uniquement en évaluation",
-          "note": "Ne s'exécute jamais pour un sujet publié."
         }
       },
       "instructions": [
@@ -923,25 +914,9 @@
           "title": "Indices de cadrage",
           "desc": "Relève les passages où le point de vue d'un article se manifeste, avant toute interprétation."
         },
-        "framing_gaps": {
-          "title": "Angles absents",
-          "desc": "Cherche les points de vue qui n'apparaissent nulle part dans un ensemble d'articles. Ne tourne que dans les évaluations."
-        },
         "framing_perspective": {
           "title": "Analyse à partir des indices",
           "desc": "Transforme les indices relevés en l'analyse affichée à côté de l'article."
-        },
-        "framing_repair_card": {
-          "title": "Correction ciblée",
-          "desc": "Corrige exactement les points contestés d'une analyse. Ne tourne que dans les évaluations."
-        },
-        "framing_verify_card": {
-          "title": "Contre-vérification d'une analyse",
-          "desc": "Vérifie une analyse proposée contre l'article entier. Ne tourne que dans les évaluations."
-        },
-        "framing_verify_evidence": {
-          "title": "Contre-vérification des indices",
-          "desc": "Vérifie chaque indice contre l'article. Ne tourne que dans les évaluations."
         },
         "perspective": {
           "title": "Analyse d'une rédaction",

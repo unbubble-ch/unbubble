@@ -15,10 +15,19 @@ from unbubble_pipeline.synthesis.framing_inputs import (
     validate_references,
     verified_terms,
 )
-from unbubble_pipeline.synthesis.framing_review import source_risk
 from unbubble_pipeline.synthesis.ledger import record
 
 MAX_FRAMING_BODY_CHARS = 20_000
+
+
+def source_risk(body: str) -> str | None:
+    """Why a retrieved body cannot be read as the whole article, if it cannot."""
+    # A marker on its own line denotes a page-level cut. Inline bracketed
+    # ellipses are ordinary omissions inside quotations; treating every one as
+    # a truncated page rejected valid Le Temps and RTS articles in production.
+    if any(line.strip() in {"[…]", "[...]"} for line in body.splitlines()):
+        return "standalone_excerpt_marker"
+    return None
 
 
 @dataclass(frozen=True, slots=True)

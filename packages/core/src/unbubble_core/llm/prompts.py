@@ -189,10 +189,6 @@ PROMPT_ROLES: dict[str, PromptRole] = {
     "review": PromptRole("check", reader_facing=False),
     "revise": PromptRole("check", reader_facing=False),
     "revise_perspective": PromptRole("check", reader_facing=False),
-    "framing_verify_card": PromptRole("experiment", reader_facing=False),
-    "framing_verify_evidence": PromptRole("experiment", reader_facing=False),
-    "framing_repair_card": PromptRole("experiment", reader_facing=False),
-    "framing_gaps": PromptRole("experiment", reader_facing=False),
 }
 
 

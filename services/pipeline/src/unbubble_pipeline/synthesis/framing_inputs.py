@@ -118,20 +118,6 @@ def stable(value: Any) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, default=str)
 
 
-def source_data(
-    title: str, paragraphs: list[str], *, scope: str = "retrieved article text"
-) -> dict[str, Any]:
-    return {
-        "headline": title,
-        # A list preserves source order under stable(sort_keys=True). A mapping
-        # ordered "1", "10", ..., "2" silently falsified article-ending claims.
-        "paragraphs": [{"number": i, "text": p} for i, p in enumerate(paragraphs, 1)],
-        "scope": scope,
-        "structure_limits": "Body may include related links and embedded audio teasers; "
-        "these are not the article headline. Images and audio contents are not supplied.",
-    }
-
-
 def render_source(title: str, paragraphs: list[str], *, scope: str) -> str:
     """The article as the framing analysis reads it: numbered paragraphs in tags.
 

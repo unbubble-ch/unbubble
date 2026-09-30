@@ -50,11 +50,6 @@
     "why": "A hand-maintained synonym table. \"svizzera italiana\" appears in the German, French and Italian phrase lists because the phrase is borrowed across all three; \"romandie\" and \"tessin\" repeat twice each and are not flagged, so naming only the one that crosses three would make an arbitrary member of the table look special. The table's value is that it reads as literal phrases, the way a translator checks it."
   },
   {
-    "ruleKey": "python:S1192",
-    "resourceKey": "services/pipeline/src/unbubble_pipeline/experiments/framing_eval.py",
-    "why": "`\":result\"` belongs to a family built identically -- `:evidence`, `:verify_evidence`, `:perspective`, `:result`. Only one of them happens to cross three occurrences, and hoisting it alone would break a visible family for a coincidence of count."
-  },
-  {
     "ruleKey": "python:S5727",
     "resourceKey": "services/pipeline/src/unbubble_pipeline/crawl/sitemap.py",
     "why": "\"This identity check is always False\" is read off lxml's type stub, which is wrong about a recovering parser. Measured: with recover=True, `etree.fromstring` returns None for `b'not xml at all'` and for an XML declaration with no root, and raises only on empty input. The branch is reachable and the message it raises is the one an operator sees."

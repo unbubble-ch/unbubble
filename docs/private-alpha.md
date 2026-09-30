@@ -41,8 +41,7 @@ text; gated articles use only the publisher-visible headline and public preview.
 Oversized or explicitly cut inputs are bounded and marked as truncated. The
 evidence scope travels with every perspective and limited cards are labelled in
 the frontend. Source completeness is not independently proven. Article findings
-remain fallible model inferences. The existing whole-story reviewer is advisory;
-the experimental per-card repair/verifier workflow is not an automatic gate.
+remain fallible model inferences. The whole-story reviewer is advisory.
 
 ## Current production state
 
