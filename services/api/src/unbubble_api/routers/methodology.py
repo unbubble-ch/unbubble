@@ -119,7 +119,6 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             rerank_batch=settings.rerank_batch,
             distance_cut=settings.cluster_distance_cut,
             max_cluster_size=settings.cluster_max_size,
-            entity_boost=settings.cluster_entity_boost,
             syndication_similarity_threshold=settings.syndication_similarity_threshold,
         ),
         tracking=StoryTrackingParameters(

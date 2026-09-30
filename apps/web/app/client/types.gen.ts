@@ -282,10 +282,6 @@ export type ClusteringParameters = {
      */
     distance_cut: number;
     /**
-     * Entity Boost
-     */
-    entity_boost: number;
-    /**
      * Max Cluster Size
      */
     max_cluster_size: number;

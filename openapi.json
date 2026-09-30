@@ -461,10 +461,6 @@
             "title": "Distance Cut",
             "type": "number"
           },
-          "entity_boost": {
-            "title": "Entity Boost",
-            "type": "number"
-          },
           "max_cluster_size": {
             "title": "Max Cluster Size",
             "type": "integer"
@@ -498,7 +494,6 @@
           "rerank_batch",
           "distance_cut",
           "max_cluster_size",
-          "entity_boost",
           "syndication_similarity_threshold"
         ],
         "title": "ClusteringParameters",

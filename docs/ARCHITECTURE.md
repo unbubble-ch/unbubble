@@ -132,7 +132,7 @@ The bias throughout is towards splitting rather than merging. A split story is t
 
 **How complete are the clusters, measured.** Cached reranker scores make false negatives auditable after the fact, and the audit found the residue small but badly placed: of 71 same-event pairs straddling a story boundary, only 11 would add a newsroom, and those skew towards RSI, Corriere del Ticino and Weltwoche. Numbers in [`evaluations/2026-08-24-clustering-recall.md`](evaluations/2026-08-24-clustering-recall.md).
 
-**The lexical entity boost does not help.** Measured across three models and two boost weights, it raises mean separation slightly while narrowing the usable band and lowering F1 every time — hard negatives share entities by construction, so the boost lifts false pairs as much as true ones. The mechanism is kept but defaults to 0.0. spaCy DE/FR/IT remains useful for Phase 3 extraction.
+**The lexical entity boost does not help.** Measured across three models and two boost weights, it raises mean separation slightly while narrowing the usable band and lowering F1 every time — hard negatives share entities by construction, so the boost lifts false pairs as much as true ones. The mechanism, and with it spaCy and its three language models, was removed from the code once nothing called it; Phase 3 extraction never used spaCy, and git history holds the boost should it be re-tested.
 
 
 ---
@@ -146,7 +146,7 @@ The bias throughout is towards splitting rather than merging. A split story is t
 - **Pydantic v2** at every boundary: FastAPI schemas, Dagster asset configs, LLM output parsing. LLM outputs are schema-validated; on failure retry once with the validation error injected into the prompt, then dead-letter for review. Never publish unvalidated output. Length is bounded in three layers that must stay ordered: the prompt asks for about two thirds of what the validator allows, the validator's cap is an application check the constrained decoder never sees (a JSON-schema `maxLength` made DeepSeek write to the byte and stop mid-word), and the token bound is only the runaway stop, set well above the cap. An answer the token bound did cut off (`finish_reason == "length"`) is not repaired as malformed JSON but asked for again, shorter; twice cut off is an `LlmError` that says so, countable in `llm_call.error`.
 - **Strict typing from day one**: mypy strict or pyright, ruff for lint and format. In this product, typing catches whole classes of "French article got German summary" bugs.
 - Shared package `packages/core` (models, schemas, clients) imported by both Dagster and FastAPI via uv workspace. No copy-pasted models.
-- Libraries: **feedparser** (RSS), **trafilatura** (extraction, best-in-class for news), **httpx** (fetching, per-domain rate limits), **protego** (robots.txt; the stdlib parser is wrong on real files), **lxml** (sitemap parsing, entity resolution disabled), **spaCy** DE/FR/IT (NER), **litellm** (LLM/embedding gateway).
+- Libraries: **feedparser** (RSS), **trafilatura** (extraction, best-in-class for news), **httpx** (fetching, per-domain rate limits), **protego** (robots.txt; the stdlib parser is wrong on real files), **lxml** (sitemap parsing, entity resolution disabled), **litellm** (LLM/embedding gateway).
 
 ### TypeScript side
 
@@ -250,11 +250,10 @@ article_content     ANALYSIS STORE. No API schema, no API code path. Ever.
   article_id -> article (PK)
   fulltext
   purge_after                      published_at + 30 days (default)
-                    No `extracted_entities`: the entity boost computes spaCy
+                    No `extracted_entities`: the entity boost computed spaCy
                     output at scoring time and never persisted it, so the
                     column was written by nothing for its whole life and was
-                    dropped on 2026-09-10. The boost itself defaults to 0.0
-                    (4.4), which is why nobody noticed.
+                    dropped on 2026-09-10. The boost itself is gone (4.4).
 
 cluster             raw clustering output, mutable, recreated by backfills
   id, window_start, window_end, params_hash

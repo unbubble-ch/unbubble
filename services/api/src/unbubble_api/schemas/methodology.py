@@ -58,7 +58,6 @@ class ClusteringParameters(DisplaySchema):
     rerank_batch: int
     distance_cut: float
     max_cluster_size: int
-    entity_boost: float
     syndication_similarity_threshold: float
 
 

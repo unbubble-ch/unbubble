@@ -882,11 +882,6 @@ class Settings(BaseSettings):
     lean_contested_spread: float = 40.0
 
     # --- Clustering thresholds and the reranker ---------------------------------
-    #: How far shared named entities may lift an embedding score. Measured to
-    #: NOT help and disabled by default: hard negatives share entities by
-    #: construction, so the boost lifts false pairs as much as true ones
-    #: (docs/decisions/0002). Kept because it is cheap to re-test.
-    cluster_entity_boost: float = 0.0
     #: Nearest neighbours fetched per article when building the sparse graph.
     cluster_neighbours: int = 30
     #: Cosine floor for *retrieval*. Generous on purpose: the cross-encoder

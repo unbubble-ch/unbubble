@@ -37,14 +37,6 @@ COPY deploy/dagster/workspace.yaml /opt/dagster/workspace.yaml
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --package unbubble-pipeline
 
-# spaCy news models for DE/FR/IT. Named entities -- people, places, dates --
-# transfer well across languages and give the lexical boost that stops
-# cross-language clustering from resting on embeddings alone (docs/ARCHITECTURE.md 4.4).
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv run --no-sync python -m spacy download de_core_news_sm && \
-    uv run --no-sync python -m spacy download fr_core_news_sm && \
-    uv run --no-sync python -m spacy download it_core_news_sm
-
 # /opt/dagster/home/storage must exist in the image, and be owned by the
 # runtime user, before the named volume is mounted over it. Docker initialises
 # an empty named volume from the image content -- but only if the path exists;

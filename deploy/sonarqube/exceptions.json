@@ -108,10 +108,5 @@
     "ruleKey": "python:S3516",
     "resourceKey": "services/pipeline/src/unbubble_pipeline/wikidata.py",
     "why": "Same as the other commands: the int is a process exit code and a constant 0 states that this one has no failure mode."
-  },
-  {
-    "ruleKey": "docker:S7031",
-    "resourceKey": "services/pipeline/Dockerfile",
-    "why": "The two RUN layers are split on purpose. The first resolves Python dependencies, the second downloads about 150 MB of spaCy models; merged, every dependency change would re-download the models. One extra layer against that is the right trade."
   }
 ]

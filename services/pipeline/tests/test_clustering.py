@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from unbubble_pipeline.clustering.grouping import Edge, UnionFind, blobs, group, split_blob
-from unbubble_pipeline.clustering.similarity import ClusterParams, combined_score
+from unbubble_pipeline.clustering.similarity import ClusterParams
 
 
 def ids(n: int) -> list[uuid.UUID]:
@@ -140,13 +140,6 @@ def test_params_hash_changes_with_the_threshold() -> None:
     assert base.hash() == ClusterParams.from_settings(settings).hash()
 
 
-def test_entity_boost_is_additive_and_capped() -> None:
-    assert combined_score(0.70, 0.5, entity_boost=0.10) == pytest.approx(0.75)
-    assert combined_score(0.99, 1.0, entity_boost=0.50) == 1.0
-    # Disabled by default (docs/decisions/0002): measured not to help.
-    assert combined_score(0.70, 1.0, entity_boost=0.0) == pytest.approx(0.70)
-
-
 # -- story naming -----------------------------------------------------------
 
 
@@ -236,7 +229,6 @@ class TestClusterParamsCompleteness:
             "cluster_window_days": 14,
             "cluster_similarity_threshold": 0.6,
             "syndication_similarity_threshold": 0.9,
-            "cluster_entity_boost": 0.5,
             "cluster_neighbours": 10,
             "cluster_blob_threshold": 0.55,
             "cluster_distance_cut": 0.5,

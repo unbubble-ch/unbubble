@@ -12,7 +12,6 @@ dependencies = [
     "trafilatura>=2.0",
     "protego>=0.3",
     "httpx>=0.28",
-    "spacy>=3.8",
     "sentry-sdk>=2.19",
     "scipy>=1.14",
     "dagster-docker>=0.29.18",
