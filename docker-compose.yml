@@ -64,6 +64,12 @@ x-python-env: &python-env
   UNBUBBLE_REVIEW_BATCH_SIZE: ${UNBUBBLE_REVIEW_BATCH_SIZE:-}
   UNBUBBLE_TOPIC_FILTER_SPORT: ${UNBUBBLE_TOPIC_FILTER_SPORT:-}
   UNBUBBLE_SPORT_SHARE_THRESHOLD: ${UNBUBBLE_SPORT_SHARE_THRESHOLD:-}
+  # The language-model checks' off switches (docs/decisions/0022, 0023). They
+  # exist for a provider outage, and a switch the container never sees cannot
+  # be thrown: blank leaves the code default on.
+  UNBUBBLE_DISCOVERY_EVENT_CHECK: ${UNBUBBLE_DISCOVERY_EVENT_CHECK:-}
+  UNBUBBLE_TRACKING_ATTACHMENT_CHECK: ${UNBUBBLE_TRACKING_ATTACHMENT_CHECK:-}
+  UNBUBBLE_CLASSIFY_KIND: ${UNBUBBLE_CLASSIFY_KIND:-}
   # Per-stage overrides and the Dagster database name. Forwarded even when
   # unset -- `env_ignore_empty` in config.py treats a blank as absent -- so
   # that tests/test_env_anchor.py can hold the rule 'every explicit alias

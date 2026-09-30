@@ -29,6 +29,11 @@ PIPELINE_CONTROLS = {
     "UNBUBBLE_RERANKER_RATE_LIMIT_BACKOFF_SECONDS",
     "UNBUBBLE_RERANKER_RATE_LIMIT_RETRIES",
     "UNBUBBLE_RERANK_BATCH",
+    # The language-model checks' off switches: an outage switch the container
+    # never receives is documented but cannot be thrown.
+    "UNBUBBLE_DISCOVERY_EVENT_CHECK",
+    "UNBUBBLE_TRACKING_ATTACHMENT_CHECK",
+    "UNBUBBLE_CLASSIFY_KIND",
 }
 
 

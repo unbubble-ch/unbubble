@@ -102,6 +102,9 @@ run_launcher:
       - UNBUBBLE_REVIEW_BATCH_SIZE
       - UNBUBBLE_SPORT_SHARE_THRESHOLD
       - UNBUBBLE_TOPIC_FILTER_SPORT
+      - UNBUBBLE_DISCOVERY_EVENT_CHECK
+      - UNBUBBLE_TRACKING_ATTACHMENT_CHECK
+      - UNBUBBLE_CLASSIFY_KIND
     container_kwargs:
       auto_remove: true
       mem_limit: 3g
