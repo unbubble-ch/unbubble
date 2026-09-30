@@ -14,7 +14,7 @@
  * otherwise a prompt could be added and quietly reach no reader.
  */
 export const ROW_PROMPTS: readonly (readonly string[])[] = [
-  ['classify_opinion'], // Die Markierung «Meinung»
+  ['classify_opinion', 'classify_kind'], // Die Markierung «Meinung», and the article kind collected beside it (docs/decisions/0023)
   // Welche Artikel zu einer Story gehören: an embedding model and a reranker
   // propose, and the two checks of docs/decisions/0022 confirm.
   ['confirm_event', 'confirm_attachment'],

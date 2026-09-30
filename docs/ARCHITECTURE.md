@@ -236,6 +236,9 @@ article
   language, published_at, fetched_at
   is_opinion                       report or opinion; Stage 1 for members, the
                                    `classify_opinion` call for everything else
+  kind, kind_reason                'report' | 'perspective' | 'discard', NULL until
+                                   read (decision 0023); collected beside
+                                   is_opinion, read by nothing yet
   paywalled                        what the publisher does, NOT "we got little"
   is_syndication_primary           the copy chosen to represent its group
   syndication_group_id             nullable

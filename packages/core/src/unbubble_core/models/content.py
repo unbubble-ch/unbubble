@@ -24,7 +24,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from unbubble_core.enums import FulltextStatus, Language
+from unbubble_core.enums import ArticleKind, FulltextStatus, Language
 from unbubble_core.models.base import Base, TimestampMixin, enum_column, uuid_pk
 
 if TYPE_CHECKING:
@@ -58,6 +58,12 @@ class Article(TimestampMixin, Base):
     fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     is_opinion: Mapped[bool | None] = mapped_column(Boolean)
+    #: Report, perspective or discard (docs/decisions/0023), NULL until the
+    #: classifier has read the article. Written beside ``is_opinion``, never
+    #: instead of it: the two answer different questions.
+    kind: Mapped[ArticleKind | None] = mapped_column(enum_column(ArticleKind, "article_kind"))
+    #: The classifier's one-sentence reason, for an operator auditing a kind.
+    kind_reason: Mapped[str | None] = mapped_column(String(400))
     paywalled: Mapped[bool] = mapped_column(Boolean, default=False)
 
     #: The preview image the publisher itself nominates for third parties via

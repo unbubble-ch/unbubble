@@ -763,7 +763,7 @@
       "rows": [
         {
           "what": "Die Markierung «Meinung».",
-          "who": "Das Sprachmodell bekommt Redaktionsname, Titel, Vorspann und Textanfang eines einzelnen Artikels und entscheidet, ob dieser Artikel ein Bericht über ein Ereignis oder ein Meinungsbeitrag ist.",
+          "who": "Das Sprachmodell bekommt Redaktionsname, Titel, Vorspann und Textanfang eines einzelnen Artikels und entscheidet, ob dieser Artikel ein Bericht über ein Ereignis oder ein Meinungsbeitrag ist. Ein zweiter Aufruf mit denselben Angaben ordnet den Artikel als Bericht, als einordnenden Beitrag oder als nicht vergleichbar ein. Diese Einordnung wird bisher nur gesammelt.",
           "group": "ingest"
         },
         {
@@ -960,6 +960,10 @@
         "classify_opinion": {
           "title": "Bericht oder Meinung",
           "desc": "Entscheidet für jeden Artikel, ob er über ein Ereignis berichtet oder eine Haltung vertritt."
+        },
+        "classify_kind": {
+          "title": "Welche Art von Artikel",
+          "desc": "Ordnet jeden Artikel einer von drei Arten zu: ein Bericht über ein Ereignis, ein Beitrag, der etwas einordnet, erklärt oder kommentiert, oder etwas, das sich mit nichts vergleichen lässt, etwa ein Newsletter oder ein Rätsel. Diese Einordnung wird gesammelt, entscheidet aber noch nichts auf der Website."
         },
         "confirm_event": {
           "title": "Ein Ereignis oder mehrere",

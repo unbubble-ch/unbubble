@@ -763,7 +763,7 @@
       "rows": [
         {
           "what": "L'etichetta «Opinione».",
-          "who": "Il modello linguistico riceve il nome della redazione, il titolo, l'occhiello e l'inizio del testo di un singolo articolo e decide se quell'articolo racconta un evento o sostiene una posizione.",
+          "who": "Il modello linguistico riceve il nome della redazione, il titolo, l'occhiello e l'inizio del testo di un singolo articolo e decide se quell'articolo racconta un evento o sostiene una posizione. Una seconda chiamata, con gli stessi dati, classifica l'articolo come cronaca, come testo di analisi o come contenuto non confrontabile. Per ora questa classificazione viene soltanto raccolta.",
           "group": "ingest"
         },
         {
@@ -960,6 +960,10 @@
         "classify_opinion": {
           "title": "Cronaca o opinione",
           "desc": "Decide per ogni articolo se racconta un evento o se sostiene una posizione."
+        },
+        "classify_kind": {
+          "title": "Che tipo di articolo",
+          "desc": "Assegna ogni articolo a uno di tre tipi: la cronaca di un evento, un testo che analizza, spiega o commenta, oppure un contenuto che non si confronta con nulla, come una newsletter o un cruciverba. Questa classificazione viene raccolta, ma per ora non decide nulla sul sito."
         },
         "confirm_event": {
           "title": "Un evento o più",

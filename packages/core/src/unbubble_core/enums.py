@@ -133,6 +133,29 @@ class StoryKind(StrEnum):
     DEBATE = "debate"
 
 
+class ArticleKind(StrEnum):
+    """What an article is, which decides where it can go (docs/decisions/0023).
+
+    Separate from ``Article.is_opinion`` on purpose. That label answers "is
+    this an argued position?", and the commentary linker used it to answer a
+    different question, "does this belong beside a story?". Analysis, essays,
+    explainers and interviews are not opinion and report no occurrence, so
+    they were neither members nor commentary: 41 of 47 Republik and 23 of 36
+    WOZ articles of one fortnight were linked nowhere.
+    """
+
+    #: Reports an occurrence with its own time and actors, including an
+    #: interview whose statement is the news and a ticker on one occurrence.
+    REPORT = "report"
+    #: Argues about, explains or analyses something and reports no new
+    #: occurrence of its own: commentary, analysis, essay, explainer,
+    #: portrait, review, an interview about a subject.
+    PERSPECTIVE = "perspective"
+    #: Comparable with nothing: newsletter and briefing entries, multi-topic
+    #: tickers and digests, service pieces, promotions, the site's own pages.
+    DISCARD = "discard"
+
+
 class SynthesisStatus(StrEnum):
     DRAFT = "draft"
     PUBLISHED = "published"

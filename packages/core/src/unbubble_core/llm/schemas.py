@@ -67,6 +67,19 @@ class OpinionLabel(BaseModel):
     genre: str = Field(max_length=30)
 
 
+class ArticleKindLabel(BaseModel):
+    """Report, perspective or discard, for one article (docs/decisions/0023).
+
+    ``reason`` is the audit trail an operator reads when a placement looks
+    wrong; it is stored beside the kind and never displayed.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["report", "perspective", "discard"]
+    reason: str = Field(max_length=400)
+
+
 class EventGroup(BaseModel):
     """One occurrence the model found in a discovery cluster."""
 

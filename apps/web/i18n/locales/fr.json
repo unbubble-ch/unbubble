@@ -763,7 +763,7 @@
       "rows": [
         {
           "what": "La mention « Opinion ».",
-          "who": "Le modèle de langage reçoit le nom de la rédaction, le titre, le chapeau et le début du texte d'un seul article, et décide si cet article rend compte d'un événement ou défend une position.",
+          "who": "Le modèle de langage reçoit le nom de la rédaction, le titre, le chapeau et le début du texte d'un seul article, et décide si cet article rend compte d'un événement ou défend une position. Un second appel, avec les mêmes éléments, range l'article parmi les comptes rendus, les textes d'analyse ou les contenus qui ne se comparent à rien. Ce classement n'est pour l'instant que recueilli.",
           "group": "ingest"
         },
         {
@@ -960,6 +960,10 @@
         "classify_opinion": {
           "title": "Compte rendu ou opinion",
           "desc": "Décide pour chaque article s'il rend compte d'un événement ou s'il défend une position."
+        },
+        "classify_kind": {
+          "title": "Quel genre d'article",
+          "desc": "Range chaque article dans l'un de trois genres : le compte rendu d'un événement, un texte qui analyse, explique ou commente, ou un contenu qui ne se compare à rien, comme une newsletter ou une grille de jeux. Ce classement est recueilli, mais ne décide encore de rien sur le site."
         },
         "confirm_event": {
           "title": "Un événement ou plusieurs",

@@ -270,6 +270,12 @@ class Settings(BaseSettings):
     #: cost. Measured mean body is 2542 characters, so this is roughly the
     #: first half of an average article and the whole of a short one.
     classify_lead_chars: int = 1500
+    #: Report, perspective or discard for every primary, beside the opinion
+    #: label and with the same batch, window and lead (docs/decisions/0023).
+    #: Nothing reads the kind yet; it is collected so that placing articles
+    #: by it can be measured on production before it is switched on. About
+    #: USD 0.13 a day at 884 articles, measured on 2026-09-30.
+    classify_kind: bool = True
     #: Headline gaps repaired per run. One small call each, so this is bounded
     #: by politeness to the provider rather than by cost: the backlog from
     #: earlier prompt versions is a few hundred, and draining it over a few

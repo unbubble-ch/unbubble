@@ -11,6 +11,7 @@ Read the decision first. The script is the appendix, not the answer.
 
 | Script | Question it answered | Record |
 | --- | --- | --- |
+| `article_kind.py` | How well one model call sorts articles into report, perspective and discard, and what a fortnight looks like sorted; its labels are the prompt's regression suite | `docs/decisions/0023`, `docs/evaluations/2026-09-30-article-kind.md` |
 | `export_pool.py` | Which multilingual embedding model, at which threshold | `docs/decisions/0002` |
 | `framing_eval.py` | Whether an evidence-first framing card can be verified well enough to publish | `docs/decisions/0007`, `docs/evaluations/2026-09-06-verifier-models.md` |
 | `prompt_ab.py` | Whether the tagged prompts of 0018 write better or worse than the ones they replaced, on the same stories | `docs/decisions/0018`, `docs/evaluations/2026-09-24-tagged-prompts-ab.md` |

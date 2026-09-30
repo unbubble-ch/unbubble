@@ -170,6 +170,9 @@ class PromptRole:
 #: reader's path through the pipeline, not the alphabet.
 PROMPT_ROLES: dict[str, PromptRole] = {
     "classify_opinion": PromptRole("read", reader_facing=True),
+    # Collected for the placement rules of docs/decisions/0023 and shown to no
+    # reader until something reads it.
+    "classify_kind": PromptRole("read", reader_facing=False),
     # Decide which articles a story holds; their labels and reasons are an
     # audit log that no reader sees.
     "confirm_event": PromptRole("read", reader_facing=False),

@@ -17,6 +17,7 @@ from dagster import (
 )
 
 from unbubble_pipeline.assets import (
+    classify_kind,
     classify_opinion,
     cluster_stories,
     discover_debates,
@@ -58,6 +59,7 @@ INGEST_ASSETS = AssetSelection.assets(
     sitemap_poll,
     fetch_fulltext,
     classify_opinion,
+    classify_kind,
     embed,
     syndication_detect,
     cluster_stories,

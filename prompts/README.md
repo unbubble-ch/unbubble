@@ -43,6 +43,7 @@ one the next run will use, even if nothing has been generated with it yet.
 | file | called from | what it produces |
 |---|---|---|
 | `classify_opinion.md` | `opinion.py` | report or opinion, for every fetched article, from headline, teaser and opening |
+| `classify_kind.md` | `article_kind.py` | report, perspective or discard, for every fetched article, from address, headline, teaser and opening; collected, read by nothing yet (decision 0023) |
 | `extract.md` | `synthesis/stage1.py` | Stage 1, per article: claims, frame, tone, quote, gists |
 | `synthesis.md` | `synthesis/policy.py` | Stage 2, per story per language: abstract, insight, blind spots, claims |
 | `perspective.md` | `synthesis/policy.py` | one newsroom's paragraph, written in isolation from the others |
