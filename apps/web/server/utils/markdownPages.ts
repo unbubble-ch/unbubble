@@ -344,11 +344,8 @@ export function methodologyMarkdown(report: MethodologyReport | null, outlets: O
   const sport = report?.parameters.story_gate?.sport_filtered === true
 
   // The long text, walked in file order: every `paper` entry with a title and
-  // paragraphs is a chapter. Renders in all three locales as of 2026-09-10,
-  // once French and Italian were translated from the German original; the
-  // short `methodology.*` fallback stays in the locale files unused. Numbered
-  // figures and dated samples stay on the page; the prose is what an agent
-  // needs.
+  // paragraphs is a chapter, in all three locales. Numbered figures and dated
+  // samples stay on the page; the prose is what an agent needs.
   const paper = node(locale, 'paper') as Record<string, unknown>
   const out: string[] = [`# ${msg(locale, 'paper.title')}`, '', `> ${fill(msg(locale, 'paper.subtitle'), params)} · ${site}/${locale}/methodik`, '']
   for (const [key, raw] of Object.entries(paper)) {

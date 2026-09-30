@@ -92,66 +92,6 @@
     "noQualityHint": "Aucune mesure de qualité n'existe pour ce titre (MQR, annuaire fög). Nous n'inventons pas de valeur."
   },
   "methodology": {
-    "title": "Méthodologie",
-    "intro": "Ce que unbubble mesure, d'où viennent les chiffres, et ce que l'IA fait – ou ne fait pas.",
-    "sections": [
-      {
-        "h": "Ce que fait unbubble",
-        "p": [
-          "unbubble rassemble des articles de médias suisses sélectionnés dans les trois régions linguistiques, regroupe ceux qui traitent d'un même événement et décrit comment les rédactions cadrent différemment le même sujet.",
-          "unbubble ne remplace pas les articles. La synthèse explique les différences de traitement; elle ne raconte pas l'actualité à leur place. Le lien vers l'article original est l'action principale de chaque page."
-        ]
-      },
-      {
-        "h": "D'où viennent les classifications",
-        "p": [
-          "Les valeurs gauche-droite proviennent d'une étude du fög (Centre de recherche sur le public et la société, Université de Zurich) sur le positionnement politique des médias lors des votations fédérales: analyse de contenu manuelle de 61 votations entre 2018 et 2025, échelle de −100 à +100.",
-          "unbubble ne dit jamais de lui-même qu'un média est de gauche ou de droite. C'est l'étude qui le dit, avec sa référence. Chaque valeur indique le titre exactement mesuré: nzz.ch n'est pas NZZ am Sonntag, et une valeur n'est jamais transférée d'un titre à un autre.",
-          "L'étude n'a mesuré aucun média de langue italienne. Ces titres portent donc «pas de classification fög» – nous n'inventons pas de valeur.",
-          "L'étude ne dit pas où couper l'échelle: le fög publie une position entre −100 et +100, pas des étiquettes. Nous appelons un titre «gauche» ou «droite» à partir de {leanCut} points d'écart avec le centre, et «centre» tout ce qui se trouve entre les deux. C'est un choix de présentation d'unbubble, pas une affirmation de l'étude. Selon cette coupe, parmi les titres mesurés que nous suivons, à gauche: {leftTitles}; à droite: {rightTitles}."
-        ]
-      },
-      {
-        "h": "Quand des articles deviennent un sujet",
-        "p": [
-          "Un groupe d'articles ne devient un sujet public que lorsqu'au moins {minNewsrooms} rédactions différentes en ont parlé.",
-          "Ce sont les rédactions qui comptent, pas les titres. Plusieurs journaux reprennent souvent le même texte – la concentration des médias est forte en Suisse. Ces copies comptent une fois. D'où la mention «X articles, Y rédactions» sur chaque sujet: l'écart est lui-même une information.",
-          "Une exception existe: si seules des rédactions d'un même côté du spectre couvrent un sujet, {oneSidedMinNewsrooms} rédactions suffisent. Un sujet que seuls deux titres classés à droite traitent, et personne d'autre, n'est pas un cas faiblement documenté mais précisément la couverture unilatérale que ce service veut rendre visible. Les deux titres doivent être classés; un titre classé et un non classé ne suffisent pas."
-        ]
-      },
-      {
-        "h": "Comment se construit la une",
-        "p": [
-          "La une montre volontairement peu: 42 sujets au plus. Tout sujet publié avec une synthèse vérifiée est candidat; il concourt pendant 72 heures, comptées depuis la dernière couverture par au moins trois rédactions. Les angles morts et les voix uniques n'ont pas de délai – ces réserves se remplissent trop lentement pour cela.",
-          "La sélection ne suit pas simplement la pertinence. La page alterne entre classes de couverture – couvert seulement à gauche, seulement à droite, des deux côtés, seulement au centre, non classé – afin que le volume de publication du titre le plus prolifique ne dicte pas l'agenda. Le bilan de cette sélection figure au bas de chaque une.",
-          "Pour que la page se renouvelle chaque jour, chaque sujet reçoit par jour calendaire une petite valeur aléatoire, calculée de manière déterministe à partir du sujet et de la date. La page est identique pour tout le monde et stable au fil de la journée – aucune personnalisation; le lendemain, une autre sélection l'emporte. Toutes les rubriques figurent dans chaque édition, y compris «Une voix seule» et les deux rubriques consacrées aux sujets controversés et aux régions linguistiques.",
-          "Les deux angles morts sont garantis: au moins deux sujets par colonne dès que ce nombre existe quelque part dans le corpus – au besoin des sujets plus anciens, car un angle mort ne cesse pas d'en être un après une semaine. Un sujet quitte la une quand sa fenêtre expire ou quand des sujets plus récents le remplacent; il reste accessible par sa propre page."
-        ]
-      },
-      {
-        "h": "Comment la carte répartit les régions linguistiques",
-        "p": [
-          "La carte montre dans quelles régions linguistiques un sujet a été traité: clair si aucune rédaction de la région ne l'a couvert, intermédiaire pour une, foncé pour plusieurs.",
-          "Chaque canton est rattaché à la langue de sa majorité. Fribourg, le Valais, Berne et les Grisons sont plurilingues et apparaissent malgré tout d'une seule couleur. C'est une simplification au profit de la lisibilité, qui suit approximativement les marchés médiatiques – la RTS dessert la Romandie, y compris le Jura bernois francophone. La carte indique une couverture, pas une statistique linguistique."
-        ]
-      },
-      {
-        "h": "Ce que l'IA fait – et ne fait pas",
-        "p": [
-          "Deux étapes: pour chaque article, une analyse structurée (affirmations clés, cadrage, ton, omissions, au plus une citation littérale), puis pour chaque sujet un texte comparatif, produit trois fois – une fois en allemand, une fois en français, une fois en italien, chaque fois à partir du même matériau. On ne génère pas une langue pour la traduire ensuite.",
-          "Les modèles en service sont indiqués ici tels que la configuration en cours les annonce: {modelExtraction} pour l'analyse par article, {modelSynthesis} pour le texte comparatif. Rien n'est entraîné; les modèles ne lisent les articles que pour les comparer.",
-          "L'IA ne juge pas qui a raison. Chaque texte généré est vérifié mécaniquement: aucun média ne peut être cité s'il n'a pas couvert le sujet; chaque citation doit provenir mot pour mot du média cité et compter au plus {quoteMaxWords} mots; le texte doit être dans la bonne langue; une lacune de couverture affirmée doit correspondre à la couverture réelle. Ce qui échoue à ces vérifications n'est pas publié.",
-          "{review}"
-        ]
-      },
-      {
-        "h": "Textes intégraux et conservation",
-        "p": [
-          "Pour l'analyse, le texte des articles librement accessibles est lu. Il est stocké séparément, n'est pas accessible via l'interface publique et est supprimé {retentionDays} jours après la parution de l'article.",
-          "Les articles payants ne sont jamais contournés. Il n'en reste que le titre et le chapeau – ce que l'éditeur montre lui-même publiquement."
-        ]
-      }
-    ],
     "mapCredit": {
       "h": "Fond de carte",
       "body": "La carte des régions linguistiques est basée sur «{title}» de {author}. L'original est dans le",
@@ -160,8 +100,6 @@
       "changes": "Modifications: cantons regroupés en régions linguistiques, courbes converties en polygones, géométrie simplifiée, petites enclaves supprimées, nouvelles couleurs.",
       "sourceLink": "Fichier d'origine"
     },
-    "reviewHuman": "Avant publication, une personne lit chaque synthèse dans les trois langues et la valide; rien ne paraît sans cette validation.",
-    "reviewTriage": "Après ces vérifications, un second modèle de langue ({modelReview}) relit chaque synthèse au regard des extraits de sources et la valide – ou la soumet, motif à l'appui, à une personne.",
     "noneOnSide": "aucun titre mesuré"
   },
   "common": {

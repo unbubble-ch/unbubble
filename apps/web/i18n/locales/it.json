@@ -92,66 +92,6 @@
     "noQualityHint": "Per questo titolo non esiste una misurazione della qualità (MQR, annuario fög). Non inventiamo valori."
   },
   "methodology": {
-    "title": "Metodologia",
-    "intro": "Cosa misura unbubble, da dove vengono i numeri e cosa fa – e non fa – l'IA.",
-    "sections": [
-      {
-        "h": "Cosa fa unbubble",
-        "p": [
-          "unbubble raccoglie articoli di testate svizzere selezionate nelle tre regioni linguistiche, raggruppa quelli che trattano lo stesso evento e descrive come le diverse redazioni inquadrano lo stesso tema.",
-          "unbubble non sostituisce gli articoli. La sintesi spiega le differenze nel racconto; non racconta la notizia al posto loro. Il collegamento all'articolo originale è l'azione principale di ogni pagina."
-        ]
-      },
-      {
-        "h": "Da dove vengono le classificazioni",
-        "p": [
-          "I valori sinistra-destra provengono da uno studio del fög (Centro di ricerca su sfera pubblica e società, Università di Zurigo) sul posizionamento politico dei media nelle votazioni federali: analisi manuale dei contenuti di 61 votazioni tra il 2018 e il 2025, scala da −100 a +100.",
-          "unbubble non afferma mai di propria voce che una testata sia di sinistra o di destra. Lo dice lo studio, con la sua citazione. Ogni valore indica la testata esattamente misurata: nzz.ch non è NZZ am Sonntag, e un valore non viene mai trasferito da una testata a un'altra.",
-          "Lo studio non ha misurato alcuna testata di lingua italiana. Per questo tali testate riportano «nessuna classificazione fög» – non inventiamo un valore.",
-          "Dove tagliare la scala lo studio non lo dice: il fög pubblica una posizione tra −100 e +100, non etichette. Chiamiamo un titolo «sinistra» o «destra» a partire da {leanCut} punti di distanza dal centro, e «centro» tutto ciò che sta in mezzo. È una scelta di rappresentazione di unbubble, non un'affermazione dello studio. Secondo questo taglio, tra i titoli misurati che seguiamo, a sinistra: {leftTitles}; a destra: {rightTitles}."
-        ]
-      },
-      {
-        "h": "Quando gli articoli diventano una storia",
-        "p": [
-          "Un gruppo di articoli diventa una storia pubblica solo quando almeno {minNewsrooms} redazioni diverse ne hanno parlato.",
-          "Si contano le redazioni, non le testate. Più giornali riprendono spesso lo stesso testo – in Svizzera la concentrazione dei media è alta. Queste copie contano una volta. Per questo ogni storia indica «X articoli, Y redazioni»: la differenza è essa stessa un'informazione.",
-          "C'è un'eccezione: se una notizia è coperta soltanto da redazioni dello stesso lato dello spettro, bastano {oneSidedMinNewsrooms} redazioni. Una storia che portano solo due testate classificate a destra e nessun altro non è un caso poco documentato, ma esattamente la copertura unilaterale che questo servizio vuole rendere visibile. Entrambe le testate devono essere classificate: una classificata e una non classificata non bastano."
-        ]
-      },
-      {
-        "h": "Come nasce la prima pagina",
-        "p": [
-          "La prima pagina mostra volutamente poco: al massimo 42 storie. È candidata ogni storia pubblicata con una sintesi verificata; concorre per un posto per 72 ore, contate dall'ultima copertura di almeno tre redazioni. Per i punti ciechi e le voci singole non c'è alcun limite di tempo – queste riserve si riempiono troppo lentamente.",
-          "La selezione non segue semplicemente la rilevanza. La pagina alterna le classi di copertura – coperto solo a sinistra, solo a destra, da entrambe le parti, solo al centro, non classificato – perché il volume di pubblicazione della testata più prolifica non detti l'agenda. Il bilancio di questa selezione è riportato in fondo a ogni prima pagina.",
-          "Perché la pagina si rinnovi ogni giorno, ogni storia riceve per ogni giorno di calendario un piccolo valore casuale, calcolato in modo deterministico da storia e data. La pagina è uguale per tutti e stabile durante la giornata – nessuna personalizzazione; il giorno dopo vince una selezione diversa. Tutte le rubriche compaiono in ogni edizione, comprese «Una voce sola» e le due rubriche dedicate ai temi controversi e alle regioni linguistiche.",
-          "I due punti ciechi sono garantiti: almeno due storie per colonna ogni volta che ne esistono altrettante nel corpus – se necessario più vecchie, perché un punto cieco non smette di esserlo dopo una settimana. Una storia esce dalla prima pagina quando la sua finestra scade o quando storie più fresche la sostituiscono; resta raggiungibile dalla sua pagina."
-        ]
-      },
-      {
-        "h": "Come la mappa assegna le regioni linguistiche",
-        "p": [
-          "La mappa mostra in quali regioni linguistiche una notizia è stata trattata: chiaro se nessuna redazione della regione l'ha ripresa, intermedio per una, scuro per più di una.",
-          "Ogni cantone è assegnato alla lingua della sua maggioranza. Friburgo, il Vallese, Berna e i Grigioni sono plurilingui e appaiono comunque di un solo colore. È una semplificazione a favore della leggibilità che segue grosso modo i mercati mediatici: la RTS serve la Romandia, incluso il Giura bernese francofono. La mappa indica la copertura, non una statistica linguistica."
-        ]
-      },
-      {
-        "h": "Cosa fa – e non fa – l'IA",
-        "p": [
-          "Due passi: per ogni articolo un'analisi strutturata (affermazioni chiave, inquadramento, tono, omissioni, al massimo una citazione letterale), poi per ogni storia un testo comparativo, generato tre volte – una in tedesco, una in francese, una in italiano, ogni volta dallo stesso materiale. Non si genera una lingua per poi tradurla.",
-          "I modelli in uso sono indicati qui così come li annuncia la configurazione in esecuzione: {modelExtraction} per l'analisi per articolo, {modelSynthesis} per il testo comparativo. Nulla viene addestrato; i modelli leggono gli articoli solo per confrontarli.",
-          "L'IA non giudica chi ha ragione. Ogni testo generato è verificato meccanicamente: nessun media può essere nominato se non ha coperto la storia; ogni citazione deve provenire parola per parola dal media citato e contare al massimo {quoteMaxWords} parole; il testo deve essere nella lingua giusta; una lacuna di copertura affermata deve corrispondere alla copertura reale. Ciò che non supera queste verifiche non viene pubblicato.",
-          "{review}"
-        ]
-      },
-      {
-        "h": "Testi integrali e conservazione",
-        "p": [
-          "Per l'analisi viene letto il testo degli articoli liberamente accessibili. È memorizzato separatamente, non è raggiungibile tramite l'interfaccia pubblica e viene cancellato {retentionDays} giorni dopo la pubblicazione dell'articolo.",
-          "Gli articoli a pagamento non vengono mai aggirati. Di essi restano titolo e sommario – ciò che l'editore stesso mostra pubblicamente."
-        ]
-      }
-    ],
     "mapCredit": {
       "h": "Base cartografica",
       "body": "La mappa delle regioni linguistiche si basa su «{title}» di {author}. L'originale è di",
@@ -160,8 +100,6 @@
       "changes": "Modifiche: cantoni raggruppati in regioni linguistiche, curve convertite in poligoni, geometria semplificata, piccole enclavi rimosse, nuovi colori.",
       "sourceLink": "File originale"
     },
-    "reviewHuman": "Prima della pubblicazione una persona legge ogni sintesi nelle tre lingue e la approva; nulla appare senza questa approvazione.",
-    "reviewTriage": "Dopo queste verifiche un secondo modello linguistico ({modelReview}) rilegge ogni sintesi rispetto agli estratti delle fonti e la approva – oppure la sottopone, con motivazione, a una persona.",
     "noneOnSide": "nessun titolo misurato"
   },
   "common": {

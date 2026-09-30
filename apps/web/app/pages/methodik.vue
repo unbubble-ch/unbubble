@@ -6,12 +6,11 @@ import regions from '~/assets/geo/language-regions.json'
  * reader's own language, "who are you to call NZZ right-leaning" — the answer
  * being that we do not, the study does, and here is which study.
  *
- * The long version (`MethodikPaper`) renders in all three locales as of
- * 2026-09-10, once the German original was translated. Before that, French and
- * Italian showed a short trilingual fallback (`methodology.*`); that content
- * is left in the locale files unused rather than deleted, in case it is ever
- * needed again. The route is identical in all three locales, so nothing in
- * navigation, the footer or the sitemap needs to change.
+ * The long version (`MethodikPaper`) renders in all three locales, so there
+ * is no shorter fallback text: `methodology.*` in the locale files holds only
+ * the map credit and the figures' empty-side label. The route is identical in
+ * all three locales, so nothing in navigation, the footer or the sitemap needs
+ * to change.
  */
 const { t } = useI18n()
 
