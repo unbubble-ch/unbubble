@@ -150,9 +150,14 @@ for service in api dagster-code; do
 	fi
 done
 
+# The attempts inside the loop are expected to fail while the API boots, and
+# each failure is a full traceback for a refused connection. Their stderr goes
+# nowhere; the check after the loop is the authoritative one and stays loud, so
+# an API that never came up still fails the release with its real error.
 for _ in $(seq 1 60); do
 	if "${COMPOSE[@]}" exec -T api python -c \
-		"import urllib.request; urllib.request.urlopen('http://localhost:8000/ready', timeout=3)"; then
+		"import urllib.request; urllib.request.urlopen('http://localhost:8000/ready', timeout=3)" \
+		2>/dev/null; then
 		break
 	fi
 	sleep 2
