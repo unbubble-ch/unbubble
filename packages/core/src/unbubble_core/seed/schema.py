@@ -146,6 +146,14 @@ class OutletSeed(SeedModel):
     description_md: dict[str, str] | None = None
     favicon_url: str | None = None
     wikidata_qid: str | None = None
+    #: False on a masthead that shares its sibling's Wikidata item: the item's
+    #: founding year and seat describe the brand, so they are not this
+    #: masthead's. The logo and the Wikipedia summary still apply.
+    wikidata_founding_facts: bool = True
+    #: This masthead's own founding year and seat, where researched. Left empty
+    #: otherwise: no year beats the sibling's year.
+    founded_year: int | None = None
+    headquarters: str | None = None
     feeds: list[FeedSeed] = Field(default_factory=list)
     #: Empty for outlets no study measured -- notably every Italian-language
     #: title, which fög never scored. An empty list is the honest answer.

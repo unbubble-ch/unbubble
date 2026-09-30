@@ -26,7 +26,7 @@ Selection criteria: span the measured left-right spectrum, cover all three langu
 
 ### 3.1 Rating provenance
 
-Primary source: fög (Forschungszentrum Öffentlichkeit und Gesellschaft, UZH) study on the political positioning of journalistic media in Volksabstimmungen: manual content analysis of 44 federal votes 2018-2023 across 23 German- and French-language titles, left-right scale from -100 to +100. Secondary: Medienqualitätsrating (MQR) for quality scores. Important: no Italian-language outlets were scored by fög. Italian outlets carry "no fög rating" honestly in the UI plus documented own research. Scores are per measured title: do not transfer nzz.ch's score to NZZ am Sonntag or vice versa; store the exact measured title in the citation.
+Primary source: fög (Forschungszentrum Öffentlichkeit und Gesellschaft, UZH) factsheet «Rolle der SRG SSR im Mediensystem der Schweiz» (Udris & Eisenegger, February 2026, Abb. 11): tonality of coverage of 61 federal votes 2018–2025 across 23 German- and French-language titles (19,484 articles), left-right scale from -100 to +100, using the method of the original study (Udris, Jahrbuch Qualität der Medien 2023, Studie 3: 44 votes 2018–2023). The measured titles are websites for nzz.ch, tagesanzeiger.ch, letemps.ch and blick.ch, print editions for the WOZ and the Weltwoche, and TV and online pooled for SRF and RTS. Secondary: Medienqualitätsrating (MQR) for quality scores. Important: no Italian-language outlets were scored by fög. Italian outlets carry "no fög rating" honestly in the UI plus documented own research. Scores are per measured title: do not transfer nzz.ch's score to NZZ am Sonntag or vice versa; store the exact measured title in the citation.
 
 ### 3.2 The launch set (17 outlets, 15 newsrooms, 13 owners when this was written; 16 / 14 / 12 today)
 
@@ -63,7 +63,7 @@ Notes:
 - The three SRG portals are separate Redaktionen: they count as distinct newsrooms for the story gate while the UI displays the shared owner.
 - The header previously read "8 newsrooms, 6 owners". The outlets listed actually decompose into 11 newsrooms and 9 owners, which is what `seeds/` contains.
 - WOZ and Weltwoche are the measured poles (-79 / +59). **Only one of them is actually a weekly**, which was assumed rather than checked until it mattered: the WOZ puts 63 of 65 articles on a Thursday, while weltwoche.ch published 32-69 articles on every weekday and 182 inside one week. `outlet.cadence` now records the measured behaviour, and it feeds two things — the embed look-back (4.4) and monitoring, which expects a weekly to go quiet and would therefore never have flagged a real outage at weltwoche.ch. Excluding the right pole would undermine credibility; the ratings-with-citation UI does the contextualizing. `outlet.cadence` marks them, so monitoring expects their silence and clustering can treat them differently.
-- Tages-Anzeiger (-9) and Le Temps (-10) now carry measured `left_right` values, read off the study chart; the table above still shows them in prose only and is the stale half. Eight of the eleven outlets are rated. The three that are not — RSI, Corriere del Ticino, Watson — carry an explicit empty `ratings` list with the reason inline, because an unsourced badge is exactly what unbubble must never ship.
+- Tages-Anzeiger and Le Temps now carry measured `left_right` values (−9 and −10 in the 2023 study, −8 and −6 in the 2026 factsheet the seeds cite); the table above still shows them in prose only and is the stale half. Eight of the eleven outlets are rated. The three that are not — RSI, Corriere del Ticino, Watson — carry an explicit empty `ratings` list with the reason inline, because an unsourced badge is exactly what unbubble must never ship.
 - 20 Minuten (fög +1) is deliberately excluded from launch despite being neutral and free: it is the product unbubble pulls readers away from. Post-MVP it may join as a detection-only, visually de-emphasized source.
 - Natural expansions later: CH Media regional dailies, 24 heures, La Liberté, tio.ch or laRegione for Ticino depth.
 - **A left-leaning source only helps the balance if it covers national subjects.** Measured by adding one: the Schaffhauser AZ ingests cleanly, carries full text (10352 characters a piece, four times the corpus mean) and clustered **0 of 10** articles. All ten embedded, four sat inside the seven-day window, and their best cosine to any published story ran 0.464–0.581 against 0.691 for the WOZ's best unlinked piece — a hall in Beringen and two data centres for Beringen have no counterpart in national coverage. Balance is counted on *stories*, a story needs overlap, and a regional weekly has none, so it lands as a distinct voice rather than a comparison partner. Judge the next candidate on subject reach before politics.
@@ -134,10 +134,14 @@ Recorded rather than silently corrected, because the prose above is the
 reasoning that was actually written down at the time and the numbers are cheap
 to re-read from `seeds/outlets.yaml`.
 
-- **The launch-set table's fög values are an earlier reading of the study
-  chart.** The seeds carry SRF 0, RTS −2, NZZ +20, Tages-Anzeiger −8, Le Temps
-  −6, WOZ −80, Weltwoche +56 and Blick −12; the table above reads −1, −3, +17,
-  −9, −10, −79, +59 and −14 for the same eight titles. Section 9's open item 9
+- **The launch-set table's fög values are the printed values of the 2023
+  study** (Jahrbuch 2023, Studie 3, Darstellung 12, 44 votes); the seeds cite
+  the 2026 factsheet (Abb. 11, 61 votes). The seeds carry SRF 0, RTS −2,
+  NZZ +20, Tages-Anzeiger −8, Le Temps −6, WOZ −80, Weltwoche +56 and Blick
+  −12; the table above reads −1, −3, +17, −9, −10, −79, +59 and −14 for the
+  same eight titles. No value moves by more than four points and the ±15
+  buckets are the same under both; only Tages-Anzeiger and Le Temps swap
+  places. Section 9's open item 9
   in [`project-status.md`](project-status.md) already uses the seed values, so
   the handover document disagreed with itself before it was split. Nothing in
   the code reads a number from either page.

@@ -105,7 +105,7 @@
       {
         "h": "Da dove vengono le classificazioni",
         "p": [
-          "I valori sinistra-destra provengono da uno studio del fög (Centro di ricerca su sfera pubblica e società, Università di Zurigo) sul posizionamento politico dei media nelle votazioni federali: analisi manuale dei contenuti di 44 votazioni tra il 2018 e il 2023, scala da −100 a +100.",
+          "I valori sinistra-destra provengono da uno studio del fög (Centro di ricerca su sfera pubblica e società, Università di Zurigo) sul posizionamento politico dei media nelle votazioni federali: analisi manuale dei contenuti di 61 votazioni tra il 2018 e il 2025, scala da −100 a +100.",
           "unbubble non afferma mai di propria voce che una testata sia di sinistra o di destra. Lo dice lo studio, con la sua citazione. Ogni valore indica la testata esattamente misurata: nzz.ch non è NZZ am Sonntag, e un valore non viene mai trasferito da una testata a un'altra.",
           "Lo studio non ha misurato alcuna testata di lingua italiana. Per questo tali testate riportano «nessuna classificazione fög» – non inventiamo un valore.",
           "Dove tagliare la scala lo studio non lo dice: il fög pubblica una posizione tra −100 e +100, non etichette. Chiamiamo un titolo «sinistra» o «destra» a partire da {leanCut} punti di distanza dal centro, e «centro» tutto ciò che sta in mezzo. È una scelta di rappresentazione di unbubble, non un'affermazione dello studio. Secondo questo taglio, tra i titoli misurati che seguiamo, a sinistra: {leftTitles}; a destra: {rightTitles}."
@@ -539,8 +539,8 @@
     "einstufungen": {
       "title": "Posizionamento politico e qualità",
       "p": [
-        "Accanto a ogni testata compare un simbolo che la colloca a sinistra, al centro o a destra. Per {measuredCount} delle redazioni monitorate, questa classificazione proviene da uno studio del fög dell'Università di Zurigo. Alcuni ricercatori hanno analizzato come 23 testate hanno riportato 44 votazioni federali tra il 2018 e il 2023, ricavandone per ciascuna testata una posizione su una scala da −100 a +100. Siamo noi a stabilire da dove inizia «sinistra» o «destra»: a ±{leanCut} punti di distanza dal centro.",
-        "Per altre {editorialCount} redazioni non esistono valori misurati. In questi casi le collochiamo noi stessi, basandoci su elementi verificabili: per la RSI, sul fatto che il fög ha misurato al centro le redazioni sorelle SRF e RTS. Per P.S., su chi la pubblica. Sull'asse, queste classificazioni sono disegnate come simboli vuoti, e nella citazione della fonte è indicato che provengono da noi.",
+        "Accanto a ogni testata compare un simbolo che la colloca a sinistra, al centro o a destra. Per {measuredCount} delle redazioni monitorate, questa classificazione proviene da uno studio del fög dell'Università di Zurigo. Alcuni ricercatori hanno analizzato come 23 testate hanno riportato 61 votazioni federali tra il 2018 e il 2025, ricavandone per ciascuna testata una posizione su una scala da −100 a +100. Siamo noi a stabilire da dove inizia «sinistra» o «destra»: a ±{leanCut} punti di distanza dal centro.",
+        "Per altre {editorialCount} redazioni non esistono valori misurati. In questi casi le collochiamo noi stessi, basandoci su elementi verificabili: per la RSI, sul fatto che il fög ha misurato al centro le redazioni sorelle SRF e RTS. Per P.S., sul fatto che si definisce «Die unabhängige linke Zürcher Zeitung» (il giornale zurighese di sinistra indipendente). Sull'asse, queste classificazioni sono disegnate come simboli vuoti, e nella citazione della fonte è indicato che provengono da noi.",
         "La valutazione della qualità in stelle proviene dal Medienqualitätsrating MQR-24 e, dove questo non copre una testata, dall'Annuario qualità dei media (Jahrbuch Qualität der Medien) del fög. I due studi misurano in modo diverso e non vengono mai combinati in un unico numero. Passando il cursore sulle stelle si vede il valore originale, la sua scala e la fonte."
       ],
       "figureCaption": "Figura 2. La scala dello studio del fög, da −100 a +100. La testata selezionata appare scura tra le altre redazioni, più chiare – come su ogni pagina dei media. Un simbolo vuoto indica una classificazione stabilita da unbubble.",
@@ -604,7 +604,7 @@
         "Copertura a sinistra. Una sola testata misurata si trova a sinistra del taglio: {leftTitles}. Altre {editorialLeftCount} le classifichiamo noi stessi a sinistra, ma una nostra classificazione non è un contrappeso misurato. Il lato sinistro dello spettro diventa quindi visibile quasi solo attraverso voci isolate. Questo è il motivo principale per includere altre testate.",
         "{review}",
         "Errori di raggruppamento. Verifichiamo a posteriori quali articoli avrebbero dovuto in realtà entrare in una storia esistente. Le mancate rilevazioni riguardano in modo sproporzionato le testate di lingua italiana e quelle settimanali, cioè proprio le voci che distinguerebbero una storia dalle altre.",
-        "Classificazioni che invecchiano. Lo studio del fög ha analizzato la copertura dal 2018 al 2023. Le redazioni cambiano direzione e linea editoriale. Al momento non esiste una misurazione più recente con lo stesso rigore."
+        "Classificazioni che invecchiano. Lo studio del fög ha analizzato la copertura dal 2018 al 2025. Le redazioni cambiano direzione e linea editoriale. Al momento non esiste una misurazione più recente con lo stesso rigore."
       ],
       "reviewHuman": "Giudizio automatizzato. L'approvazione dipende da una persona che legge ogni testo. Il sito procede quindi solo alla velocità con cui una persona riesce a leggere, e ciò che viene pubblicato dipende dalla sua attenzione.",
       "reviewTriage": "Giudizio automatizzato. I controlli meccanici sono rigidi, ma le decisioni più sottili le prende un modello linguistico. Una persona vede solo ciò che il modello le sottopone – con un'eccezione: una storia con un solo articolo la approva sempre una persona."
@@ -675,8 +675,8 @@
       "title": "Studi e fonti",
       "items": [
         {
-          "label": "fög, Studie zur politischen Positionierung Schweizer Medien (2023)",
-          "url": "https://www.foeg.uzh.ch/de/news/2023/Studie-Abstimmungsberichterstattung.html"
+          "label": "fög (Udris & Eisenegger), Rolle der SRG SSR im Mediensystem der Schweiz, Factsheet 2026, Abb. 11",
+          "url": "https://www.foeg.uzh.ch/dam/jcr:33f99533-ff1a-4594-9d10-5fe0b3afb8f0/SRG_Rolle_2026_2.pdf"
         },
         {
           "label": "fög, Jahrbuch Qualität der Medien, Methodik",

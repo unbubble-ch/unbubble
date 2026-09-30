@@ -152,8 +152,14 @@ def load_seeds(session: Session, *, directory: Path | None = None) -> dict[str, 
         # Imported, not diffed: neither figure exists in the register or an
         # Impressum, so there is no authoritative value to protect here.
         derived = _wikidata_record("wikidata-outlets.json", outlet_row.wikidata_qid)
-        outlet.founded_year = _year(derived)
-        outlet.headquarters = _first(derived, "headquarters")
+        # Blick Romandie and watson Romandie share their German sibling's item,
+        # which dates and seats the brand: shown on the French masthead,
+        # "1959, Zürich" reads as a fact about a newsroom in Lausanne.
+        own = outlet_row.wikidata_founding_facts
+        outlet.founded_year = outlet_row.founded_year or (_year(derived) if own else None)
+        outlet.headquarters = outlet_row.headquarters or (
+            _first(derived, "headquarters") if own else None
+        )
         outlet.logo = (derived or {}).get("logo")
         outlet.summary = (derived or {}).get("summary") or None
         outlet.quality_detail = _mqr_detail(outlet_row.ratings)

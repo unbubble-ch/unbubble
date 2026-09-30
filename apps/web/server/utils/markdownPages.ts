@@ -60,7 +60,7 @@ function ratingValue(locale: Locale, rating: RatingRead): string {
   return `${side} · ${msg(locale, 'spectrum.editorial')}`
 }
 
-/** «— fög, 2023, gemessener Titel: woz.ch (url)»: a rating never travels without it. */
+/** «— fög, 2026, gemessener Titel: WochenZeitung (url)»: a rating never travels without it. */
 function ratingCitation(locale: Locale, citation: RatingRead['citation'] | null): string {
   if (!citation) return ''
   const title = citation.measured_title
@@ -70,7 +70,7 @@ function ratingCitation(locale: Locale, citation: RatingRead['citation'] | null)
   return ` — ${citation.study}, ${citation.year}${title}${url}`
 }
 
-/** One rating with its provenance: «−80 (fög, Politische Positionierung…, 2023, gemessener Titel: woz.ch)». */
+/** One rating with its provenance: «−80 (fög, Politische Positionierung…, 2026, gemessener Titel: WochenZeitung)». */
 function ratingLine(locale: Locale, outlet: OutletRead): string[] {
   return (outlet.ratings ?? []).map((rating) => {
     const dim = msg(locale, `dimension.${rating.dimension}`)

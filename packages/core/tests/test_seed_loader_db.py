@@ -148,3 +148,18 @@ def test_a_rating_dropped_from_the_seeds_is_deleted(session: Session) -> None:
         )
     ).all()
     assert "invented_scale_0_5" not in remaining
+
+
+def test_a_sibling_masthead_takes_the_brand_logo_but_not_its_founding(session: Session) -> None:
+    """Blick Romandie shares Blick's Wikidata item, which dates the brand to 1959
+    in Zürich; printed on the Lausanne masthead's profile that reads as its own."""
+    load_seeds(session)
+    session.flush()
+    blick, romandie = (
+        session.scalar(select(Outlet).where(Outlet.slug == slug))
+        for slug in ("blick", "blick-romandie")
+    )
+    assert blick is not None and romandie is not None
+    assert blick.founded_year is not None
+    assert romandie.founded_year is None and romandie.headquarters is None
+    assert romandie.logo == blick.logo

@@ -26,10 +26,14 @@ import subprocess
 import sys
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 
 from dagster import DagsterInstance, DagsterRunStatus, RunsFilter
 
 from unbubble_pipeline.run_queue import IN_FLIGHT
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 
 def queue(instance: DagsterInstance) -> int:
@@ -307,7 +311,76 @@ def purge_outlet(slug: str, *, apply: bool) -> int:
             session.execute(delete(Article).where(Article.id.in_(article_ids)))
         session.execute(delete(Feed).where(Feed.outlet_id == outlet.id))
         session.delete(outlet)
+        session.flush()
+        _drop_orphaned_publishers(session, apply=True)
     print(f"purged {slug}; drop its vectors with a Qdrant rebuild, they are derived")
+    return 0
+
+
+def _drop_orphaned_publishers(session: Session, *, apply: bool) -> list[str]:
+    """Delete newsrooms left with no outlet, then owners left with no newsroom.
+
+    A dropped outlet's newsroom and publisher are otherwise kept, because the
+    seed loader never deletes. They still render: `/publisher/<slug>` served
+    the Schaffhauser AZ's publishing house for weeks after the outlet was
+    purged at the publisher's wish, which a reader would take as the outlet
+    still being tracked.
+
+    A row still in the seeds is never touched, whatever references it: the
+    seeds are the authority on who we track, and an owner kept there only as
+    a parent company is a deliberate row, not debris.
+    """
+    import yaml
+    from sqlalchemy import select
+
+    from unbubble_core.models import Newsroom, Outlet, Owner
+    from unbubble_core.seed.loader import seeds_dir
+
+    def seeded(name: str) -> set[str]:
+        rows = yaml.safe_load((seeds_dir() / name).read_text(encoding="utf-8")) or []
+        return {row["slug"] for row in rows}
+
+    seeded_newsrooms, seeded_owners = seeded("newsrooms.yaml"), seeded("owners.yaml")
+    orphaned_newsrooms = list(
+        session.scalars(
+            select(Newsroom).where(
+                Newsroom.slug.not_in(seeded_newsrooms),
+                ~select(Outlet.id).where(Outlet.newsroom_id == Newsroom.id).exists(),
+            )
+        )
+    )
+    # Counted against the newsrooms that survive, so a dry run reports the
+    # owner that the newsroom's removal would leave behind.
+    surviving = select(Newsroom.id).where(
+        Newsroom.owner_id == Owner.id,
+        Newsroom.id.not_in([n.id for n in orphaned_newsrooms]),
+    )
+    orphaned_owners = list(
+        session.scalars(select(Owner).where(Owner.slug.not_in(seeded_owners), ~surviving.exists()))
+    )
+    dropped = [f"newsroom {n.slug}" for n in orphaned_newsrooms]
+    dropped += [f"owner {o.slug}" for o in orphaned_owners]
+    if apply:
+        for newsroom in orphaned_newsrooms:
+            session.delete(newsroom)
+        session.flush()
+        for owner in orphaned_owners:
+            session.delete(owner)
+    for label in dropped:
+        print(f"  {'dropped' if apply else 'would drop'} {label}")
+    return dropped
+
+
+def purge_orphans(*, apply: bool) -> int:
+    """Remove publishers an earlier `purge-outlet` left behind. Dry run by default."""
+    from unbubble_core.db import session_scope
+
+    with session_scope() as session:
+        dropped = _drop_orphaned_publishers(session, apply=apply)
+    if not dropped:
+        print("no orphaned newsrooms or owners")
+    elif not apply:
+        print("dry run: pass --apply to delete the above")
     return 0
 
 
@@ -354,6 +427,8 @@ def main(argv: list[str] | None = None) -> int:
     o = sub.add_parser("purge-outlet")
     o.add_argument("slug")
     o.add_argument("--apply", action="store_true")
+    po = sub.add_parser("purge-orphans", help="newsrooms and owners no outlet uses any more")
+    po.add_argument("--apply", action="store_true")
     mc = sub.add_parser("merges", help="live story pairs that look like one event")
     mc.add_argument("--min-shared", type=float, default=0.5)
     m = sub.add_parser("merge", help="fold FROM into the older INTO; FROM's URL redirects")
@@ -371,6 +446,8 @@ def main(argv: list[str] | None = None) -> int:
         return retract_topic(args.topic, apply=args.apply)
     if args.cmd == "purge-outlet":
         return purge_outlet(args.slug, apply=args.apply)
+    if args.cmd == "purge-orphans":
+        return purge_orphans(apply=args.apply)
 
     instance = DagsterInstance.get()
     if args.cmd == "queue":

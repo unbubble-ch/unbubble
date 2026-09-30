@@ -160,8 +160,8 @@ Two things remain deliberately unfinished:
   Dagster, `make health`, `ops-monitor` and Telegram alerts. Choosing between
   self-hosted GlitchTip and the Sentry free tier is still open.
 - **Eight of the sixteen outlets carry no measured `left_right` value**, because
-  fög's positioning study measured no Italian-language title and closed in 2023
-  over 24 established titles. Those eight carry an `unbubble_editorial` side
+  fög's positioning study measured no Italian-language title, and the cited
+  update covers 61 votes from 2018 to 2025 across 23 established titles. Those eight carry an `unbubble_editorial` side
   with deliberately no number, and the seed rows say so in as many words. An
   invented figure on the fög scale would be indistinguishable from a measured
   one in every query that read it, which is the failure this product cannot

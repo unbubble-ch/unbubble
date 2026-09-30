@@ -822,12 +822,13 @@ class Settings(BaseSettings):
     #: methodology page: fög publishes a position on a -100..+100 scale and says
     #: nothing about where a label should start.
     #:
-    #: At +/-15 the eight measured titles fall out as:
+    #: At +/-15 the eight measured titles fall out as (fög factsheet 2026; the
+    #: 2023 study's values differ by at most four points and bucket the same):
     #:
-    #:     left    WOZ -79
-    #:     centre  blick.ch -14, letemps.ch -10, tagesanzeiger.ch -9,
-    #:             RTS -3, SRF -1
-    #:     right   nzz.ch +17, Weltwoche +59
+    #:     left    WOZ -80
+    #:     centre  blick.ch -12, tagesanzeiger.ch -8, letemps.ch -6,
+    #:             RTS -2, SRF 0
+    #:     right   nzz.ch +20, Weltwoche +56
     #:
     #: Which is defensible -- calling a title six points from zero "left-leaning"
     #: was always generous -- and has one hard consequence worth knowing: **only
@@ -839,8 +840,9 @@ class Settings(BaseSettings):
     lean_left_max: float = -15.0
     lean_right_min: float = 15.0
     #: fög-scale gap at which a story is marked contested. Big Swiss stories
-    #: measured around 31 (blick -14 to nzz +17), so 40 requires one of the
-    #: actual poles -- WOZ at -79 or Weltwoche at +59 -- to be involved.
+    #: measured around 31 on the 2023 values (blick -14 to nzz +17; 32 on the
+    #: 2026 ones), so 40 requires one of the actual poles -- WOZ at -80 or
+    #: Weltwoche at +56 -- to be involved.
     lean_contested_spread: float = 40.0
 
     # --- Clustering thresholds and the reranker ---------------------------------

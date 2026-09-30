@@ -15,7 +15,7 @@
       "licence": "Public domain",
       "licence_url": "",
       "source": "https://commons.wikimedia.org/wiki/File:Corriere_de_Ticino.svg",
-      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d9/Corriere_de_Ticino.svg/330px-Corriere_de_Ticino.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Corriere_de_Ticino.svg/330px-Corriere_de_Ticino.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q1135346",
     "summary": {
@@ -74,7 +74,7 @@
       "licence": "Public domain",
       "licence_url": "",
       "source": "https://commons.wikimedia.org/wiki/File:Radiotelevisione_svizzera_2011_logo.svg",
-      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Radiotelevisione_svizzera_2011_logo.svg/330px-Radiotelevisione_svizzera_2011_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Radiotelevisione_svizzera_2011_logo.svg/330px-Radiotelevisione_svizzera_2011_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q114794",
     "summary": {
@@ -148,7 +148,7 @@
       "licence": "Public domain",
       "licence_url": "",
       "source": "https://commons.wikimedia.org/wiki/File:Schweizer_Radio_und_Fernsehen_Logo.svg",
-      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Schweizer_Radio_und_Fernsehen_Logo.svg/330px-Schweizer_Radio_und_Fernsehen_Logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Schweizer_Radio_und_Fernsehen_Logo.svg/330px-Schweizer_Radio_und_Fernsehen_Logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q1441462",
     "summary": {
@@ -218,7 +218,7 @@
       "licence": "Public domain",
       "licence_url": "",
       "source": "https://commons.wikimedia.org/wiki/File:20140122_watsonch_logo_001.png",
-      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/20140122_watsonch_logo_001.png/330px-20140122_watsonch_logo_001.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/20140122_watsonch_logo_001.png/330px-20140122_watsonch_logo_001.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q15677016",
     "summary": {
@@ -279,7 +279,7 @@
       "licence": "Public domain",
       "licence_url": "",
       "source": "https://commons.wikimedia.org/wiki/File:Blick_logo.svg",
-      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Blick_logo.svg/330px-Blick_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Blick_logo.svg/330px-Blick_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q269300",
     "summary": {
@@ -337,6 +337,36 @@
       ]
     }
   },
+  "Q27805325": {
+    "description": {
+      "de": "Schweizer Wochenzeitung"
+    },
+    "label": {
+      "de": "P.S. Zeitung"
+    },
+    "logo": {
+      "author": "p.s. Zeitung",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:P.S.-Zeitung.png",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/P.S.-Zeitung.png/330px-P.S.-Zeitung.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q27805325",
+    "summary": {
+      "de": {
+        "text": "P.S. ist eine linke Schweizer Wochenzeitung. Sie erscheint in Zürich und trägt den Untertitel Die linke Zürcher Zeitung. Sie hatte 2016 eine Auflage von 7'047 Exemplaren und eine Reichweite von 24'000 Lesern.\nP.S. präsentiert viermal im Jahr eine Buchbeilage. Zudem liegt zehnmal pro Jahr die Musikzeitung Loop bei. In jeder Nummer von P.S. finden sich Filmkritiken und Berichte über Theateraufführungen, Ausstellungen und andere kulturelle Veranstaltungen. Das Schwergewicht der Berichterstattung liegt ausserdem auf politischen, gesellschaftspolitischen und sozialen Themen. Regelmässig finden sich Beiträge zur Energiepolitik. P.S. ist die einzige Zeitung, die über jede Sitzung des Gemeinderates der Stadt Zürich berichtet.\nKoni Loepfe (langjähriger Präsident der SP der Stadt Zürich), Nicole Soland und Thierry Frochaux gründeten 1999 die Zeitung. Zunächst erschien sie dreimal in der Woche, dann wöchentlich.\nDie Zeitung führte zum Überleben mehrere Spendenaktionen durch, so etwa 2004 (50'000 Fr.), im Mai 2012 (95'000 Fr.), 2014 (über 180'000 Fr.) ebenso im März 2018 (160'000 Fr.), und zuletzt auch im August 2024 (über 160'000 Fr.).\nAls Gründe für die angespannte Finanzlage werden von der Redaktion unter anderem steigende Produktionskosten durch die Teuerung und hohe Papierpreise genannt. Als weitere Hürden für die Finanzierung werden auch die Unabhängigkeit von Parteien und Grossverlagen betont, ebenso stellt der Medienwandel und das Abwandern von Inseraten auf Internetplattformen die Zeitung vor Herausforderungen.\nSeit Anfang 2026 leitet Sergio Scagliola als Verlleger und Chefredaktor die Zeitung, die er für eine Tasse Kaffee von seiner Vorgängerin Min Li Marti erhalten hat. Vor Marti leitete Koni Loepfe die Zeitung, die er ebenfalls für eine Tasse Kaffee an Min Li Marti abgegeben hatte.",
+        "title": "P.S. (Zeitung)",
+        "url": "https://de.wikipedia.org/wiki/P.S._%28Zeitung%29"
+      }
+    },
+    "url": "https://www.wikidata.org/wiki/Q27805325",
+    "watched": {
+      "official website": [
+        "http://www.pszeitung.ch"
+      ]
+    },
+    "watched_labels": {}
+  },
   "Q3416973": {
     "description": {
       "de": "öffentlich-rechtlicher Rundfunk für die französischsprachige Schweiz",
@@ -351,7 +381,7 @@
       "licence": "Public domain",
       "licence_url": "",
       "source": "https://commons.wikimedia.org/wiki/File:Radio_Télévision_Suisse_2011_logo.svg",
-      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Radio_T%C3%A9l%C3%A9vision_Suisse_2011_logo.svg/330px-Radio_T%C3%A9l%C3%A9vision_Suisse_2011_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Radio_T%C3%A9l%C3%A9vision_Suisse_2011_logo.svg/330px-Radio_T%C3%A9l%C3%A9vision_Suisse_2011_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q3416973",
     "summary": {
@@ -404,6 +434,63 @@
       ],
       "owned by": [
         "Schweizerische Radio- und Fernsehgesellschaft"
+      ]
+    }
+  },
+  "Q365266": {
+    "description": {
+      "de": "französischsprachige Schweizer Tageszeitung aus Genf",
+      "fr": "quotidien suisse"
+    },
+    "label": {
+      "fr": "Le Courrier"
+    },
+    "logo": {
+      "author": "w:fr:Le Courrier, logo réalisé par la Haute École d'art et de design Genève (HEAD)",
+      "licence": "Public domain",
+      "licence_url": "",
+      "source": "https://commons.wikimedia.org/wiki/File:Logo_Le_Courrier.png",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Logo_Le_Courrier.png/330px-Logo_Le_Courrier.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    },
+    "qid": "Q365266",
+    "summary": {
+      "de": {
+        "text": "Le Courrier ist eine überregionale französischsprachige Tageszeitung aus Genf. Sie setzt den Schwerpunkt auf christliche und soziale Fragen und ist damit die einzige linke Tageszeitung der Schweiz. Sie versucht das mit ihrem Motto «L’essentiel, autrement» («Das Wesentliche, andersherum») auszudrücken.",
+        "title": "Le Courrier",
+        "url": "https://de.wikipedia.org/wiki/Le_Courrier"
+      },
+      "fr": {
+        "text": "Le Courrier est un quotidien suisse de langue française édité à Genève. Son titre est Courrier de Genève jusqu’en 1948. Il affiche le slogan « L'essentiel autrement », annonçant une ligne socio-politique « humaniste » et « progressiste ».\nLe Courrier est indépendant des principaux groupes de presse (Tamedia et Ringier). Il est en Suisse romande le seul quotidien régional payant financé à 70 % par les abonnements, il est soutenu par ses lecteurs à 80 % en tenant compte des souscriptions.\nFondé en 1868 par l'Église catholique, c'est d'abord un journal conservateur, auquel le rédacteur en chef René Leyvraz donne une tendance social-chrétienne dans les années 1920 et après 1945. Le journal prend son indépendance rédactionnelle au début des années 1980 et devient financièrement totalement indépendant de l’Église en 1996.",
+        "title": "Le Courrier",
+        "url": "https://fr.wikipedia.org/wiki/Le_Courrier"
+      },
+      "it": {
+        "text": "Le Courrier è un quotidiano svizzero in lingua francese con sede a Ginevra. Il suo orientamento è rivolto a sinistra, adottando una linea editoriale chiara e differente rispetto alla maggioranza dei quotidiani svizzeri. Lo slogan del giornale è «L'essentiel autrement», ossia \"L'essenziale diversamente\".",
+        "title": "Le Courrier",
+        "url": "https://it.wikipedia.org/wiki/Le_Courrier"
+      }
+    },
+    "url": "https://www.wikidata.org/wiki/Q365266",
+    "watched": {
+      "headquarters": [
+        "Q71"
+      ],
+      "inception": [
+        "+1868-00-00T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.lecourrier.ch/"
+      ]
+    },
+    "watched_labels": {
+      "headquarters": [
+        "Genf"
+      ],
+      "inception": [
+        "+1868-00-00T00:00:00Z"
+      ],
+      "official website": [
+        "https://www.lecourrier.ch/"
       ]
     }
   },
@@ -480,7 +567,7 @@
       "licence": "Public domain",
       "licence_url": "",
       "source": "https://commons.wikimedia.org/wiki/File:Neue_Zürcher_Zeitung.svg",
-      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Neue_Z%C3%BCrcher_Zeitung.svg/330px-Neue_Z%C3%BCrcher_Zeitung.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Neue_Z%C3%BCrcher_Zeitung.svg/330px-Neue_Z%C3%BCrcher_Zeitung.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q658945",
     "summary": {
@@ -543,7 +630,7 @@
       "licence": "Public domain",
       "licence_url": "",
       "source": "https://commons.wikimedia.org/wiki/File:LT_baseline_6620_rvb_60_(cropped).jpg",
-      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/LT_baseline_6620_rvb_60_%28cropped%29.jpg/330px-LT_baseline_6620_rvb_60_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/LT_baseline_6620_rvb_60_%28cropped%29.jpg/330px-LT_baseline_6620_rvb_60_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q673324",
     "summary": {
@@ -611,7 +698,7 @@
       "licence": "Public domain",
       "licence_url": "",
       "source": "https://commons.wikimedia.org/wiki/File:Tages-Anzeiger,_28_May_1923_(page_1,_cropped).jpg",
-      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Tages-Anzeiger%2C_28_May_1923_%28page_1%2C_cropped%29.jpg/330px-Tages-Anzeiger%2C_28_May_1923_%28page_1%2C_cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Tages-Anzeiger%2C_28_May_1923_%28page_1%2C_cropped%29.jpg/330px-Tages-Anzeiger%2C_28_May_1923_%28page_1%2C_cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q677683",
     "summary": {
@@ -675,7 +762,7 @@
       "licence": "Public domain",
       "licence_url": "",
       "source": "https://commons.wikimedia.org/wiki/File:WOZ_Die_Wochenzeitung_Logo.svg",
-      "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/WOZ_Die_Wochenzeitung_Logo.svg/330px-WOZ_Die_Wochenzeitung_Logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/WOZ_Die_Wochenzeitung_Logo.svg/330px-WOZ_Die_Wochenzeitung_Logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
     },
     "qid": "Q684726",
     "summary": {

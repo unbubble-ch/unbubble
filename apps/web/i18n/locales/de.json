@@ -105,7 +105,7 @@
       {
         "h": "Woher die Einstufungen kommen",
         "p": [
-          "Die Links-rechts-Werte stammen aus einer Studie des fög (Forschungszentrum Öffentlichkeit und Gesellschaft, Universität Zürich) zur politischen Positionierung journalistischer Medien in Volksabstimmungen: manuelle Inhaltsanalyse von 44 eidgenössischen Abstimmungen zwischen 2018 und 2023, Skala −100 bis +100.",
+          "Die Links-rechts-Werte stammen aus einer Studie des fög (Forschungszentrum Öffentlichkeit und Gesellschaft, Universität Zürich) zur politischen Positionierung journalistischer Medien in Volksabstimmungen: manuelle Inhaltsanalyse von 61 eidgenössischen Abstimmungen zwischen 2018 und 2025, Skala −100 bis +100.",
           "unbubble sagt nie selbst, ein Medium sei links oder rechts. Die Studie sagt es, mit Quellenangabe. Jeder Wert nennt den exakt gemessenen Titel: nzz.ch ist nicht dasselbe wie NZZ am Sonntag, und ein Wert wird nie von einem Titel auf einen anderen übertragen.",
           "Die Studie hat keine italienischsprachigen Medien gemessen. Diese Titel tragen darum «keine fög-Einstufung» – wir erfinden keinen Wert.",
           "Wo wir die Skala schneiden, sagt die Studie nicht: fög veröffentlicht eine Position zwischen −100 und +100, keine Etiketten. Wir nennen einen Titel ab {leanCut} Punkten Abstand zur Mitte «links» oder «rechts» und alles dazwischen «Mitte». Das ist eine Darstellungsentscheidung von unbubble, keine Aussage der Studie. Nach diesem Schnitt liegen von den gemessenen Titeln, die wir verfolgen, links: {leftTitles}; rechts: {rightTitles}."
@@ -488,8 +488,8 @@
     "einstufungen": {
       "title": "Politische Einordnung und Qualität",
       "p": [
-        "Neben jedem Medium steht ein Zeichen, das es links, in der Mitte oder rechts verortet. Bei {measuredCount} der verfolgten Redaktionen stammt diese Einordnung aus einer Studie des fög an der Universität Zürich. Dafür haben Menschen ausgewertet, wie 23 Titel über 44 eidgenössische Volksabstimmungen zwischen 2018 und 2023 berichtet haben, und daraus für jeden Titel eine Position auf einer Achse von −100 bis +100 errechnet. Ab wann «links» oder «rechts» beginnt, legen wir fest: bei ±{leanCut} Punkten Abstand zur Mitte.",
-        "Für {editorialCount} weitere Redaktionen fehlen gemessene Werte. Dort ordnen wir selbst ein, gestützt auf Nachprüfbares: Bei RSI darauf, dass das fög die Schwesterredaktionen SRF und RTS in der Mitte gemessen hat. Bei P.S. darauf, wer sie herausgibt. Auf der Achse sind solche Einordnungen hohl gezeichnet, und in der Quellenangabe steht, dass sie von uns stammen.",
+        "Neben jedem Medium steht ein Zeichen, das es links, in der Mitte oder rechts verortet. Bei {measuredCount} der verfolgten Redaktionen stammt diese Einordnung aus einer Studie des fög an der Universität Zürich. Dafür haben Menschen ausgewertet, wie 23 Titel über 61 eidgenössische Volksabstimmungen zwischen 2018 und 2025 berichtet haben, und daraus für jeden Titel eine Position auf einer Achse von −100 bis +100 errechnet. Ab wann «links» oder «rechts» beginnt, legen wir fest: bei ±{leanCut} Punkten Abstand zur Mitte.",
+        "Für {editorialCount} weitere Redaktionen fehlen gemessene Werte. Dort ordnen wir selbst ein, gestützt auf Nachprüfbares: Bei RSI darauf, dass das fög die Schwesterredaktionen SRF und RTS in der Mitte gemessen hat. Bei P.S. darauf, dass sie sich selbst «Die unabhängige linke Zürcher Zeitung» nennt. Auf der Achse sind solche Einordnungen hohl gezeichnet, und in der Quellenangabe steht, dass sie von uns stammen.",
         "Die Qualitätsbewertung in Sternen stammt aus dem Medienqualitätsrating MQR-24 und, wo dieses ein Medium nicht erfasst, aus dem Jahrbuch Qualität der Medien des fög. Die beiden Studien messen unterschiedlich und werden nie verrechnet. Wer mit dem Zeiger auf die Sterne fährt, sieht den Originalwert, seine Skala und die Quelle."
       ],
       "figureCaption": "Abbildung 2. Die Achse der fög-Studie von −100 bis +100. Der gewählte Titel steht dunkel zwischen den übrigen, blassen Redaktionen – genauso wie auf jeder Medienseite. Ein hohles Zeichen bezeichnet eine Einordnung von unbubble.",
@@ -553,7 +553,7 @@
         "Linke Abdeckung. Gemessen links des Schnitts liegt ein einziger Titel: {leftTitles}. {editorialLeftCount} weitere ordnen wir selbst links ein, aber eine eigene Einordnung ist kein gemessener Gegenpol. Die linke Seite des Spektrums wird deshalb fast nur über Einzelstimmen sichtbar. Das ist der wichtigste Grund, weitere Titel aufzunehmen.",
         "{review}",
         "Gruppierungsfehler. Wir messen nach, welche Artikel eigentlich in eine bestehende Story gehört hätten. Die Ausfälle betreffen überproportional die italienischsprachigen und die wöchentlichen Titel, also genau jene Stimmen, die eine Story von den übrigen unterscheiden würden.",
-        "Veraltende Einstufungen. Die fög-Studie hat Berichterstattung von 2018 bis 2023 ausgewertet. Redaktionen wechseln Leitungen und Linien. Eine aktuellere Messung mit demselben Anspruch gibt es derzeit nicht."
+        "Veraltende Einstufungen. Die fög-Studie hat Berichterstattung von 2018 bis 2025 ausgewertet. Redaktionen wechseln Leitungen und Linien. Eine aktuellere Messung mit demselben Anspruch gibt es derzeit nicht."
       ],
       "reviewHuman": "Maschinelles Urteil. Die Freigabe hängt an einem Menschen, der jeden Text liest. Die Website erscheint also nur so schnell, wie eine Person lesen kann, und was erscheint, hängt an deren Aufmerksamkeit.",
       "reviewTriage": "Maschinelles Urteil. Die mechanischen Kontrollen sind hart, aber die feineren Entscheidungen trifft ein Sprachmodell. Ein Mensch sieht nur, was das Modell ihm vorlegt – mit einer Ausnahme: Eine Story mit einem einzigen Artikel gibt immer ein Mensch frei."
@@ -624,8 +624,8 @@
       "title": "Studien und Quellen",
       "items": [
         {
-          "label": "fög, Studie zur politischen Positionierung Schweizer Medien (2023)",
-          "url": "https://www.foeg.uzh.ch/de/news/2023/Studie-Abstimmungsberichterstattung.html"
+          "label": "fög (Udris & Eisenegger), Rolle der SRG SSR im Mediensystem der Schweiz, Factsheet 2026, Abb. 11",
+          "url": "https://www.foeg.uzh.ch/dam/jcr:33f99533-ff1a-4594-9d10-5fe0b3afb8f0/SRG_Rolle_2026_2.pdf"
         },
         {
           "label": "fög, Jahrbuch Qualität der Medien, Methodik",
