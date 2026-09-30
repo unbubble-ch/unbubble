@@ -21,7 +21,6 @@ form on the public story page. Operators can withdraw a story inside the
 pipeline container:
 
 ```sh
-python -m unbubble_pipeline.review feedback
 python -m unbubble_pipeline.review unpublish STORY_SLUG --note "Reason"
 ```
 

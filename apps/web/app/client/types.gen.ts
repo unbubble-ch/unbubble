@@ -2087,30 +2087,6 @@ export type StoryDetail = {
 };
 
 /**
- * StoryFeedback
- *
- * A tester's note, pinned to the version they actually read.
- *
- * The version matters: syntheses are append-only and a story can be
- * re-synthesised between someone reading it and writing about it, so a note
- * that did not name a version would be filed against text nobody complained
- * about.
- */
-export type StoryFeedback = {
-    language: Language;
-    /**
-     * Note
-     */
-    note: string;
-    /**
-     * Version
-     *
-     * The synthesis version the reader saw.
-     */
-    version: number;
-};
-
-/**
  * StoryGateParameters
  *
  * When a cluster becomes a public story.
@@ -2607,50 +2583,6 @@ export type GetAiReportResponses = {
 };
 
 export type GetAiReportResponse = GetAiReportResponses[keyof GetAiReportResponses];
-
-export type SubmitStoryFeedbackData = {
-    body: StoryFeedback;
-    headers?: {
-        /**
-         * X-Alpha-Feedback
-         */
-        'x-alpha-feedback'?: string | null;
-    };
-    path: {
-        /**
-         * Slug
-         */
-        slug: string;
-    };
-    query?: never;
-    url: '/v1/feedback/stories/{slug}';
-};
-
-export type SubmitStoryFeedbackErrors = {
-    /**
-     * No such resource, or it is not published.
-     */
-    404: ErrorDetail;
-    /**
-     * Validation Error
-     */
-    422: HttpValidationError;
-};
-
-export type SubmitStoryFeedbackError = SubmitStoryFeedbackErrors[keyof SubmitStoryFeedbackErrors];
-
-export type SubmitStoryFeedbackResponses = {
-    /**
-     * Response Submit Story Feedback
-     *
-     * Successful Response
-     */
-    201: {
-        [key: string]: string;
-    };
-};
-
-export type SubmitStoryFeedbackResponse = SubmitStoryFeedbackResponses[keyof SubmitStoryFeedbackResponses];
 
 export type GetFrontPageData = {
     body?: never;

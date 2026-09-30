@@ -3416,33 +3416,6 @@
         "title": "StoryDetail",
         "type": "object"
       },
-      "StoryFeedback": {
-        "description": "A tester's note, pinned to the version they actually read.\n\nThe version matters: syntheses are append-only and a story can be\nre-synthesised between someone reading it and writing about it, so a note\nthat did not name a version would be filed against text nobody complained\nabout.",
-        "properties": {
-          "language": {
-            "$ref": "#/components/schemas/Language"
-          },
-          "note": {
-            "maxLength": 2000,
-            "minLength": 3,
-            "title": "Note",
-            "type": "string"
-          },
-          "version": {
-            "description": "The synthesis version the reader saw.",
-            "minimum": 1.0,
-            "title": "Version",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "language",
-          "version",
-          "note"
-        ],
-        "title": "StoryFeedback",
-        "type": "object"
-      },
       "StoryGateParameters": {
         "additionalProperties": false,
         "description": "When a cluster becomes a public story.",
@@ -4200,89 +4173,6 @@
         "summary": "How unbubble uses language models",
         "tags": [
           "ai"
-        ]
-      }
-    },
-    "/v1/feedback/stories/{slug}": {
-      "post": {
-        "description": "Record a private tester's note against one published synthesis.\n\nThree things stand between this and the open internet, and none of them is\nCORS alone. Caddy authenticates the whole origin during the private alpha.\nThe custom header defeats a cross-site form submission riding on a\nbrowser's ambient Basic credentials, which a plain `<form>` post cannot\nset. And the route is only mounted at all while the release policy says\nprivate alpha.\n\nCORS stays GET-only on purpose rather than being widened to admit this\nroute: the page that posts here is served from the same origin, so it needs\nno cross-origin permission, and granting one would only help a caller that\nis not the page.",
-        "operationId": "submit_story_feedback",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "slug",
-            "required": true,
-            "schema": {
-              "title": "Slug",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "x-alpha-feedback",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Alpha-Feedback"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StoryFeedback"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Submit Story Feedback",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorDetail"
-                }
-              }
-            },
-            "description": "No such resource, or it is not published."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Report a problem with a published synthesis",
-        "tags": [
-          "feedback"
         ]
       }
     },

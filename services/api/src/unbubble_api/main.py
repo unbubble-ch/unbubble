@@ -16,7 +16,6 @@ from unbubble_api.caching import add_cache_headers
 from unbubble_api.routers import (
     ai,
     balance,
-    feedback,
     health,
     home,
     methodology,
@@ -153,7 +152,6 @@ def create_app() -> FastAPI:
         stories.router,
         outlets.router,
         publishers.router,
-        feedback.router,
         statistics.router,
     ):
         app.include_router(router, prefix=API_PREFIX)

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetAiReportData, GetAiReportErrors, GetAiReportResponses, GetBalanceReportData, GetBalanceReportErrors, GetBalanceReportResponses, GetEmbeddingMapData, GetEmbeddingMapResponses, GetFrontPageData, GetFrontPageErrors, GetFrontPageResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetMethodologyReportData, GetMethodologyReportErrors, GetMethodologyReportResponses, GetOutletData, GetOutletErrors, GetOutletResponses, GetOutletStatisticsData, GetOutletStatisticsErrors, GetOutletStatisticsResponses, GetPairRelationshipsData, GetPairRelationshipsResponses, GetPublisherData, GetPublisherErrors, GetPublisherResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetStatisticsData, GetStatisticsResponses, GetStoryData, GetStoryErrors, GetStoryResponses, ListOutletsData, ListOutletsResponses, ListPublishersData, ListPublishersResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses, SubmitStoryFeedbackData, SubmitStoryFeedbackErrors, SubmitStoryFeedbackResponses } from './types.gen';
+import type { GetAiReportData, GetAiReportErrors, GetAiReportResponses, GetBalanceReportData, GetBalanceReportErrors, GetBalanceReportResponses, GetEmbeddingMapData, GetEmbeddingMapResponses, GetFrontPageData, GetFrontPageErrors, GetFrontPageResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetMethodologyReportData, GetMethodologyReportErrors, GetMethodologyReportResponses, GetOutletData, GetOutletErrors, GetOutletResponses, GetOutletStatisticsData, GetOutletStatisticsErrors, GetOutletStatisticsResponses, GetPairRelationshipsData, GetPairRelationshipsResponses, GetPublisherData, GetPublisherErrors, GetPublisherResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetStatisticsData, GetStatisticsResponses, GetStoryData, GetStoryErrors, GetStoryResponses, ListOutletsData, ListOutletsResponses, ListPublishersData, ListPublishersResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -37,32 +37,6 @@ export const getReadiness = <ThrowOnError extends boolean = false>(options?: Opt
  * How unbubble uses language models
  */
 export const getAiReport = <ThrowOnError extends boolean = false>(options?: Options<GetAiReportData, ThrowOnError>): RequestResult<GetAiReportResponses, GetAiReportErrors, ThrowOnError> => (options?.client ?? client).get<GetAiReportResponses, GetAiReportErrors, ThrowOnError>({ url: '/v1/ai', ...options });
-
-/**
- * Report a problem with a published synthesis
- *
- * Record a private tester's note against one published synthesis.
- *
- * Three things stand between this and the open internet, and none of them is
- * CORS alone. Caddy authenticates the whole origin during the private alpha.
- * The custom header defeats a cross-site form submission riding on a
- * browser's ambient Basic credentials, which a plain `<form>` post cannot
- * set. And the route is only mounted at all while the release policy says
- * private alpha.
- *
- * CORS stays GET-only on purpose rather than being widened to admit this
- * route: the page that posts here is served from the same origin, so it needs
- * no cross-origin permission, and granting one would only help a caller that
- * is not the page.
- */
-export const submitStoryFeedback = <ThrowOnError extends boolean = false>(options: Options<SubmitStoryFeedbackData, ThrowOnError>): RequestResult<SubmitStoryFeedbackResponses, SubmitStoryFeedbackErrors, ThrowOnError> => (options.client ?? client).post<SubmitStoryFeedbackResponses, SubmitStoryFeedbackErrors, ThrowOnError>({
-    url: '/v1/feedback/stories/{slug}',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
 
 /**
  * Front page

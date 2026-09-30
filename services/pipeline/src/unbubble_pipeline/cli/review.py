@@ -6,13 +6,12 @@ terminal and the same decision taken on a phone are the same decision.
 """
 
 import argparse
-import json
 
 from sqlalchemy import func, select
 
 from unbubble_core.db import session_scope
 from unbubble_core.enums import SynthesisStatus
-from unbubble_core.models import Story, Synthesis, SynthesisReview
+from unbubble_core.models import Story, Synthesis
 from unbubble_pipeline.review import (
     approve_story,
     newest_drafts,
@@ -58,7 +57,6 @@ def add_parser(sub: argparse._SubParsersAction) -> None:  # type: ignore[type-ar
     reject.add_argument("--note", default="rejected via CLI")
     unpublish = with_reviewer("unpublish", "retract a published story")
     unpublish.add_argument("--note", required=True, help="why; recorded with the retraction")
-    actions.add_parser("feedback", help="what alpha readers reported")
     parser.set_defaults(handler=run)
 
 
@@ -68,8 +66,6 @@ def run(args: argparse.Namespace) -> int:
         return _print_queue()
     if action == "show":
         return _print_story(args.slug, show_all=args.all)
-    if action == "feedback":
-        return _print_feedback()
     if action == "approve":
         print(approve_story(args.slug, args.reviewer, args.faithfulness))
     elif action == "reject":
@@ -149,30 +145,4 @@ def _print_story(slug: str, show_all: bool = False) -> int:
                 print(f"  guardrails: {synthesis.validation_report.get('errors')}")
             print(synthesis.output_md)
             print()
-    return 0
-
-
-def _print_feedback() -> int:
-    """What alpha readers reported, newest first, one JSON object per line."""
-    with session_scope() as session:
-        rows = session.execute(
-            select(Story.slug, Synthesis.language, Synthesis.version, SynthesisReview.notes)
-            .join(Synthesis, Synthesis.story_id == Story.id)
-            .join(SynthesisReview, SynthesisReview.synthesis_id == Synthesis.id)
-            .where(SynthesisReview.reviewer == "alpha:feedback")
-            .order_by(SynthesisReview.created_at.desc())
-            .limit(50)
-        )
-        for slug, language, version, notes in rows:
-            print(
-                json.dumps(
-                    {
-                        "slug": slug,
-                        "language": language.value,
-                        "version": version,
-                        "feedback": notes,
-                    },
-                    ensure_ascii=False,
-                )
-            )
     return 0
