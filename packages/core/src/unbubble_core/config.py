@@ -577,8 +577,9 @@ class Settings(BaseSettings):
     #: of the plateau the edge threshold was tuned on.
     story_attach_threshold: float = 0.20
     #: How many of a story's founding articles serve as its anchors. The first
-    #: release's reporting members, earliest first. Eight bounds the reranker
-    #: cost per candidate; a story with fewer members uses all of them.
+    #: release's reporting members, the founding cluster first and then by
+    #: publication; before a release, the founding cluster alone. Eight bounds
+    #: the reranker cost per candidate; a story with fewer uses all of them.
     story_anchor_size: int = 8
     #: Days after its newest member during which a story still accepts
     #: articles. A closed story never reopens; a later article about the
@@ -592,6 +593,17 @@ class Settings(BaseSettings):
     #: to forty articles. A week is the clustering window: nothing older could
     #: have been the same event by the pipeline's own definition.
     story_max_age_days: int = 7
+    #: Hours an article may precede a story's founding coverage and still join
+    #: it. Measured on production over published stories founded 2026-09-15 to
+    #: 2026-09-29 (docs/evaluations/2026-09-29-story-coherence-audit.md):
+    #: attachments more than 24 hours earlier than the founding coverage were
+    #: 256, and against the founding members 223 of them fail the attachment
+    #: bar or were never scored; of the 33 that pass, about four read as the
+    #: same event. Inside the day it is a mixture: 117 attachments, of which a
+    #: reading of the 49 outside a sport section finds about half to be the
+    #: event's own first reports or its vote-day tickers, so a tighter bound
+    #: would cost real coverage and is not taken without a replay.
+    story_attach_lead_hours: int = 24
 
     # --- Debate stories (docs/decisions/0012) ---------------------------------
     #: Opinion pieces that fit no event story form a debate when this many

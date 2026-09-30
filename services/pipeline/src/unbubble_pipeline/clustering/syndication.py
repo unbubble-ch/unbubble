@@ -66,7 +66,43 @@ def near_duplicate_edges(
     return edges
 
 
-def identical_text_edges(bodies: Mapping[uuid.UUID, str]) -> list[Edge]:
+#: A headline word long enough to be content rather than grammar. Five
+#: letters keeps "der", "les", "und", "dans" out and "Xhaka", "Lucens",
+#: "SpaceX" in.
+_HEADLINE_WORD = re.compile(r"\w{5,}")
+
+
+def body_names_headline(title: str, body: str) -> bool:
+    """Whether a stored body says anything its headline says.
+
+    A body is evidence of which piece an article is only if it is that
+    piece's text. Extraction sometimes stores something else: the
+    Weltwoche's comment policy, a Blick promo for a hockey tipping game, an
+    author box, the "Jetzt folgen" text under a video. Two articles holding
+    the same such block are not one text, and treating them as one made the
+    Blick video of a SpaceX launch a syndicated copy of a Blick video about
+    the neutrality vote, which then followed it into that story.
+
+    Measured on production (2026-09-29): 2398 articles share a byte-identical
+    body with another, and 100 of them carry a headline none of whose words
+    of five or more letters appears in that body. They include all 41
+    Weltwoche pages sharing its comment-policy block, the ten Blick hockey
+    pages sharing a promo, watson's sport-ticker shells and the two Blick
+    videos above. The genuine pieces among them are mostly one Le Temps essay
+    under one headline at two URLs, which the near-duplicate pass joins on
+    its own. A headline with no such word says nothing either way and is not
+    held against the body.
+    """
+    words = {word.casefold() for word in _HEADLINE_WORD.findall(title)}
+    if not words:
+        return True
+    folded = body.casefold()
+    return any(word in folded for word in words)
+
+
+def identical_text_edges(
+    bodies: Mapping[uuid.UUID, str], titles: Mapping[uuid.UUID, str]
+) -> list[Edge]:
     """Edges between articles whose stored full text is identical.
 
     Scored 1.0 so they clear any threshold: there is nothing probabilistic about
@@ -82,10 +118,15 @@ def identical_text_edges(bodies: Mapping[uuid.UUID, str]) -> list[Edge]:
     Whitespace is collapsed before hashing, because a re-render can change line
     wrapping without changing a word. Nothing else is normalised -- if the text
     differs at all it is a different piece, and merging on a fuzzy hash is what
-    the embedding pass is already for.
+    the embedding pass is already for. An article whose body does not name
+    anything its headline names takes no part (`body_names_headline`): the
+    characters are identical, but they are not its text.
     """
     digests: dict[str, list[uuid.UUID]] = defaultdict(list)
     for article_id, fulltext in bodies.items():
+        title = titles.get(article_id)
+        if title is not None and not body_names_headline(title, fulltext):
+            continue
         digest = hashlib.sha256(" ".join(fulltext.split()).encode()).hexdigest()
         digests[digest].append(article_id)
 
@@ -201,6 +242,10 @@ def _same_piece(
     body_a, body_b = bodies.get(a.id), bodies.get(b.id)
     if not body_a or not body_b:
         return False
+    # A shared boilerplate block overlaps at 1.0; it proves nothing about
+    # either piece (`body_names_headline`).
+    if not (body_names_headline(a.title, body_a) and body_names_headline(b.title, body_b)):
+        return False
     return body_overlap(body_a, body_b) >= settings.update_chain_body_overlap_min
 
 
@@ -251,6 +296,7 @@ def assign_groups(
 
 __all__ = [
     "assign_groups",
+    "body_names_headline",
     "body_overlap",
     "identical_text_edges",
     "load_bodies",

@@ -71,9 +71,11 @@ from unbubble_pipeline.clustering.tracking import (
     anchor_ids,
     assign,
     cluster_attaches,
+    founding_ids,
     is_open,
     pairs_to_score,
     propose,
+    within_lead,
 )
 
 
@@ -127,9 +129,18 @@ class SimStory:
     anchors: tuple[uuid.UUID, ...]
     oldest: datetime
     newest: datetime
+    #: The founding cluster, which a same-run fragment is measured against.
+    founders: tuple[uuid.UUID, ...] = ()
+    #: Earliest publication among the anchors, for `story_attach_lead_hours`.
+    founded_at: datetime | None = None
 
     def as_open(self) -> OpenStory:
-        return OpenStory(story_id=self.id, anchors=self.anchors, members=frozenset(self.members))
+        return OpenStory(
+            story_id=self.id,
+            anchors=self.anchors,
+            members=frozenset(self.members),
+            founded_at=self.founded_at,
+        )
 
 
 @dataclass
@@ -197,7 +208,12 @@ class Replay:
             hits = self._neighbours(
                 candidates, members, k=s.cluster_neighbours, floor=s.cluster_blob_threshold
             )
-            proposed = propose({a: [m for m, _ in h] for a, h in hits.items()}, opened)
+            proposed = within_lead(
+                propose({a: [m for m, _ in h] for a, h in hits.items()}, opened),
+                {a: self.articles[a].published_at for a in hits},
+                by_story,
+                lead=timedelta(hours=s.story_attach_lead_hours),
+            )
             if proposed:
                 pairs = pairs_to_score(proposed, by_story)
                 texts = {i: embeddable_text(self.articles[i]) for i in self._ids_of(pairs)}
@@ -258,7 +274,7 @@ class Replay:
                 (
                     st
                     for st in minted
-                    if cluster_attaches(members, st.members, scores, threshold=self.threshold)
+                    if cluster_attaches(members, st.founders, scores, threshold=self.threshold)
                 ),
                 None,
             )
@@ -278,6 +294,8 @@ class Replay:
                 anchors=tuple(a.id for a in dated[: self.anchor_size]),
                 oldest=min(a.published_at for a in articles if a.published_at),
                 newest=max(a.published_at for a in articles if a.published_at),
+                founders=tuple(members),
+                founded_at=dated[0].published_at,
             )
             self.stories[story.id] = story
             minted.append(story)
@@ -338,7 +356,7 @@ def _warm_start(
     """Load production's stories as they stood when the span begins.
 
     Every trackable story created before ``start`` becomes a replay story with
-    its real anchors (first release, else working members) and its whole
+    its real anchors (first release, else the founding cluster) and its whole
     membership, so an article in the span can join it. Its members are marked
     assigned, and their texts and vectors are loaded so they can be retrieved
     and scored against.
@@ -368,6 +386,11 @@ def _warm_start(
         anchors = anchor_ids(story, size=anchor_size)
         if not anchors:
             continue
+        published = {a.id: a.published_at for a in members}
+        for release in story.releases:
+            for source in release.sources:
+                published.setdefault(source.article_id, source.article.published_at)
+        anchor_dates = [d for a in anchors if (d := published.get(a)) is not None]
         sim = SimStory(
             id=story.id,
             created=story.created_at,
@@ -375,6 +398,8 @@ def _warm_start(
             anchors=anchors,
             oldest=min(dated),
             newest=max(dated),
+            founders=tuple(founding_ids(story)),
+            founded_at=min(anchor_dates) if anchor_dates else None,
         )
         replay.stories[sim.id] = sim
         for article in members:

@@ -77,6 +77,7 @@ from unbubble_pipeline.clustering.tracking import (
     open_stories,
     pairs_to_score,
     propose,
+    within_lead,
 )
 from unbubble_pipeline.resources import (
     LlmResource,
@@ -217,7 +218,7 @@ def syndication_detect(
         bodies = load_bodies(session, list(by_id))
         # An identical body is a certainty, not a similarity, so it is asserted
         # as an edge rather than left to the threshold.
-        edges.extend(identical_text_edges(bodies))
+        edges.extend(identical_text_edges(bodies, {a_id: a.title for a_id, a in by_id.items()}))
         # A newsroom's own later version of a piece, confirmed by URL id or by
         # body overlap: one text, however many headlines it wore.
         chains = update_chain_edges(store, by_id, vectors, bodies, settings, window_start)
@@ -296,7 +297,14 @@ def _track(
         max_age_days=settings.story_max_age_days,
         anchor_size=settings.story_anchor_size,
     )
-    stats = {"open_stories": len(opened), "tracked_candidates": 0, "attached": 0}
+    stats = {
+        "open_stories": len(opened),
+        "tracked_candidates": 0,
+        # Articles whose every retrieved story was founded more than
+        # `story_attach_lead_hours` after them, so nothing was left to score.
+        "refused_as_earlier": 0,
+        "attached": 0,
+    }
     if not opened:
         return {}, stats
     by_story = {o.story_id: o for o in opened}
@@ -323,8 +331,15 @@ def _track(
         ]
         if found:
             hits[article_id] = found
-    proposed = propose(hits, opened)
+    retrieved = propose(hits, opened)
+    proposed = within_lead(
+        retrieved,
+        {a_id: primaries[a_id].published_at for a_id in retrieved},
+        by_story,
+        lead=timedelta(hours=settings.story_attach_lead_hours),
+    )
     stats["tracked_candidates"] = len(proposed)
+    stats["refused_as_earlier"] = len(retrieved) - len(proposed)
     if not proposed:
         return {}, stats
 
@@ -710,8 +725,12 @@ def story_gate(
         for outlet_id, title in session.execute(select(Article.outlet_id, Article.title)):
             recurring[(outlet_id, title_head(title))] += 1
 
-        #: Stories minted this run with their members, for the fragment check.
-        minted: list[tuple[Story, list[Article]]] = []
+        #: Stories minted this run: the row, its membership as it grows, and
+        #: the founding cluster a later fragment is measured against. Measured
+        #: against the growing membership, each joined fragment would become
+        #: part of the bar for the next one, and a burst could walk away from
+        #: its own event within one run.
+        minted: list[tuple[Story, list[Article], list[uuid.UUID]]] = []
 
         for cluster in clusters:
             articles = [m.article for m in cluster.members]
@@ -737,16 +756,19 @@ def story_gate(
             if len(articles) > 1 and minted:
                 member_ids = [a.id for a in articles]
                 pairs = {
-                    ordered(a, b.id) for a in member_ids for _, members in minted for b in members
+                    ordered(a, founder)
+                    for a in member_ids
+                    for _, _, founders in minted
+                    for founder in founders
                 }
                 scores = load_cached(session, pairs, settings.model_reranker)
                 joined = next(
                     (
                         (story, members)
-                        for story, members in minted
+                        for story, members, founders in minted
                         if cluster_attaches(
                             member_ids,
-                            [m.id for m in members],
+                            founders,
                             scores,
                             threshold=settings.story_attach_threshold,
                         )
@@ -783,7 +805,7 @@ def story_gate(
                 slug=name_story(articles, vectors, session, client, settings),
                 articles=members,
             )
-            minted.append((story, members))
+            minted.append((story, members, [m.id for m in members]))
             promoted += 1
 
         total = session.scalar(select(func.count()).select_from(Story)) or 0

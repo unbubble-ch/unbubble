@@ -19,10 +19,12 @@ from unbubble_pipeline.clustering.tracking import (
     assign,
     attach_score,
     cluster_attaches,
+    founding_ids,
     is_open,
     open_stories,
     pairs_to_score,
     propose,
+    within_lead,
 )
 
 NOW = datetime(2026, 9, 14, 12, 0, tzinfo=UTC)
@@ -57,10 +59,17 @@ def test_rolling_coverage_closes_at_the_maximum_age() -> None:
     assert not is_open(_span(8, 0.1), now=NOW, open_days=3, max_age_days=7)
 
 
-def _member(published: datetime | None, article_id: uuid.UUID | None = None) -> SimpleNamespace:
+def _member(
+    published: datetime | None,
+    article_id: uuid.UUID | None = None,
+    *,
+    added: datetime | None = None,
+) -> SimpleNamespace:
     article_id = article_id or uuid.uuid4()
     return SimpleNamespace(
-        article_id=article_id, article=SimpleNamespace(id=article_id, published_at=published)
+        article_id=article_id,
+        added_at=added,
+        article=SimpleNamespace(id=article_id, published_at=published),
     )
 
 
@@ -139,6 +148,108 @@ def test_anchors_fall_back_to_the_working_members_and_are_capped() -> None:
     assert len(anchors) == 8
     # Earliest published first: the largest minutes-ago values.
     assert anchors[0] == members[-1].article_id
+
+
+def test_before_a_release_only_the_founding_cluster_anchors() -> None:
+    """The Lucens fire, 2026-09-25: six reports founded the story at 15:21; at
+    15:45 tracking attached two pieces about FC Zürich fans stopping trains,
+    published six days earlier. Sorted by publication they became the first
+    anchors, and the next runs matched the Sion match, the Super League round
+    and the National League against them. A later arrival, however early it
+    was published, is not the coverage the story was founded on."""
+    minted = NOW - timedelta(hours=5)
+    fire = [_member(NOW - timedelta(hours=12 - h), added=minted) for h in range(6)]
+    fans = [
+        _member(NOW - timedelta(days=6, hours=h), added=minted + timedelta(minutes=24))
+        for h in range(2)
+    ]
+    story = _story([*fans, *fire])
+
+    anchors = anchor_ids(story, size=8)  # type: ignore[arg-type]
+
+    assert set(anchors) == {m.article_id for m in fire}
+    assert founding_ids(story) == {m.article_id for m in fire}  # type: ignore[arg-type]
+
+
+def test_in_a_crowded_first_release_the_founders_come_first() -> None:
+    """A first release can already hold what tracking attached before it; the
+    cap of eight must not trade a founder for an earlier-published arrival."""
+    minted = NOW - timedelta(days=1)
+    founders = [_member(NOW - timedelta(hours=20 - h), added=minted) for h in range(3)]
+    arrivals = [
+        _member(NOW - timedelta(days=5, hours=h), added=minted + timedelta(hours=1))
+        for h in range(9)
+    ]
+    release = SimpleNamespace(
+        version=1,
+        sources=[
+            SimpleNamespace(article=m.article, is_commentary=False) for m in [*arrivals, *founders]
+        ],
+    )
+    story = _story([*arrivals, *founders], releases=[release])
+
+    anchors = anchor_ids(story, size=8)  # type: ignore[arg-type]
+
+    assert anchors[:3] == tuple(m.article_id for m in founders)
+    assert len(anchors) == 8
+
+
+def test_an_open_story_knows_when_its_founding_coverage_began() -> None:
+    first = NOW - timedelta(hours=10)
+    story = _story([_member(first, added=NOW), _member(first + timedelta(hours=2), added=NOW)])
+
+    (opened,) = open_stories([story], now=NOW, open_days=3, max_age_days=7, anchor_size=8)  # type: ignore[list-item]
+
+    assert opened.founded_at == first
+
+
+# -- how far back a story reaches --------------------------------------------
+
+
+def test_an_article_well_before_the_founding_coverage_does_not_join() -> None:
+    """Of 256 production attachments published more than a day before their
+    story's founding coverage, 223 fail the bar against the founders or were
+    never scored against them; a reading of the 33 that pass finds about four
+    of the same event."""
+    story = OpenStory(
+        story_id=uuid.uuid4(), anchors=tuple(_ids(3)), members=frozenset(), founded_at=NOW
+    )
+    early, morning, undated, later = _ids(4)
+    published = {
+        early: NOW - timedelta(days=6),
+        morning: NOW - timedelta(hours=10),
+        undated: None,
+        later: NOW + timedelta(hours=3),
+    }
+    proposed = {a: [story.story_id] for a in published}
+
+    kept = within_lead(proposed, published, {story.story_id: story}, lead=timedelta(hours=24))
+
+    assert set(kept) == {morning, undated, later}
+
+
+def test_the_lead_bound_drops_one_story_and_keeps_another() -> None:
+    article = uuid.uuid4()
+    old = OpenStory(
+        story_id=uuid.uuid4(), anchors=tuple(_ids(1)), members=frozenset(), founded_at=NOW
+    )
+    undated = OpenStory(story_id=uuid.uuid4(), anchors=tuple(_ids(1)), members=frozenset())
+    later = OpenStory(
+        story_id=uuid.uuid4(),
+        anchors=tuple(_ids(1)),
+        members=frozenset(),
+        founded_at=NOW + timedelta(days=3),
+    )
+    stories = {s.story_id: s for s in (old, undated, later)}
+
+    kept = within_lead(
+        {article: [later.story_id, old.story_id, undated.story_id]},
+        {article: NOW},
+        stories,
+        lead=timedelta(hours=24),
+    )
+
+    assert kept == {article: [old.story_id, undated.story_id]}
 
 
 # -- scoring and assignment --------------------------------------------------
@@ -250,3 +361,20 @@ def test_a_fragment_joins_when_most_of_it_matches() -> None:
     )
     assert not cluster_attaches(mostly_unrelated, story_members, scores, threshold=0.15)
     assert not cluster_attaches([], story_members, scores, threshold=0.15)
+
+
+def test_a_fragment_is_measured_against_the_founders_not_the_last_fragment() -> None:
+    """`story_gate` passes the minted story's founding cluster. A second
+    fragment that matches only the first fragment to join is a neighbouring
+    event one hop away, and chaining those hops is how a burst walks off."""
+    founders, first, second = _ids(3), _ids(3), _ids(3)
+    scores = _scores(
+        {(f, m): 0.7 for f in first for m in founders}
+        | {(s, f): 0.7 for s in second for f in first}
+        | {(s, m): 0.0 for s in second for m in founders}
+    )
+
+    assert cluster_attaches(first, founders, scores, threshold=0.2)
+    assert not cluster_attaches(second, founders, scores, threshold=0.2)
+    # Against the grown membership it would pass, which is the hop.
+    assert cluster_attaches(second, [*founders, *first], scores, threshold=0.2)

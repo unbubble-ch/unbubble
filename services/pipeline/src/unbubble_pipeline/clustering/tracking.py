@@ -64,6 +64,9 @@ class OpenStory:
     #: Every current member, for retrieval: a hit on any member proposes the
     #: story, the anchors then decide.
     members: frozenset[uuid.UUID]
+    #: Earliest publication among the anchors: when the founding coverage
+    #: began. None when no anchor is dated.
+    founded_at: datetime | None = None
 
 
 def member_span(articles: Iterable[Article]) -> tuple[datetime, datetime] | None:
@@ -92,22 +95,56 @@ def is_open(
     )
 
 
+def founding_ids(story: Story) -> frozenset[uuid.UUID]:
+    """The members the story was minted with: the earliest batch to join it.
+
+    A story is written in one transaction together with the cluster that
+    founded it, and fragments of the same burst join in that transaction too,
+    so every founding row carries the same ``added_at``. Anything tracking
+    attached later carries a later one. A row whose time is not known yet
+    (added in this session, not flushed) cannot be founding coverage; a story
+    none of whose rows has a time is treated as founded by all of them.
+    """
+    joined = [link.added_at for link in story.story_articles if link.added_at is not None]
+    if not joined:
+        return frozenset(link.article_id for link in story.story_articles)
+    first = min(joined)
+    return frozenset(link.article_id for link in story.story_articles if link.added_at == first)
+
+
 def anchor_ids(story: Story, *, size: int) -> tuple[uuid.UUID, ...]:
     """The founding coverage a candidate has to match.
 
     The first release's reporting sources, because that is the coverage the
     story was published *as*; later members may already be its aftermath.
-    Before a release exists the working membership stands in, which for a
-    story minted this hour is exactly the cluster that founded it. Earliest
-    first in both cases, capped at ``size`` so a candidate costs a bounded
-    number of reranker calls.
+    Before a release exists the founding cluster stands in, and only the
+    founding cluster (`founding_ids`). Capped at ``size`` so a candidate costs
+    a bounded number of reranker calls, and ordered founding members first,
+    then by publication, so the cap never trades a founder for a later arrival.
+
+    Both halves of that were once "the working membership, earliest published
+    first", and the two together let a story walk away from its own event.
+    Tracking can attach an article published days before the story was
+    founded, which then sorted first and became an anchor, and the next run
+    matched against *it*. Measured on production (2026-09-29): a factory fire
+    at Lucens, founded on six reports at 15:21, took in the FC Zürich fans who
+    stopped two trains, then the Sion match, the Super League round and the
+    National League, 65 attachments in five hours before its first release,
+    which then froze the hockey reports in as anchors; its public headline
+    became a Super League round-up. Across the published stories founded since
+    2026-09-15, 269 of 738 pre-release attachments score below the attachment
+    bar against the founding members and 103 were never scored against them
+    (docs/evaluations/2026-09-29-story-coherence-audit.md).
     """
+    founders = founding_ids(story)
     releases = sorted(story.releases, key=lambda r: r.version)
     if releases:
         founding = [source.article for source in releases[0].sources if not source.is_commentary]
     else:
-        founding = [link.article for link in story.story_articles]
-    founding.sort(key=lambda a: (a.published_at is None, a.published_at, str(a.id)))
+        founding = [link.article for link in story.story_articles if link.article_id in founders]
+    founding.sort(
+        key=lambda a: (a.id not in founders, a.published_at is None, a.published_at, str(a.id))
+    )
     return tuple(a.id for a in founding[:size])
 
 
@@ -136,14 +173,59 @@ def open_stories(
         anchors = anchor_ids(story, size=anchor_size)
         if not anchors:
             continue
+        published = {link.article_id: link.article.published_at for link in story.story_articles}
+        for release in story.releases:
+            for source in release.sources:
+                published.setdefault(source.article.id, source.article.published_at)
+        dates = [d for a in anchors if (d := published.get(a)) is not None]
         result.append(
             OpenStory(
                 story_id=story.id,
                 anchors=anchors,
                 members=frozenset(link.article_id for link in story.story_articles),
+                founded_at=min(dates) if dates else None,
             )
         )
     return result
+
+
+def within_lead(
+    proposed: Mapping[uuid.UUID, Iterable[uuid.UUID]],
+    published: Mapping[uuid.UUID, datetime | None],
+    stories: Mapping[uuid.UUID, OpenStory],
+    *,
+    lead: timedelta,
+) -> dict[uuid.UUID, list[uuid.UUID]]:
+    """Drop the stories an article precedes by more than ``lead``.
+
+    An article published a day or more before a story's founding coverage
+    had that day to found a story or join one, and did neither; when a story
+    about a later event opens, the same-event bar is the only thing between
+    them, and at 0.20 averaged over three anchors it lets a neighbouring event
+    through. Measured on production (2026-09-29) over published stories
+    founded since 2026-09-15: 256 attachments preceded the founding coverage
+    by more than 24 hours, 223 of them fail the bar against the founding
+    members or were never scored against them, and of the 33 that pass, a
+    reading finds about four the same event. Within the day it is different:
+    a vote-day story founded on the results is rightly joined by the tickers
+    that opened that morning.
+
+    An article or a story without a date is left alone -- the bound is about
+    time and has nothing to say without one. What is left out of the result
+    goes to discovery like any other unattached article.
+    """
+    kept: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for article_id, story_ids in proposed.items():
+        when = published.get(article_id)
+        allowed = [
+            story_id
+            for story_id in story_ids
+            if (story := stories.get(story_id)) is not None
+            and (when is None or story.founded_at is None or when >= story.founded_at - lead)
+        ]
+        if allowed:
+            kept[article_id] = allowed
+    return kept
 
 
 def attach_score(
@@ -218,6 +300,11 @@ def cluster_attaches(
     majority of the cluster has to clear the bar individually -- half the
     members agreeing is a fragment of the same event, two of fifteen is a
     neighbouring one.
+
+    ``anchors`` is the minted story's founding cluster, not its membership as
+    it grows during the run: a fragment that joined must not become the
+    thing the next fragment is measured against, for the same reason a
+    tracked article must not (`anchor_ids`).
     """
     ids = list(members)
     if not ids:
@@ -279,9 +366,11 @@ __all__ = [
     "assign",
     "attach_score",
     "cluster_attaches",
+    "founding_ids",
     "is_open",
     "member_span",
     "open_stories",
     "pairs_to_score",
     "propose",
+    "within_lead",
 ]
