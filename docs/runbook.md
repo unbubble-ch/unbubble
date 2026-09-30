@@ -576,11 +576,7 @@ intended outcome and not a fault to chase.
 `story_gate` refuses a cluster when at least half its member URLs sit in a
 sport section (`unbubble_core.topics`, the publisher's own path segment --
 `/sport/`, `/fussball/`, `/calcio/` ...). It is counted as `sport_filtered` in
-the run metadata. Stories published before the rule existed can be retracted
-in one pass:
-
-    make ops ARGS="retract-topic sport"          # dry run, lists them
-    make ops ARGS="retract-topic sport --apply"
+the run metadata.
 
 ---
 

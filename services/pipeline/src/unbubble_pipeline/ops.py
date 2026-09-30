@@ -9,7 +9,6 @@ step that orphans them (docs/ARCHITECTURE.md 5, Deployment).
     ops queue                          what is queued or running
     ops cancel-in-flight [--reason R]  cancel every QUEUED/STARTING/STARTED run
     ops fail-zombies [--idle-minutes N] fail STARTED runs with no event for N min
-    ops retract-topic sport [--apply]     retract published sport stories (dry run without --apply)
     ops backfill --limit N [--max-usd X]  launch synthesis_backfill through the queue
     ops dedupe-articles [--outlet S] [--apply]  fold rows stored twice (dry run without --apply)
 
@@ -106,47 +105,6 @@ def fail_zombies(instance: DagsterInstance, idle_minutes: int) -> int:
             print(f"failed zombie {run.job_name} {run.run_id} (last event {when})")
             failed += 1
     print(f"{failed} zombie(s) failed")
-    return 0
-
-
-def retract_topic(topic: str, *, apply: bool) -> int:
-    """Retract published stories the topic filter would not admit today.
-
-    The gate now refuses sport clusters (`topics.sport_share`), but 73 sport
-    stories were published before the rule existed and would otherwise sit on
-    the front page until recency buried them. Retraction, not deletion: the
-    row, its URL and its syntheses stay, the status flips, and `topic_tags`
-    records why. Dry run by default; `--apply` writes.
-    """
-    if topic != "sport":
-        raise SystemExit(f"unknown topic {topic!r}; only 'sport' has a classifier")
-    from sqlalchemy import select
-    from sqlalchemy.orm import selectinload
-
-    from unbubble_core.config import get_settings
-    from unbubble_core.db import session_scope
-    from unbubble_core.enums import StoryStatus
-    from unbubble_core.models import Story, StoryArticle
-    from unbubble_core.topics import sport_share
-
-    threshold = get_settings().sport_share_threshold
-    hits = 0
-    with session_scope() as session:
-        stories = session.scalars(
-            select(Story)
-            .options(selectinload(Story.story_articles).selectinload(StoryArticle.article))
-            .where(Story.status == StoryStatus.PUBLISHED)
-        ).all()
-        for story in stories:
-            share = sport_share(link.article.url for link in story.story_articles)
-            if share < threshold:
-                continue
-            hits += 1
-            print(f"  {share:4.0%}  /{story.slug}")
-            if apply:
-                story.status = StoryStatus.RETRACTED
-                story.topic_tags = sorted({*(story.topic_tags or []), topic})
-    print(f"{'retracted' if apply else 'would retract'} {hits} of {len(stories)} published stories")
     return 0
 
 
@@ -465,9 +423,6 @@ def main(argv: list[str] | None = None) -> int:
     b = sub.add_parser("backfill")
     b.add_argument("--limit", type=int, required=True)
     b.add_argument("--max-usd", type=float, default=None)
-    r = sub.add_parser("retract-topic")
-    r.add_argument("topic")
-    r.add_argument("--apply", action="store_true")
     o = sub.add_parser("purge-outlet")
     o.add_argument("slug")
     o.add_argument("--apply", action="store_true")
@@ -489,8 +444,6 @@ def main(argv: list[str] | None = None) -> int:
         return merge(args.from_slug, args.into_slug, note=args.note)
     if args.cmd == "backfill":
         return backfill(args.limit, args.max_usd)
-    if args.cmd == "retract-topic":
-        return retract_topic(args.topic, apply=args.apply)
     if args.cmd == "purge-outlet":
         return purge_outlet(args.slug, apply=args.apply)
     if args.cmd == "purge-orphans":
