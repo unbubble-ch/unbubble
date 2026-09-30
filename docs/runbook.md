@@ -27,6 +27,7 @@ while the schedule is dead. Use `make ops ARGS="backfill ..."` or
 | changed a prompt or a model | [Re-synthesise in bulk](#re-synthesise-in-bulk) |
 | lost the database | [Restore from backup](#restore-from-backup) |
 | have to stop reading an outlet | [Drop a source](#drop-a-source) |
+| see one outlet's article listed twice on a story page | [One article stored twice](#one-article-stored-twice) |
 | have to get a file out of git history | [Purge a file from history](#purge-a-file-from-history) |
 | are rotating a key or adding an environment variable | [Keys and environment](#keys-and-environment) |
 | are worried about the disk | [Disk and growth](#disk-and-growth) |
@@ -458,6 +459,53 @@ the deploy.
 seeds, purged locally, and verified gone from production on 2026-09-12 --
 no outlet row, no articles, no full texts, no feed, and no orphaned vectors.
 [`legal.md`](legal.md) 2.1 says why it was dropped.
+
+---
+
+## One article stored twice
+
+An article row is stored under `unbubble_pipeline.ingest.article_key`, and two
+discoveries of one article are recognised as one only if they produce the
+same key. When a publisher turns out to reach one article through several
+addresses, the rule for it goes into `article_key`, and the rows already
+stored under the old addresses are then brought in line:
+
+    make ops ARGS="dedupe-articles"                   # dry run: runs, prints, rolls back
+    make ops ARGS="dedupe-articles --apply"
+
+On production, from the operator's machine (`make ops` targets the local
+stack; `PROD_HOST` is the one in `.make.local`):
+
+    ssh -i ~/.ssh/unbubble-prod ubuntu@$PROD_HOST 'cd /opt/unbubble && \
+      docker compose --env-file .env -f docker-compose.yml exec -T dagster-webserver \
+      uv run --no-sync python -m unbubble_pipeline.ops dedupe-articles'          # then --apply
+
+Every row moves to its key; rows sharing a key become one. The kept copy is
+the one the public pages already cite, and takes over what only the other
+knew (teaser, image, full text, Stage 1 extraction). Stories keep their rows,
+slugs, syntheses and published releases; a release that cited both copies
+cites the article once, and one that cited only the discarded copy cites the
+kept one. A story that held only the discarded copy while another live story
+holds the kept one loses the member from its working set -- an article
+belongs to one story -- and is named in the output. The discarded copies'
+vectors are dropped from Qdrant after the commit. `--outlet <slug>` limits the
+pass to one outlet. Running it twice changes nothing the second time.
+
+**Deploy the key rule first, then apply.** In between, an RSS item can still
+arrive under the old address and form a new copy, which the pass folds too.
+
+Le Temps is the worked example. Its RSS links to `/articles/<slug>`, its
+sitemap to the section path, and both 308 to the section the article sits in
+now. Measured on production on 2026-09-29: 643 of the 1,283 Le Temps rows of
+the preceding fortnight were a second copy of another row, and 381 published
+stories listed a Le Temps article twice. A rehearsal on a production copy
+folded 732 rows in 40 seconds and changed nothing on a second run. No other
+outlet reaches its articles through two feeds' worth of addresses. The 47
+other rows of that fortnight whose redirect landed where another row's did
+are a different thing: Blick, watson and SRF re-slugging an edited headline,
+live tickers whose items all redirect to one page, and Weltwoche sending
+removed articles to its front page. Only the first is one article twice, and
+no URL shape tells it apart from the other two.
 
 ---
 

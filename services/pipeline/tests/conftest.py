@@ -320,6 +320,38 @@ def fake_vector_store() -> type[FakeVectorStore]:
     return FakeVectorStore
 
 
+@pytest.fixture
+def pg_session() -> Iterator[Any]:
+    """A real Postgres session whose every write is rolled back afterwards.
+
+    For code whose correctness lives in the SQL itself -- constraint conflicts,
+    cascades -- where a stand-in could only confirm the statement was issued.
+    Skipped when Postgres is not reachable, as the core suite's `session` is;
+    CI runs one. The outer transaction is never committed, so a developer's
+    database, often a copy of production, comes out as it went in.
+    """
+    from sqlalchemy import text
+    from sqlalchemy.exc import OperationalError
+    from sqlalchemy.orm import Session
+
+    from unbubble_core.db import get_engine
+
+    try:
+        connection = get_engine().connect()
+        connection.execute(text("SELECT 1"))
+    except OperationalError:
+        pytest.skip("Postgres not reachable; run `make up` or set UNBUBBLE_DATABASE_URL")
+    connection.rollback()  # the probe autobegan; the test's transaction starts clean
+    transaction = connection.begin()
+    session = Session(bind=connection, join_transaction_mode="create_savepoint")
+    try:
+        yield session
+    finally:
+        session.close()
+        transaction.rollback()
+        connection.close()
+
+
 def neighbour(
     article_id: uuid.UUID,
     score: float,

@@ -65,6 +65,34 @@ def canonicalise(url: str) -> str:
     return cleaned
 
 
+#: Le Temps addresses an article by its slug alone. Any path ending in the slug
+#: -- ``/articles/<slug>``, which is what its RSS links to, or the section path
+#: its sitemap lists, or a section the article has since been moved out of --
+#: answers with a 308 to the article's current section path. The section is
+#: presentation, the slug is identity, so one article reached through both
+#: feeds is keyed by its permalink here. Without this, 643 of the 1,283 Le Temps
+#: rows ingested in the fortnight to 2026-09-29 were second copies of another
+#: row, and every story page listed Le Temps pieces twice.
+_LE_TEMPS_ARTICLE = re.compile(
+    r"^https?://(?:www\.)?letemps\.ch/(?:[^/?#]+/)+(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)+)/?$"
+)
+
+
+def article_key(url: str) -> str:
+    """The address an article is stored and recognised under.
+
+    The cleaned URL, except where a publisher reaches one article through
+    several paths and names the one that identifies it. Two discoveries of one
+    article must produce the same key, or the unique constraint on
+    ``article.url`` cannot recognise them as one.
+    """
+    cleaned = canonicalise(url)
+    match = _LE_TEMPS_ARTICLE.match(cleaned)
+    if match:
+        return f"https://www.letemps.ch/articles/{match['slug']}"
+    return cleaned
+
+
 def parse_rss(body: str) -> list[FeedItem]:
     """Parse an RSS/Atom body into items, skipping anything without a link."""
     items: list[FeedItem] = []
@@ -120,16 +148,23 @@ def upsert_article(
     An article already seen through another feed is enriched rather than
     duplicated: a sitemap entry can supply the publication date an RSS item
     lacked, and vice versa.
+
+    The row is stored under `article_key`. Where that differs from the address
+    the feed gave, the feed's address goes to ``canonical_url``: it is a real
+    page of the publisher's, and until the fetch records where the key
+    actually lands, it is the better link to hand a reader.
     """
-    canonical = canonicalise(url)
-    existing = session.scalar(select(Article).where(Article.url.in_({url, canonical})))
+    cleaned = canonicalise(url)
+    key = article_key(url)
+    readable = cleaned if cleaned != key else None
+    # `cleaned` too, not only the key: a row stored before its publisher had a
+    # key rule sits under its cleaned address until `ops dedupe-articles`
+    # re-keys it, and must still be recognised in the meantime.
+    existing = session.scalar(select(Article).where(Article.url.in_({url, cleaned, key})))
     if existing is not None:
-        if not existing.title and title:
-            existing.title = title
-        if existing.teaser is None and teaser:
-            existing.teaser = teaser
-        if existing.published_at is None and published_at is not None:
-            existing.published_at = published_at
+        _enrich(existing, title=title, teaser=teaser, published_at=published_at)
+        if existing.canonical_url is None and readable is not None:
+            existing.canonical_url = readable
         return False
 
     # RSS and sitemap assets execute concurrently. A select-then-add here can
@@ -141,8 +176,8 @@ def upsert_article(
         .values(
             outlet_id=outlet_id,
             feed_id=feed_id,
-            url=canonical,
-            canonical_url=canonical if canonical != url else None,
+            url=key,
+            canonical_url=readable,
             title=title,
             teaser=teaser,
             language=language,
@@ -157,16 +192,25 @@ def upsert_article(
 
     # The competing transaction has committed by the time ON CONFLICT returns,
     # so its row is now visible and can receive any metadata this source adds.
-    existing = session.scalar(select(Article).where(Article.url == canonical))
+    existing = session.scalar(select(Article).where(Article.url == key))
     if existing is None:
-        raise RuntimeError(f"article disappeared after URL conflict: {canonical}")
+        raise RuntimeError(f"article disappeared after URL conflict: {key}")
+    _enrich(existing, title=title, teaser=teaser, published_at=published_at)
+    if existing.canonical_url is None and readable is not None:
+        existing.canonical_url = readable
+    return False
+
+
+def _enrich(
+    existing: Article, *, title: str, teaser: str | None, published_at: datetime | None
+) -> None:
+    """Fill what an earlier discovery of the same article could not supply."""
     if not existing.title and title:
         existing.title = title
     if existing.teaser is None and teaser:
         existing.teaser = teaser
     if existing.published_at is None and published_at is not None:
         existing.published_at = published_at
-    return False
 
 
 def record_feed_success(feed: Feed) -> None:

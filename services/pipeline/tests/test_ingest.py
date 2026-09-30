@@ -162,3 +162,123 @@ def test_fetchable_only_retries_outlets_we_call_free() -> None:
     sql = str(fetchable(3).compile(compile_kwargs={"literal_binds": True}))
     assert "paywall_model" in sql
     assert "'free'" in sql
+
+
+# The shapes below are real rows from production, 2026-09-29: the same Le Temps
+# article reached through `articles.rss` and through the monthly sitemap.
+LE_TEMPS_RSS = "https://www.letemps.ch/articles/deux-marine-qui-cachent-mal-la-foret"
+LE_TEMPS_SITEMAP = "https://www.letemps.ch/opinions/chroniques/deux-marine-qui-cachent-mal-la-foret"
+
+
+def test_le_temps_rss_and_sitemap_addresses_share_one_key() -> None:
+    from unbubble_pipeline.ingest import article_key
+
+    assert article_key(LE_TEMPS_RSS) == LE_TEMPS_RSS
+    assert article_key(LE_TEMPS_SITEMAP) == LE_TEMPS_RSS
+
+
+def test_a_le_temps_article_moved_between_sections_keeps_its_key() -> None:
+    """Le Temps re-files articles; the old section path 308s to the new one,
+    and the sitemap listed both on 2026-09-09."""
+    from unbubble_pipeline.ingest import article_key
+
+    slug = "au-texas-les-elections-de-mi-mandat-se-jouent-entre-la-mosquee-et-le-barbecue"
+    keys = {
+        article_key(f"https://www.letemps.ch/monde/{slug}"),
+        article_key(f"https://www.letemps.ch/monde/ameriques/{slug}"),
+        article_key(f"https://www.letemps.ch/articles/{slug}"),
+        article_key(f"https://letemps.ch/monde/ameriques/{slug}/?utm_source=rss"),
+    }
+    assert keys == {f"https://www.letemps.ch/articles/{slug}"}
+
+
+def test_le_temps_pages_that_are_not_articles_keep_their_address() -> None:
+    """A section front has no slug to key on; guessing one would merge it
+    with whatever article happened to share the word."""
+    from unbubble_pipeline.ingest import article_key
+
+    for url in (
+        "https://www.letemps.ch/suisse",
+        "https://www.letemps.ch/monde/ameriques",
+        "https://www.letemps.ch/",
+        "https://www.letemps.ch/articles.rss",
+        "https://www.letemps.ch/suisse/un-article?page=2",
+    ):
+        assert article_key(url) == url
+
+
+def test_other_outlets_are_keyed_by_their_cleaned_address() -> None:
+    """Measured 2026-09-29: sharing a last path segment is not identity
+    elsewhere -- Republik had 367 same-segment pairs, none of them one article."""
+    from unbubble_pipeline.ingest import article_key
+
+    url = "https://www.blick.ch/schweiz/bern/x-id22258429.html?utm_source=rss"
+    assert article_key(url) == "https://www.blick.ch/schweiz/bern/x-id22258429.html"
+
+
+def test_the_sitemap_copy_of_an_rss_article_is_recognised(fake_session) -> None:  # type: ignore[no-untyped-def]
+    from unbubble_core.models import Article
+    from unbubble_pipeline.ingest import upsert_article
+
+    existing = Article(url=LE_TEMPS_RSS, canonical_url=None, title="T", teaser=None)
+    session = fake_session(existing)
+    created = upsert_article(
+        session,  # type: ignore[arg-type]
+        outlet_id=uuid4(),
+        feed_id=None,
+        url=LE_TEMPS_SITEMAP,
+        title="T",
+        teaser=None,
+        language=Language.FR,
+        published_at=None,
+    )
+
+    assert created is False
+    assert len(session.statements) == 1
+    # The sitemap's section path is a real page, and a better reader link than
+    # the permalink until a fetch records where that lands.
+    assert existing.canonical_url == LE_TEMPS_SITEMAP
+
+
+def test_an_rss_article_already_found_in_the_sitemap_is_not_inserted_again(fake_session) -> None:  # type: ignore[no-untyped-def]
+    from unbubble_core.models import Article
+    from unbubble_pipeline.ingest import upsert_article
+
+    existing = Article(url=LE_TEMPS_RSS, canonical_url=LE_TEMPS_SITEMAP, title="T")
+    session = fake_session(existing)
+    created = upsert_article(
+        session,  # type: ignore[arg-type]
+        outlet_id=uuid4(),
+        feed_id=None,
+        url=LE_TEMPS_RSS,
+        title="T",
+        teaser="t",
+        language=Language.FR,
+        published_at=None,
+    )
+
+    assert created is False
+    assert existing.canonical_url == LE_TEMPS_SITEMAP
+
+
+def test_a_sitemap_article_is_stored_under_its_permalink(fake_session) -> None:  # type: ignore[no-untyped-def]
+    from unbubble_pipeline.ingest import upsert_article
+
+    session = fake_session(None, uuid4())
+    upsert_article(
+        session,  # type: ignore[arg-type]
+        outlet_id=uuid4(),
+        feed_id=None,
+        url=LE_TEMPS_SITEMAP,
+        title="T",
+        teaser=None,
+        language=Language.FR,
+        published_at=None,
+    )
+
+    lookup = str(session.statements[0].compile(compile_kwargs={"literal_binds": True}))
+    # The cleaned address is looked up too, for a row stored before the key rule.
+    assert LE_TEMPS_RSS in lookup and LE_TEMPS_SITEMAP in lookup
+    params = session.statements[1].compile().params  # type: ignore[attr-defined]
+    assert params["url"] == LE_TEMPS_RSS
+    assert params["canonical_url"] == LE_TEMPS_SITEMAP

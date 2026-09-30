@@ -148,6 +148,21 @@ class VectorStore:
         )
         return len(points)
 
+    def delete(self, article_ids: list[uuid.UUID]) -> int:
+        """Drop the points of articles that no longer exist in Postgres.
+
+        Retrieval already skips a neighbour it cannot find in the database, so
+        an orphan is not wrong, only wasteful: it takes one of the thirty
+        neighbour slots a live article could have had.
+        """
+        if not article_ids:
+            return 0
+        self.client.delete(
+            collection_name=self.collection,
+            points_selector=qmodels.PointIdsList(points=[str(i) for i in article_ids]),
+        )
+        return len(article_ids)
+
     def vector_of(self, article_id: uuid.UUID) -> list[float] | None:
         """One article's stored vector, or None if it was never embedded.
 

@@ -11,6 +11,7 @@ step that orphans them (docs/ARCHITECTURE.md 5, Deployment).
     ops fail-zombies [--idle-minutes N] fail STARTED runs with no event for N min
     ops retract-topic sport [--apply]     retract published sport stories (dry run without --apply)
     ops backfill --limit N [--max-usd X]  launch synthesis_backfill through the queue
+    ops dedupe-articles [--outlet S] [--apply]  fold rows stored twice (dry run without --apply)
 
 Must run where the Dagster instance is reachable: inside the webserver or
 code-server container (`docker compose exec dagster-webserver uv run python -m
@@ -384,6 +385,49 @@ def purge_orphans(*, apply: bool) -> int:
     return 0
 
 
+def dedupe_articles(*, apply: bool, outlet: str | None) -> int:
+    """Fold article rows that are one article stored twice (`unbubble_pipeline.dedupe`).
+
+    Dry run by default: the whole collapse runs and is rolled back, so the
+    counts printed are exactly what `--apply` would write. The discarded
+    copies' vectors are dropped from Qdrant after the database commits; if
+    that step fails the database is already clean and retrieval skips the
+    orphans, so it is reported rather than undone.
+    """
+    from unbubble_core.db import session_scope
+    from unbubble_core.vectors import VectorStore
+    from unbubble_pipeline.dedupe import collapse_duplicates
+
+    with session_scope() as session:
+        report = collapse_duplicates(session, outlet=outlet)
+        for outlet, n in sorted(report.by_outlet.items(), key=lambda item: -item[1]):
+            print(f"  {n:6d}  duplicate rows of {outlet}")
+        print(f"  {report.groups:6d}  articles held more than once")
+        print(f"  {report.rekeyed:6d}  single rows moved to their key")
+        print(f"  {report.release_rows_dropped:6d}  release citations of a second copy dropped")
+        print(f"  {report.release_rows_repointed:6d}  release citations moved to the kept copy")
+        print(
+            f"  {len(report.published_stories_deduplicated):6d}"
+            "  published stories that listed an article twice"
+        )
+        for slug in sorted(report.stories_losing_a_member.values()):
+            print(f"  story /{slug} loses a member that another story holds")
+        for key in report.refused:
+            print(f"  !! {key} is held by two outlets; left alone")
+        if not apply:
+            session.rollback()
+            print("dry run: pass --apply to write the above")
+            return 0
+    try:
+        VectorStore().delete(report.discarded)
+    except Exception as exc:  # noqa: BLE001  # printed with the count; exit status 1 makes it visible
+        print(f"!! {len(report.discarded)} vectors not dropped ({type(exc).__name__}: {exc})")
+        print("   retrieval skips them; a Qdrant rebuild removes them")
+        return 1
+    print(f"dropped {len(report.discarded)} vectors of discarded copies")
+    return 0
+
+
 def backfill(limit: int, max_usd: float | None) -> int:
     """Launch `synthesis_backfill` with per-run config, through the queue.
 
@@ -429,6 +473,9 @@ def main(argv: list[str] | None = None) -> int:
     o.add_argument("--apply", action="store_true")
     po = sub.add_parser("purge-orphans", help="newsrooms and owners no outlet uses any more")
     po.add_argument("--apply", action="store_true")
+    d = sub.add_parser("dedupe-articles", help="fold article rows stored twice under two URLs")
+    d.add_argument("--apply", action="store_true")
+    d.add_argument("--outlet", default=None, help="one outlet's rows only, by slug")
     mc = sub.add_parser("merges", help="live story pairs that look like one event")
     mc.add_argument("--min-shared", type=float, default=0.5)
     m = sub.add_parser("merge", help="fold FROM into the older INTO; FROM's URL redirects")
@@ -448,6 +495,8 @@ def main(argv: list[str] | None = None) -> int:
         return purge_outlet(args.slug, apply=args.apply)
     if args.cmd == "purge-orphans":
         return purge_orphans(apply=args.apply)
+    if args.cmd == "dedupe-articles":
+        return dedupe_articles(apply=args.apply, outlet=args.outlet)
 
     instance = DagsterInstance.get()
     if args.cmd == "queue":
