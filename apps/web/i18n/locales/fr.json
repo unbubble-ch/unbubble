@@ -961,6 +961,14 @@
           "title": "Compte rendu ou opinion",
           "desc": "Décide pour chaque article s'il rend compte d'un événement ou s'il défend une position."
         },
+        "confirm_event": {
+          "title": "Un événement ou plusieurs",
+          "desc": "Avant de créer un sujet, lit les titres et les chapeaux des articles trouvés et écarte ceux qui portent sur un autre événement."
+        },
+        "confirm_attachment": {
+          "title": "Le nouvel article en fait-il partie",
+          "desc": "Vérifie si un nouvel article rend compte du même événement que le sujet, annonce un nouvel événement, le commente ou traite d'autre chose. Seuls les articles sur le même événement sont ajoutés."
+        },
         "debate": {
           "title": "Comparaison d'opinions",
           "desc": "La même chose pour un sujet fait de commentaires, où la comparaison porte sur des positions."

@@ -604,6 +604,24 @@ class Settings(BaseSettings):
     #: event's own first reports or its vote-day tickers, so a tighter bound
     #: would cost real coverage and is not taken without a replay.
     story_attach_lead_hours: int = 24
+    #: A language model confirms that a discovery cluster is one occurrence
+    #: before it is minted, and may split it or remove members, never add one
+    #: (docs/decisions/0022). Measured on 100 hand-labelled founding clusters
+    #: (docs/evaluations/2026-09-30-discovery-merges.md): 28 of 32 mixed
+    #: clusters separated, 1 of 56 genuine ones split, against 78 % and 24 %
+    #: for the best threshold on the cross-encoder alone. If the provider
+    #: fails, the cluster waits for the next run rather than being minted
+    #: unchecked.
+    discovery_event_check: bool = True
+    #: The same model decides how each article tracking proposes relates to
+    #: the story, and only `same_event` attaches. The cross-encoder still
+    #: proposes; the model only refuses. A candidate the provider could not
+    #: judge is held out of discovery for the run, so it cannot found a story
+    #: beside the one it may belong to.
+    tracking_attachment_check: bool = True
+    #: Teaser characters shown to the model per article. Teasers run to a few
+    #: hundred characters; a longer one is usually the lead paragraph pasted in.
+    confirm_teaser_chars: int = 400
 
     # --- Debate stories (docs/decisions/0012) ---------------------------------
     #: Opinion pieces that fit no event story form a debate when this many

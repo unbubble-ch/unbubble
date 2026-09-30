@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     ARRAY,
@@ -25,6 +25,8 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import ARRAY as PG_ARRAY
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from unbubble_core.enums import StoryKind, StoryStatus
@@ -359,6 +361,70 @@ class DirectedScore(Base):
     )
     model: Mapped[str] = mapped_column(String(120), primary_key=True)
     score: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class ClusterCheck(Base):
+    """A language model's answer to "is this discovery cluster one occurrence?".
+
+    The cross-encoder scores a pair of headlines and teasers, and on that
+    input it cannot tell two occurrences of one kind apart: measured on 100
+    hand-labelled founding clusters, 38 % of the pairs joining two different
+    events scored above the edge threshold, and body text made it worse
+    (docs/evaluations/2026-09-30-discovery-merges.md). So before a cluster is
+    minted, a model reads the whole group and may split it or remove members;
+    it can never add one (docs/decisions/0022).
+
+    Keyed on the member set, so the same set is asked once however often the
+    hourly run re-forms it, and kept with every label as the audit record of
+    why a story was founded on the articles it was. Pairs a verdict put in
+    different groups are kept apart by the next run's grouping, which is what
+    stops the stray from joining the same cluster again an hour later.
+    """
+
+    __tablename__ = "cluster_check"
+    __table_args__ = (Index("ix_cluster_check_member_ids", "member_ids", postgresql_using="gin"),)
+
+    #: sha256 of the sorted member ids.
+    member_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    member_ids: Mapped[list[uuid.UUID]] = mapped_column(PG_ARRAY(UUID(as_uuid=True)))
+    #: ``[{"label": str, "article_ids": [str, ...]}, ...]``, one per occurrence.
+    events: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    #: Article ids the model placed in no occurrence.
+    unrelated: Mapped[list[str]] = mapped_column(JSONB)
+    model: Mapped[str] = mapped_column(String(120))
+    prompt_version: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class AttachmentCheck(Base):
+    """A language model's relation of one proposed article to one open story.
+
+    Tracking proposes an article when the cross-encoder scores it close to a
+    story's anchors, and the audit of 2026-09-29 found that closeness admits
+    the next match of the same team and a second fire. The model's relation
+    decides membership: only ``same_event`` attaches (docs/decisions/0022).
+    One row per (story, article), so a candidate refused this hour is not
+    asked again the next, and the reason is kept for the audit.
+    """
+
+    __tablename__ = "attachment_check"
+
+    story_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("story.id", ondelete="CASCADE"), primary_key=True
+    )
+    article_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("article.id", ondelete="CASCADE"), primary_key=True
+    )
+    #: same_event | new_event | commentary | different_event
+    relation: Mapped[str] = mapped_column(String(20))
+    reason: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(String(120))
+    prompt_version: Mapped[str] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )

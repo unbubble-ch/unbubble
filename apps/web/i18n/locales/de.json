@@ -961,6 +961,14 @@
           "title": "Bericht oder Meinung",
           "desc": "Entscheidet für jeden Artikel, ob er über ein Ereignis berichtet oder eine Haltung vertritt."
         },
+        "confirm_event": {
+          "title": "Ein Ereignis oder mehrere",
+          "desc": "Liest vor dem Anlegen einer Story Titel und Vorschautexte der gefundenen Artikel und trennt Artikel ab, die von einem anderen Ereignis handeln."
+        },
+        "confirm_attachment": {
+          "title": "Gehört der neue Artikel dazu",
+          "desc": "Prüft bei einem neuen Artikel, ob er vom selben Ereignis berichtet wie die Story, ein neues Ereignis meldet, es kommentiert oder von etwas anderem handelt. Nur Artikel zum selben Ereignis kommen dazu."
+        },
         "debate": {
           "title": "Meinungen im Vergleich",
           "desc": "Dasselbe für eine Story aus Kommentaren, wo Positionen verglichen werden und keine Ereignisse."

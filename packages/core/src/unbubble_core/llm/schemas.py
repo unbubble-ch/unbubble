@@ -8,6 +8,7 @@ Unvalidated output is never published (docs/ARCHITECTURE.md 5, 7.1).
 from __future__ import annotations
 
 import re
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -64,6 +65,51 @@ class OpinionLabel(BaseModel):
 
     is_opinion: bool
     genre: str = Field(max_length=30)
+
+
+class EventGroup(BaseModel):
+    """One occurrence the model found in a discovery cluster."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    label: str = Field(max_length=300)
+    article_ids: list[str]
+
+
+class EventPartition(BaseModel):
+    """A discovery cluster split into occurrences (docs/decisions/0022).
+
+    The ids are the short handles the prompt assigned, not article ids: a
+    model copying a UUID is a model that can invent one, and the caller
+    checks mechanically that every handle it gave appears exactly once.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    events: list[EventGroup]
+    unrelated: list[str]
+
+
+#: How a proposed article relates to a running story. Only ``same_event``
+#: makes a member; a ``new_event`` founds its own story, ``commentary`` is
+#: for the commentary linker, ``different_event`` is refused.
+Relation = Literal["same_event", "new_event", "commentary", "different_event"]
+
+
+class AttachmentVerdict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    article_id: str
+    relation: Relation
+    reason: str = Field(max_length=500)
+
+
+class AttachmentVerdicts(BaseModel):
+    """One relation per candidate a tracking run proposes for one story."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    verdicts: list[AttachmentVerdict]
 
 
 class ArticleExtraction(BaseModel):

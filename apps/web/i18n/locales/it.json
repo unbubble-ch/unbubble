@@ -961,6 +961,14 @@
           "title": "Cronaca o opinione",
           "desc": "Decide per ogni articolo se racconta un evento o se sostiene una posizione."
         },
+        "confirm_event": {
+          "title": "Un evento o più",
+          "desc": "Prima di creare una storia legge titoli e occhielli degli articoli trovati e separa quelli che riguardano un altro evento."
+        },
+        "confirm_attachment": {
+          "title": "Il nuovo articolo ne fa parte",
+          "desc": "Verifica se un nuovo articolo riferisce dello stesso evento della storia, annuncia un nuovo evento, lo commenta o tratta d'altro. Si aggiungono solo gli articoli sullo stesso evento."
+        },
         "debate": {
           "title": "Confronto di opinioni",
           "desc": "Lo stesso per una storia fatta di commenti, dove il confronto riguarda le posizioni."

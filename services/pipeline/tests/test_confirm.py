@@ -1,0 +1,279 @@
+"""The language-model checks on discovery clusters and tracking candidates.
+
+Measured on 100 hand-labelled founding clusters, the cross-encoder's scores
+cannot separate two occurrences of one kind (docs/evaluations/
+2026-09-30-discovery-merges.md), so a model reads the whole group before a
+story is founded (docs/decisions/0022). What is pinned here is what makes that
+safe to run unattended: the model can only refuse, never add; an answer that
+breaks the rules is not used; a failed call writes nothing and leaves the work
+for the next run; a verdict is asked for once; and a separation outlives the
+run that made it, which is what keeps the stray from rejoining an hour later.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import Mock
+
+import pytest
+
+from unbubble_core.config import Settings
+from unbubble_core.enums import Language
+from unbubble_core.llm.client import CallResult, LlmError
+from unbubble_core.llm.prompts import load_prompt
+from unbubble_core.llm.schemas import (
+    AttachmentVerdict,
+    AttachmentVerdicts,
+    EventGroup,
+    EventPartition,
+)
+from unbubble_pipeline.clustering import confirm, group
+from unbubble_pipeline.clustering.grouping import Edge
+from unbubble_pipeline.clustering.rerank_edges import ordered
+
+SETTINGS = Settings(_env_file=None)  # type: ignore[call-arg]
+T0 = datetime(2026, 9, 27, 8, 0, tzinfo=UTC)
+RESULT = CallResult(model="openai/deepseek-flash", prompt_tokens=1800, completion_tokens=48)
+
+
+def _article(title: str, *, hours: float = 0.0, lang: Language = Language.DE) -> SimpleNamespace:
+    return SimpleNamespace(
+        id=uuid.uuid4(),
+        title=title,
+        teaser="",
+        language=lang,
+        published_at=T0 + timedelta(hours=hours),
+        outlet=SimpleNamespace(name="Blick"),
+    )
+
+
+def _partition(*groups: list[str], unrelated: list[str] | None = None) -> EventPartition:
+    return EventPartition(
+        events=[EventGroup(label=f"occurrence {i}", article_ids=g) for i, g in enumerate(groups)],
+        unrelated=unrelated or [],
+    )
+
+
+@pytest.fixture
+def recorded(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(confirm, "record", lambda session, **kw: calls.append(kw))
+    return calls
+
+
+def _session(stored: Any = None, known: list[Any] | None = None) -> Mock:
+    session = Mock()
+    session.get.return_value = stored
+    session.scalars.return_value = known or []
+    return session
+
+
+def test_the_key_is_the_member_set_whatever_the_order() -> None:
+    a, b, c = (uuid.uuid4() for _ in range(3))
+    assert confirm.member_key([a, b, c]) == confirm.member_key([c, a, b])
+    assert confirm.member_key([a, b]) != confirm.member_key([a, b, c])
+
+
+def test_an_answer_that_invents_repeats_or_drops_an_id_is_refused() -> None:
+    handles = ["a1", "a2", "a3"]
+    assert confirm.partition_problems(_partition(["a1", "a2", "a3"]), handles) == []
+    problems = confirm.partition_problems(_partition(["a1", "a2", "a9"], unrelated=["a2"]), handles)
+    joined = " ".join(problems)
+    assert "not given: ['a9']" in joined
+    assert "more than once: ['a2']" in joined
+    assert "missing: ['a3']" in joined
+
+
+def test_an_occurrence_of_one_article_is_refused() -> None:
+    """A lone article is `unrelated`; a group of one would found nothing and
+    would hide that the model removed it."""
+    problems = confirm.partition_problems(_partition(["a1", "a2"], ["a3"]), ["a1", "a2", "a3"])
+    assert any("fewer than two" in p for p in problems)
+
+
+def test_a_separation_covers_pairs_across_occurrences_and_the_unrelated() -> None:
+    a, b, c, d, e = (uuid.uuid4() for _ in range(5))
+    apart = confirm.separated([([[str(a), str(b)], [str(c), str(d)]], [str(e)])])
+    assert ordered(a, b) not in apart
+    assert ordered(c, d) not in apart
+    assert {ordered(a, c), ordered(b, d), ordered(a, e), ordered(d, e)} <= apart
+    assert len(apart) == 10 - 2
+
+
+def test_a_kept_separation_stops_the_bridge_from_merging_the_groups_again() -> None:
+    """The Fairford case (2026-09-27): one Blick report on evacuated houses near
+    RAF Fairford scored 0.93 and 0.85 against two reports of an explosives find
+    in Eptingen BL, which scored under 0.11 against every other Fairford piece.
+    Average linkage at 0.90 merged the two events on that one bridge. Once the
+    model has put the pair apart, grouping sees no edge and no score there."""
+    fairford = [uuid.uuid4() for _ in range(4)]
+    eptingen = [uuid.uuid4() for _ in range(2)]
+    bridge = fairford[0]
+    scores = {ordered(x, y): 0.9 for i, x in enumerate(fairford) for y in fairford[i + 1 :]}
+    scores[ordered(*eptingen)] = 1.0
+    scores[ordered(bridge, eptingen[0])] = 0.93
+    scores[ordered(bridge, eptingen[1])] = 0.85
+    edges = [Edge(a=a, b=b, score=s) for (a, b), s in scores.items() if s >= 0.15]
+    ids = fairford + eptingen
+
+    merged = group(ids, edges, scores, distance_cut=0.90)
+    assert [sorted(c) for c in merged.clusters] == [sorted(ids)]
+
+    apart = confirm.separated([([[str(x) for x in fairford], [str(x) for x in eptingen]], [])])
+    kept = [edge for edge in edges if ordered(edge.a, edge.b) not in apart]
+    left = {pair: s for pair, s in scores.items() if pair not in apart}
+    split = group(ids, kept, left, distance_cut=0.90)
+    assert sorted(sorted(c) for c in split.clusters) == sorted([sorted(fairford), sorted(eptingen)])
+
+
+def test_a_stored_verdict_is_reused_without_a_call(recorded: list[dict[str, Any]]) -> None:
+    articles = [_article("A"), _article("B"), _article("C")]
+    stored = SimpleNamespace(
+        events=[{"label": "x", "article_ids": [str(articles[0].id), str(articles[1].id)]}],
+        unrelated=[str(articles[2].id)],
+    )
+    client = Mock()
+    got = confirm.check_cluster(_session(stored), client, SETTINGS, articles)
+    assert got == confirm.Partition(
+        groups=((articles[0].id, articles[1].id),), unrelated=(articles[2].id,)
+    )
+    client.structured.assert_not_called()
+    assert recorded == []
+
+
+def test_the_model_splits_and_every_part_is_stored_and_logged(
+    recorded: list[dict[str, Any]],
+) -> None:
+    articles = [
+        _article("Sprengstoff in Eptingen", hours=0),
+        _article("Sprengstoff bei Hausräumung in Eptingen", hours=0.1),
+        _article("Festnahmen nahe RAF Fairford", hours=1),
+        _article("Grossalarm bei US-Stützpunkt", hours=2),
+    ]
+    client = Mock()
+    client.structured.return_value = (_partition(["a1", "a2"], ["a3", "a4"]), RESULT)
+    session = _session()
+
+    got = confirm.check_cluster(session, client, SETTINGS, articles)
+
+    assert got is not None
+    assert got.groups == ((articles[0].id, articles[1].id), (articles[2].id, articles[3].id))
+    assert client.structured.call_args.kwargs["temperature"] == 0.0
+    insert = session.execute.call_args.args[0]
+    # The whole cluster and each occurrence on its own: when the pool re-forms
+    # one occurrence without the other, that set is answered already.
+    assert len(insert.compile().params) >= 3 * 6
+    assert [r["purpose"] for r in recorded] == ["confirm_event"]
+    assert recorded[0]["result"] is RESULT
+
+
+def test_one_retry_repairs_an_answer_that_dropped_an_id(recorded: list[dict[str, Any]]) -> None:
+    articles = [_article("A"), _article("B"), _article("C")]
+    client = Mock()
+    client.structured.side_effect = [
+        (_partition(["a1", "a2"]), RESULT),
+        (_partition(["a1", "a2", "a3"]), RESULT),
+    ]
+    got = confirm.check_cluster(_session(), client, SETTINGS, articles)
+    assert got is not None and len(got.groups[0]) == 3
+    history = client.structured.call_args_list[1].kwargs["history"]
+    assert "ids missing: ['a3']" in history[-1]["content"]
+    assert len(recorded) == 2
+
+
+def test_two_answers_against_the_rules_mint_nothing(recorded: list[dict[str, Any]]) -> None:
+    articles = [_article("A"), _article("B"), _article("C")]
+    client = Mock()
+    client.structured.return_value = (_partition(["a1", "a7"]), RESULT)
+    session = _session()
+    assert confirm.check_cluster(session, client, SETTINGS, articles) is None
+    session.execute.assert_not_called()
+    assert "broke the rules twice" in recorded[-1]["error"]
+
+
+@pytest.mark.parametrize("error", [LlmError("bad json"), ConnectionError("provider down")])
+def test_a_failed_call_writes_no_verdict(recorded: list[dict[str, Any]], error: Exception) -> None:
+    """The cluster waits for the next run instead of being minted unchecked."""
+    client = Mock()
+    client.structured.side_effect = error
+    session = _session()
+    assert confirm.check_cluster(session, client, SETTINGS, [_article("A"), _article("B")]) is None
+    session.execute.assert_not_called()
+    assert recorded[0]["error"]
+
+
+def _verdicts(*pairs: tuple[str, str]) -> AttachmentVerdicts:
+    return AttachmentVerdicts(
+        verdicts=[AttachmentVerdict(article_id=h, relation=r, reason="r") for h, r in pairs]  # type: ignore[arg-type]
+    )
+
+
+def test_only_candidates_without_a_verdict_are_asked(recorded: list[dict[str, Any]]) -> None:
+    story = uuid.uuid4()
+    anchors = [_article("Festnahmen nahe RAF Fairford")]
+    seen, new = _article("Iran dementiert", hours=30), _article("Sprengstoff in Eptingen", hours=1)
+    known = [SimpleNamespace(article_id=seen.id, relation="same_event")]
+    client = Mock()
+    client.structured.return_value = (_verdicts(("c1", "different_event")), RESULT)
+
+    got = confirm.check_attachments(
+        _session(known=known),
+        client,
+        SETTINGS,
+        story_id=story,
+        anchors=anchors,
+        candidates=[seen, new],
+    )
+
+    assert got == {seen.id: "same_event", new.id: "different_event"}
+    user = client.structured.call_args.kwargs["user"]
+    assert "Eptingen" in user and "Iran" not in user
+    assert 'hours_after_founding="+1"' in user
+
+
+def test_only_the_same_occurrence_attaches_and_a_failure_holds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    s1, s2 = uuid.uuid4(), uuid.uuid4()
+    a, b, c = (_article(t) for t in ("A", "B", "C"))
+    replies = {s1: {a.id: "same_event", b.id: "new_event"}, s2: None}
+
+    def fake(session: Any, client: Any, settings: Any, *, story_id: uuid.UUID, **_: Any) -> Any:
+        return replies[story_id]
+
+    monkeypatch.setattr(confirm, "check_attachments", fake)
+    out = confirm.filter_attachments(
+        Mock(),
+        Mock(),
+        SETTINGS,
+        {a.id: s1, b.id: s1, c.id: s2},
+        anchors_of={s1: [], s2: []},
+        articles={x.id: x for x in (a, b, c)},
+    )
+    assert out.kept == {a.id: s1}
+    assert out.held == {c.id}
+    assert out.calls == 2 and out.calls_failed == 1
+    assert dict(out.relations) == {"same_event": 1, "new_event": 1}
+
+
+def test_a_verdict_list_must_name_every_candidate_once() -> None:
+    problems = confirm.verdict_problems(
+        _verdicts(("c1", "same_event"), ("c1", "commentary"), ("c4", "same_event")),
+        ["c1", "c2"],
+    )
+    joined = " ".join(problems)
+    assert "not given: ['c4']" in joined
+    assert "more than once: ['c1']" in joined
+    assert "missing: ['c2']" in joined
+
+
+@pytest.mark.parametrize("name", [confirm.EVENT_PROMPT, confirm.ATTACH_PROMPT])
+def test_the_prompts_carry_no_specimen_answer(name: str) -> None:
+    """A specimen answer in a prompt gets copied. The prompts state their
+    contrasts as rules and describe the output shape in words."""
+    template, _ = load_prompt(name)
+    assert '"article_ids": ["a' not in template
+    assert '"relation": "' not in template

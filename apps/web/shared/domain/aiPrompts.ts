@@ -15,7 +15,9 @@
  */
 export const ROW_PROMPTS: readonly (readonly string[])[] = [
   ['classify_opinion'], // Die Markierung «Meinung»
-  [], // Welche Artikel zu einer Story gehören: an embedding model and a reranker, not prompts
+  // Welche Artikel zu einer Story gehören: an embedding model and a reranker
+  // propose, and the two checks of docs/decisions/0022 confirm.
+  ['confirm_event', 'confirm_attachment'],
   ['slug'], // Die Internetadresse einer Story
   ['extract', 'framing_evidence'], // Die Notizen zu einem Artikel
   ['extract'], // Der Vorschautext unter einer Schlagzeile

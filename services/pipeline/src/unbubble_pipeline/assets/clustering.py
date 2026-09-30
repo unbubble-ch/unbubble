@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings, get_settings
 from unbubble_core.enums import StoryKind
+from unbubble_core.llm.client import LlmClient
 from unbubble_core.models import (
     Article,
     ArticleContent,
@@ -44,6 +45,7 @@ from unbubble_pipeline.assets.ingestion import fetch_fulltext
 from unbubble_pipeline.clustering import ClusterParams, group, syndication_groups
 from unbubble_pipeline.clustering.commentary import accepts_new_candidates, published_stories
 from unbubble_pipeline.clustering.commentary import link_commentary as link_story_commentary
+from unbubble_pipeline.clustering.confirm import check_cluster, filter_attachments, separated_pairs
 from unbubble_pipeline.clustering.debates import anchor_scores, topic_edges
 from unbubble_pipeline.clustering.debates import decide as decide_debate
 from unbubble_pipeline.clustering.embedding import (
@@ -253,7 +255,8 @@ def _track(
     in_a_story: set[uuid.UUID],
     now: datetime,
     log: Any,
-) -> tuple[dict[uuid.UUID, uuid.UUID], dict[str, int]]:
+    client: LlmClient | None = None,
+) -> tuple[dict[uuid.UUID, uuid.UUID], dict[str, int], set[uuid.UUID]]:
     """Attach this window's unassigned articles to the stories still open.
 
     The step that runs before any cluster is built (docs/decisions/0011). The
@@ -263,6 +266,11 @@ def _track(
     scores the candidate against that story's anchors, both directions, through
     the same `pair_score` cache clustering uses, so a candidate rejected this
     hour costs nothing next hour.
+
+    With `tracking_attachment_check` the model then names each proposed
+    article's relation to the story, and only the same occurrence attaches
+    (`clustering.confirm`). The third value returned is what it could not
+    judge this run, which the caller keeps out of discovery.
     """
     # Only a story whose newest member is recent can be open, and membership
     # moves `last_activity_at` no earlier than that member's publication, so
@@ -306,7 +314,7 @@ def _track(
         "attached": 0,
     }
     if not opened:
-        return {}, stats
+        return {}, stats, set()
     by_story = {o.story_id: o for o in opened}
     member_ids: set[uuid.UUID] = set().union(*(o.members for o in opened))
 
@@ -341,7 +349,7 @@ def _track(
     stats["tracked_candidates"] = len(proposed)
     stats["refused_as_earlier"] = len(retrieved) - len(proposed)
     if not proposed:
-        return {}, stats
+        return {}, stats, set()
 
     articles_of_stories = {
         link.article_id: link.article for story in stories for link in story.story_articles
@@ -361,6 +369,27 @@ def _track(
         confirm_above=settings.story_attach_threshold,
     )
     chosen = assign(proposed, by_story, scores, threshold=settings.story_attach_threshold)
+    held: set[uuid.UUID] = set()
+    if settings.tracking_attachment_check and chosen:
+        if client is None:
+            raise Failure("tracking_attachment_check is on but no LLM client was passed")
+        outcome = filter_attachments(
+            session,
+            client,
+            settings,
+            chosen,
+            anchors_of={
+                story_id: [articles_of_stories[a] for a in by_story[story_id].anchors]
+                for story_id in set(chosen.values())
+            },
+            articles=primaries,
+        )
+        stats["attachment_checks"] = outcome.calls
+        stats["attachment_checks_failed"] = outcome.calls_failed
+        stats["attachment_held"] = len(outcome.held)
+        for relation, count in outcome.relations.items():
+            stats[f"attachment_{relation}"] = count
+        chosen, held = outcome.kept, outcome.held
 
     rows = {story.id: story for story in stories}
     members_of = {story.id: [link.article for link in story.story_articles] for story in stories}
@@ -376,7 +405,7 @@ def _track(
         )
         stats["attached"] += added
         log.info("tracked %d articles into /%s", added, rows[story_id].slug)
-    return chosen, stats
+    return chosen, stats, held
 
 
 @asset(
@@ -448,7 +477,7 @@ def cluster_stories(
             )
 
         in_a_story = {row[0] for row in session.execute(select(StoryArticle.article_id).distinct())}
-        tracked, tracking = _track(
+        tracked, tracking, held = _track(
             session,
             store,
             scorer,
@@ -458,6 +487,7 @@ def cluster_stories(
             in_a_story=in_a_story,
             now=now,
             log=context.log,
+            client=llm.client() if settings.tracking_attachment_check else None,
         )
         in_a_story |= set(tracked)
         # The siblings attached alongside are members now too, and a member is
@@ -472,8 +502,12 @@ def cluster_stories(
             tracking["attached"],
         )
 
-        # Discovery runs over what no story took.
-        by_id = {a_id: a for a_id, a in primaries.items() if a_id not in in_a_story}
+        # Discovery runs over what no story took, less what the attachment
+        # check could not judge this run: clustering one of those could found
+        # a second story about the event an open story already covers.
+        by_id = {
+            a_id: a for a_id, a in primaries.items() if a_id not in in_a_story and a_id not in held
+        }
         pool_vectors = {a_id: vectors[a_id] for a_id in by_id if a_id in vectors}
         context.log.info(
             "clustering %d unassigned articles (%d with vectors), threshold %.2f",
@@ -486,6 +520,14 @@ def cluster_stories(
         edges, pair_scores, rerank_stats = decide_edges(
             session, candidates, by_id, settings, scorer
         )
+        if settings.discovery_event_check:
+            # Pairs the event check has already put in different occurrences
+            # stay apart. Without this the stray it removed would join the
+            # same cluster again next hour, on the same cross-encoder edge.
+            apart = separated_pairs(session, list(by_id))
+            edges = [edge for edge in edges if ordered(edge.a, edge.b) not in apart]
+            pair_scores = {pair: s for pair, s in pair_scores.items() if pair not in apart}
+            rerank_stats["pairs_kept_apart"] = len(apart)
         grouping = group(
             list(by_id),
             edges,
@@ -638,6 +680,15 @@ def cluster_stories(
                 )
             created += 1
 
+    if tracking.get("attachment_checks") and (
+        tracking["attachment_checks_failed"] == tracking["attachment_checks"]
+    ):
+        # Held articles are safe, but a run in which the model answered for no
+        # story at all is an outage, and a green run would hide it.
+        raise Failure(
+            f"cluster_stories: all {tracking['attachment_checks']} attachment checks failed; "
+            f"{tracking['attachment_held']} articles held for the next run"
+        )
     return Output(
         created,
         metadata={
@@ -687,6 +738,7 @@ def story_gate(
     client = llm.client()
     promoted = fragments = skipped = 0
     sport_filtered = 0
+    checks = checks_failed = checks_split = 0
     held: dict[str, int] = defaultdict(int)
 
     with db.session() as session:
@@ -798,18 +850,54 @@ def story_gate(
             if is_sport((a.url for a in articles), settings):
                 sport_filtered += 1
                 continue
-            members = with_syndication_siblings(session, articles)
-            story = create_story(
-                session,
-                cluster_id=cluster.id,
-                slug=name_story(articles, vectors, session, client, settings),
-                articles=members,
-            )
-            minted.append((story, members, [m.id for m in members]))
-            promoted += 1
+
+            # The event check may split the cluster into occurrences or drop
+            # members; it never adds one (docs/decisions/0022). Each part is
+            # a candidate story in its own right and passes the gate again,
+            # because a part the stray had lifted over it no longer does.
+            parts = [articles]
+            if settings.discovery_event_check:
+                checks += 1
+                partition = check_cluster(session, client, settings, articles)
+                if partition is None:
+                    # Not minted unchecked: the cluster re-forms next run.
+                    checks_failed += 1
+                    continue
+                by_article = {a.id: a for a in articles}
+                parts = [[by_article[a] for a in group] for group in partition.groups]
+                if len(parts) != 1 or partition.unrelated:
+                    checks_split += 1
+            for part in parts:
+                if part is not articles:
+                    again = decide(
+                        part,
+                        tracked_on_side=tracked_on_side,
+                        tracked_in_region=region_counts,
+                        recurring_heads=recurring,
+                        settings=settings,
+                    )
+                    if not again.promote:
+                        held[f"event_check_{again.reason}"] += 1
+                        continue
+                    if is_sport((a.url for a in part), settings):
+                        sport_filtered += 1
+                        continue
+                members = with_syndication_siblings(session, part)
+                story = create_story(
+                    session,
+                    cluster_id=cluster.id,
+                    slug=name_story(part, vectors, session, client, settings),
+                    articles=members,
+                )
+                minted.append((story, members, [m.id for m in members]))
+                promoted += 1
 
         total = session.scalar(select(func.count()).select_from(Story)) or 0
 
+    if checks and checks_failed == checks:
+        # Every cluster waits for the next run, which is safe, and a green run
+        # would hide that nothing can be founded until the provider answers.
+        raise Failure(f"story_gate: all {checks} event checks failed; no story was minted")
     context.log.info(
         "promoted %d new stories, %d fragments joined them, %d below the gate, %d sport filtered",
         promoted,
@@ -827,6 +915,9 @@ def story_gate(
             # tell a working blind-spot rule from an ingestion outage.
             "below_gate_by_reason": MetadataValue.json(dict(held)),
             "sport_filtered": sport_filtered,
+            "event_checks": checks,
+            "event_checks_failed": checks_failed,
+            "event_checks_split": checks_split,
             "min_newsrooms": settings.story_gate_min_newsrooms,
             "stories_total": total,
         },

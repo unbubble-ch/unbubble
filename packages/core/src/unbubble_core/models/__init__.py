@@ -2,7 +2,9 @@
 
 from unbubble_core.models.base import Base, I18nText, TimestampMixin
 from unbubble_core.models.clustering import (
+    AttachmentCheck,
     Cluster,
+    ClusterCheck,
     ClusterMember,
     DirectedScore,
     PairScore,
@@ -22,8 +24,10 @@ from unbubble_core.models.synthesis import DeadLetter, LlmCall, Synthesis, Synth
 __all__ = [
     "Article",
     "ArticleContent",
+    "AttachmentCheck",
     "Base",
     "Cluster",
+    "ClusterCheck",
     "ClusterMember",
     "DeadLetter",
     "DirectedScore",
