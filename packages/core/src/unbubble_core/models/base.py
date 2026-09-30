@@ -57,7 +57,3 @@ class TimestampMixin:
         onupdate=func.now(),
         nullable=False,
     )
-
-
-#: Trilingual reference-data labels, stored as jsonb: ``{"de": ..., "fr": ..., "it": ...}``
-I18nText = dict[str, str]

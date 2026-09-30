@@ -297,7 +297,6 @@ services:
       NUXT_PUBLIC_ANALYTICS_SHARE_URL: ${NUXT_PUBLIC_ANALYTICS_SHARE_URL:-}
       # Server-side rendering talks to the API over the Compose network.
       NUXT_API_INTERNAL_BASE: http://api:8000
-      NUXT_PUBLIC_PRIVATE_ALPHA: ${UNBUBBLE_PRIVATE_ALPHA_UI:-false}
       NITRO_PORT: 3000
     depends_on:
       - api

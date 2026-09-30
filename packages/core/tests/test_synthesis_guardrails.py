@@ -544,7 +544,7 @@ def test_dropping_quotes_removes_every_one_of_them() -> None:
     one sentence has shown it is guessing, and the survivors passed a substring
     check rather than an authorship check.
     """
-    from unbubble_pipeline.synthesis.stage2 import _without_quotes
+    from unbubble_pipeline.synthesis.guardrails import without_quotes
 
     synthesis = make(
         perspectives=[
@@ -566,7 +566,7 @@ def test_dropping_quotes_removes_every_one_of_them() -> None:
             )
         ],
     )
-    stripped = _without_quotes(synthesis)
+    stripped = without_quotes(synthesis)
     assert all(p.quote is None for p in stripped.perspectives)
     assert all(c.quote is None and c.quote_outlet_slug is None for c in stripped.claims)
     # The prose is what the section is for, and it survives untouched.
@@ -614,20 +614,20 @@ class TestPlaceholders:
     """
 
     def test_an_unfilled_placeholder_fails(self) -> None:
-        from unbubble_core.llm.validation import _PLACEHOLDER
+        from unbubble_core.llm.validation import PLACEHOLDER
 
-        assert _PLACEHOLDER.search("Die Entscheidung wurde am [Datum] bekanntgegeben.")
-        assert _PLACEHOLDER.search("announced on [Date]")
-        assert _PLACEHOLDER.search("[NAME] erklärte")
+        assert PLACEHOLDER.search("Die Entscheidung wurde am [Datum] bekanntgegeben.")
+        assert PLACEHOLDER.search("announced on [Date]")
+        assert PLACEHOLDER.search("[NAME] erklärte")
 
     def test_ordinary_editorial_brackets_survive(self) -> None:
         """Rejecting every bracketed span would reject good output. `[sic]` is a
         real editorial mark, and an inserted clarification inside a quotation is
         normally several words -- neither looks like a field name."""
-        from unbubble_core.llm.validation import _PLACEHOLDER
+        from unbubble_core.llm.validation import PLACEHOLDER
 
-        assert not _PLACEHOLDER.search("er sagte [sic] das Gegenteil")
-        assert not _PLACEHOLDER.search("«sie [die Initiative] sei nicht nötig»")
+        assert not PLACEHOLDER.search("er sagte [sic] das Gegenteil")
+        assert not PLACEHOLDER.search("«sie [die Initiative] sei nicht nötig»")
 
 
 class TestStripLeanClaims:
@@ -691,7 +691,7 @@ def test_a_lean_claim_stops_at_the_end_of_its_sentence() -> None:
     """The false positive of 2026-08-28: three centre titles filed as rechts
     because the window after the NZZ sentence ran into the next one."""
     from unbubble_core.enums import Language
-    from unbubble_core.llm.validation import _misstated_leans
+    from unbubble_core.llm.validation import misstated_leans
 
     prose = (
         "Die Perspektiven reichen von der Mitte bis zur rechts gemessenen Neuen Zürcher "
@@ -705,10 +705,10 @@ def test_a_lean_claim_stops_at_the_end_of_its_sentence() -> None:
         "watson": "Watson",
     }
     leans = {"nzz": "right", "srf-news": "centre", "blick": "centre", "watson": "centre"}
-    assert _misstated_leans(prose, Language.DE, names, leans) == []
+    assert misstated_leans(prose, Language.DE, names, leans) == []
     # The same claim inside one sentence is still caught.
     wrong = "Die rechts gemessenen Redaktionen wie SRF News und Blick berichten knapp."
-    assert len(_misstated_leans(wrong, Language.DE, names, leans)) == 2
+    assert len(misstated_leans(wrong, Language.DE, names, leans)) == 2
 
 
 def test_an_insight_that_retells_the_abstract_is_flagged() -> None:

@@ -116,12 +116,12 @@ def test_a_lean_claim_is_checked_against_what_was_measured() -> None:
     that misreports the measurement asserts the one thing the product refuses to.
     """
     from unbubble_core.enums import Language
-    from unbubble_core.llm.validation import _misstated_leans
+    from unbubble_core.llm.validation import misstated_leans
 
     names = {"srf-news": "SRF News", "rts-info": "RTS Info", "le-temps": "Le Temps"}
     leans = {"srf-news": "centre", "rts-info": "centre", "le-temps": "centre"}
 
-    bad = _misstated_leans(
+    bad = misstated_leans(
         "Die als links gemessenen Redaktionen wie SRF News und RTS Info sowie "
         "Le Temps betonen die sportliche Leistung.",
         Language.DE,
@@ -132,7 +132,7 @@ def test_a_lean_claim_is_checked_against_what_was_measured() -> None:
     assert all("centre" in problem for problem in bad)
 
     # A correct claim passes.
-    assert not _misstated_leans(
+    assert not misstated_leans(
         "Rechts eingestufte Redaktionen wie die Weltwoche betonen die Kosten.",
         Language.DE,
         {"weltwoche": "Die Weltwoche"},
@@ -149,14 +149,14 @@ def test_the_lean_check_ignores_ordinary_words_that_contain_a_side() -> None:
     region check uses, where a negation must govern a noun of existence.
     """
     from unbubble_core.enums import Language
-    from unbubble_core.llm.validation import _misstated_leans
+    from unbubble_core.llm.validation import misstated_leans
 
     for innocent in (
         "Die NZZ berichtet über Menschenrechte und das Migrationsrecht.",
         "Das Recht auf Abbruch wankt, schreibt die NZZ.",
         "Die NZZ steht links im Bild.",
     ):
-        assert not _misstated_leans(innocent, Language.DE, {"nzz": "NZZ"}, {"nzz": "right"}), (
+        assert not misstated_leans(innocent, Language.DE, {"nzz": "NZZ"}, {"nzz": "right"}), (
             innocent
         )
 
@@ -171,9 +171,9 @@ def test_a_contrasting_sentence_is_not_a_misstatement() -> None:
     Berichterstattung".
     """
     from unbubble_core.enums import Language
-    from unbubble_core.llm.validation import _misstated_leans
+    from unbubble_core.llm.validation import misstated_leans
 
-    assert not _misstated_leans(
+    assert not misstated_leans(
         "Links eingestufte Redaktionen wie die WOZ betonen die Kosten, "
         "während rechts eingestufte wie die Weltwoche die Sicherheit betonen.",
         Language.DE,
@@ -190,9 +190,9 @@ def test_an_outlet_with_no_measurement_on_record_is_skipped() -> None:
     into a false-positive machine -- it flagged the NZZ, measured at +20.
     """
     from unbubble_core.enums import Language
-    from unbubble_core.llm.validation import _misstated_leans
+    from unbubble_core.llm.validation import misstated_leans
 
-    assert not _misstated_leans(
+    assert not misstated_leans(
         "Rechts eingestufte Redaktionen wie Watson betonen die Kosten.",
         Language.DE,
         {"watson": "Watson"},
@@ -210,9 +210,9 @@ def test_a_centre_clause_ends_the_previous_claim() -> None:
     reviewer's trust.
     """
     from unbubble_core.enums import Language
-    from unbubble_core.llm.validation import _misstated_leans
+    from unbubble_core.llm.validation import misstated_leans
 
-    problems = _misstated_leans(
+    problems = misstated_leans(
         "Les rédactions classées à droite comme Blick insistent sur les montants, "
         "tandis que les rédactions situées au centre comme SRF News et le "
         "Tages-Anzeiger privilégient un ton factuel.",

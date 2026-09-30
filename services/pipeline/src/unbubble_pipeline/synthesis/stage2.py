@@ -57,11 +57,6 @@ __all__ = [
     "synthesise_story",
 ]
 
-#: Reached through the stage by `packages/core`'s guardrail tests, which own the
-#: check that decides when every quotation goes. The rule is Stage 2 behaviour
-#: whichever module holds the function, so the name stays addressable here.
-_without_quotes = guardrails.without_quotes
-
 
 def synthesise_story(
     session: Session,

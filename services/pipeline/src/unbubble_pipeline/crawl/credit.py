@@ -145,7 +145,7 @@ _SOURCE_ELEMENT = re.compile(
 #: id across every crop of the same photograph, which is what lets a credit in
 #: the page's data be tied to the picture actually being shown.
 MIN_IMAGE_ID_DIGITS = 8
-_IMAGE_ID = re.compile(r"\d{8,}")
+_IMAGE_ID = re.compile(rf"\d{{{MIN_IMAGE_ID_DIGITS},}}")
 
 #: How far the brace scan will walk looking for the object a credit sits in.
 #: Bounded so a page whose braces never balance cannot hold the reader.

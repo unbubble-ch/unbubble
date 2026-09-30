@@ -1,6 +1,6 @@
 """SQLAlchemy models. Importing this package registers every table on ``Base``."""
 
-from unbubble_core.models.base import Base, I18nText, TimestampMixin
+from unbubble_core.models.base import Base, TimestampMixin
 from unbubble_core.models.clustering import (
     AttachmentCheck,
     Cluster,
@@ -33,7 +33,6 @@ __all__ = [
     "DirectedScore",
     "EmbeddingMapPoint",
     "Feed",
-    "I18nText",
     "LlmCall",
     "Newsroom",
     "Outlet",

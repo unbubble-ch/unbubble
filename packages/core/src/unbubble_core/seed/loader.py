@@ -394,9 +394,3 @@ def _sync_ratings(session: Session, outlet: Outlet, rows: list[RatingSeed]) -> i
             )
             session.delete(stale)
     return count
-
-
-def _as_date(value: object) -> date:
-    if isinstance(value, date):
-        return value
-    return date.fromisoformat(str(value))

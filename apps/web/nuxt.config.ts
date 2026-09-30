@@ -63,7 +63,6 @@ export default defineNuxtConfig({
     apiInternalBase: 'http://localhost:8000',
     public: {
       apiBase: '/api',
-      privateAlpha: false,
       // The Impressum's operator block (owner, 2026-09-07: the entity behind
       // souverana.ch). Overridable per deployment as NUXT_PUBLIC_OPERATOR_*;
       // address lines are joined with `|`.
