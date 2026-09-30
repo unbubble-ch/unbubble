@@ -1,10 +1,11 @@
 # 0023 — Every article gets a kind: report, perspective or discard
 
 Date: 2026-09-30
-Status: stage 1 accepted and built. The kind is collected on every primary
-behind `classify_kind` (on), and nothing reads it yet. Stage 2, which places
-articles by their kind, is accepted in principle with the owner's answers of
-2026-09-30 below, and is not built.
+Status: stage 1 accepted and built. Stage 2, which places articles by their
+kind, is built on branch `article-kind-stage2` with the owner's answers of
+2026-09-30 below; the choices the build made are
+[decision 0025](0025-placing-by-kind.md), the measurements
+[the stage-2 evaluation](../evaluations/2026-09-30-article-kind-stage2.md).
 
 Refines [0012](0012-opinion-label-and-debates.md): the opinion label stays,
 but it no longer decides where an article belongs. Keeps
@@ -82,7 +83,7 @@ opinion bit into the kind call as a flag that exists only on `perspective`,
 measure it against today's labels, and then retire `classify_opinion`. One
 call then gives both answers, and they cannot contradict each other.
 
-### Stage 2: place articles by kind (proposed, not built)
+### Stage 2: place articles by kind (built, see decision 0025)
 
 - **Reports found and grow stories.** A story needs at least one founding
   report. Perspectives that check B classes `commentary` on the occurrence

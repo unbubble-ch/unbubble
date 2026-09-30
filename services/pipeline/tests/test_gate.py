@@ -13,9 +13,9 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from unbubble_core.config import Settings
-from unbubble_core.enums import FulltextStatus, Language, RatingDimension
+from unbubble_core.enums import ArticleKind, FulltextStatus, Language, RatingDimension
 from unbubble_core.models import Article, Outlet, OutletRating
-from unbubble_pipeline.clustering.gate import decide, is_sport
+from unbubble_pipeline.clustering.gate import by_kind, decide, founding_members, is_sport
 
 SETTINGS = Settings(_env_file=None)  # type: ignore[call-arg]
 
@@ -325,3 +325,49 @@ def test_sport_is_read_off_the_publishers_own_section(urls: list[str], expected:
 def test_the_sport_filter_can_be_switched_off_without_touching_the_gate() -> None:
     off = Settings(_env_file=None, topic_filter_sport=False)  # type: ignore[call-arg]
     assert is_sport(["https://www.blick.ch/sport/fussball/transfer-123.html"], off) is False
+
+
+def _kinded(kind: ArticleKind | None) -> Article:
+    article = _article(_outlet())
+    article.kind = kind
+    return article
+
+
+def test_articles_are_sorted_by_where_they_may_go() -> None:
+    report, view, junk, unread = (
+        _kinded(k) for k in (ArticleKind.REPORT, ArticleKind.PERSPECTIVE, ArticleKind.DISCARD, None)
+    )
+    kinds = by_kind([report, view, junk, unread])
+    assert kinds.reports == (report,)
+    assert kinds.perspectives == (view,)
+    assert kinds.discards == (junk,)
+    assert kinds.unclassified == (unread,), "held, never guessed to be a report"
+
+
+def test_commentary_alone_founds_nothing() -> None:
+    """`armeechef-suessli-verbreitete-fixpreis-luege` was founded as an event
+    story on two opinion pieces. Without a report there is no occurrence,
+    whatever the model says about the perspectives (decision 0023)."""
+    views = [_kinded(ArticleKind.PERSPECTIVE) for _ in range(3)]
+    relations = {v.id: "commentary" for v in views}
+    assert founding_members([], views, relations) == []
+
+
+def test_a_perspective_counts_only_where_check_b_placed_it_on_the_occurrence() -> None:
+    """The owner's rule of 2026-09-30: commentary on this occurrence counts
+    towards the three newsrooms; a piece on the general subject does not."""
+    reports = [_kinded(ArticleKind.REPORT), _kinded(ArticleKind.REPORT)]
+    on_it, same, general, unasked = (_kinded(ArticleKind.PERSPECTIVE) for _ in range(4))
+    relations = {on_it.id: "commentary", same.id: "same_event", general.id: "different_event"}
+
+    founders = founding_members(reports, [on_it, same, general, unasked], relations)
+
+    assert founders == [*reports, on_it, same]
+    assert _decide(founders).promote
+    assert not _decide(founding_members(reports, [general, unasked], relations)).promote
+
+
+def test_without_the_check_only_reports_count() -> None:
+    reports = [_kinded(ArticleKind.REPORT)]
+    view = _kinded(ArticleKind.PERSPECTIVE)
+    assert founding_members(reports, [view], None) == reports

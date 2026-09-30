@@ -116,6 +116,9 @@ class CommentaryParameters(DisplaySchema):
     topic_min: float
     event_min: float
     per_story: int
+    #: A commentary sits beside at most this many stories, never two of one
+    #: occurrence (decision 0023).
+    stories_per_article: int
     neighbours: int
     rerank_ceiling: int
 

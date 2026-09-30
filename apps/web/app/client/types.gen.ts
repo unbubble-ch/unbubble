@@ -330,6 +330,10 @@ export type CommentaryParameters = {
      */
     rerank_ceiling: number;
     /**
+     * Stories Per Article
+     */
+    stories_per_article: number;
+    /**
      * Topic Min
      */
     topic_min: number;

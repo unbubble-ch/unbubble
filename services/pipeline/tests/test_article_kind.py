@@ -68,6 +68,10 @@ def test_only_primaries_without_a_kind_are_asked() -> None:
     assert "article.fulltext_status != " in where
     assert "is_opinion" not in where
     assert "LIMIT" in sql
+    # A commentary link older than the window is classified too: without a
+    # kind it would drop off its story at the next release.
+    assert "article.published_at >= " in where
+    assert "story_commentary.article_id" in where
 
 
 def test_the_answer_lands_on_the_kind_and_never_on_the_opinion_label(monkeypatch) -> None:  # type: ignore[no-untyped-def]

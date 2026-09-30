@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { swissDateFormat } from '#shared/domain/locales'
 import { leanRating, outletZone } from '#shared/domain/spectrum'
 import type { StorySource, SynthesisRead } from '~/client'
 
@@ -34,6 +35,8 @@ const props = defineProps<{
   commentaries?: NonNullable<StorySource['article']>[]
   /** unbubble's reading of the commentary, written for the commentary alone. */
   commentaryPerspective?: NonNullable<SynthesisRead['perspectives']>[number]
+  /** When the story's first report appeared, so an earlier commentary can say so. */
+  storyStart?: string | null
 }>()
 
 const { locale, t } = useI18n()
@@ -101,6 +104,20 @@ const leadPerspective = computed(() => (props.commentary ? props.commentaryPersp
 const deskSize = computed(() => 1 + more.value.length)
 const ageOf = (item: NonNullable<StorySource['article']>) =>
   relativeAge(item.published_at, locale.value, renderedAt.value)
+
+/**
+ * A piece on the subject may appear before anyone reported the event: an
+ * essay on a vote a week before the result (docs/decisions/0023). «vor 9
+ * Tagen» beside it would read as if it reacted to the event, so it carries its
+ * date and says it came first.
+ */
+function earlierDate(item: NonNullable<StorySource['article']>): string | null {
+  if (!props.storyStart || !item.published_at) return null
+  const published = new Date(item.published_at)
+  if (published >= new Date(props.storyStart)) return null
+  return swissDateFormat(locale.value, { day: 'numeric', month: 'long' }).format(published)
+}
+const leadEarlier = computed(() => (props.commentary ? earlierDate(article.value) : null))
 </script>
 
 <template>
@@ -140,9 +157,12 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
         >
           <span :class="TAG">{{ $t('story.commentary') }}</span>
         </UTooltip>
+        <!-- «Meinung» is the opinion flag, beside the kind of placement: a
+             piece on the subject may be an analysis or an interview, and
+             only an argued position wears this one. -->
         <UTooltip
-          v-if="article.is_opinion && !commentary"
-          :text="$t('story.opinionHint')"
+          v-if="article.is_opinion"
+          :text="commentary ? $t('story.opinionOnTopicHint') : $t('story.opinionHint')"
         >
           <span :class="TAG">{{ $t('story.opinion') }}</span>
         </UTooltip>
@@ -152,8 +172,14 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
         >
           <span :class="TAG">{{ $t('story.paywalled') }}</span>
         </UTooltip>
+        <UTooltip
+          v-if="leadEarlier"
+          :text="$t('story.publishedBeforeHint')"
+        >
+          <span class="ml-auto shrink-0 tabular-nums">{{ $t('story.publishedBefore', { date: leadEarlier }) }}</span>
+        </UTooltip>
         <span
-          v-if="age"
+          v-else-if="age"
           class="ml-auto shrink-0 tabular-nums"
         >{{ age }}</span>
       </div>
@@ -249,8 +275,8 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
               <span :class="TAG">{{ $t('story.commentary') }}</span>
             </UTooltip>
             <UTooltip
-              v-else-if="item.is_opinion"
-              :text="$t('story.opinionHint')"
+              v-if="item.is_opinion"
+              :text="commentaries.includes(item) ? $t('story.opinionOnTopicHint') : $t('story.opinionHint')"
             >
               <span :class="TAG">{{ $t('story.opinion') }}</span>
             </UTooltip>
@@ -264,8 +290,14 @@ const ageOf = (item: NonNullable<StorySource['article']>) =>
               v-if="isArticleRead(item.id)"
               class="text-dimmed"
             >{{ $t('story.read') }}</span>
+            <UTooltip
+              v-if="commentaries.includes(item) && earlierDate(item)"
+              :text="$t('story.publishedBeforeHint')"
+            >
+              <span class="ml-auto shrink-0 tabular-nums">{{ $t('story.publishedBefore', { date: earlierDate(item) }) }}</span>
+            </UTooltip>
             <span
-              v-if="ageOf(item)"
+              v-else-if="ageOf(item)"
               class="ml-auto shrink-0 tabular-nums"
             >{{ ageOf(item) }}</span>
           </div>

@@ -519,6 +519,10 @@
             "title": "Rerank Ceiling",
             "type": "integer"
           },
+          "stories_per_article": {
+            "title": "Stories Per Article",
+            "type": "integer"
+          },
           "topic_min": {
             "title": "Topic Min",
             "type": "number"
@@ -533,6 +537,7 @@
           "topic_min",
           "event_min",
           "per_story",
+          "stories_per_article",
           "neighbours",
           "rerank_ceiling"
         ],

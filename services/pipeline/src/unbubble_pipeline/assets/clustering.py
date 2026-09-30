@@ -22,7 +22,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings, get_settings
-from unbubble_core.enums import StoryKind
+from unbubble_core.enums import ArticleKind, StoryKind
 from unbubble_core.llm.client import LlmClient
 from unbubble_core.models import (
     Article,
@@ -40,13 +40,28 @@ from unbubble_core.ratings import bucket_of, title_head
 from unbubble_core.rerank import Reranker, RerankerUnavailableError
 from unbubble_core.sources import tracked_newsrooms
 from unbubble_core.vectors import ArticlePoint, VectorStore
-from unbubble_pipeline.assets.classification import classify_opinion
+from unbubble_pipeline.assets.classification import classify_kind
 from unbubble_pipeline.assets.ingestion import fetch_fulltext
 from unbubble_pipeline.clustering import ClusterParams, group, syndication_groups
-from unbubble_pipeline.clustering.commentary import accepts_new_candidates, published_stories
+from unbubble_pipeline.clustering.commentary import (
+    CommentaryCheckFailedError,
+    Occurrences,
+    accepts_new_candidates,
+    published_stories,
+)
 from unbubble_pipeline.clustering.commentary import link_commentary as link_story_commentary
-from unbubble_pipeline.clustering.confirm import check_cluster, filter_attachments, separated_pairs
-from unbubble_pipeline.clustering.debates import anchor_scores, topic_edges
+from unbubble_pipeline.clustering.confirm import (
+    check_cluster,
+    check_debate,
+    check_founding,
+    filter_attachments,
+    separated_pairs,
+)
+from unbubble_pipeline.clustering.debates import (
+    anchor_scores,
+    on_the_debates_question,
+    topic_edges,
+)
 from unbubble_pipeline.clustering.debates import decide as decide_debate
 from unbubble_pipeline.clustering.embedding import (
     embeddable_text,
@@ -54,12 +69,12 @@ from unbubble_pipeline.clustering.embedding import (
     existing_ids,
     fetch_vectors,
 )
-from unbubble_pipeline.clustering.gate import decide, is_sport
+from unbubble_pipeline.clustering.gate import by_kind, decide, founding_members, is_sport
 from unbubble_pipeline.clustering.naming import name_story
 from unbubble_pipeline.clustering.rerank_edges import load_cached, ordered, score_pairs
 from unbubble_pipeline.clustering.retrieval import candidate_pairs, decide_edges
 from unbubble_pipeline.clustering.singletons import choose as choose_singletons
-from unbubble_pipeline.clustering.singletons import enough_history
+from unbubble_pipeline.clustering.singletons import enough_history, looks_like_digest
 from unbubble_pipeline.clustering.stories import (
     attach_articles,
     create_story,
@@ -411,9 +426,9 @@ def _track(
 @asset(
     group_name=GROUP,
     compute_kind="python",
-    # The opinion label is read here: debate discovery selects on it, and the
-    # commentary pass downstream needs it on non-members.
-    deps=[syndication_detect, classify_opinion],
+    # The kind decides what may be tracked, clustered or stand alone
+    # (docs/decisions/0023), so it has to exist before anything is placed.
+    deps=[syndication_detect, classify_kind],
     retry_policy=RETRY,
 )
 def cluster_stories(
@@ -436,8 +451,22 @@ def cluster_stories(
 
     Clusters are disposable and a backfill recreates them, which is exactly why
     stories keep their own membership.
+
+    What may go where is the article's kind (docs/decisions/0023). Only a
+    report is tracked into a running story or stands alone. Reports and
+    perspectives are clustered, because a perspective found beside the
+    reports of a new occurrence may count towards its founding
+    (`story_gate`). A discard goes nowhere. An article without a kind -- not
+    read yet, or the classifier failed on it -- is held out of every pass
+    and counted, and waits for `classify_kind` to retry it: placing it as a
+    report would let a classifier outage decide what founds a story.
     """
     settings = get_settings()
+    if not settings.classify_kind:
+        raise Failure(
+            "cluster_stories: classify_kind is off, and placing articles reads their kind "
+            "(docs/decisions/0023); switch it on rather than place unclassified articles"
+        )
     params = ClusterParams.from_settings(settings)
     store = vector_store.store()
     # One instance for every scoring stage. A `Reranker` counts its own token
@@ -477,13 +506,42 @@ def cluster_stories(
             )
 
         in_a_story = {row[0] for row in session.execute(select(StoryArticle.article_id).distinct())}
+        kinds = by_kind(a for a_id, a in primaries.items() if a_id not in in_a_story)
+        unplaced = sum(
+            len(group)
+            for group in (kinds.reports, kinds.perspectives, kinds.discards, kinds.unclassified)
+        )
+        placement = {
+            "reports_unassigned": len(kinds.reports),
+            "perspectives_unassigned": len(kinds.perspectives),
+            "discards_placed_nowhere": len(kinds.discards),
+            "unclassified_held": len(kinds.unclassified),
+        }
+        if unplaced and len(kinds.unclassified) == unplaced:
+            # Nothing in the window has a kind: the classifier is not running,
+            # and a green run placing nothing would look like a quiet news day.
+            raise Failure(
+                f"cluster_stories: none of the {unplaced} unassigned articles in the window "
+                "has a kind; classify_kind has not run or fails on every article"
+            )
+        if kinds.unclassified:
+            context.log.warning(
+                "%d of %d unassigned articles have no kind yet and are held out of tracking, "
+                "discovery and singletons until classify_kind reads them",
+                len(kinds.unclassified),
+                unplaced,
+            )
+        report_ids = {a.id for a in kinds.reports}
+        placeable = report_ids | {a.id for a in kinds.perspectives}
         tracked, tracking, held = _track(
             session,
             store,
             scorer,
             settings,
             primaries=primaries,
-            vectors=vectors,
+            # Only a report grows a story. A perspective on it is the
+            # commentary linker's, and a discard is nobody's.
+            vectors={a_id: v for a_id, v in vectors.items() if a_id in report_ids},
             in_a_story=in_a_story,
             now=now,
             log=context.log,
@@ -506,7 +564,9 @@ def cluster_stories(
         # check could not judge this run: clustering one of those could found
         # a second story about the event an open story already covers.
         by_id = {
-            a_id: a for a_id, a in primaries.items() if a_id not in in_a_story and a_id not in held
+            a_id: a
+            for a_id, a in primaries.items()
+            if a_id in placeable and a_id not in in_a_story and a_id not in held
         }
         pool_vectors = {a_id: vectors[a_id] for a_id in by_id if a_id in vectors}
         context.log.info(
@@ -633,6 +693,12 @@ def cluster_stories(
             len(by_id),
         )
 
+        # Only a report stands alone. A lone perspective founded a story here
+        # for years, which is how the WOZ's essays reached the page; they are
+        # commentary and debate voices now, and a story needs an occurrence
+        # (docs/decisions/0023). They stay in the pool as the reference the
+        # connectedness score is measured against.
+        not_reports = {a_id for a_id, a in pool.items() if a.kind != ArticleKind.REPORT}
         picked = (
             choose_singletons(
                 pool,
@@ -640,7 +706,7 @@ def cluster_stories(
                 # grouping. Outside the seven-day window `clustered_ids` is silent by
                 # construction, so without this an older article already published as
                 # part of a story could be promoted a second time on its own.
-                clustered_ids | in_a_story,
+                clustered_ids | in_a_story | not_reports,
                 {**vectors, **singleton_vectors, **member_vectors},
                 recurring_heads,
                 rates,
@@ -696,6 +762,7 @@ def cluster_stories(
             "clusters": created,
             "articles_in_window": len(articles),
             "primaries_in_window": len(primaries),
+            **placement,
             **tracking,
             "unassigned_articles": len(by_id),
             "candidate_pairs": len(candidates),
@@ -732,6 +799,11 @@ def story_gate(
     split it inside one run; those fragments are disjoint, so no overlap test
     could reunite them, but their cross scores are cached from the blob and
     `cluster_attaches` reads them.
+
+    A story is founded by reports (docs/decisions/0023): a cluster without
+    one is held as ``no_report``, and a perspective in it counts towards the
+    newsrooms only where check B places it on the reports' occurrence
+    (`gate.founding_members`). If that check cannot run, the cluster waits.
     """
     settings = get_settings()
     store = vector_store.store()
@@ -739,6 +811,8 @@ def story_gate(
     promoted = fragments = skipped = 0
     sport_filtered = 0
     checks = checks_failed = checks_split = 0
+    founding_checks = founding_checks_failed = 0
+    perspectives_counted = perspectives_refused = 0
     held: dict[str, int] = defaultdict(int)
 
     with db.session() as session:
@@ -785,7 +859,18 @@ def story_gate(
         minted: list[tuple[Story, list[Article], list[uuid.UUID]]] = []
 
         for cluster in clusters:
-            articles = [m.article for m in cluster.members]
+            kinds = by_kind(m.article for m in cluster.members)
+            if not kinds.reports:
+                # Discussion alone is not an occurrence, however many
+                # newsrooms it reaches (docs/decisions/0023).
+                skipped += 1
+                held["no_report"] += 1
+                continue
+            # What discovery pools is reports and perspectives; anything else
+            # in a cluster row goes nowhere.
+            articles = [*kinds.reports, *kinds.perspectives]
+            # Counting every perspective is the most the founding rule below
+            # can allow, so a cluster that fails even so costs no model call.
             verdict = decide(
                 articles,
                 tracked_on_side=tracked_on_side,
@@ -829,10 +914,13 @@ def story_gate(
                 )
                 if joined is not None:
                     story, members = joined
+                    # A fragment grows the story it belongs to the way tracking
+                    # would: by its reports. Its perspectives stay for the
+                    # commentary linker.
                     attach_articles(
                         session,
                         story,
-                        with_syndication_siblings(session, articles),
+                        with_syndication_siblings(session, list(kinds.reports)),
                         members=members,
                     )
                     fragments += 1
@@ -882,11 +970,46 @@ def story_gate(
                     if is_sport((a.url for a in part), settings):
                         sport_filtered += 1
                         continue
-                members = with_syndication_siblings(session, part)
+                # A story is founded by its reports, and a perspective beside
+                # them counts only when the model places it on their
+                # occurrence (docs/decisions/0023).
+                part_kinds = by_kind(part)
+                relations: dict[uuid.UUID, str] | None = None
+                if part_kinds.perspectives and settings.tracking_attachment_check:
+                    founding_checks += 1
+                    relations = check_founding(
+                        session,
+                        client,
+                        settings,
+                        reports=part_kinds.reports,
+                        perspectives=part_kinds.perspectives,
+                    )
+                    if relations is None:
+                        # Not founded on a guess: the cluster re-forms next run.
+                        founding_checks_failed += 1
+                        continue
+                founders = founding_members(part_kinds.reports, part_kinds.perspectives, relations)
+                if not founders:
+                    held["event_check_no_report"] += 1
+                    continue
+                if len(founders) != len(part):
+                    founding = decide(
+                        founders,
+                        tracked_on_side=tracked_on_side,
+                        tracked_in_region=region_counts,
+                        recurring_heads=recurring,
+                        settings=settings,
+                    )
+                    if not founding.promote:
+                        held[f"founding_{founding.reason}"] += 1
+                        continue
+                    perspectives_refused += len(part) - len(founders)
+                perspectives_counted += len(founders) - len(part_kinds.reports)
+                members = with_syndication_siblings(session, founders)
                 story = create_story(
                     session,
                     cluster_id=cluster.id,
-                    slug=name_story(part, vectors, session, client, settings),
+                    slug=name_story(founders, vectors, session, client, settings),
                     articles=members,
                 )
                 minted.append((story, members, [m.id for m in members]))
@@ -898,6 +1021,11 @@ def story_gate(
         # Every cluster waits for the next run, which is safe, and a green run
         # would hide that nothing can be founded until the provider answers.
         raise Failure(f"story_gate: all {checks} event checks failed; no story was minted")
+    if founding_checks and founding_checks_failed == founding_checks:
+        raise Failure(
+            f"story_gate: all {founding_checks} founding checks failed; "
+            "no story with a perspective beside its reports was minted"
+        )
     context.log.info(
         "promoted %d new stories, %d fragments joined them, %d below the gate, %d sport filtered",
         promoted,
@@ -918,6 +1046,12 @@ def story_gate(
             "event_checks": checks,
             "event_checks_failed": checks_failed,
             "event_checks_split": checks_split,
+            "founding_checks": founding_checks,
+            "founding_checks_failed": founding_checks_failed,
+            # Perspectives the model placed on a new story's occurrence, which
+            # count towards its newsrooms, and those it placed elsewhere.
+            "founding_perspectives_counted": perspectives_counted,
+            "founding_perspectives_refused": perspectives_refused,
             "min_newsrooms": settings.story_gate_min_newsrooms,
             "stories_total": total,
         },
@@ -928,6 +1062,7 @@ def story_gate(
 def link_commentary(
     context: AssetExecutionContext,
     db: PostgresResource,
+    llm: LlmResource,
     vector_store: VectorStoreResource,
     reranker: RerankerResource,
 ) -> Output[int]:
@@ -948,6 +1083,10 @@ def link_commentary(
     Nothing here counts. Links live in `story_commentary`, no gate or newsroom
     total reads that table, and the page gives them their own heading. A
     commentary is context, not coverage.
+
+    What is linked is a perspective, and each sits beside at most
+    `commentary_stories_per_article` stories of distinct occurrences
+    (docs/decisions/0023).
     """
     settings = get_settings()
     store = vector_store.store()
@@ -960,9 +1099,12 @@ def link_commentary(
         raise RerankerUnavailableError(settings.reranker_api_base)
 
     linked = members_without_vectors = frozen = deferred = 0
+    checks_answered = checks_failed = 0
+    client = llm.client() if settings.commentary_check else None
     now = datetime.now(UTC)
     with db.session() as session:
         stories = published_stories(session)
+        occurrences = Occurrences(session, scorer, settings)
         # Newest first, so a run that hits its request budget spends it on the
         # stories whose pools are still moving.
         stories.sort(key=lambda story: story.last_activity_at or now, reverse=True)
@@ -980,13 +1122,22 @@ def link_commentary(
             if scorer.requests >= settings.commentary_max_requests_per_run:
                 deferred += 1
                 continue
-            got, unvectorised = link_story_commentary(
-                session,
-                story,
-                store=store,
-                reranker=scorer,
-                settings=settings,
-            )
+            try:
+                got, unvectorised = link_story_commentary(
+                    session,
+                    story,
+                    store=store,
+                    reranker=scorer,
+                    settings=settings,
+                    occurrences=occurrences,
+                    client=client,
+                )
+            except CommentaryCheckFailedError:
+                # The story keeps its links; its candidates are asked again
+                # next run. Counted, and red below when no story was judged.
+                checks_failed += 1
+                continue
+            checks_answered += 1
             linked += got
             members_without_vectors += unvectorised
         context.log.info(
@@ -1003,6 +1154,11 @@ def link_commentary(
                 "%d story members had no vector; their stories drew fewer commentary candidates",
                 members_without_vectors,
             )
+    if checks_failed and not checks_answered:
+        raise Failure(
+            f"link_commentary: the commentary check failed for all {checks_failed} stories "
+            "it was asked about; their links are unchanged"
+        )
     return Output(
         linked,
         metadata={
@@ -1013,6 +1169,12 @@ def link_commentary(
             "reranker_requests": scorer.requests,
             "reranker_documents": scorer.documents,
             "members_without_vectors": members_without_vectors,
+            # Perspectives not offered to a story because they already sit
+            # beside `commentary_stories_per_article` others, or beside one of
+            # the same occurrence.
+            "refused_at_cap": occurrences.refused["cap"],
+            "refused_same_occurrence": occurrences.refused["same_occurrence"],
+            "commentary_checks_failed": checks_failed,
         },
     )
 
@@ -1024,13 +1186,18 @@ def discover_debates(
     llm: LlmResource,
     vector_store: VectorStoreResource,
 ) -> Output[int]:
-    """Opinion pieces that fit no event story: join a running debate, or found one.
+    """Perspectives that fit no event story: join a running debate, or found one.
 
-    Runs after commentary is linked on purpose (docs/decisions/0012): an
-    opinion piece about an event that has a story belongs beside that story
-    as commentary, and only what no event claimed is a candidate here. Then
-    a piece joins the open debate whose founding pieces it is closest to in
+    Runs after commentary is linked on purpose (docs/decisions/0012): a
+    perspective on an event that has a story belongs beside that story as
+    commentary, and only what no event claimed is a candidate here. Then a
+    piece joins the open debate whose founding pieces it is closest to in
     subject, or, with pieces from enough other newsrooms, founds a new one.
+
+    Subject proposes and a question decides (docs/decisions/0023): with
+    `debate_question_check`, the model keeps only pieces that argue one
+    concrete question, both for a new debate and for a piece joining one. A
+    group the model could not judge waits for the next run.
     """
     settings = get_settings()
     store = vector_store.store()
@@ -1038,6 +1205,7 @@ def discover_debates(
     now = datetime.now(UTC)
     since = now - timedelta(days=settings.debate_window_days)
     joined = promoted = skipped = 0
+    question_checks = question_checks_failed = 0
     held: dict[str, int] = defaultdict(int)
 
     with db.session() as session:
@@ -1048,13 +1216,20 @@ def discover_debates(
                 select(Article)
                 .options(selectinload(Article.outlet))
                 .where(
-                    Article.is_opinion.is_(True),
+                    # A discard -- a Weltwoche Daily bundle, a letters page, an
+                    # advertisement headed «Meinung» -- is no voice.
+                    Article.kind == ArticleKind.PERSPECTIVE,
                     Article.is_syndication_primary.is_(True),
                     Article.title != "",
                     Article.published_at >= since,
                     Article.id.notin_(homed),
                 )
             )
+            # A digest headline is no voice either, and left in the pool it
+            # sinks the whole group it clusters with at the newsroom rule,
+            # taking the genuine pieces beside it down too: a Weltwoche
+            # bundle that mentioned Xhaka did that to the Xhaka debate.
+            if not looks_like_digest(a.title)
         }
         debates = (
             session.scalars(
@@ -1085,10 +1260,10 @@ def discover_debates(
         )
         vectors = fetch_vectors(store, [*pool, *(anchor for o in opened for anchor in o.anchors)])
         context.log.info(
-            "debates: %d unhomed opinion pieces, %d open debates", len(pool), len(opened)
+            "debates: %d unhomed perspectives, %d open debates", len(pool), len(opened)
         )
 
-        # 1. join a running debate by subject
+        # 1. join a running debate by subject, where the pieces argue its question
         if opened and pool:
             by_story = {o.story_id: o for o in opened}
             scores = anchor_scores(list(pool), [a for o in opened for a in o.anchors], vectors)
@@ -1098,14 +1273,32 @@ def discover_debates(
             members_of = {s.id: [link.article for link in s.story_articles] for s in debates}
             gained: dict[uuid.UUID, list[Article]] = defaultdict(list)
             for article_id, story_id in chosen.items():
-                gained[story_id].append(pool.pop(article_id))
+                gained[story_id].append(pool[article_id])
             for story_id, articles in gained.items():
-                joined += attach_articles(
-                    session,
-                    rows[story_id],
-                    with_syndication_siblings(session, articles),
-                    members=members_of[story_id],
-                )
+                if settings.debate_question_check:
+                    anchors = [
+                        a for a in members_of[story_id] if a.id in by_story[story_id].anchors
+                    ]
+                    question_checks += 1
+                    answer = check_debate(session, client, settings, [*anchors, *articles])
+                    if answer is None:
+                        # Neither joined nor founding elsewhere this run.
+                        question_checks_failed += 1
+                        for article in articles:
+                            pool.pop(article.id, None)
+                        continue
+                    kept = on_the_debates_question(answer, anchors, articles)
+                    held["joining_off_question"] += len(articles) - len(kept)
+                    articles = kept
+                for article in articles:
+                    pool.pop(article.id, None)
+                if articles:
+                    joined += attach_articles(
+                        session,
+                        rows[story_id],
+                        with_syndication_siblings(session, articles),
+                        members=members_of[story_id],
+                    )
 
         # 2. found new debates from what is left
         edges, scores = topic_edges(
@@ -1123,6 +1316,8 @@ def discover_debates(
         )
         for members in sorted(grouping.clusters, key=len, reverse=True):
             articles = [pool[m] for m in members]
+            # The newsroom rule first: a group that fails it even whole costs
+            # no model call.
             verdict = decide_debate(articles, settings=settings)
             if not verdict.promote:
                 skipped += 1
@@ -1132,23 +1327,49 @@ def discover_debates(
                 skipped += 1
                 held["sport"] += 1
                 continue
-            story = create_story(
-                session,
-                cluster_id=None,
-                slug=name_story(articles, vectors, session, client, settings),
-                articles=with_syndication_siblings(session, articles),
-                kind=StoryKind.DEBATE,
-            )
-            promoted += 1
-            context.log.info(
-                "debate founded: /%s from %d newsrooms", story.slug, len(verdict.newsrooms)
-            )
+            parts = [articles]
+            if settings.debate_question_check:
+                question_checks += 1
+                answer = check_debate(session, client, settings, articles)
+                if answer is None:
+                    question_checks_failed += 1
+                    continue
+                by_article = {a.id: a for a in articles}
+                parts = [[by_article[a] for a in group] for group in answer.groups]
+                if not parts:
+                    skipped += 1
+                    held["no_shared_question"] += 1
+                    continue
+            for part in parts:
+                again = decide_debate(part, settings=settings)
+                if not again.promote:
+                    skipped += 1
+                    held[f"question_{again.reason}"] += 1
+                    continue
+                story = create_story(
+                    session,
+                    cluster_id=None,
+                    slug=name_story(part, vectors, session, client, settings),
+                    articles=with_syndication_siblings(session, part),
+                    kind=StoryKind.DEBATE,
+                )
+                promoted += 1
+                context.log.info(
+                    "debate founded: /%s from %d newsrooms", story.slug, len(again.newsrooms)
+                )
 
+    if question_checks and question_checks_failed == question_checks:
+        raise Failure(
+            f"discover_debates: all {question_checks} question checks failed; "
+            "no debate was founded or grown"
+        )
     return Output(
         promoted,
         metadata={
             "new_debates": promoted,
             "pieces_joined": joined,
+            "question_checks": question_checks,
+            "question_checks_failed": question_checks_failed,
             "groups_below_gate": skipped,
             "below_gate_by_reason": MetadataValue.json(dict(held)),
             "min_newsrooms": settings.debate_min_newsrooms,

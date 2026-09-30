@@ -27,8 +27,11 @@
     "noVerdict": "unbubble non giudica chi abbia ragione. Descriviamo le differenze di racconto.",
     "opinion": "Opinione",
     "paywalled": "Articolo a pagamento",
-    "commentary": "Commento",
-    "commentaryHint": "Non un resoconto dell'evento, ma un contributo sul tema.",
+    "commentary": "Sul tema",
+    "commentaryHint": "Non un resoconto dell'evento, ma un contributo sul tema: un commento, un'analisi, un'intervista o una spiegazione. Non conta nella copertura dell'evento.",
+    "opinionOnTopicHint": "Un pezzo d'opinione: commento, editoriale o rubrica in cui la redazione sostiene una posizione.",
+    "publishedBefore": "{date}, prima dei primi articoli",
+    "publishedBeforeHint": "Questo contributo è uscito prima che l'evento venisse coperto. Riguarda il tema, non l'evento stesso.",
     "updatedAge": "aggiornato {age}",
     "firstToReport": "ne ha parlato per prima",
     "alsoAt": "Lo stesso testo anche su",
@@ -61,7 +64,7 @@
     "paywalledHint": "Questo articolo è dietro un paywall. Non lo aggiriamo: abbiamo letto solo titolo e sommario, che l'editore stesso mostra pubblicamente.",
     "opinionHint": "Un pezzo d'opinione: commento, editoriale o rubrica in cui la redazione sostiene una posizione. Conta nella copertura di questa redazione.",
     "firstToReportHint": "Questa redazione è stata la prima, tra quelle mostrate qui, a riferire dell'evento.",
-    "commentaryAssessment": "La nostra lettura del commento",
+    "commentaryAssessment": "La nostra lettura di questo contributo",
     "deskReadingNote": "Una lettura per tutti i {n} articoli di questa redazione.",
     "assessmentUnavailablePaywalled": "Dietro il paywall avevamo solo titolo e sommario – troppo poco per una lettura affidabile."
   },
@@ -499,10 +502,10 @@
     "story": {
       "title": "Soglie per le storie",
       "p": [
-        "Una storia compare non appena almeno {minNewsrooms} redazioni indipendenti tra loro ne hanno parlato, cioè redazioni di editori diversi. Su ogni storia compaiono entrambi i numeri: «X articoli, Y redazioni».",
+        "Una storia compare non appena almeno {minNewsrooms} redazioni indipendenti tra loro ne hanno parlato, cioè redazioni di editori diversi. Almeno un articolo deve riferire dell'evento stesso. Un commento, un'analisi o un'intervista contano anche loro, se un modello linguistico conferma che il contributo riguarda proprio quell'evento e non soltanto lo stesso tema. Dei contributi da soli non formano mai una storia. Su ogni storia compaiono entrambi i numeri: «X articoli, Y redazioni».",
         "Due eccezioni abbassano la soglia a {oneSidedMinNewsrooms} redazioni. Primo: tutta la copertura classificata si trova su un solo lato dello spettro. Un tema di cui scrivono solo testate classificate a destra è esattamente il punto cieco per cui unbubble esiste. Non appena ne parla anche il centro, torna a valere la soglia normale. Secondo: una storia è comparsa in una sola regione linguistica.",
-        "Un articolo che nessun altro ha ripreso può comparire come voce isolata. A condizione che provenga da una testata che raramente finisce in un gruppo, che abbia un legame di contenuto con l'attualità e che sia disponibile per intero. Si aggiungono due cautele: aspettiamo di aver visto per una settimana che cosa scrive altrimenti quella testata, e i notiziari che allineano più temi sotto un solo titolo sono esclusi. La WOZ esce una volta alla settimana. Se contasse solo chi ha compagnia, un settimanale non comparirebbe mai qui.",
-        "Commenti, editoriali e saggi non sono resoconti di un evento, e la verifica dell'evento non li raggruppa quindi mai in una storia. Se riguardano un evento che ha già la sua storia, vi compaiono come commenti, presso la loro redazione e con una lettura propria, che legge il commento come commento. I pezzi d'opinione che restano, che non corrispondono a nessun evento ma trattano lo stesso tema, formano una storia propria appena almeno {debateMinNewsrooms} redazioni ne hanno scritto entro {debateWindowDays} giorni – oppure due, se si trovano su lati diversi della scala misurata, perché è proprio questo contrasto che la rubrica deve mostrare. Per questo conta solo la vicinanza tematica; non si verifica che si tratti dello stesso evento. Il testo comparativo confronta allora posizioni e argomenti anziché la rappresentazione di un evento, e in prima pagina queste storie hanno una rubrica propria, «Opinioni a confronto». Se un articolo sia un resoconto o un pezzo d'opinione lo decide un modello linguistico per ogni articolo appena caricato in base a titolo, sommario e inizio del testo; se l'analisi approfondita ha letto l'intero testo, vale il suo giudizio."
+        "Una cronaca che nessun altro ha ripreso può comparire come voce isolata. A condizione che provenga da una testata che raramente finisce in un gruppo, che abbia un legame di contenuto con l'attualità e che sia disponibile per intero. Si aggiungono due cautele: aspettiamo di aver visto per una settimana che cosa scrive altrimenti quella testata, e i notiziari che allineano più temi sotto un solo titolo sono esclusi. La WOZ esce una volta alla settimana. Se contasse solo chi ha compagnia, un settimanale non comparirebbe mai qui. I suoi commenti e saggi compaiono accanto alle storie a cui si riferiscono, o in «Opinioni a confronto».",
+        "Commenti, analisi, interviste e approfondimenti non riferiscono di alcun nuovo evento; per questo non aggiungiamo mai un nuovo contributo di questo tipo a una storia in corso come se fosse una cronaca. Se riguardano un evento che ha la sua storia, vi compaiono come contributo «Sul tema», presso la loro redazione e con una lettura propria. Un modello linguistico verifica che il contributo riguardi davvero quell'evento o il suo tema immediato, e non soltanto lo stesso ambito; altrimenti non vi compare. Un contributo del genere compare accanto ad al massimo {commentaryStoriesPerArticle} storie, e mai accanto a due storie sullo stesso evento. Se è uscito prima che l'evento venisse coperto, ne è indicata la data. I contributi che restano, che non corrispondono a nessun evento, formano una storia propria appena almeno {debateMinNewsrooms} redazioni hanno scritto sulla stessa domanda entro {debateWindowDays} giorni – oppure due, se si trovano su lati diversi della scala misurata, perché è proprio questo contrasto che la rubrica deve mostrare. Lo stesso tema non basta: un modello linguistico verifica che i contributi prendano posizione nella stessa controversia concreta, la stessa votazione, la stessa decisione o lo stesso conflitto, e non soltanto che parlino dello stesso partito o dello stesso paese. Il testo comparativo confronta allora posizioni e argomenti anziché la rappresentazione di un evento, e in prima pagina queste storie hanno una rubrica propria, «Opinioni a confronto». Se un articolo sia una cronaca, un contributo di analisi o un contenuto non confrontabile, come una newsletter o una ricetta, lo decide un modello linguistico per ogni articolo appena caricato in base a indirizzo, titolo, sommario e inizio del testo. Ciò che non si confronta con nulla non compare da nessuna parte. L'etichetta «Opinione» è un secondo giudizio sullo stesso articolo; se l'analisi approfondita ha letto l'intero testo, vale il suo giudizio."
       ],
       "sport": "Lasciamo fuori lo sport. I trasferimenti calcistici superano ogni soglia senza sforzo e non contribuiscono in nulla a guardare oltre la propria bolla."
     },
@@ -582,7 +585,7 @@
         "gate": "Soglia per una storia",
         "gateValue": "{minNewsrooms} redazioni, {oneSidedMinNewsrooms} in caso di copertura unilaterale",
         "debates": "Opinioni a confronto",
-        "debatesValue": "da {debateMinNewsrooms} redazioni entro {debateWindowDays} giorni, oppure due su lati diversi della scala misurata; vicinanza tematica da {debateTopicMin}; aperta fino a {debateOpenDays} giorni dopo l'ultimo contributo, al massimo {debateMaxAgeDays} giorni",
+        "debatesValue": "da {debateMinNewsrooms} redazioni entro {debateWindowDays} giorni, oppure due su lati diversi della scala misurata; vicinanza tematica da {debateTopicMin} e stessa domanda; aperta fino a {debateOpenDays} giorni dopo l'ultimo contributo, al massimo {debateMaxAgeDays} giorni",
         "classifier": "Resoconto o opinione",
         "classifierValue": "{classifierModel}, da titolo, sommario e dai primi {classifierLeadChars} caratteri",
         "cut": "Taglio sinistra/destra",
@@ -604,7 +607,7 @@
         "sections": "Rubriche",
         "sectionsValue": "{sectionCount} rubriche fisse, almeno {blindSpotFloor} storie per punto cieco",
         "commentary": "Commenti alle storie",
-        "commentaryValue": "vicinanza tematica da {commentaryTopicMin}, al massimo {commentaryPerStory} per storia, entro {commentaryWindowDays} giorni intorno agli articoli",
+        "commentaryValue": "solo contributi di analisi; vicinanza tematica da {commentaryTopicMin}, al massimo {commentaryPerStory} per storia e {commentaryStoriesPerArticle} storie per contributo, entro {commentaryWindowDays} giorni intorno agli articoli",
         "revision": "Revisione prima della sottoposizione",
         "revisionValue": "al massimo {revisionRounds} giri, solo le frasi contestate"
       }
@@ -701,7 +704,7 @@
       "rows": [
         {
           "what": "L'etichetta «Opinione».",
-          "who": "Il modello linguistico riceve il nome della redazione, il titolo, l'occhiello e l'inizio del testo di un singolo articolo e decide se quell'articolo racconta un evento o sostiene una posizione. Una seconda chiamata, con gli stessi dati, classifica l'articolo come cronaca, come testo di analisi o come contenuto non confrontabile. Per ora questa classificazione viene soltanto raccolta.",
+          "who": "Il modello linguistico riceve il nome della redazione, il titolo, l'occhiello e l'inizio del testo di un singolo articolo e decide se quell'articolo racconta un evento o sostiene una posizione. Una seconda chiamata, con gli stessi dati, classifica l'articolo come cronaca, come testo di analisi o come contenuto non confrontabile. Questa seconda classificazione decide dove va un articolo: solo una cronaca può fondare una storia, un testo di analisi appare accanto a una storia o in «Opinioni a confronto», e ciò che non si confronta con nulla non appare da nessuna parte.",
           "group": "ingest"
         },
         {
@@ -892,7 +895,7 @@
         },
         "classify_kind": {
           "title": "Che tipo di articolo",
-          "desc": "Assegna ogni articolo a uno di tre tipi: la cronaca di un evento, un testo che analizza, spiega o commenta, oppure un contenuto che non si confronta con nulla, come una newsletter o un cruciverba. Questa classificazione viene raccolta, ma per ora non decide nulla sul sito."
+          "desc": "Assegna ogni articolo a uno di tre tipi: la cronaca di un evento, un testo che analizza, spiega o commenta, oppure un contenuto che non si confronta con nulla, come una newsletter o un cruciverba. Solo le cronache possono fondare una storia. I testi di analisi appaiono accanto a una storia o in «Opinioni a confronto», il resto non appare da nessuna parte."
         },
         "confirm_event": {
           "title": "Un evento o più",
@@ -900,7 +903,11 @@
         },
         "confirm_attachment": {
           "title": "Il nuovo articolo ne fa parte",
-          "desc": "Verifica se un nuovo articolo riferisce dello stesso evento della storia, annuncia un nuovo evento, lo commenta o tratta d'altro. Si aggiungono solo gli articoli sullo stesso evento."
+          "desc": "Verifica se un nuovo articolo riferisce dello stesso evento della storia, annuncia un nuovo evento, lo commenta o tratta d'altro. Si aggiungono solo gli articoli sullo stesso evento. La stessa verifica decide se un commento o un'analisi compare accanto a una storia."
+        },
+        "confirm_debate": {
+          "title": "Discutono della stessa domanda",
+          "desc": "Legge titoli e occhielli di commenti e analisi sullo stesso tema e tiene per «Opinioni a confronto» solo quelli che prendono posizione nella stessa controversia, per esempio sulla stessa votazione o sulla stessa decisione."
         },
         "debate": {
           "title": "Confronto di opinioni",

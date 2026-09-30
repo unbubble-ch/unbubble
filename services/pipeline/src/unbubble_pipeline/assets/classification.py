@@ -29,11 +29,10 @@ def classify_opinion(
 ) -> Output[int]:
     """Report or opinion, for each unlabelled primary with text.
 
-    Runs in the ingestion lane so the label exists before commentary is
-    linked and before debate stories are discovered, both of which read it
-    (docs/decisions/0012). One transaction per article, `llm_concurrency`
-    abreast, the same shape as Stage 1; a provider failure halfway keeps the
-    labels already written.
+    The label is the «Meinung» mark readers see (docs/decisions/0012); where
+    an article is placed is its kind's business (`classify_kind`). One
+    transaction per article, `llm_concurrency` abreast, the same shape as
+    Stage 1; a provider failure halfway keeps the labels already written.
     """
     settings = get_settings()
     if not budget_left(context, db, None):
@@ -93,11 +92,11 @@ def classify_kind(
 ) -> Output[int]:
     """Report, perspective or discard, for each primary without a kind.
 
-    Beside `classify_opinion`, not after it and not instead of it: nothing
-    downstream reads the kind yet, so no clustering asset waits on this one,
-    and a provider outage here turns this asset red without holding up the
-    stories (docs/decisions/0023). The same batch, window and shape as the
-    opinion label.
+    Beside `classify_opinion`, not after it and not instead of it: the two
+    labels answer different questions (docs/decisions/0023). The kind decides
+    where an article may go, so `cluster_stories` waits on this asset, and an
+    article the provider could not classify is held out of placement until a
+    later run reads it. The same batch, window and shape as the opinion label.
     """
     settings = get_settings()
     if not settings.classify_kind:

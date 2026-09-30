@@ -97,6 +97,7 @@ const params = computed<Record<string, string | number>>(() => {
     commentaryWindowDays: p?.commentary.window_days ?? dash,
     commentaryTopicMin: p?.commentary.topic_min?.toFixed(2) ?? dash,
     commentaryPerStory: p?.commentary.per_story ?? dash,
+    commentaryStoriesPerArticle: p?.commentary.stories_per_article ?? dash,
     revisionRounds: p?.synthesis.revision_rounds ?? dash,
     storyCap: fp?.story_cap ?? dash,
     classifierModel: p?.debates.classifier_model ?? dash,

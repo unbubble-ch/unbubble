@@ -31,8 +31,10 @@ const props = defineProps<{ story: StoryDetail }>()
 const { t } = useI18n()
 
 const {
-  members, publishedAt, firstReporterId, perspectiveFor
+  members, publishedAt, firstReport, firstReporterId, perspectiveFor
 } = useStoryMembers(toRef(props, 'story'))
+/** When the first report appeared: a commentary older than that says so. */
+const storyStart = computed(() => firstReport.value?.article.published_at ?? null)
 
 type Lens = 'position' | 'region' | 'time'
 const LENSES: Lens[] = ['position', 'region', 'time']
@@ -322,6 +324,7 @@ function desks(group: Group): Desk[] {
                 :show="lens === 'position' ? 'region' : lens === 'region' ? 'position' : 'both'"
                 :first="!desk.entry.commentary && (desk.entry.article.id === firstReporterId || desk.more.some(m => m.article.id === firstReporterId))"
                 :commentary="desk.entry.commentary"
+                :story-start="storyStart"
               />
             </div>
           </template>

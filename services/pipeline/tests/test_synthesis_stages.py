@@ -7,7 +7,7 @@ from xml.etree import ElementTree
 import pytest
 
 from unbubble_core.config import get_settings
-from unbubble_core.enums import Cadence, Language, PaywallModel
+from unbubble_core.enums import ArticleKind, Cadence, Language, PaywallModel
 from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
 from unbubble_core.models import Article, Newsroom, Outlet, Owner, Story, StoryArticle
 from unbubble_pipeline.synthesis import stage2
@@ -705,7 +705,7 @@ def test_coverage_breakdown_counts_commentary_as_a_region_present() -> None:
     srf = _outlet("srf-news", newsroom="srf", language=Language.DE)
     cdt = _outlet("corriere-del-ticino", newsroom="cdt", language=Language.IT)
     commentary = _member(cdt)
-    commentary.article.is_opinion = True
+    commentary.article.kind = ArticleKind.PERSPECTIVE
 
     class FakeStory:
         pass
@@ -721,12 +721,12 @@ def test_coverage_breakdown_counts_commentary_as_a_region_present() -> None:
 
 
 def test_coverage_breakdown_ignores_a_report_provisionally_linked_as_commentary() -> None:
-    """Topical retrieval may nominate an unclassified article, but it cannot
-    change synthesis evidence until Stage 1 confirms that it is opinion.
+    """Topical retrieval may nominate a report, but it cannot change synthesis
+    evidence: only a perspective is commentary (decision 0023).
     """
     srf = _outlet("srf-news", newsroom="srf", language=Language.DE)
     rts = _member(_outlet("rts-info", newsroom="rts", language=Language.FR))
-    rts.article.is_opinion = False
+    rts.article.kind = ArticleKind.REPORT
 
     class FakeStory:
         pass

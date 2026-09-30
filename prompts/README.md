@@ -43,7 +43,10 @@ one the next run will use, even if nothing has been generated with it yet.
 | file | called from | what it produces |
 |---|---|---|
 | `classify_opinion.md` | `opinion.py` | report or opinion, for every fetched article, from headline, teaser and opening |
-| `classify_kind.md` | `article_kind.py` | report, perspective or discard, for every fetched article, from address, headline, teaser and opening; collected, read by nothing yet (decision 0023) |
+| `classify_kind.md` | `article_kind.py` | report, perspective or discard, for every fetched article, from address, headline, teaser and opening; decides where the article may go (decision 0023) |
+| `confirm_event.md` | `clustering/confirm.py` | the occurrences in a discovery cluster, before a story is founded (decision 0022) |
+| `confirm_attachment.md` | `clustering/confirm.py` | each proposed article's relation to a running story's occurrence, each perspective's to a new story's reports, and each commentary candidate's to the story it would stand beside (decisions 0022, 0025) |
+| `confirm_debate.md` | `clustering/confirm.py` | the concrete controversies a group of perspectives takes positions in, before a debate is founded or grows (decision 0025) |
 | `extract.md` | `synthesis/stage1.py` | Stage 1, per article: claims, frame, tone, quote, gists |
 | `translate_headline.md` | `llm/translate.py` | one headline into one language, one slot per call |
 | `slug.md` | `slugs.py` | the permanent German URL slug, naming the event rather than an article |

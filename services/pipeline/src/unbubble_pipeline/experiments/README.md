@@ -17,6 +17,7 @@ code that produced them: the framing verifier experiment behind
 | Script | Question it answered | Record |
 | --- | --- | --- |
 | `article_kind.py` | How well one model call sorts articles into report, perspective and discard, and what a fortnight looks like sorted; its labels are the prompt's regression suite | `docs/decisions/0023`, `docs/evaluations/2026-09-30-article-kind.md` |
+| `article_kind_stage2.py` | What placing articles by kind changes: which published stories would still be founded, how many perspectives are linked and how many question-anchored debates form | `docs/decisions/0023`, `docs/evaluations/2026-09-30-article-kind-stage2.md` |
 | `export_pool.py` | Which multilingual embedding model, at which threshold | `docs/decisions/0002` |
 | `prompt_ab.py` | Whether the tagged prompts of 0018 write better or worse than the ones they replaced, on the same stories | `docs/decisions/0018`, `docs/evaluations/2026-09-24-tagged-prompts-ab.md` |
 | `provider_check.py` | Does a freshly deployed release actually reach all three inference providers | `docs/runbook.md` |

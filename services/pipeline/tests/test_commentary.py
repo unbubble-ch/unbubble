@@ -5,11 +5,11 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 
+from unbubble_core.enums import ArticleKind
 from unbubble_core.models import DirectedScore
 from unbubble_pipeline.clustering import commentary
 
-#: Above the topical floor and below the same-event ceiling, which is the
-#: whole band this feature lives in.
+#: Above the topical floor.
 COMMENTARY_SCORE = 0.1
 
 
@@ -18,7 +18,8 @@ def _article(slug: str, published_at: datetime | None = None) -> SimpleNamespace
         id=uuid.uuid4(),
         title=f"{slug} title",
         teaser=None,
-        is_opinion=True,
+        is_opinion=None,
+        kind=ArticleKind.PERSPECTIVE,
         published_at=published_at,
         outlet=SimpleNamespace(slug=slug, newsroom_id=uuid.uuid4()),
     )
@@ -54,7 +55,7 @@ def test_linking_replaces_the_set_and_enforces_the_cap(  # type: ignore[no-untyp
         store=SimpleNamespace(),
         texts=texts,
         reranker=fake_reranker(COMMENTARY_SCORE),  # type: ignore[arg-type]
-        settings=settings(commentary_per_story=2),
+        settings=settings(commentary_per_story=2, commentary_check=False),
     )
 
     assert (linked, unvectorised) == (2, 0)
@@ -79,7 +80,7 @@ def test_no_qualifying_candidates_clears_stale_links(  # type: ignore[no-untyped
         store=SimpleNamespace(),
         texts={member.id: "member"},
         reranker=fake_reranker(COMMENTARY_SCORE),  # type: ignore[arg-type]
-        settings=settings(commentary_per_story=2),
+        settings=settings(commentary_per_story=2, commentary_check=False),
     )
 
     assert linked == 0
@@ -103,7 +104,7 @@ def test_texts_are_built_from_the_articles_when_not_supplied(  # type: ignore[no
         _story(member),
         store=SimpleNamespace(),
         reranker=reranker,  # type: ignore[arg-type]
-        settings=settings(),
+        settings=settings(commentary_check=False),
     )
 
     assert linked == 1
@@ -131,50 +132,115 @@ def test_cached_directed_scores_cost_no_model_call(  # type: ignore[no-untyped-d
         store=SimpleNamespace(),
         texts={member.id: "member", candidate.id: "candidate"},
         reranker=reranker,  # type: ignore[arg-type]
-        settings=settings(),
+        settings=settings(commentary_check=False),
     )
 
     assert linked == 1
     assert reranker.calls == []
 
 
-def test_a_same_event_pair_in_both_directions_is_left_to_clustering(  # type: ignore[no-untyped-def]
+def test_a_perspective_close_to_the_event_is_linked(  # type: ignore[no-untyped-def]
     monkeypatch, fake_session, fake_reranker, settings
 ) -> None:
-    """The ceiling reads the lower direction, like clustering does: an essay
-    that scores high as the query but low as the document is commentary; one
-    that scores high both ways is a clustering miss and not filed here."""
+    """No same-event ceiling: a perspective is never tracked into a story
+    (decision 0023), so the analysis of this very vote is commentary, not a
+    clustering miss, however high it scores in both directions."""
     member = _article("member")
-    essay = _article("essay")
-    twin = _article("twin")
-    pool = [(essay, 0.7), (twin, 0.69)]
-    monkeypatch.setattr(commentary, "candidates", lambda *_a, **_k: (0, pool))
-    texts = {member.id: "report", essay.id: "essay", twin.id: "twin"}
-    reranker = fake_reranker(
-        table={
-            ("essay", "report"): 0.8,
-            ("report", "essay"): 0.1,
-            ("twin", "report"): 0.9,
-            ("report", "twin"): 0.9,
-        }
-    )
+    analysis = _article("analysis")
+    monkeypatch.setattr(commentary, "candidates", lambda *_a, **_k: (0, [(analysis, 0.7)]))
+    reranker = fake_reranker(table={("analysis", "report"): 0.9, ("report", "analysis"): 0.9})
     session = fake_session()
 
     linked, _ = commentary.link_commentary(  # type: ignore[arg-type]
         session,
         _story(member),
         store=SimpleNamespace(),
-        texts=texts,
+        texts={member.id: "report", analysis.id: "analysis"},
         reranker=reranker,  # type: ignore[arg-type]
-        settings=settings(),
+        settings=settings(commentary_check=False),
     )
 
     assert linked == 1
-    inserts = [s for s in _on("story_commentary", session.statements) if s.startswith("INSERT")]
-    assert len(inserts) == 1
-    # Both directions were paid for on both candidates and both are now cached.
-    assert len(reranker.calls) == 4
-    assert len(_on("directed_score", session.executed)) >= 1
+    assert reranker.calls == [("analysis", ["report"])], "one direction, the candidate's"
+
+
+def test_the_pool_is_perspectives_only() -> None:
+    """The candidate query reads the kind, not the opinion bit: an analysis or
+    an interview is commentary material, an advertisement headed «Meinung»
+    is not (decision 0023)."""
+    import inspect
+
+    source = inspect.getsource(commentary.candidates)
+    assert "ArticleKind.PERSPECTIVE" in source
+    assert "is_opinion" not in source
+
+
+def _occurrences(settings, placed: dict[uuid.UUID, set[uuid.UUID]], same: set[uuid.UUID]):  # type: ignore[no-untyped-def]
+    occ = commentary.Occurrences(SimpleNamespace(), SimpleNamespace(), settings)  # type: ignore[arg-type]
+    occ.placements = lambda ids, story_id: placed  # type: ignore[method-assign]
+    occ.same = lambda a, b: b in same  # type: ignore[method-assign]
+    return occ
+
+
+def test_a_perspective_sits_beside_at_most_three_stories(settings) -> None:  # type: ignore[no-untyped-def]
+    story = _story(_article("member"))
+    busy, free = _article("busy"), _article("free")
+    occ = _occurrences(
+        settings(),
+        {busy.id: {uuid.uuid4(), uuid.uuid4(), uuid.uuid4()}, free.id: {uuid.uuid4()}},
+        same=set(),
+    )
+
+    kept = occ.eligible(story, [(busy, 0.8), (free, 0.7)])  # type: ignore[arg-type]
+
+    assert [a for a, _ in kept] == [free]
+    assert occ.refused == {"cap": 1, "same_occurrence": 0}
+
+
+def test_never_beside_two_stories_of_one_occurrence(settings) -> None:  # type: ignore[no-untyped-def]
+    """One occurrence split into two stories must not spend two of a
+    perspective's three places, and must not show it twice."""
+    story = _story(_article("member"))
+    twin, elsewhere = uuid.uuid4(), uuid.uuid4()
+    essay, other = _article("essay"), _article("other")
+    occ = _occurrences(settings(), {essay.id: {twin}, other.id: {elsewhere}}, same={twin})
+
+    kept = occ.eligible(story, [(essay, 0.8), (other, 0.7)])  # type: ignore[arg-type]
+
+    assert [a for a, _ in kept] == [other]
+    assert occ.refused == {"cap": 0, "same_occurrence": 1}
+
+
+def test_two_stories_are_one_occurrence_when_most_founders_would_attach(  # type: ignore[no-untyped-def]
+    monkeypatch, settings
+) -> None:
+    """The statistic and threshold tracking attaches with, read in either
+    direction, and asked once per pair of stories."""
+    day = datetime(2026, 9, 27, 18, tzinfo=UTC)
+    a1, a2, b1, b2, c1 = (_article(n, published_at=day) for n in ("a1", "a2", "b1", "b2", "c1"))
+    late = _article("late", published_at=day + timedelta(hours=49))
+    s_a, s_b, s_c, s_late = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    anchors = {s_a: [a1, a2], s_b: [b1, b2], s_c: [c1], s_late: [late]}
+    high = settings().story_attach_threshold + 0.1
+    # Every founder of one clears the attachment bar against the other's, and
+    # against the story that began two days later.
+    table = {commentary.ordered(x.id, y.id): high for x in (a1, a2) for y in (b1, b2, late)}
+    asked: list[int] = []
+
+    def score_pairs(_session, pairs, *_args, **_kwargs):  # type: ignore[no-untyped-def]
+        asked.append(len(pairs))
+        return {p: table.get(p, 0.0) for p in pairs}
+
+    monkeypatch.setattr(commentary, "score_pairs", score_pairs)
+    occ = commentary.Occurrences(SimpleNamespace(), SimpleNamespace(), settings())  # type: ignore[arg-type]
+    occ._anchors_of = lambda story_id: anchors[story_id]  # type: ignore[method-assign]
+
+    assert occ.same(s_a, s_b) and occ.same(s_b, s_a)
+    assert not occ.same(s_a, s_c)
+    # More than 48 hours apart is a new occurrence by rule, whatever it scores,
+    # and costs no reranker request.
+    assert not occ.same(s_a, s_late)
+    assert asked == [4, 2], "each pair of stories scored once"
 
 
 def test_a_story_whose_window_closed_accepts_no_new_candidates(settings) -> None:  # type: ignore[no-untyped-def]
@@ -187,3 +253,69 @@ def test_a_story_whose_window_closed_accepts_no_new_candidates(settings) -> None
     assert commentary.accepts_new_candidates(fresh, window, now)  # type: ignore[arg-type]
     assert not commentary.accepts_new_candidates(frozen, window, now)  # type: ignore[arg-type]
     assert not commentary.accepts_new_candidates(undated, window, now)  # type: ignore[arg-type]
+
+
+def _checked(monkeypatch, fake_session, fake_reranker, settings, relations):  # type: ignore[no-untyped-def]
+    """Link three candidates with the model check answering ``relations``."""
+    member = _article("member")
+    pool = [(_article(name), 0.8 - i / 100) for i, name in enumerate(relations)]
+    monkeypatch.setattr(commentary, "candidates", lambda *_a, **_k: (0, pool))
+    answer = (
+        None
+        if relations == {"down": None}
+        else {article.id: relations[article.outlet.slug] for article, _ in pool}
+    )
+    asked: list[Any] = []
+
+    def check(_session, _client, _settings, *, story_id, anchors, candidates, purpose):  # type: ignore[no-untyped-def]
+        asked.append((anchors, candidates))
+        return answer
+
+    monkeypatch.setattr(commentary, "check_attachments", check)
+    session = fake_session()
+    story = _story(member)
+    story.story_articles[0].added_at = None
+    texts = {member.id: "member", **{a.id: a.title for a, _ in pool}}
+    result = commentary.link_commentary(  # type: ignore[arg-type]
+        session,
+        story,
+        store=SimpleNamespace(),
+        texts=texts,
+        reranker=fake_reranker(COMMENTARY_SCORE),  # type: ignore[arg-type]
+        settings=settings(commentary_per_story=2),
+        client=object(),  # type: ignore[arg-type]
+    )
+    return result, session, pool, asked
+
+
+def test_only_a_commentary_verdict_links(
+    monkeypatch, fake_session, fake_reranker, settings
+) -> None:  # type: ignore[no-untyped-def]
+    """Similarity proposes; the model decides. A piece on the general topic
+    (`different_event`) or another occurrence is never linked, and a refused
+    candidate leaves its slot to the next one (decision 0025)."""
+    (linked, _), session, _pool, asked = _checked(
+        monkeypatch,
+        fake_session,
+        fake_reranker,
+        settings,
+        {
+            "topic": "different_event",
+            "on-it": "commentary",
+            "later": "new_event",
+            "also": "commentary",
+        },
+    )
+    assert linked == 2
+    assert len(asked) == 1 and len(asked[0][1]) == 4, "every candidate above the floors, one call"
+    inserts = [str(s) for s in session.statements if "INSERT INTO story_commentary" in str(s)]
+    assert len(inserts) == 2
+
+
+def test_a_failed_check_keeps_the_story_as_it_is(
+    monkeypatch, fake_session, fake_reranker, settings
+) -> None:  # type: ignore[no-untyped-def]
+    import pytest
+
+    with pytest.raises(commentary.CommentaryCheckFailedError):
+        _checked(monkeypatch, fake_session, fake_reranker, settings, {"down": None})

@@ -27,8 +27,11 @@
     "noVerdict": "unbubble beurteilt nicht, wer recht hat. Wir beschreiben, wie unterschiedlich berichtet wird.",
     "opinion": "Meinung",
     "paywalled": "Bezahlartikel",
-    "commentary": "Kommentar",
-    "commentaryHint": "Kein Bericht über das Ereignis, sondern ein Beitrag zum Thema.",
+    "commentary": "Zum Thema",
+    "commentaryHint": "Kein Bericht über das Ereignis, sondern ein Beitrag zum Thema: ein Kommentar, eine Analyse, ein Interview oder eine Erklärung. Er zählt nicht zur Berichterstattung über das Ereignis.",
+    "opinionOnTopicHint": "Ein Meinungsbeitrag: Kommentar, Leitartikel oder Kolumne, in dem die Redaktion eine Haltung vertritt.",
+    "publishedBefore": "{date}, vor den ersten Berichten",
+    "publishedBeforeHint": "Dieser Beitrag erschien, bevor über das Ereignis berichtet wurde. Er handelt vom Thema, nicht vom Ereignis selbst.",
     "updatedAge": "aktualisiert {age}",
     "firstToReport": "zuerst berichtet",
     "alsoAt": "Derselbe Text auch bei",
@@ -61,7 +64,7 @@
     "paywalledHint": "Dieser Artikel steht hinter einer Bezahlschranke. Wir umgehen sie nicht: gelesen haben wir nur Titel und Vorschautext, die der Verlag selbst öffentlich zeigt.",
     "opinionHint": "Ein Meinungsbeitrag: Kommentar, Leitartikel oder Kolumne, in dem die Redaktion eine Haltung vertritt. Er zählt zur Berichterstattung dieser Redaktion.",
     "firstToReportHint": "Diese Redaktion hat als erste aller hier gezeigten über das Ereignis berichtet.",
-    "commentaryAssessment": "Unsere Einordnung des Kommentars",
+    "commentaryAssessment": "Unsere Einordnung dieses Beitrags",
     "deskReadingNote": "Eine Einordnung für alle {n} Artikel dieser Redaktion.",
     "assessmentUnavailablePaywalled": "Hinter der Bezahlschranke lagen uns nur Titel und Vorschau vor – zu wenig für eine belastbare Einordnung."
   },
@@ -448,10 +451,10 @@
     "story": {
       "title": "Schwellen für Storys",
       "p": [
-        "Eine Story erscheint, sobald mindestens {minNewsrooms} voneinander unabhängige Redaktionen berichtet haben, also Redaktionen verschiedener Verlage. Auf jeder Story stehen beide Zahlen: «X Artikel, Y Redaktionen».",
+        "Eine Story erscheint, sobald mindestens {minNewsrooms} voneinander unabhängige Redaktionen berichtet haben, also Redaktionen verschiedener Verlage. Mindestens ein Artikel muss dabei über das Ereignis selbst berichten. Ein Kommentar, eine Analyse oder ein Interview zählt mit, wenn ein Sprachmodell bestätigt, dass der Beitrag von genau diesem Ereignis handelt und nicht bloss vom selben Thema. Beiträge allein ergeben nie eine Story. Auf jeder Story stehen beide Zahlen: «X Artikel, Y Redaktionen».",
         "Zwei Ausnahmen senken die Schwelle auf {oneSidedMinNewsrooms} Redaktionen. Erstens: Die gesamte eingestufte Berichterstattung liegt auf einer Seite des Spektrums. Ein Thema, über das nur rechts eingestufte Titel schreiben, ist genau der blinde Fleck, für den unbubble existiert. Sobald auch die Mitte berichtet, gilt wieder die normale Schwelle. Zweitens: Eine Story ist nur in einer Sprachregion erschienen.",
-        "Ein Artikel, den sonst niemand aufgegriffen hat, kann als Einzelstimme erscheinen. Bedingung: Er kommt aus einem Titel, der selten in Gruppen auftaucht, hat inhaltlich Bezug zum übrigen Nachrichtengeschehen und liegt im Volltext vor. Dazu kommen zwei Sicherungen: Wir warten, bis wir eine Woche lang gesehen haben, was dieser Titel sonst schreibt, und Sammelmeldungen, die mehrere Themen in einem Titel aneinanderreihen, kommen nicht in Frage. Die WOZ erscheint einmal pro Woche. Würde nur zählen, wer Gesellschaft hat, käme eine Wochenzeitung hier nie vor.",
-        "Kommentare, Leitartikel und Essays sind keine Berichte über ein Ereignis, und die Ereignis-Prüfung fasst sie deshalb nie zu einer Story zusammen. Gehören sie zu einem Ereignis, über das es bereits eine Story gibt, erscheinen sie dort als Kommentar, bei ihrer Redaktion und mit einer eigenen Einordnung, die den Kommentar als Kommentar liest. Bleiben Meinungsbeiträge übrig, die zu keinem Ereignis passen, aber dasselbe Thema behandeln, bilden sie eine eigene Story, sobald mindestens {debateMinNewsrooms} Redaktionen innerhalb von {debateWindowDays} Tagen dazu geschrieben haben – oder zwei, wenn sie auf verschiedenen Seiten der gemessenen Skala stehen, denn genau dieser Gegensatz ist der Vergleich, den diese Rubrik zeigen soll. Dafür zählt allein die Themennähe; ob es dasselbe Ereignis ist, wird nicht geprüft. Der Vergleichstext vergleicht dann Positionen und Argumente statt der Darstellung eines Ereignisses, und auf der Startseite haben diese Storys ihre eigene Rubrik, «Meinungen im Vergleich». Ob ein Artikel ein Bericht oder ein Meinungsbeitrag ist, entscheidet ein Sprachmodell für jeden neu geladenen Artikel anhand von Titel, Vorspann und Anfang des Textes; hat die ausführliche Analyse den ganzen Text gelesen, gilt ihr Urteil."
+        "Ein Bericht, den sonst niemand aufgegriffen hat, kann als Einzelstimme erscheinen. Bedingung: Er kommt aus einem Titel, der selten in Gruppen auftaucht, hat inhaltlich Bezug zum übrigen Nachrichtengeschehen und liegt im Volltext vor. Dazu kommen zwei Sicherungen: Wir warten, bis wir eine Woche lang gesehen haben, was dieser Titel sonst schreibt, und Sammelmeldungen, die mehrere Themen in einem Titel aneinanderreihen, kommen nicht in Frage. Die WOZ erscheint einmal pro Woche. Würde nur zählen, wer Gesellschaft hat, käme eine Wochenzeitung hier nie vor. Ihre Kommentare und Essays stehen neben den Storys, zu denen sie passen, oder in «Meinungen im Vergleich».",
+        "Kommentare, Analysen, Interviews und Hintergrundstücke berichten über kein neues Ereignis, und neue Beiträge dieser Art hängen wir deshalb nie als Bericht an eine laufende Story an. Passen sie zu einem Ereignis, über das es eine Story gibt, erscheinen sie dort als Beitrag «Zum Thema», bei ihrer Redaktion und mit einer eigenen Einordnung. Ob ein Beitrag wirklich von diesem Ereignis oder seinem unmittelbaren Thema handelt und nicht bloss vom selben Themenfeld, prüft ein Sprachmodell; nur dann erscheint er dort. Ein solcher Beitrag steht neben höchstens {commentaryStoriesPerArticle} Storys und nie neben zwei Storys zum selben Ereignis. Ist er erschienen, bevor über das Ereignis berichtet wurde, steht sein Datum dabei. Bleiben Beiträge übrig, die zu keinem Ereignis passen, bilden sie eine eigene Story, sobald mindestens {debateMinNewsrooms} Redaktionen innerhalb von {debateWindowDays} Tagen über dieselbe Frage geschrieben haben – oder zwei, wenn sie auf verschiedenen Seiten der gemessenen Skala stehen, denn genau dieser Gegensatz ist der Vergleich, den diese Rubrik zeigen soll. Dasselbe Thema genügt nicht: Ein Sprachmodell prüft, ob die Beiträge im selben konkreten Streit Stellung nehmen, zur selben Abstimmung, zum selben Entscheid oder zur selben Auseinandersetzung, und nicht bloss über dieselbe Partei oder dasselbe Land schreiben. Der Vergleichstext vergleicht dann Positionen und Argumente statt der Darstellung eines Ereignisses, und auf der Startseite haben diese Storys ihre eigene Rubrik, «Meinungen im Vergleich». Ob ein Artikel ein Bericht ist, ein einordnender Beitrag oder etwas, das sich mit nichts vergleichen lässt, etwa ein Newsletter oder ein Rezept, entscheidet ein Sprachmodell für jeden neu geladenen Artikel anhand von Adresse, Titel, Vorspann und Anfang des Textes. Was sich mit nichts vergleichen lässt, erscheint nirgends. Die Markierung «Meinung» ist ein zweites Urteil über denselben Artikel; hat die ausführliche Analyse den ganzen Text gelesen, gilt ihr Urteil."
       ],
       "sport": "Sport lassen wir weg. Fussballtransfers passieren jede Schwelle mühelos und tragen zum Blick über die eigene Bubble nichts bei."
     },
@@ -531,7 +534,7 @@
         "gate": "Story-Schwelle",
         "gateValue": "{minNewsrooms} Redaktionen, {oneSidedMinNewsrooms} bei einseitiger Abdeckung",
         "debates": "Meinungen im Vergleich",
-        "debatesValue": "ab {debateMinNewsrooms} Redaktionen innerhalb von {debateWindowDays} Tagen, oder zwei auf verschiedenen gemessenen Seiten; Themennähe ab {debateTopicMin}; offen bis {debateOpenDays} Tage nach dem letzten Beitrag, höchstens {debateMaxAgeDays} Tage",
+        "debatesValue": "ab {debateMinNewsrooms} Redaktionen innerhalb von {debateWindowDays} Tagen, oder zwei auf verschiedenen gemessenen Seiten; Themennähe ab {debateTopicMin} und dieselbe Frage; offen bis {debateOpenDays} Tage nach dem letzten Beitrag, höchstens {debateMaxAgeDays} Tage",
         "classifier": "Bericht oder Meinung",
         "classifierValue": "{classifierModel}, aus Titel, Vorspann und den ersten {classifierLeadChars} Zeichen",
         "cut": "Schnitt links/rechts",
@@ -553,7 +556,7 @@
         "sections": "Rubriken",
         "sectionsValue": "{sectionCount} feste Rubriken, mindestens {blindSpotFloor} Storys pro blindem Fleck",
         "commentary": "Kommentare zu Storys",
-        "commentaryValue": "Themennähe ab {commentaryTopicMin}, höchstens {commentaryPerStory} pro Story, innerhalb von {commentaryWindowDays} Tagen um die Berichte",
+        "commentaryValue": "nur einordnende Beiträge; Themennähe ab {commentaryTopicMin}, höchstens {commentaryPerStory} pro Story und {commentaryStoriesPerArticle} Storys pro Beitrag, innerhalb von {commentaryWindowDays} Tagen um die Berichte",
         "revision": "Überarbeitung vor der Vorlage",
         "revisionValue": "höchstens {revisionRounds} Runden, nur die beanstandeten Sätze"
       }
@@ -701,7 +704,7 @@
       "rows": [
         {
           "what": "Die Markierung «Meinung».",
-          "who": "Das Sprachmodell bekommt Redaktionsname, Titel, Vorspann und Textanfang eines einzelnen Artikels und entscheidet, ob dieser Artikel ein Bericht über ein Ereignis oder ein Meinungsbeitrag ist. Ein zweiter Aufruf mit denselben Angaben ordnet den Artikel als Bericht, als einordnenden Beitrag oder als nicht vergleichbar ein. Diese Einordnung wird bisher nur gesammelt.",
+          "who": "Das Sprachmodell bekommt Redaktionsname, Titel, Vorspann und Textanfang eines einzelnen Artikels und entscheidet, ob dieser Artikel ein Bericht über ein Ereignis oder ein Meinungsbeitrag ist. Ein zweiter Aufruf mit denselben Angaben ordnet den Artikel als Bericht, als einordnenden Beitrag oder als nicht vergleichbar ein. Diese zweite Einordnung entscheidet, wohin ein Artikel gehört: Nur ein Bericht kann eine Story begründen, ein einordnender Beitrag erscheint neben einer Story oder in «Meinungen im Vergleich», und was sich mit nichts vergleichen lässt, erscheint nirgends.",
           "group": "ingest"
         },
         {
@@ -892,7 +895,7 @@
         },
         "classify_kind": {
           "title": "Welche Art von Artikel",
-          "desc": "Ordnet jeden Artikel einer von drei Arten zu: ein Bericht über ein Ereignis, ein Beitrag, der etwas einordnet, erklärt oder kommentiert, oder etwas, das sich mit nichts vergleichen lässt, etwa ein Newsletter oder ein Rätsel. Diese Einordnung wird gesammelt, entscheidet aber noch nichts auf der Website."
+          "desc": "Ordnet jeden Artikel einer von drei Arten zu: ein Bericht über ein Ereignis, ein Beitrag, der etwas einordnet, erklärt oder kommentiert, oder etwas, das sich mit nichts vergleichen lässt, etwa ein Newsletter oder ein Rätsel. Nur Berichte können eine Story begründen. Einordnende Beiträge erscheinen neben einer Story oder in «Meinungen im Vergleich», der Rest erscheint nirgends."
         },
         "confirm_event": {
           "title": "Ein Ereignis oder mehrere",
@@ -900,7 +903,11 @@
         },
         "confirm_attachment": {
           "title": "Gehört der neue Artikel dazu",
-          "desc": "Prüft bei einem neuen Artikel, ob er vom selben Ereignis berichtet wie die Story, ein neues Ereignis meldet, es kommentiert oder von etwas anderem handelt. Nur Artikel zum selben Ereignis kommen dazu."
+          "desc": "Prüft bei einem neuen Artikel, ob er vom selben Ereignis berichtet wie die Story, ein neues Ereignis meldet, es kommentiert oder von etwas anderem handelt. Nur Artikel zum selben Ereignis kommen dazu. Dieselbe Prüfung entscheidet, ob ein Kommentar oder eine Analyse neben einer Story erscheint."
+        },
+        "confirm_debate": {
+          "title": "Streiten sie über dieselbe Frage",
+          "desc": "Liest Titel und Vorschautexte von Kommentaren und Analysen zum selben Thema und behält für «Meinungen im Vergleich» nur jene, die im selben Streit Stellung nehmen, etwa zur selben Abstimmung oder zum selben Entscheid."
         },
         "debate": {
           "title": "Meinungen im Vergleich",

@@ -10,9 +10,9 @@ interviews are rightly not opinion and report no occurrence either
 the stories of its occurrence, a perspective beside them or into a debate, a
 discard nowhere.
 
-This module only writes the kind. Discovery, tracking, commentary and debates
-still read ``is_opinion``, and the opinion classifier runs unchanged beside
-this one.
+This module only writes the kind; `clustering` places articles by it. The
+opinion classifier runs unchanged beside this one and produces the «Meinung»
+mark readers see, which places nothing.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
 import structlog
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings
@@ -29,7 +29,7 @@ from unbubble_core.enums import ArticleKind, FulltextStatus
 from unbubble_core.llm.client import LlmClient, LlmError
 from unbubble_core.llm.prompts import load_prompt, render, xml_text
 from unbubble_core.llm.schemas import ArticleKindLabel
-from unbubble_core.models import Article
+from unbubble_core.models import Article, StoryCommentary
 from unbubble_pipeline.opinion import SYSTEM, lead_text
 from unbubble_pipeline.synthesis.ledger import record
 
@@ -59,8 +59,15 @@ def pending_articles(session: Session, *, limit: int, window_days: int) -> list[
     The same population the opinion classifier reads, for the same reasons:
     a syndicated copy is the primary's text, and a label from the headline
     alone while the body is still on its way would be a guess.
+
+    Plus every article linked as commentary, whatever its age. A link is
+    shown only for a perspective (`sources.is_confirmed_commentary`), so a
+    link older than the classifier would vanish from its story the next time
+    the story is released, without anyone having judged it. Their bodies may
+    be purged by then; the classifier is told the opening is not available.
     """
     since = datetime.now(UTC) - timedelta(days=window_days)
+    linked = select(StoryCommentary.article_id)
     return list(
         session.scalars(
             select(Article)
@@ -70,7 +77,7 @@ def pending_articles(session: Session, *, limit: int, window_days: int) -> list[
                 Article.is_syndication_primary.is_(True),
                 Article.fulltext_status != FulltextStatus.PENDING,
                 Article.title != "",
-                Article.published_at >= since,
+                or_(Article.published_at >= since, Article.id.in_(linked)),
             )
             .order_by(Article.published_at.desc())
             .limit(limit)

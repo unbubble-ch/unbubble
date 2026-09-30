@@ -39,5 +39,6 @@ still need a decision or a verification. Each of those should end up here.
 | [0020](0020-published-reader-statistics.md) | Publish reader statistics on the site, per newsroom, with small counts withheld | accepted |
 | [0021](0021-story-coherence.md) | What a story may hold, and how an operator repairs one that holds too much | proposed |
 | [0022](0022-confirm-membership.md) | A language model confirms story membership; short-cycle reactions are members | proposed — implemented behind two settings, off |
-| [0023](0023-article-kind.md) | Every article gets a kind: report, perspective or discard; only reports found stories, perspectives link and debate, discard goes nowhere | proposed — the kind is collected behind `classify_kind`, read by nothing yet |
+| [0023](0023-article-kind.md) | Every article gets a kind: report, perspective or discard; only reports found stories, perspectives link and debate, discard goes nowhere | stage 1 accepted; stage 2 built, see 0025 |
 | [0024](0024-launch-on-the-alpha-prompts.md) | The public launch writes with the private-alpha prompts; the release policy chooses only the publication gate | accepted |
+| [0025](0025-placing-by-kind.md) | Placing articles by kind: founding perspectives confirmed by check B, three stories per commentary, question-anchored debates, «Zum Thema» | proposed — built on `article-kind-stage2` |

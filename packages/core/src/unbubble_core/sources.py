@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from unbubble_core.enums import ArticleKind
 from unbubble_core.models import Article, Outlet
 
 __all__ = [
@@ -170,17 +171,21 @@ def count_articles(articles: list[Article]) -> int:
 
 
 def is_confirmed_commentary(article: Article) -> bool:
-    """Whether Stage 1 confirmed that an article is commentary or opinion.
+    """Whether an article is the kind of piece that may stand beside a story.
 
-    The label is written by Stage 1 for story members and by the
-    classification pass for everything else (docs/decisions/0012); a link is
-    shown only once it is true. Ordinary reports about Swiss Life, Skyguide,
-    BLS and Volkswagen once all matched a Swiss Post story on the generic
-    subject of job cuts, and every one of them was classified ``False``.
-    Keeping this decision in one helper makes the API, synthesis and balance
-    audit agree on which links are real commentary.
+    A commentary link is shown only for a ``perspective``: commentary,
+    analysis, essay, explainer, interview about a subject (docs/decisions/0023).
+    Ordinary reports about Swiss Life, Skyguide, BLS and Volkswagen once all
+    matched a Swiss Post story on the generic subject of job cuts, which is
+    why a link needs a label at all. The label was the opinion bit until the
+    kind existed; it answered the wrong question, leaving most analyses and
+    interviews linked nowhere while letting advertisements headed «Meinung»
+    through. An article without a kind is not confirmed: nobody has read it.
+
+    Keeping this decision in one helper makes the linker, the release
+    snapshot, synthesis and the balance audit agree on which links are real.
     """
-    return article.is_opinion is True
+    return article.kind == ArticleKind.PERSPECTIVE
 
 
 def tracked_newsrooms(session: Session) -> dict[str, int]:

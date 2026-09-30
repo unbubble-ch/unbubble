@@ -27,6 +27,8 @@ from unbubble_core.llm.prompts import load_prompt
 from unbubble_core.llm.schemas import (
     AttachmentVerdict,
     AttachmentVerdicts,
+    DebatePartition,
+    DebateQuestion,
     EventGroup,
     EventPartition,
 )
@@ -310,10 +312,110 @@ def test_a_verdict_list_must_name_every_candidate_once() -> None:
     assert "missing: ['c2']" in joined
 
 
-@pytest.mark.parametrize("name", [confirm.EVENT_PROMPT, confirm.ATTACH_PROMPT])
+@pytest.mark.parametrize(
+    "name", [confirm.EVENT_PROMPT, confirm.ATTACH_PROMPT, confirm.DEBATE_PROMPT]
+)
 def test_the_prompts_carry_no_specimen_answer(name: str) -> None:
     """A specimen answer in a prompt gets copied. The prompts state their
     contrasts as rules and describe the output shape in words."""
     template, _ = load_prompt(name)
-    assert '"article_ids": ["a' not in template
+    assert '"article_ids": ["' not in template
     assert '"relation": "' not in template
+    assert '"question": "' not in template
+
+
+def test_the_founding_check_asks_check_b_of_the_reports_and_keys_on_them(
+    recorded: list[dict[str, Any]],
+) -> None:
+    """Before a story exists there is no story id to store the verdict under,
+    so it is keyed on the founding reports: the cluster re-forming next hour
+    with the same reports finds the answer (decision 0023)."""
+    reports = [_article("Bundesrat beschliesst Fixpreis"), _article("Le Conseil fédéral", hours=1)]
+    analysis, essay = _article("Was der Fixpreis bedeutet", hours=3), _article("Warum", hours=4)
+    known = [SimpleNamespace(article_id=essay.id, relation="commentary")]
+    client = Mock()
+    client.structured.return_value = (_verdicts(("c1", "different_event")), RESULT)
+    session = _session(known=known)
+
+    got = confirm.check_founding(
+        session, client, SETTINGS, reports=reports, perspectives=[analysis, essay]
+    )
+
+    assert got == {essay.id: "commentary", analysis.id: "different_event"}
+    user = client.structured.call_args.kwargs["user"]
+    assert "Fixpreis bedeutet" in user and "Warum" not in user, "only the unasked one"
+    assert [r["purpose"] for r in recorded] == [confirm.FOUNDING_PURPOSE]
+    insert = session.execute.call_args.args[0]
+    assert insert.compile().params["founders_key_m0"] == confirm.member_key(r.id for r in reports)
+
+
+def test_a_founding_check_without_perspectives_costs_nothing() -> None:
+    client = Mock()
+    assert (
+        confirm.check_founding(Mock(), client, SETTINGS, reports=[_article("A")], perspectives=[])
+        == {}
+    )
+    client.structured.assert_not_called()
+
+
+@pytest.mark.parametrize("error", [LlmError("bad json"), ConnectionError("provider down")])
+def test_a_failed_founding_check_writes_nothing(
+    recorded: list[dict[str, Any]], error: Exception
+) -> None:
+    client = Mock()
+    client.structured.side_effect = error
+    session = _session()
+    got = confirm.check_founding(
+        session, client, SETTINGS, reports=[_article("A")], perspectives=[_article("B")]
+    )
+    assert got is None
+    session.execute.assert_not_called()
+    assert recorded[0]["error"] and recorded[0]["purpose"] == confirm.FOUNDING_PURPOSE
+
+
+def _questions(*groups: list[str], unrelated: list[str] | None = None) -> DebatePartition:
+    return DebatePartition(
+        questions=[DebateQuestion(question=f"q{i}?", article_ids=g) for i, g in enumerate(groups)],
+        unrelated=unrelated or [],
+    )
+
+
+def test_a_debate_group_is_split_by_the_question_it_argues(recorded: list[dict[str, Any]]) -> None:
+    """Three essays on one party argue three things; only a shared question
+    makes a debate (decision 0023)."""
+    pieces = [
+        _article(t, hours=i)
+        for i, t in enumerate(("AfD verbieten?", "Brandmauer", "Brandmauer halten", "Merz"))
+    ]
+    client = Mock()
+    client.structured.return_value = (_questions(["p2", "p3"], unrelated=["p1", "p4"]), RESULT)
+    session = _session()
+
+    got = confirm.check_debate(session, client, SETTINGS, pieces)
+
+    assert got is not None
+    assert got.groups == ((pieces[1].id, pieces[2].id),)
+    assert got.unrelated == (pieces[0].id, pieces[3].id)
+    assert client.structured.call_args.kwargs["temperature"] == 0.0
+    assert [r["purpose"] for r in recorded] == [confirm.DEBATE_PROMPT]
+    session.execute.assert_called_once()
+
+
+def test_a_stored_debate_verdict_is_reused(recorded: list[dict[str, Any]]) -> None:
+    pieces = [_article("A"), _article("B")]
+    stored = SimpleNamespace(
+        questions=[{"question": "q?", "article_ids": [str(p.id) for p in pieces]}], unrelated=[]
+    )
+    client = Mock()
+    got = confirm.check_debate(_session(stored), client, SETTINGS, pieces)
+    assert got is not None and got.groups == ((pieces[0].id, pieces[1].id),)
+    client.structured.assert_not_called()
+
+
+def test_a_debate_answer_against_the_rules_is_refused() -> None:
+    problems = confirm.question_problems(_questions(["p1"], unrelated=["p1", "p9"]), ["p1", "p2"])
+    joined = " ".join(problems)
+    assert "not given: ['p9']" in joined
+    assert "more than once: ['p1']" in joined
+    assert "missing: ['p2']" in joined
+    assert "fewer than two" in joined

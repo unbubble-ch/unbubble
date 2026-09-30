@@ -276,9 +276,11 @@ class Settings(BaseSettings):
     classify_lead_chars: int = 1500
     #: Report, perspective or discard for every primary, beside the opinion
     #: label and with the same batch, window and lead (docs/decisions/0023).
-    #: Nothing reads the kind yet; it is collected so that placing articles
-    #: by it can be measured on production before it is switched on. About
-    #: USD 0.13 a day at 884 articles, measured on 2026-09-30.
+    #: About USD 0.13 a day at 884 articles, measured on 2026-09-30. The kind
+    #: decides where an article can go: only reports found and grow stories,
+    #: only perspectives become commentary and debate voices. So this is not an
+    #: off switch any more: with it off, `cluster_stories` fails rather than
+    #: placing articles nobody has classified.
     classify_kind: bool = True
     #: Headline gaps repaired per run. One small call each, so this is bounded
     #: by politeness to the provider rather than by cost: the backlog from
@@ -503,6 +505,16 @@ class Settings(BaseSettings):
     #: Never more than this per story. A story is about an event; a page listing
     #: nine opinion pieces beside five reports has changed what it is.
     commentary_per_story: int = 3
+    #: Never more stories than this per commentary, and never two stories of
+    #: one occurrence (docs/decisions/0023). A perspective on a subject fits
+    #: every story on it, and without a cap one essay would sit beside a whole
+    #: week of related events, saying the same thing on each page.
+    commentary_stories_per_article: int = 3
+    #: Check B of decision 0022 names each candidate's relation to the story
+    #: before it is linked, and only ``commentary`` links (docs/decisions/0025).
+    #: Similarity alone linked 7 wrong of 30 sampled on a replayed fortnight.
+    #: If the provider fails, the story keeps the links it has.
+    commentary_check: bool = True
     #: Nearest neighbours to pull per story member, and how many of the pooled
     #: results to spend a reranker call on. A neighbour cap drops only things
     #: that were already far away; the first version capped a *date-ordered*
@@ -663,6 +675,13 @@ class Settings(BaseSettings):
     #: fell apart and the genuine pharma-pricing debate (Tages-Anzeiger, WOZ,
     #: Blick) survived; at 0.66 it did not. Debates are rare by construction.
     debate_topic_min: float = 0.62
+    #: A language model reads every group that clears the newsroom rule and
+    #: keeps only the pieces that argue one concrete question, "should the
+    #: CDU work with the AfD?" rather than "the AfD" (docs/decisions/0023).
+    #: Subject similarity alone forms topic dumps: two essays on one party,
+    #: one country or one industry share vocabulary whatever they argue. If
+    #: the provider fails, the group waits for the next run.
+    debate_question_check: bool = True
 
     # --- Single-article stories --------------------------------------------
     #: How far back to look for an article that could stand alone.

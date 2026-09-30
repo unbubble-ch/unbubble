@@ -103,6 +103,27 @@ class EventPartition(BaseModel):
     unrelated: list[str]
 
 
+class DebateQuestion(BaseModel):
+    """One concrete question that several pieces of a debate group argue."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(max_length=300)
+    article_ids: list[str]
+
+
+class DebatePartition(BaseModel):
+    """A group of perspectives split by the question they argue (docs/decisions/0023).
+
+    Handles, not article ids, for the reason `EventPartition` gives.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    questions: list[DebateQuestion]
+    unrelated: list[str]
+
+
 #: How a proposed article relates to a running story. Only ``same_event``
 #: makes a member; a ``new_event`` founds its own story, ``commentary`` is
 #: for the commentary linker, ``different_event`` is refused.

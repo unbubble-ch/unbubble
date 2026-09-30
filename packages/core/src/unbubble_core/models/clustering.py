@@ -430,6 +430,63 @@ class AttachmentCheck(Base):
     )
 
 
+class FoundingCheck(Base):
+    """A language model's relation of one perspective to a would-be story's reports.
+
+    A story is founded by reports, and a perspective found beside them counts
+    towards the newsroom gate only when the model calls it the same
+    occurrence or commentary on it, never a piece on the general subject
+    (docs/decisions/0023). The story does not exist yet when this is asked, so
+    the verdict is keyed on the founding reports instead: the same reports
+    re-forming an hour later with the same perspective beside them find the
+    answer rather than paying for it again.
+    """
+
+    __tablename__ = "founding_check"
+
+    #: sha256 of the sorted ids of the founding reports the relation is to.
+    founders_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    article_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("article.id", ondelete="CASCADE"), primary_key=True
+    )
+    #: same_event | new_event | commentary | different_event
+    relation: Mapped[str] = mapped_column(String(20))
+    reason: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(String(120))
+    prompt_version: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class DebateCheck(Base):
+    """A language model's answer to "which of these pieces argue one question?".
+
+    Subject similarity puts two essays on one party or one industry side by
+    side whatever they argue, so a debate founded on it alone is a topic dump.
+    Before a debate is founded or grows, the model partitions the group into
+    concrete questions and leaves out what argues none of them
+    (docs/decisions/0023). Keyed on the member set like `ClusterCheck`, and
+    a separate table because its separations mean "argue different questions",
+    which must not keep two pieces apart in event discovery.
+    """
+
+    __tablename__ = "debate_check"
+
+    #: sha256 of the sorted member ids.
+    member_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    member_ids: Mapped[list[uuid.UUID]] = mapped_column(PG_ARRAY(UUID(as_uuid=True)))
+    #: ``[{"question": str, "article_ids": [str, ...]}, ...]``, one per question.
+    questions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    #: Article ids the model placed under no shared question.
+    unrelated: Mapped[list[str]] = mapped_column(JSONB)
+    model: Mapped[str] = mapped_column(String(120))
+    prompt_version: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
 class StoryMerge(Base):
     """Log table: "these two stories are actually one". Append-only."""
 

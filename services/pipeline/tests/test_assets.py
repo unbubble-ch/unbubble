@@ -122,6 +122,7 @@ class TestLinkCommentary:
         context = build_asset_context(
             resources={
                 "db": session,
+                "llm": FakeLlm(),
                 "vector_store": fake_vector_store(),
                 "reranker": fake_reranker(healthy=False),
             }
@@ -163,6 +164,7 @@ class TestLinkCommentary:
         context = build_asset_context(
             resources={
                 "db": fake_session(),
+                "llm": FakeLlm(),
                 "vector_store": fake_vector_store(),
                 "reranker": fake_reranker(),
             }
@@ -214,6 +216,7 @@ class TestLinkCommentary:
         context = build_asset_context(
             resources={
                 "db": fake_session(),
+                "llm": FakeLlm(),
                 "vector_store": fake_vector_store(),
                 "reranker": scorer,
             }
@@ -282,3 +285,55 @@ class TestMethodologyFigures:
         context = build_asset_context(resources={"vector_store": fake_vector_store()})
         with pytest.raises(Failure, match="relationship pairs=0"):
             methodology_figures(context)
+
+
+class TestClusterStoriesReadsTheKind:
+    """Placement reads the kind (docs/decisions/0023), so its absence is loud."""
+
+    def _context(self, session, fake_vector_store, fake_reranker):  # type: ignore[no-untyped-def]
+        return build_asset_context(
+            resources={
+                "db": session,
+                "llm": FakeLlm(),
+                "vector_store": fake_vector_store(),
+                "reranker": fake_reranker(),
+            }
+        )
+
+    def test_the_classifier_switched_off_fails_the_asset(
+        self,
+        monkeypatch,  # type: ignore[no-untyped-def]
+        fake_session,  # type: ignore[no-untyped-def]
+        fake_vector_store,  # type: ignore[no-untyped-def]
+        fake_reranker,  # type: ignore[no-untyped-def]
+        settings,  # type: ignore[no-untyped-def]
+    ) -> None:
+        """Without kinds nothing may be placed, and placing everything as a
+        report would be the silent fallback this forbids."""
+        monkeypatch.setattr(
+            clustering_assets, "get_settings", lambda: settings(classify_kind=False)
+        )
+        session = fake_session()
+        with pytest.raises(Failure, match="classify_kind is off"):
+            clustering_assets.cluster_stories(
+                self._context(session, fake_vector_store, fake_reranker)
+            )
+        assert session.statements == []
+
+    def test_a_window_without_a_single_kind_fails_the_asset(
+        self,
+        fake_session,  # type: ignore[no-untyped-def]
+        fake_vector_store,  # type: ignore[no-untyped-def]
+        fake_reranker,  # type: ignore[no-untyped-def]
+    ) -> None:
+        """Every unassigned article unread means the classifier is not
+        running; a green run that placed nothing would read as a quiet day."""
+        articles = [_article("Eins"), _article("Zwei")]
+        for article in articles:
+            article.is_syndication_primary = True
+            article.kind = None
+        session = fake_session(scalars=articles)
+        with pytest.raises(Failure, match="has a kind"):
+            clustering_assets.cluster_stories(
+                self._context(session, fake_vector_store, fake_reranker)
+            )

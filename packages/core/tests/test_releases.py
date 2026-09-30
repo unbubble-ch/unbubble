@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.enums import (
     ALL_LANGUAGES,
+    ArticleKind,
     FulltextStatus,
     Language,
     StoryStatus,
@@ -67,14 +68,16 @@ def test_release_atomically_pins_sources_and_all_languages() -> None:
     )
     opinion = SimpleNamespace(
         article_id=uuid.uuid4(),
-        article=SimpleNamespace(is_opinion=True, outlet=SimpleNamespace(slug="commentary")),
+        article=SimpleNamespace(
+            kind=ArticleKind.PERSPECTIVE, outlet=SimpleNamespace(slug="commentary")
+        ),
         topic_similarity=0.7,
         event_score=0.1,
         added_at=None,
     )
     provisional = SimpleNamespace(
         article_id=uuid.uuid4(),
-        article=SimpleNamespace(is_opinion=False, outlet=SimpleNamespace(slug="provisional")),
+        article=SimpleNamespace(kind=None, outlet=SimpleNamespace(slug="provisional")),
         topic_similarity=0.8,
         event_score=0.1,
         added_at=None,

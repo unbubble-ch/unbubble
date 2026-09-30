@@ -17,11 +17,19 @@ appeared. Since showing that range is the product's central claim
 no gate and no newsroom total, and render under their own heading. The reader is
 told what they are looking at, and "8 Artikel, 5 Redaktionen" keeps meaning
 exactly what it meant before.
+
+**What may be linked is a perspective** (docs/decisions/0023): commentary,
+analysis, essay, explainer, an interview about a subject. The opinion bit
+decided this once, and it left most of Republik's and the WOZ's analyses
+linked nowhere. Each perspective sits beside at most
+`commentary_stories_per_article` stories, and never beside two stories of one
+occurrence.
 """
 
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
 from datetime import datetime, timedelta
 
 import structlog
@@ -30,15 +38,34 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings
-from unbubble_core.enums import StoryKind, StoryStatus
+from unbubble_core.enums import ArticleKind, StoryKind, StoryStatus
+from unbubble_core.llm.client import LlmClient
 from unbubble_core.models import Article, Story, StoryArticle, StoryCommentary
 from unbubble_core.rerank import Reranker
 from unbubble_core.sources import is_confirmed_commentary
 from unbubble_core.vectors import VectorStore
+from unbubble_pipeline.clustering.confirm import COMMENTARY_PURPOSE, check_attachments
 from unbubble_pipeline.clustering.embedding import embeddable_text
-from unbubble_pipeline.clustering.rerank_edges import score_directed
+from unbubble_pipeline.clustering.rerank_edges import ordered, score_directed, score_pairs
+from unbubble_pipeline.clustering.tracking import cluster_attaches, founding_ids
 
 log = structlog.get_logger(__name__)
+
+#: The one relation of check B under which a perspective is linked.
+COMMENTARY = "commentary"
+
+
+class CommentaryCheckFailedError(Exception):
+    """The model could not judge a story's candidates; its links are left as they are."""
+
+
+#: Two stories whose founding coverage began further apart than this are two
+#: occurrences by the membership rule of decision 0022.
+OCCURRENCE_HOURS = 48
+#: Founders per story read for "one occurrence?". Three bounds a pair of
+#: stories at nine scored pairs; they are the founding cluster, which is what
+#: defines the occurrence.
+OCCURRENCE_ANCHORS = 3
 
 
 def candidate_window(story: Story, window_days: int) -> tuple[datetime, datetime] | None:
@@ -135,12 +162,12 @@ def candidates(
         .where(
             Article.id.in_(best),
             Article.published_at <= until,
-            # Link only a confirmed opinion. A provisional row was previously
-            # written while remaining invisible to readers and synthesis; when
-            # Stage 1 later changed NULL to true, the effective source set grew
-            # without any observable link change that could advance the story's
-            # source revision.
-            Article.is_opinion.is_(True),
+            # Link only a classified perspective, the same rule as
+            # `is_confirmed_commentary`. A provisional row was once written
+            # while invisible to readers and synthesis; when its label later
+            # arrived, the effective source set grew without any observable
+            # link change that could advance the story's source revision.
+            Article.kind == ArticleKind.PERSPECTIVE,
         )
     ).all()
     found = [(article, best[article.id]) for article in rows]
@@ -155,17 +182,27 @@ def _select(
     members: list[uuid.UUID],
     reranker: Reranker,
     settings: Settings,
+    *,
+    limit: int | None,
 ) -> list[tuple[Article, float, float]]:
-    """Take the candidates the reranker agrees are the subject but not the event.
+    """Take the candidates the reranker agrees share the story's subject.
 
     Answers with (article, topic similarity, event score) in the order the pool
-    offered them, up to `commentary_per_story`.
+    offered them, up to ``limit`` when one is given.
 
     Every score goes through the directed cache (`rerank_edges.score_directed`),
     so a candidate already read against these members costs nothing on the
-    next run and a new member costs one call per candidate. The direction is
-    kept deliberately -- see the ceiling below -- which is why the symmetric
-    `pair_score` cache is not used here.
+    next run and a new member costs one call per candidate. The candidate is
+    the query, the direction that reads an essay fairly (see below), which is
+    why the symmetric `pair_score` cache is not used here.
+
+    There is no ceiling. One stood here while any article could be a member:
+    a candidate that clustering would have joined was coverage it had missed,
+    and filing it as commentary understated it. A perspective is never
+    tracked into a story (docs/decisions/0023), so that reasoning no longer
+    applies, and the ceiling would only refuse the pieces closest to the
+    event -- the analysis of this very vote, the interview about this very
+    decision.
     """
     considered = [
         (article, topic)
@@ -192,48 +229,144 @@ def _select(
         if not scores:
             continue
         event = max(scores.values())
-        # The ceiling has to be judged on the statistic *clustering* judges on,
-        # which is the lower of the two directions.
-        #
-        # "Anything at or above `rerank_threshold` is a clustering miss rather
-        # than a commentary" is the right rule and it was applied to the wrong
-        # number. Clustering takes the min of both directions; this took the
-        # candidate-as-query score, and docs/ARCHITECTURE.md 4.4 already records that this
-        # direction is systematically inflated for exactly the writing commentary
-        # exists to catch -- "a WOZ essay used as the query scores 0.807 against
-        # a news report, while the report used as the query scores the essay
-        # 0.13".
-        #
-        # So the two mechanisms read opposite ends of the same asymmetry and both
-        # said no. Measured on the WOZ piece about the Neutralitätsinitiative,
-        # against two published stories on that exact vote: clustering saw
-        # 0.086 and 0.091 and declined it as not the same event, while commentary
-        # saw 0.600 and 0.807 and declined it as clustering's job. It is the
-        # strongest unlinked WOZ article in the corpus and nothing could take it.
-        #
-        # If clustering looked at this pair and passed, it is not a clustering
-        # miss, whatever the other direction says.
-        # Only paid for when it can change the answer. The reverse direction
-        # needs the member as the query, so it is a call per member; computing it
-        # for every candidate would multiply the cost of this asset by the size
-        # of the story. Candidates below the ceiling are already kept, so the
-        # question only arises for the ones this rule used to discard.
-        if event >= settings.rerank_threshold:
-            best = max(scores, key=lambda member: scores[member])
-            back = score_directed(
-                session, {best: [article.id]}, texts, reranker, batch=settings.rerank_batch
-            )
-            reverse = back.get((best, article.id), 0.0)
-            if min(event, reverse) >= settings.rerank_threshold:
-                continue
-        # The floor still uses the higher direction: a label claiming topical
-        # relevance and counted towards nothing needs no protection that strict.
+        # The floor uses the higher direction: a WOZ essay used as the query
+        # scores 0.807 against a news report, while the report used as the
+        # query scores the essay 0.13 (docs/ARCHITECTURE.md 4.4), and a label
+        # claiming topical relevance, counted towards nothing, needs no
+        # protection that strict.
         if event < settings.commentary_event_min:
             continue
         chosen.append((article, topic, event))
-        if len(chosen) >= settings.commentary_per_story:
+        if limit is not None and len(chosen) >= limit:
             break
     return chosen
+
+
+class Occurrences:
+    """Where each perspective already sits, and whether two stories are one occurrence.
+
+    A perspective on a subject is near every story on it, and the linker asks
+    story by story, so without a cap across stories one essay would appear
+    beside a week of related events. It sits beside at most
+    `commentary_stories_per_article` stories, and never beside two stories of
+    one occurrence (docs/decisions/0023). A story it founded counts as one of
+    its places.
+
+    Two stories are one occurrence when their founding coverage began within
+    `OCCURRENCE_HOURS` of each other and most of one's founders would attach
+    to the other's, by the cross-encoder statistic and threshold tracking
+    attaches with (`tracking.cluster_attaches`). That is the pipeline's own
+    "same event" instrument, read from the stories' own membership, and it is
+    the one available until stories carry a ``related`` link (decision 0022).
+    It errs the safe way: the cross-encoder calls two occurrences of one kind
+    the same event more often than the reverse, which costs a link, not a
+    duplicate. The time bound comes first because it is free and because it
+    is the membership rule itself: coverage more than about 48 hours after an
+    occurrence is a new one (decision 0022). Without it, every pair of stories
+    on one subject cost about a dozen reranker requests.
+
+    One instance per run: it keeps the verdict for each pair of stories and
+    the anchors it loaded, and reads placements from the session, so a link
+    written for one story is seen by the next.
+    """
+
+    def __init__(self, session: Session, reranker: Reranker, settings: Settings) -> None:
+        self.session = session
+        self.reranker = reranker
+        self.settings = settings
+        self._anchors: dict[uuid.UUID, list[Article]] = {}
+        self._same: dict[tuple[uuid.UUID, uuid.UUID], bool] = {}
+        #: Candidates refused, by reason, for the run's metadata.
+        self.refused: dict[str, int] = {"cap": 0, "same_occurrence": 0}
+
+    def _anchors_of(self, story_id: uuid.UUID) -> list[Article]:
+        if story_id not in self._anchors:
+            # Founding coverage first, as tracking's anchors are: later members
+            # may already be the story's aftermath.
+            self._anchors[story_id] = list(
+                self.session.scalars(
+                    select(Article)
+                    .join(StoryArticle, StoryArticle.article_id == Article.id)
+                    .where(StoryArticle.story_id == story_id)
+                    .order_by(
+                        StoryArticle.added_at.asc().nulls_last(),
+                        Article.published_at.asc().nulls_last(),
+                    )
+                    .limit(OCCURRENCE_ANCHORS)
+                )
+            )
+        return self._anchors[story_id]
+
+    def same(self, a: uuid.UUID, b: uuid.UUID) -> bool:
+        """Whether two stories report one occurrence."""
+        key = ordered(a, b)
+        if key not in self._same:
+            left, right = self._anchors_of(a), self._anchors_of(b)
+            first, second = (
+                min((x.published_at for x in side if x.published_at), default=None)
+                for side in (left, right)
+            )
+            apart = timedelta(hours=OCCURRENCE_HOURS)
+            if first is None or second is None or abs(first - second) > apart:
+                self._same[key] = False
+                return False
+            pairs = {ordered(x.id, y.id) for x in left for y in right}
+            texts = {x.id: embeddable_text(x) for x in [*left, *right]}
+            threshold = self.settings.story_attach_threshold
+            scores = score_pairs(
+                self.session,
+                pairs,
+                texts,
+                self.reranker,
+                batch=self.settings.rerank_batch,
+                confirm_above=threshold,
+            )
+            left_ids, right_ids = [x.id for x in left], [y.id for y in right]
+            self._same[key] = cluster_attaches(
+                left_ids, right_ids, scores, threshold=threshold
+            ) or cluster_attaches(right_ids, left_ids, scores, threshold=threshold)
+        return self._same[key]
+
+    def placements(
+        self, article_ids: list[uuid.UUID], story_id: uuid.UUID
+    ) -> dict[uuid.UUID, set[uuid.UUID]]:
+        """The event stories each article sits in or beside, other than this one."""
+        found: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+        if not article_ids:
+            return found
+        linked = select(StoryCommentary.article_id, StoryCommentary.story_id).where(
+            StoryCommentary.article_id.in_(article_ids), StoryCommentary.story_id != story_id
+        )
+        member = (
+            select(StoryArticle.article_id, StoryArticle.story_id)
+            .join(Story, Story.id == StoryArticle.story_id)
+            .where(
+                StoryArticle.article_id.in_(article_ids),
+                StoryArticle.story_id != story_id,
+                Story.kind == StoryKind.EVENT,
+            )
+        )
+        for article_id, other in [*self.session.execute(linked), *self.session.execute(member)]:
+            found[article_id].add(other)
+        return found
+
+    def eligible(
+        self, story: Story, pool: list[tuple[Article, float]]
+    ) -> list[tuple[Article, float]]:
+        """The candidates that may still be placed beside this story."""
+        cap = self.settings.commentary_stories_per_article
+        placed = self.placements([article.id for article, _ in pool], story.id)
+        kept: list[tuple[Article, float]] = []
+        for article, topic in pool:
+            others = placed.get(article.id, set())
+            if len(others) >= cap:
+                self.refused["cap"] += 1
+                continue
+            if any(self.same(story.id, other) for other in others):
+                self.refused["same_occurrence"] += 1
+                continue
+            kept.append((article, topic))
+        return kept
 
 
 def link_commentary(
@@ -244,8 +377,10 @@ def link_commentary(
     reranker: Reranker,
     settings: Settings,
     texts: dict[uuid.UUID, str] | None = None,
+    occurrences: Occurrences | None = None,
+    client: LlmClient | None = None,
 ) -> tuple[int, int]:
-    """Attach topically-related non-coverage to one story. Returns how many.
+    """Attach topically-related perspectives to one story. Returns how many.
 
     ``texts`` is what the reranker reads for each member and candidate; left
     out, it is built here from the articles themselves, so the caller does not
@@ -261,18 +396,27 @@ def link_commentary(
     scored 0.63 against the story about the poll, and 0.13 against an unrelated
     story about a drummer's death.
 
-    **The reranker for the boundary.** It confirms the shared subject is real
-    and, more importantly, proves the link is *not* an event match: anything at
-    or above `rerank_threshold` is a clustering miss rather than a commentary,
-    and is left alone rather than filed here under a label that understates it.
+    **The reranker for the subject.** It confirms the shared subject is real
+    and not shared vocabulary. The higher of the two scoring directions is
+    used, unlike clustering, which takes the lower. That rule exists because
+    one 0.983 in the wrong direction merged three unrelated fires, and it is
+    right for the gate. But it penalises stylistically atypical writing: a WOZ
+    essay as query scores 0.807 against a news report, while the report as
+    query scores the essay at 0.13. A label claiming topical relevance, counted
+    towards nothing, does not need protection that strict.
 
-    The higher of the two scoring directions is used, unlike clustering, which
-    takes the lower. That rule exists because one 0.983 in the wrong direction
-    merged three unrelated fires, and it is right for the gate. But it penalises
-    stylistically atypical writing: a WOZ essay as query scores 0.807 against a
-    news report, while the report as query scores the essay at 0.13. A label
-    claiming topical relevance, counted towards nothing, does not need
-    protection that strict.
+    ``occurrences`` enforces the per-article cap across the run's stories;
+    without it, which the tests use, each story is linked on its own.
+
+    **A language model for the occurrence.** Cosine and the cross-encoder
+    only propose. With `commentary_check`, check B of decision 0022 names each
+    candidate's relation to the story's founding coverage, and only
+    ``commentary`` links: a piece on this occurrence or its immediate subject,
+    never one on the general topic. Replayed on a fortnight, similarity alone
+    put 7 wrong links in a sample of 30 (docs/evaluations/
+    2026-09-30-article-kind-stage2.md). Verdicts are stored per (story,
+    article) in `attachment_check` and asked once; if the model cannot
+    answer, `CommentaryCheckFailedError` is raised and the story keeps its links.
     """
     old_confirmed = {
         link.article_id
@@ -287,6 +431,8 @@ def link_commentary(
         per_member=settings.commentary_neighbours,
         topic_min=settings.commentary_topic_min,
     )
+    if occurrences is not None:
+        pool = occurrences.eligible(story, pool)
     if texts is None:
         texts = {
             member.article_id: embeddable_text(member.article) for member in story.story_articles
@@ -321,7 +467,42 @@ def link_commentary(
     }
     pool.sort(key=lambda item: (item[0].outlet.newsroom_id in covering, -item[1]))
 
-    chosen = _select(session, pool, texts, members, reranker, settings)
+    if settings.commentary_check:
+        if client is None:
+            raise ValueError("commentary_check is on but no LLM client was passed")
+        # Similarity proposes and the model decides (docs/decisions/0025).
+        # Every candidate that clears the floors is asked, so that a refused
+        # one leaves its slot to the next rather than to nobody.
+        proposed = _select(session, pool, texts, members, reranker, settings, limit=None)
+        founders = founding_ids(story)
+        anchors = sorted(
+            (m.article for m in story.story_articles if m.article_id in founders),
+            key=lambda a: (a.published_at is None, a.published_at),
+        )[: settings.story_anchor_size]
+        relations = (
+            check_attachments(
+                session,
+                client,
+                settings,
+                story_id=story.id,
+                anchors=anchors,
+                candidates=[article for article, _, _ in proposed],
+                purpose=COMMENTARY_PURPOSE,
+            )
+            if proposed and anchors
+            else {}
+        )
+        if relations is None:
+            # The last good set stays: nothing is linked on a guess, and
+            # nothing already linked is withdrawn because the provider failed.
+            raise CommentaryCheckFailedError(story.slug)
+        chosen = [c for c in proposed if relations.get(c[0].id) == COMMENTARY][
+            : settings.commentary_per_story
+        ]
+    else:
+        chosen = _select(
+            session, pool, texts, members, reranker, settings, limit=settings.commentary_per_story
+        )
 
     # A commentary list is a current classification, not an append-only log.
     # Replacing it enforces the configured cap and removes candidates that Stage
@@ -376,6 +557,9 @@ def published_stories(session: Session) -> list[Story]:
 
 
 __all__ = [
+    "COMMENTARY",
+    "CommentaryCheckFailedError",
+    "Occurrences",
     "accepts_new_candidates",
     "candidate_window",
     "candidates",

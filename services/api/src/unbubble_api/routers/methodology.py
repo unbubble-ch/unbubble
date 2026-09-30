@@ -154,6 +154,7 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             topic_min=settings.commentary_topic_min,
             event_min=settings.commentary_event_min,
             per_story=settings.commentary_per_story,
+            stories_per_article=settings.commentary_stories_per_article,
             neighbours=settings.commentary_neighbours,
             rerank_ceiling=settings.commentary_rerank_max,
         ),

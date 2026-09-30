@@ -1,4 +1,4 @@
-"""Debate stories: opinion pieces from several newsrooms on one subject, no event.
+"""Debate stories: perspectives from several newsrooms arguing one question, no event.
 
 The same-event gate cannot form these by design. Three commentaries on the
 Neutralitätsinitiative from the WOZ, the NZZ and Le Temps are about one
@@ -7,10 +7,13 @@ and each piece is left alone. The measured poles publish mostly this kind of
 piece, so the product's purpose was served worst exactly where the spectrum
 is widest (docs/decisions/0012).
 
-A debate is found by subject similarity alone, the signal the commentary
-linker already trusts for "same subject": the bi-encoder places two essays on
-one subject at cosine 0.63 and an essay against an unrelated story at 0.13.
-Everything here is pure; the asset loads and writes.
+A debate is proposed by subject similarity, the signal the commentary linker
+already trusts for "same subject": the bi-encoder places two essays on one
+subject at cosine 0.63 and an essay against an unrelated story at 0.13. It is
+anchored by a language model, which keeps only the pieces that argue one
+concrete question (`clustering.confirm.check_debate`), because a subject
+alone makes a topic dump (docs/decisions/0023). Everything here is pure; the
+asset loads, asks and writes.
 """
 
 from __future__ import annotations
@@ -23,14 +26,16 @@ from typing import Literal
 import numpy as np
 
 from unbubble_core.config import Settings
+from unbubble_core.enums import ArticleKind
 from unbubble_core.models import Article
 from unbubble_core.ratings import bucket_of
 from unbubble_core.sources import distinct_newsrooms
+from unbubble_pipeline.clustering.confirm import Questions
 from unbubble_pipeline.clustering.grouping import Edge
 from unbubble_pipeline.clustering.rerank_edges import Pair, ordered
 from unbubble_pipeline.clustering.singletons import looks_like_digest
 
-DebateReason = Literal["promoted", "not_opinion", "below_floor", "digest"]
+DebateReason = Literal["promoted", "not_perspective", "below_floor", "digest"]
 
 
 @dataclass(frozen=True)
@@ -103,16 +108,18 @@ def anchor_scores(
 
 
 def decide(articles: list[Article], *, settings: Settings) -> DebateVerdict:
-    """Whether a group of opinion pieces is a debate story.
+    """Whether a group of perspectives is a debate story.
 
-    Every member must carry the opinion label: a report that drifted in by
-    subject would make the section's heading false. A digest headline is not a
-    voice on anything. Unlike the event gate there is no standing-column rule,
-    because «Kommentar:» is exactly the head an opinion piece recurs under.
+    Every member must be a perspective: a report that drifted in by subject
+    would make the section's heading false, and a discard -- a Weltwoche
+    Daily bundle, a letters page -- is no voice on anything. A digest
+    headline is not either. Unlike the event gate there is no standing-column
+    rule, because «Kommentar:» is exactly the head an opinion piece recurs
+    under.
     """
     newsrooms = frozenset(distinct_newsrooms(articles))
-    if not all(a.is_opinion is True for a in articles):
-        return DebateVerdict(False, "not_opinion", newsrooms)
+    if not all(a.kind == ArticleKind.PERSPECTIVE for a in articles):
+        return DebateVerdict(False, "not_perspective", newsrooms)
     if any(looks_like_digest(a.title) for a in articles):
         return DebateVerdict(False, "digest", newsrooms)
     if len(newsrooms) >= settings.debate_min_newsrooms:
@@ -121,6 +128,27 @@ def decide(articles: list[Article], *, settings: Settings) -> DebateVerdict:
     if len(newsrooms) == 2 and two_sided:
         return DebateVerdict(True, "promoted", newsrooms)
     return DebateVerdict(False, "below_floor", newsrooms)
+
+
+def on_the_debates_question(
+    answer: Questions, anchors: Sequence[Article], candidates: Sequence[Article]
+) -> list[Article]:
+    """The candidates the model put under the question the debate's founders argue.
+
+    The model partitions founders and candidates together. The debate's
+    question is the one holding most of its founders; a candidate there joins,
+    any other stays in the pool, where it may yet found a debate of its own.
+    Founders the model spread over several questions -- a debate founded on
+    subject alone, before questions were asked -- are read by their majority,
+    and a debate whose founders share no question takes nobody.
+    """
+    founders = {a.id for a in anchors}
+    best: tuple[int, frozenset[uuid.UUID]] = (0, frozenset())
+    for group in answer.groups:
+        held = len(founders.intersection(group))
+        if held > best[0]:
+            best = (held, frozenset(group))
+    return [c for c in candidates if c.id in best[1]]
 
 
 def across_sides(articles: list[Article], settings: Settings) -> bool:
@@ -146,5 +174,6 @@ __all__ = [
     "across_sides",
     "anchor_scores",
     "decide",
+    "on_the_debates_question",
     "topic_edges",
 ]

@@ -47,6 +47,11 @@ _FILLABLE = (
     "teaser",
     "published_at",
     "is_opinion",
+    # The kind decides where the kept row may go; losing it with the copy
+    # would hold a classified article out of every story until it is asked
+    # again.
+    "kind",
+    "kind_reason",
     "gists",
     "title_translations",
     "extraction",

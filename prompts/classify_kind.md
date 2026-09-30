@@ -43,7 +43,11 @@ service pieces that tell readers how to do something (switching a health
 insurer, a recipe, travel or shopping tips, a quiz, a horoscope, a puzzle, a
 TV guide); promotions, event listings, competitions, subscription or
 donation appeals, and pages about the site's own comment policy or
-subscriptions.
+subscriptions. Viral and lifestyle items are discards too: a clip, photo or
+post that is going round online, a challenge or craze, a piece on how "the
+internet is divided" or whether a politician is "napping here", a fitness,
+food or fashion trend shown for its own sake. That people online are reacting to something is not
+an occurrence.
 
 ## Contrasts
 
@@ -69,6 +73,16 @@ subscriptions.
   occurrence. A piece about how something has been developing, or how
   something works, is a perspective even when it cites new figures or a
   recent example as its hook.
+- A viral item is judged by what went viral. A video, photo or post of a
+  real incident (an accident, an attack, a landslide) reports that incident:
+  a report. A statement or decision someone involved makes on social media
+  reports that statement: a report. A clip, a picture, a mishap or a craze
+  whose only news is that it is being shared, mocked or admired online is a
+  discard. So is a lifestyle trend shown for its own sake. A piece that
+  analyses what a trend says about society, the economy or politics, or what
+  it does to producers, prices or the people involved, is a perspective. A
+  local dispute over a building, a plan or a decision is a subject like any
+  other, even when the headline says it "divides" opinion.
 - Court and parliament reporting tells what happened at a hearing or a
   session: a report. A portrait of a judge or a member of parliament: a
   perspective.

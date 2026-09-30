@@ -14,10 +14,11 @@
  * otherwise a prompt could be added and quietly reach no reader.
  */
 export const ROW_PROMPTS: readonly (readonly string[])[] = [
-  ['classify_opinion', 'classify_kind'], // Die Markierung «Meinung», and the article kind collected beside it (docs/decisions/0023)
+  ['classify_opinion', 'classify_kind'], // Die Markierung «Meinung», and the article kind that decides where an article goes (docs/decisions/0023)
   // Welche Artikel zu einer Story gehören: an embedding model and a reranker
-  // propose, and the two checks of docs/decisions/0022 confirm.
-  ['confirm_event', 'confirm_attachment'],
+  // propose, the two checks of docs/decisions/0022 confirm, and the question
+  // check of docs/decisions/0023 decides which perspectives form a debate.
+  ['confirm_event', 'confirm_attachment', 'confirm_debate'],
   ['slug'], // Die Internetadresse einer Story
   ['extract', 'framing_evidence'], // Die Notizen zu einem Artikel
   ['extract'], // Der Vorschautext unter einer Schlagzeile

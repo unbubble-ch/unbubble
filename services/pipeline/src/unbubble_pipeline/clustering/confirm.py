@@ -12,7 +12,7 @@ cross-event scores further. Reading the whole group, a language model
 separated 30 of 32 mixed clusters and split 1 of 56 genuine ones, at about
 $0.0001 a call.
 
-Two checks, both of which may only refuse (docs/decisions/0022):
+Checks that may only refuse (docs/decisions/0022, 0023):
 
 * **Discovery.** Before a cluster is minted, the model partitions it into
   occurrences. Each part goes through the ordinary gate again; what it put in
@@ -21,6 +21,12 @@ Two checks, both of which may only refuse (docs/decisions/0022):
   later.
 * **Tracking.** Before an article attaches, the model names its relation to
   the story's founding coverage. Only ``same_event`` makes a member.
+* **Founding.** The same question, asked of the perspectives found beside a
+  would-be story's reports: only those on the reports' occurrence count
+  towards its newsrooms.
+* **Debates.** Before a debate is founded or grows, the model keeps only the
+  pieces that argue one concrete question; subject similarity alone forms
+  topic dumps.
 
 Membership still comes only from the embeddings and the cross-encoder: the
 model is shown what they proposed and nothing else. Every verdict is stored
@@ -49,8 +55,13 @@ from sqlalchemy.orm import Session
 from unbubble_core.config import Settings
 from unbubble_core.llm.client import CallResult, LlmClient, LlmError
 from unbubble_core.llm.prompts import load_prompt, render, xml_text
-from unbubble_core.llm.schemas import AttachmentVerdicts, EventPartition
-from unbubble_core.models import Article, AttachmentCheck, ClusterCheck
+from unbubble_core.llm.schemas import (
+    AttachmentVerdict,
+    AttachmentVerdicts,
+    DebatePartition,
+    EventPartition,
+)
+from unbubble_core.models import Article, AttachmentCheck, ClusterCheck, DebateCheck, FoundingCheck
 from unbubble_pipeline.clustering.rerank_edges import Pair, ordered
 from unbubble_pipeline.synthesis.ledger import record
 
@@ -58,6 +69,12 @@ log = structlog.get_logger(__name__)
 
 EVENT_PROMPT = "confirm_event"
 ATTACH_PROMPT = "confirm_attachment"
+DEBATE_PROMPT = "confirm_debate"
+#: Check B asked of a story about to be founded, logged apart from tracking so
+#: that its cost per day is its own line.
+FOUNDING_PURPOSE = "confirm_founding"
+#: Check B asked by the commentary linker (docs/decisions/0025).
+COMMENTARY_PURPOSE = "confirm_commentary"
 #: The one relation that makes a member.
 MEMBER = "same_event"
 SYSTEM = (
@@ -339,32 +356,27 @@ def verdict_problems(answer: AttachmentVerdicts, handles: Iterable[str]) -> list
     return problems
 
 
-def check_attachments(
+def _ask_relations(
     session: Session,
     client: LlmClient,
     settings: Settings,
     *,
-    story_id: uuid.UUID,
+    purpose: str,
+    subject: uuid.UUID,
     anchors: Sequence[Article],
     candidates: Sequence[Article],
-) -> dict[uuid.UUID, str] | None:
-    """The relation of each candidate to one story, or None if the model could not say."""
-    known = {
-        row.article_id: row.relation
-        for row in session.scalars(
-            select(AttachmentCheck).where(
-                AttachmentCheck.story_id == story_id,
-                AttachmentCheck.article_id.in_([c.id for c in candidates]),
-            )
-        )
-    }
-    ask = [c for c in candidates if c.id not in known]
-    if not ask:
-        return known
+) -> tuple[dict[uuid.UUID, AttachmentVerdict], str, str] | None:
+    """Each candidate's relation to the occurrence the anchors report.
+
+    The question of check B, asked for a running story or for one about to
+    be founded. Answers the verdicts, the model and the prompt version, or
+    None if the provider failed or answered against the rules twice; every
+    call is in ``llm_call`` under ``purpose``.
+    """
     dated = [a.published_at for a in anchors if a.published_at is not None]
     founding_span = (min(dated), max(dated)) if dated else None
     founding = handles_for(anchors, "f")
-    handles = handles_for(ask, "c")
+    handles = handles_for(candidates, "c")
     template, version = load_prompt(ATTACH_PROMPT)
     user = render(
         template,
@@ -373,7 +385,7 @@ def check_attachments(
         ),
         candidates="\n".join(
             _article_tag("candidate", h, a, settings, founding_span=founding_span)
-            for h, a in zip(handles, ask, strict=True)
+            for h, a in zip(handles, candidates, strict=True)
         ),
     )
     model = f"openai/{settings.model_extraction}"
@@ -386,24 +398,65 @@ def check_attachments(
             lambda a: verdict_problems(a, handles),
         )
     except LlmError as exc:
-        record(session, purpose=ATTACH_PROMPT, model=model, subject_id=story_id, error=str(exc))
+        record(session, purpose=purpose, model=model, subject_id=subject, error=str(exc))
         return None
-    except Exception as exc:  # noqa: BLE001  # recorded in llm_call; candidates are held, and cluster_stories raises when every check failed
-        record(session, purpose=ATTACH_PROMPT, model=model, subject_id=story_id, error=str(exc))
-        log.warning("confirm.provider_error", check="attachment", error=str(exc)[:200])
+    except Exception as exc:  # noqa: BLE001  # recorded in llm_call; the caller holds the candidates, and its asset raises when every check failed
+        record(session, purpose=purpose, model=model, subject_id=subject, error=str(exc))
+        log.warning("confirm.provider_error", check=purpose, error=str(exc)[:200])
         return None
     for result in results:
-        record(session, purpose=ATTACH_PROMPT, model=model, subject_id=story_id, result=result)
+        record(session, purpose=purpose, model=model, subject_id=subject, result=result)
     if problems:
         record(
             session,
-            purpose=ATTACH_PROMPT,
+            purpose=purpose,
             model=model,
-            subject_id=story_id,
+            subject_id=subject,
             error="answer broke the rules twice: " + "; ".join(problems),
         )
         return None
-    fresh = {handles[v.article_id]: v for v in answer.verdicts}
+    return {handles[v.article_id]: v for v in answer.verdicts}, model, version
+
+
+def check_attachments(
+    session: Session,
+    client: LlmClient,
+    settings: Settings,
+    *,
+    story_id: uuid.UUID,
+    anchors: Sequence[Article],
+    candidates: Sequence[Article],
+    purpose: str = ATTACH_PROMPT,
+) -> dict[uuid.UUID, str] | None:
+    """The relation of each candidate to one story, or None if the model could not say.
+
+    ``purpose`` names the caller in ``llm_call``, so tracking's cost and the
+    commentary linker's are separate lines of the ledger.
+    """
+    known = {
+        row.article_id: row.relation
+        for row in session.scalars(
+            select(AttachmentCheck).where(
+                AttachmentCheck.story_id == story_id,
+                AttachmentCheck.article_id.in_([c.id for c in candidates]),
+            )
+        )
+    }
+    ask = [c for c in candidates if c.id not in known]
+    if not ask:
+        return known
+    asked = _ask_relations(
+        session,
+        client,
+        settings,
+        purpose=purpose,
+        subject=story_id,
+        anchors=anchors,
+        candidates=ask,
+    )
+    if asked is None:
+        return None
+    fresh, model, version = asked
     session.execute(
         insert(AttachmentCheck)
         .values(
@@ -422,6 +475,174 @@ def check_attachments(
         .on_conflict_do_nothing()
     )
     return {**known, **{a: v.relation for a, v in fresh.items()}}
+
+
+def check_founding(
+    session: Session,
+    client: LlmClient,
+    settings: Settings,
+    *,
+    reports: Sequence[Article],
+    perspectives: Sequence[Article],
+) -> dict[uuid.UUID, str] | None:
+    """How each perspective found beside a would-be story's reports relates to them.
+
+    Check B, asked before the story exists (docs/decisions/0023): a
+    perspective counts towards the newsroom gate only when the model calls it
+    this occurrence or commentary on it. Stored under the reports' ids, so
+    the cluster re-forming next hour finds the answer. None if the model
+    could not say; the caller then founds nothing from the cluster this run.
+    """
+    if not perspectives:
+        return {}
+    key = member_key(a.id for a in reports)
+    known = {
+        row.article_id: row.relation
+        for row in session.scalars(
+            select(FoundingCheck).where(
+                FoundingCheck.founders_key == key,
+                FoundingCheck.article_id.in_([p.id for p in perspectives]),
+            )
+        )
+    }
+    ask = [p for p in perspectives if p.id not in known]
+    if not ask:
+        return known
+    anchors = sorted(reports, key=lambda a: (a.published_at is None, a.published_at))
+    asked = _ask_relations(
+        session,
+        client,
+        settings,
+        purpose=FOUNDING_PURPOSE,
+        subject=anchors[0].id,
+        anchors=anchors[: settings.story_anchor_size],
+        candidates=ask,
+    )
+    if asked is None:
+        return None
+    fresh, model, version = asked
+    session.execute(
+        insert(FoundingCheck)
+        .values(
+            [
+                {
+                    "founders_key": key,
+                    "article_id": article_id,
+                    "relation": v.relation,
+                    "reason": v.reason,
+                    "model": model,
+                    "prompt_version": version,
+                }
+                for article_id, v in fresh.items()
+            ]
+        )
+        .on_conflict_do_nothing()
+    )
+    return {**known, **{a: v.relation for a, v in fresh.items()}}
+
+
+@dataclass(frozen=True)
+class Questions:
+    """A debate group as the model split it: the questions argued, and what argues none."""
+
+    groups: tuple[tuple[uuid.UUID, ...], ...]
+    questions: tuple[str, ...]
+    unrelated: tuple[uuid.UUID, ...] = ()
+
+
+def question_problems(answer: DebatePartition, handles: Iterable[str]) -> list[str]:
+    """Why a debate answer cannot be used, in words the model is shown on its retry."""
+    given = set(handles)
+    listed = [h for q in answer.questions for h in q.article_ids] + list(answer.unrelated)
+    problems: list[str] = []
+    unknown = sorted({h for h in listed if h not in given})
+    if unknown:
+        problems.append(f"ids that were not given: {unknown}")
+    twice = sorted({h for h in listed if listed.count(h) > 1})
+    if twice:
+        problems.append(f"ids listed more than once: {twice}")
+    missing = sorted(given - set(listed))
+    if missing:
+        problems.append(f"ids missing: {missing}")
+    small = [q.question for q in answer.questions if len(q.article_ids) < 2]
+    if small:
+        problems.append(f"questions with fewer than two pieces: {small}")
+    return problems
+
+
+def check_debate(
+    session: Session, client: LlmClient, settings: Settings, articles: Sequence[Article]
+) -> Questions | None:
+    """The concrete questions a group of perspectives argues, or None if the model could not say.
+
+    Subject similarity found the group; this keeps only pieces that take a
+    position on one question (docs/decisions/0023). It may split the group or
+    leave pieces out, never add one. None means the provider failed or
+    answered against the rules twice, and the group waits for the next run.
+    """
+    ids = [a.id for a in articles]
+    stored = session.get(DebateCheck, member_key(ids))
+    if stored is not None:
+        return Questions(
+            groups=tuple(tuple(uuid.UUID(a) for a in q["article_ids"]) for q in stored.questions),
+            questions=tuple(q["question"] for q in stored.questions),
+            unrelated=tuple(uuid.UUID(a) for a in stored.unrelated),
+        )
+    ordered_articles = sorted(articles, key=lambda a: (a.published_at is None, a.published_at))
+    handles = handles_for(ordered_articles, "p")
+    template, version = load_prompt(DEBATE_PROMPT)
+    user = render(
+        template,
+        pieces="\n".join(
+            _article_tag("piece", h, a, settings)
+            for h, a in zip(handles, ordered_articles, strict=True)
+        ),
+    )
+    model = f"openai/{settings.model_extraction}"
+    subject = ordered_articles[0].id
+    try:
+        answer, results, problems = _ask(
+            client, settings, user, DebatePartition, lambda a: question_problems(a, handles)
+        )
+    except LlmError as exc:
+        record(session, purpose=DEBATE_PROMPT, model=model, subject_id=subject, error=str(exc))
+        return None
+    except Exception as exc:  # noqa: BLE001  # recorded in llm_call; the group waits, and discover_debates raises when every check failed
+        record(session, purpose=DEBATE_PROMPT, model=model, subject_id=subject, error=str(exc))
+        log.warning("confirm.provider_error", check="debate", error=str(exc)[:200])
+        return None
+    for result in results:
+        record(session, purpose=DEBATE_PROMPT, model=model, subject_id=subject, result=result)
+    if problems:
+        record(
+            session,
+            purpose=DEBATE_PROMPT,
+            model=model,
+            subject_id=subject,
+            error="answer broke the rules twice: " + "; ".join(problems),
+        )
+        return None
+    found = Questions(
+        groups=tuple(tuple(handles[h] for h in q.article_ids) for q in answer.questions),
+        questions=tuple(q.question for q in answer.questions),
+        unrelated=tuple(handles[h] for h in answer.unrelated),
+    )
+    session.execute(
+        insert(DebateCheck)
+        .values(
+            member_key=member_key(ids),
+            member_ids=ids,
+            questions=[
+                {"question": q, "article_ids": [str(a) for a in group]}
+                for q, group in zip(found.questions, found.groups, strict=True)
+            ],
+            unrelated=[str(a) for a in found.unrelated],
+            model=model,
+            prompt_version=version,
+        )
+        .on_conflict_do_nothing()
+    )
+    return found
 
 
 def filter_attachments(
@@ -467,14 +688,20 @@ def filter_attachments(
 
 
 __all__ = [
+    "COMMENTARY_PURPOSE",
+    "FOUNDING_PURPOSE",
     "MEMBER",
     "AttachmentOutcome",
     "Partition",
+    "Questions",
     "check_attachments",
     "check_cluster",
+    "check_debate",
+    "check_founding",
     "filter_attachments",
     "member_key",
     "partition_problems",
+    "question_problems",
     "separated",
     "separated_pairs",
     "to_partition",

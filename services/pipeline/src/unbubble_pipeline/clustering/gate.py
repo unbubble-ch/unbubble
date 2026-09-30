@@ -17,12 +17,12 @@ database. Everything this needs is passed in, so each edge is one test.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
 from unbubble_core.config import Settings
-from unbubble_core.enums import FulltextStatus
+from unbubble_core.enums import ArticleKind, FulltextStatus
 from unbubble_core.models import Article
 from unbubble_core.ratings import (
     one_sided,
@@ -159,6 +159,68 @@ def decide(
     return GateVerdict(True, "promoted", newsrooms, floor, side, region)
 
 
+@dataclass(frozen=True)
+class Kinds:
+    """Articles sorted by where they may go (docs/decisions/0023)."""
+
+    #: Found and grow stories.
+    reports: tuple[Article, ...]
+    #: Count towards a founding when the model places them on its occurrence;
+    #: otherwise commentary and debate voices.
+    perspectives: tuple[Article, ...]
+    #: Go nowhere.
+    discards: tuple[Article, ...]
+    #: Not read yet, or the classifier failed on them. Held, never guessed:
+    #: treating one as a report would let a classifier outage decide what
+    #: founds a story.
+    unclassified: tuple[Article, ...]
+
+
+def by_kind(articles: Iterable[Article]) -> Kinds:
+    groups: dict[ArticleKind | None, list[Article]] = {kind: [] for kind in ArticleKind}
+    groups[None] = []
+    for article in articles:
+        groups[article.kind].append(article)
+    return Kinds(
+        reports=tuple(groups[ArticleKind.REPORT]),
+        perspectives=tuple(groups[ArticleKind.PERSPECTIVE]),
+        discards=tuple(groups[ArticleKind.DISCARD]),
+        unclassified=tuple(groups[None]),
+    )
+
+
+#: Check B's relations under which a perspective found beside the reports is
+#: coverage of their occurrence: the occurrence itself (the classifier's
+#: errors lean towards calling a report a perspective) or commentary on it.
+#: A new or different occurrence, or a piece on the general subject, is not.
+FOUNDING_RELATIONS = frozenset({"same_event", "commentary"})
+
+
+def founding_members(
+    reports: Sequence[Article],
+    perspectives: Sequence[Article],
+    relations: Mapping[uuid.UUID, str] | None,
+) -> list[Article]:
+    """What a new story is founded on: its reports, and the perspectives on their occurrence.
+
+    A story needs a report, because the report is what defines the
+    occurrence: two commentaries on one subject once founded
+    ``armeechef-suessli-verbreitete-fixpreis-luege`` as an event story.
+    Without a report there is nothing to found. A perspective then counts
+    like any member, towards the gate and on the page, only when check B
+    placed it on that occurrence. ``relations`` is None when the check does
+    not run, and then only the reports count (the owner's rule, 2026-09-30).
+    """
+    if not reports:
+        return []
+    confirmed = [
+        p
+        for p in perspectives
+        if relations is not None and relations.get(p.id) in FOUNDING_RELATIONS
+    ]
+    return [*reports, *confirmed]
+
+
 def is_sport(urls: Iterable[str], settings: Settings) -> bool:
     """Whether this cluster is the one topic the product excludes.
 
@@ -174,4 +236,13 @@ def is_sport(urls: Iterable[str], settings: Settings) -> bool:
     return settings.topic_filter_sport and sport_share(urls) >= settings.sport_share_threshold
 
 
-__all__ = ["GateReason", "GateVerdict", "decide", "is_sport"]
+__all__ = [
+    "FOUNDING_RELATIONS",
+    "GateReason",
+    "GateVerdict",
+    "Kinds",
+    "by_kind",
+    "decide",
+    "founding_members",
+    "is_sport",
+]
