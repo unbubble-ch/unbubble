@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from dagster import AssetExecutionContext, Output, RetryPolicy, asset
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from unbubble_core.config import get_settings
 from unbubble_core.enums import ArticleKind
@@ -86,6 +87,18 @@ def classify_opinion(
     )
 
 
+def kind_totals(session: Session) -> dict[ArticleKind | None, int]:
+    """How many articles carry each kind, for the asset's metadata.
+
+    Materialised with `.all()` first: a SQLAlchemy result has a `keys()`
+    method, so `dict(result)` takes it for a mapping and indexes it. That failed
+    `classify_kind` on its first production run after the stage-2 deploy,
+    and with it every story founded in that run.
+    """
+    rows = session.execute(select(Article.kind, func.count()).group_by(Article.kind)).tuples()
+    return dict(rows.all())
+
+
 @asset(group_name=GROUP, compute_kind="deepseek", deps=[fetch_fulltext], retry_policy=RETRY)
 def classify_kind(
     context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
@@ -134,9 +147,7 @@ def classify_kind(
     fail_if_nothing_worked(asset="classify_kind", done=done, failed=failed)
 
     with db.session() as session:
-        counts: dict[ArticleKind | None, int] = dict(
-            session.execute(select(Article.kind, func.count()).group_by(Article.kind)).tuples()
-        )
+        counts = kind_totals(session)
     return Output(
         done,
         metadata={

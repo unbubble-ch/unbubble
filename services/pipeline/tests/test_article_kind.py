@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import uuid
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import Mock
 
 import pytest
@@ -158,3 +159,13 @@ def test_switched_off_the_asset_asks_nobody(monkeypatch) -> None:  # type: ignor
     assert result.value == 0
     db.session.assert_not_called()
     llm.client.assert_not_called()
+
+
+def test_kind_totals_reads_a_real_result(pg_session: Any) -> None:
+    """A stand-in session hid this: `dict()` of a real SQLAlchemy result fails."""
+    from unbubble_pipeline.assets.classification import kind_totals
+
+    totals = kind_totals(pg_session)
+
+    assert all(kind is None or isinstance(kind, ArticleKind) for kind in totals)
+    assert all(isinstance(n, int) and n >= 0 for n in totals.values())
