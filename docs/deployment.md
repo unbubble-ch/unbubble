@@ -138,9 +138,37 @@ account, never the administrator. To set it up once:
    (`UNBUBBLE_UMAMI_API_BASE=http://umami:3000`, the website id, the account
    and its password) and run `make prod-sync-env`. All four or none: a partial
    set fails at startup.
-4. For the link to the full overview, create a public board or share in
-   Umami and set `NUXT_PUBLIC_ANALYTICS_SHARE_URL` to its URL. Never share
-   the *Sessions* or *Realtime* views, which list individual visits.
+4. For the link to the full overview, share a Board and set
+   `NUXT_PUBLIC_ANALYTICS_SHARE_URL` to its URL, then `make prod-sync-env` and
+   `docker compose up -d --no-deps web` on the server. The live one is
+   *unbubble.ch – öffentliche Statistik* in `unbubble-team`. Create a board
+   inside the team, since the website belongs to the team and a board made in
+   a personal account cannot select it.
+
+What a share exposes is not what the board shows. A share hands the viewer a
+token for the Umami API, and the API answers anything that token allows,
+whether or not a board component asks for it. Checked against Umami 3.3.1 on
+2026-09-29:
+
+- **A share with no section list allows every section**, *Sessions* and
+  *Realtime* included: a list of individual visits with device, browser and
+  city. The share form in the UI sets no section list. Set one explicitly
+  through `POST /api/share/id/<shareId>`, with `true` only for the sections
+  the board uses. For ours those are `overview`, `events`, `funnels` and
+  `goals`; every other section is `false`. After that, `sessions`,
+  `session-data` and `realtime` answer 401 to the share token.
+- **`allowFilter: false` is not enforced by the API.** It hides the filter
+  controls on the share page, but a request carrying `?city=…` is still
+  filtered, and `metrics?type=city` still lists cities. Counts by city, browser
+  or page are therefore public for anyone who calls the API. The owner accepted
+  this for aggregate counts (2026-09-29). The way to remove it at the source is
+  a country-only GeoIP database for Umami (`GEOLITE_DB_PATH`), so that no city
+  or region is recorded at all.
+- **To test a share from outside**, fetch its token from
+  `GET /api/share/<slug>` and send it as `x-umami-share-token` **together
+  with** `x-umami-share-context: 1`. Without the second header Umami refuses
+  every share token with 401, which looks like a well-protected share and
+  proves nothing.
 
 The asset runs at 04:40 Zurich time. It also fails red if no page view at all
 reached Umami in the previous 24 hours, which is how a tracker blocked by the
