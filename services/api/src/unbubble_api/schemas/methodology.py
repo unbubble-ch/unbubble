@@ -213,7 +213,12 @@ class SynthesisParameters(DisplaySchema):
     auto_publish: bool
     batch_size: int
     story_concurrency: int
+    #: Hours a released story is left alone after a re-write, once its first
+    #: release is older than `resynthesis_first_day_hours`; before that the
+    #: shorter `resynthesis_cooldown_first_day_hours` applies (decision 0027).
     resynthesis_cooldown_hours: int
+    resynthesis_cooldown_first_day_hours: int
+    resynthesis_first_day_hours: int
     #: How often a raised story is revised by the writer before a person is asked (decision 0013).
     revision_rounds: int
     quote_max_words: int

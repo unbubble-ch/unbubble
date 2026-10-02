@@ -2453,9 +2453,17 @@ export type SynthesisParameters = {
      */
     quote_max_words: number;
     /**
+     * Resynthesis Cooldown First Day Hours
+     */
+    resynthesis_cooldown_first_day_hours: number;
+    /**
      * Resynthesis Cooldown Hours
      */
     resynthesis_cooldown_hours: number;
+    /**
+     * Resynthesis First Day Hours
+     */
+    resynthesis_first_day_hours: number;
     /**
      * Revision Rounds
      */

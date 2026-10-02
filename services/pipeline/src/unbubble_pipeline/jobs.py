@@ -7,9 +7,11 @@ triggers deliberately.
 """
 
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 
 from dagster import (
     AssetSelection,
+    DagsterRunStatus,
     DefaultScheduleStatus,
     RunsFilter,
     ScheduleDefinition,
@@ -156,15 +158,102 @@ ingest_schedule = ScheduleDefinition(
     should_execute=skip_while_running("ingest", "hourly_pipeline"),
 )
 
-# Five minutes after the ingest tick, so a normal ingest run has finished and
-# the new stories are already gated when synthesis looks for work.
+#: The synthesis lane's cadence: at most one run in this long.
+SYNTHESIS_EVERY = timedelta(minutes=55)
+#: A synthesis run starts only this soon after an ingest run has finished, so
+#: that it has the gap before the next ingest tick to itself.
+SYNTHESIS_AFTER_INGEST = timedelta(minutes=12)
+#: Past this, synthesis runs whatever ingestion is doing: a wedged ingest lane
+#: must not stop the other lane as well.
+SYNTHESIS_OVERDUE = timedelta(hours=2)
+#: Run states that mean a run is over.
+FINISHED = (DagsterRunStatus.SUCCESS, DagsterRunStatus.FAILURE, DagsterRunStatus.CANCELED)
+
+
+def synthesis_skip_reason(
+    *,
+    lane_busy: bool,
+    ingest_busy: bool,
+    last_synthesis: datetime | None,
+    last_ingest_end: datetime | None,
+    now: datetime,
+) -> str | None:
+    """Why the synthesis lane should not start now, or None when it should.
+
+    Synthesis must not overlap the step of an ingest run that attaches new
+    articles. A story's drafts are written for its sources at one revision,
+    and the review and the release refuse drafts for an older one; an
+    attachment committed between the writing and the review makes the whole
+    round worthless. The lane used to tick at :12 on the assumption that the
+    :07 ingest was over by then. Measured on 2026-10-02 the :07 ingest ran
+    11 to 18 minutes and attached at :12 to :15, inside every synthesis run:
+    the Parmelin resignation gained articles in each of them and was written
+    eight times without one review
+    (docs/evaluations/2026-10-02-story-fragmentation.md).
+
+    So the lane starts in the gap that opens when an ingest run finishes, at
+    most once in `SYNTHESIS_EVERY`. A run that has not happened for
+    `SYNTHESIS_OVERDUE` starts regardless, so a stuck ingest lane cannot hold
+    synthesis back as well; `make health` reports the stuck lane itself.
+    """
+    if lane_busy:
+        return "a synthesis run is in flight"
+    since = None if last_synthesis is None else now - last_synthesis
+    if since is not None and since < SYNTHESIS_EVERY:
+        return "not due yet"
+    if since is None or since >= SYNTHESIS_OVERDUE:
+        return None
+    if ingest_busy:
+        return "waiting for the ingest run to finish"
+    if last_ingest_end is not None and now - last_ingest_end > SYNTHESIS_AFTER_INGEST:
+        return "waiting for the gap after the next ingest run"
+    return None
+
+
+def _when(timestamp: float | None) -> datetime | None:
+    return None if timestamp is None else datetime.fromtimestamp(timestamp, tz=UTC)
+
+
+def synthesis_due(context: ScheduleEvaluationContext) -> bool:
+    """The synthesis schedule's `should_execute`; the rule is `synthesis_skip_reason`."""
+    instance = context.instance
+
+    def busy(*names: str) -> bool:
+        return any(
+            instance.get_runs(filters=RunsFilter(job_name=n, statuses=list(IN_FLIGHT)), limit=1)
+            for n in names
+        )
+
+    last = instance.get_run_records(filters=RunsFilter(job_name="synthesise"), limit=1)
+    ended = instance.get_run_records(
+        filters=RunsFilter(job_name="ingest", statuses=list(FINISHED)), limit=1
+    )
+    last_synthesis = None
+    if last:
+        created = last[0].create_timestamp
+        last_synthesis = created if created.tzinfo else created.replace(tzinfo=UTC)
+    reason = synthesis_skip_reason(
+        lane_busy=busy("synthesise", "synthesis_backfill", "hourly_pipeline"),
+        ingest_busy=busy("ingest"),
+        last_synthesis=last_synthesis,
+        last_ingest_end=_when(ended[0].end_time) if ended else None,
+        now=datetime.now(UTC),
+    )
+    if reason is not None:
+        context.log.info("skipping tick: %s", reason)
+        return False
+    return True
+
+
+# Every five minutes, and almost every tick is skipped: the rule above picks
+# the first tick after an ingest run has finished, once an hour.
 synthesis_schedule = ScheduleDefinition(
     name="synthesis_schedule",
     job=synthesis_job,
-    cron_schedule="12 * * * *",
+    cron_schedule="*/5 * * * *",
     execution_timezone=SCHEDULE_TIMEZONE,
     default_status=DefaultScheduleStatus.RUNNING,
-    should_execute=skip_while_running("synthesise", "synthesis_backfill", "hourly_pipeline"),
+    should_execute=synthesis_due,
 )
 
 # Observing on its own, for the case the hourly run is not what you want: after
@@ -210,7 +299,7 @@ methodology_figures_schedule = ScheduleDefinition(
 )
 
 # Hourly, at a minute no other schedule uses: the counts move with ingestion
-# (:07, :37) and synthesis (:12), and an hour is how stale the page may be --
+# (:07, :37) and synthesis (after an ingest run), and an hour is how stale the page may be --
 # its SWR window in apps/web/nuxt.config.ts is the same hour. No queue tag:
 # it only reads, and it shares no work with either lane. Skipped while a
 # previous run is still in flight, for the same pile-up reason as the lanes.

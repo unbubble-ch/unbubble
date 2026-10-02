@@ -139,3 +139,17 @@ def test_backfill_shares_the_hourly_queue_key() -> None:
     from unbubble_pipeline.jobs import synthesis_backfill_job
 
     assert synthesis_backfill_job.tags[QUEUE_TAG] == HOURLY_QUEUE
+
+
+def test_the_synthesis_tick_reads_both_lanes_from_the_run_table() -> None:
+    """Through `evaluate_tick`, so the rule's inputs are what Dagster stores:
+    a fresh instance runs at once, and a synthesis run just made is not due
+    again (the rule itself is pinned in test_one_story_per_occurrence)."""
+    with instance_for_test() as instance:
+        data = synthesis_schedule.evaluate_tick(build_schedule_context(instance=instance))
+        assert len(data.run_requests) == 1
+
+    with instance_for_test() as instance:
+        _run(instance, DagsterRunStatus.SUCCESS, job="synthesise")
+        data = synthesis_schedule.evaluate_tick(build_schedule_context(instance=instance))
+        assert not data.run_requests

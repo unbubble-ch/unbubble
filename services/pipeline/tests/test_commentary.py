@@ -5,12 +5,23 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 
+import pytest
+
 from unbubble_core.enums import ArticleKind
 from unbubble_core.models import DirectedScore
 from unbubble_pipeline.clustering import commentary
 
 #: Above the topical floor.
 COMMENTARY_SCORE = 0.1
+
+
+@pytest.fixture(autouse=True)
+def _no_placed_reports(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These cases are about perspectives found by retrieval. The fake session
+    answers every query with what a test queued, so the reports check B placed
+    on a story (decision 0027) are stubbed to none here and tested on their
+    own in test_one_story_per_occurrence."""
+    monkeypatch.setattr(commentary, "placed_reports", lambda _session, _story_id: [])
 
 
 def _article(slug: str, published_at: datetime | None = None) -> SimpleNamespace:

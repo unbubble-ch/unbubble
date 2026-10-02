@@ -182,10 +182,17 @@ def is_confirmed_commentary(article: Article) -> bool:
     interviews linked nowhere while letting advertisements headed «Meinung»
     through. An article without a kind is not confirmed: nobody has read it.
 
+    A report is shown too, because the linker admits one only where check B
+    placed it on that story's occurrence as commentary: a legacy piece or a
+    portrait a news desk filed on the day (decision 0027). That rule lives in
+    the linker's candidate query, which is the only writer of links; links to
+    reports from before it exist only on stories retracted in the alpha reset
+    (12 rows on 2026-10-02). A discard is never shown.
+
     Keeping this decision in one helper makes the linker, the release
     snapshot, synthesis and the balance audit agree on which links are real.
     """
-    return article.kind == ArticleKind.PERSPECTIVE
+    return article.kind in (ArticleKind.PERSPECTIVE, ArticleKind.REPORT)
 
 
 def tracked_newsrooms(session: Session) -> dict[str, int]:

@@ -21,15 +21,21 @@ exactly what it meant before.
 **What may be linked is a perspective** (docs/decisions/0023): commentary,
 analysis, essay, explainer, an interview about a subject. The opinion bit
 decided this once, and it left most of Republik's and the WOZ's analyses
-linked nowhere. Each perspective sits beside at most
+linked nowhere. **And a report check B placed on the story's occurrence as
+commentary** (decision 0027, the owner's, 2026-10-02): a portrait, a legacy
+piece or a pension explainer filed by a news desk on the day. It reports no
+occurrence of its own, so it is neither a member nor a founder, and 0022's
+table puts it here. Each perspective sits beside at most
 `commentary_stories_per_article` stories, and never beside two stories of one
 occurrence.
 """
 
 from __future__ import annotations
 
+import math
 import uuid
 from collections import defaultdict
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 
 import structlog
@@ -40,7 +46,13 @@ from sqlalchemy.orm import Session, selectinload
 from unbubble_core.config import Settings
 from unbubble_core.enums import ArticleKind, StoryKind, StoryStatus
 from unbubble_core.llm.client import LlmClient
-from unbubble_core.models import Article, Story, StoryArticle, StoryCommentary
+from unbubble_core.models import (
+    Article,
+    AttachmentCheck,
+    Story,
+    StoryArticle,
+    StoryCommentary,
+)
 from unbubble_core.rerank import Reranker
 from unbubble_core.sources import is_confirmed_commentary
 from unbubble_core.vectors import VectorStore
@@ -175,6 +187,69 @@ def candidates(
     return unvectorised, found
 
 
+def placed_reports(session: Session, story_id: uuid.UUID) -> list[Article]:
+    """Reports check B placed on this story's occurrence as commentary.
+
+    Tracking asks check B about each report it proposes and stores the verdict
+    per (story, article) in `attachment_check`, whatever the story's status.
+    That row is what keeps the report for the story: tracking holds it out of
+    discovery for as long as it proposes it, and this linker reads it the
+    first time the story is published, so a verdict reached while the story
+    was a candidate is not lost by the wait. A report that has since become
+    a member of any story is not commentary anywhere.
+    """
+    return list(
+        session.scalars(
+            select(Article)
+            .options(selectinload(Article.outlet))
+            .join(AttachmentCheck, AttachmentCheck.article_id == Article.id)
+            .where(
+                AttachmentCheck.story_id == story_id,
+                AttachmentCheck.relation == COMMENTARY,
+                Article.kind == ArticleKind.REPORT,
+                Article.id.notin_(select(StoryArticle.article_id)),
+            )
+        )
+    )
+
+
+def _cosine(a: Sequence[float], b: Sequence[float]) -> float:
+    norm = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
+    return sum(x * y for x, y in zip(a, b, strict=True)) / norm if norm else 0.0
+
+
+def with_placed_reports(
+    pool: list[tuple[Article, float]],
+    reports: Sequence[Article],
+    story: Story,
+    store: VectorStore,
+) -> list[tuple[Article, float]]:
+    """The candidate pool with the placed reports in it, each at its topic similarity.
+
+    Added directly rather than left to retrieval: a report on the occurrence
+    sits among the members in vector space, and on a story with thirty members
+    the neighbours each member returns are mostly other members, which the
+    candidate query skips. Its topic similarity is the highest cosine to a
+    member, the number retrieval would have reported.
+    """
+    known = {article.id for article, _ in pool}
+    member_vectors = [
+        v for m in story.story_articles if (v := store.vector_of(m.article_id)) is not None
+    ]
+    added: list[tuple[Article, float]] = []
+    for report in reports:
+        if report.id in known:
+            continue
+        vector = store.vector_of(report.id)
+        topic = (
+            max((_cosine(vector, v) for v in member_vectors), default=0.0)
+            if vector is not None
+            else 0.0
+        )
+        added.append((report, topic))
+    return [*pool, *added]
+
+
 def _select(
     session: Session,
     pool: list[tuple[Article, float]],
@@ -184,8 +259,13 @@ def _select(
     settings: Settings,
     *,
     limit: int | None,
+    placed: frozenset[uuid.UUID] = frozenset(),
 ) -> list[tuple[Article, float, float]]:
     """Take the candidates the reranker agrees share the story's subject.
+
+    ``placed`` are reports check B has already put on the story's occurrence;
+    the floors exist to propose candidates to that check, so they are scored
+    for the record and kept whatever they score.
 
     Answers with (article, topic similarity, event score) in the order the pool
     offered them, up to ``limit`` when one is given.
@@ -206,8 +286,8 @@ def _select(
     """
     considered = [
         (article, topic)
-        for article, topic in pool[: settings.commentary_rerank_max]
-        if article.id in texts
+        for index, (article, topic) in enumerate(pool)
+        if article.id in texts and (index < settings.commentary_rerank_max or article.id in placed)
     ]
     member_ids = [m for m in members if m in texts]
     if not considered or not member_ids:
@@ -226,15 +306,15 @@ def _select(
             for member in member_ids
             if (article.id, member) in forward
         }
-        if not scores:
+        if not scores and article.id not in placed:
             continue
-        event = max(scores.values())
+        event = max(scores.values(), default=0.0)
         # The floor uses the higher direction: a WOZ essay used as the query
         # scores 0.807 against a news report, while the report used as the
         # query scores the essay 0.13 (docs/ARCHITECTURE.md 4.4), and a label
         # claiming topical relevance, counted towards nothing, needs no
         # protection that strict.
-        if event < settings.commentary_event_min:
+        if event < settings.commentary_event_min and article.id not in placed:
             continue
         chosen.append((article, topic, event))
         if limit is not None and len(chosen) >= limit:
@@ -431,7 +511,12 @@ def link_commentary(
         per_member=settings.commentary_neighbours,
         topic_min=settings.commentary_topic_min,
     )
+    reports = placed_reports(session, story.id)
+    if reports:
+        pool = with_placed_reports(pool, reports, story, store)
+    placed = frozenset(r.id for r in reports)
     if occurrences is not None:
+        # The per-article caps apply to a placed report like to any link.
         pool = occurrences.eligible(story, pool)
     if texts is None:
         texts = {
@@ -473,7 +558,9 @@ def link_commentary(
         # Similarity proposes and the model decides (docs/decisions/0025).
         # Every candidate that clears the floors is asked, so that a refused
         # one leaves its slot to the next rather than to nobody.
-        proposed = _select(session, pool, texts, members, reranker, settings, limit=None)
+        proposed = _select(
+            session, pool, texts, members, reranker, settings, limit=None, placed=placed
+        )
         founders = founding_ids(story)
         anchors = sorted(
             (m.article for m in story.story_articles if m.article_id in founders),
@@ -501,7 +588,14 @@ def link_commentary(
         ]
     else:
         chosen = _select(
-            session, pool, texts, members, reranker, settings, limit=settings.commentary_per_story
+            session,
+            pool,
+            texts,
+            members,
+            reranker,
+            settings,
+            limit=settings.commentary_per_story,
+            placed=placed,
         )
 
     # A commentary list is a current classification, not an append-only log.
@@ -564,5 +658,7 @@ __all__ = [
     "candidate_window",
     "candidates",
     "link_commentary",
+    "placed_reports",
     "published_stories",
+    "with_placed_reports",
 ]

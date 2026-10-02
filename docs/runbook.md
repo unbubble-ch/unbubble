@@ -74,7 +74,7 @@ review bot's Telegram chat when it changes (`unbubble_pipeline.alert`).
 | job | schedule (Europe/Zurich) | what | lane tag |
 |---|---|---|---|
 | `ingest` | `:07` and `:37` | feeds → full text → embed → cluster → gate → commentary | `unbubble/queue=ingest` |
-| `synthesise` | `:12` | Stage 1 extraction, headline gaps, Stage 2 synthesis | `unbubble/queue=hourly` |
+| `synthesise` | hourly, in the gap after an ingest run (ticks every 5 min, `jobs.synthesis_due`) | Stage 1 extraction, headline gaps, Stage 2 synthesis | `unbubble/queue=hourly` |
 | `synthesis_backfill` | manual | the synthesis lane with a story limit and a franc ceiling | `unbubble/queue=hourly` |
 | `hourly_pipeline` | manual | everything in one run | both |
 | `retention` | `03:30` | purge full text past 30 days | — |
@@ -89,6 +89,16 @@ Each lane tag is limited to one run at a time (`dagster.yaml`,
 `tag_concurrency_limits`), and each schedule skips its tick while a run on its
 lane is in flight (`jobs.skip_while_running`). So a slow run delays the next
 tick; it never stacks runs.
+
+The synthesis tick also waits for the ingest lane. It starts at most once in
+55 minutes, never while an ingest run is in flight, and only within 12
+minutes after one finished, so it has the gap before the next ingest tick to
+itself; after two hours without a run it starts regardless. Overlapping, the
+ingest run attaches articles while drafts are being written and reviewed,
+the review refuses drafts for an older source set, and a story that grows in
+every ingest run never gets its first release
+([evaluation](evaluations/2026-10-02-story-fragmentation.md)). The tick
+history shows the reason for every skip.
 
 ---
 

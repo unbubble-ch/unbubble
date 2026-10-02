@@ -43,3 +43,4 @@ still need a decision or a verification. Each of those should end up here.
 | [0024](0024-launch-on-the-alpha-prompts.md) | The public launch writes with the private-alpha prompts; the release policy chooses only the publication gate | accepted |
 | [0025](0025-placing-by-kind.md) | Placing articles by kind: founding perspectives confirmed by check B, three stories per commentary, question-anchored debates, «Zum Thema» | accepted — merged as #57 |
 | [0026](0026-alpha-reset-by-retraction.md) | Reset the alpha by retracting the pre-stage-2 archive instead of a chronological rebuild, which a 2-day test showed too slow | accepted, applied 2026-10-02 |
+| [0027](0027-one-story-per-occurrence.md) | One story per occurrence: commentary-called reports found nothing, synthesis waits for ingest; where those reports go, and what is left | questions 1 and 6 decided by the owner 2026-10-02 and built; 2 to 5 open |

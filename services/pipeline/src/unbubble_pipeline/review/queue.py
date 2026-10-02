@@ -19,9 +19,9 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from unbubble_core.enums import StoryStatus, SynthesisStatus
+from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
 from unbubble_core.models import Story, Synthesis
-from unbubble_pipeline.synthesis.triage import llm_verdict
+from unbubble_pipeline.synthesis.triage import already_triaged, llm_verdict
 
 
 def newest_drafts(story: Story) -> dict[str, Synthesis]:
@@ -77,6 +77,26 @@ def standing_versions(story: Story) -> dict[str, Synthesis]:
         if key not in standing or synthesis.version > standing[key].version:
             standing[key] = synthesis
     return standing
+
+
+def awaiting_first_review(story: Story) -> bool:
+    """Whether a story's first release is one review away.
+
+    A candidate with no release, whose newest drafts cover every language at
+    its current sources and carry no verdict yet: exactly what
+    `triage_syntheses` reviews next, and under the alpha policy publishes.
+    Tracking defers new members of such a story by one run
+    (`tracking.hold_for_first_review`), because a member added now would make
+    the drafts describe an older source set before the review reads them.
+    Read through `newest_drafts` and `already_triaged`, so the hold and the
+    review queue cannot disagree about which drafts are waiting.
+    """
+    if story.status != StoryStatus.CANDIDATE or story.published_release_id is not None:
+        return False
+    drafts = newest_drafts(story)
+    if set(drafts) != {language.value for language in ALL_LANGUAGES}:
+        return False
+    return not already_triaged(drafts)
 
 
 def draft_fingerprint(drafts: Mapping[str, Synthesis]) -> str:

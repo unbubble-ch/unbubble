@@ -394,7 +394,21 @@ class Settings(BaseSettings):
     #: burst into two or three versions instead of six; a first synthesis is
     #: never delayed by this, and a false blind-spot claim still does not
     #: outlive a news cycle.
+    #:
+    #: This is the rule once a story has been on the page for a day. Until
+    #: 2026-10-02 it never applied to a story whose sources had grown, so a
+    #: growing story was re-written about every hour (112 of 143 re-writes of
+    #: released stories inside six hours, docs/evaluations/
+    #: 2026-10-02-story-fragmentation.md).
     resynthesis_cooldown_hours: int = 6
+    #: The cooldown during a story's first day on the page: the owner's
+    #: decision of 2026-10-02 (docs/decisions/0027). A story is reported most
+    #: densely in the hours after it breaks, and six hours would leave the
+    #: day's reactions under the morning's text.
+    resynthesis_cooldown_first_day_hours: int = 2
+    #: How long that first day is, counted from the story's first release:
+    #: the moment readers first had text that later coverage can outdate.
+    resynthesis_first_day_hours: int = 24
 
     # --- Disk and backups -------------------------------------------------------
     #: USD the models may spend in one UTC day before the LLM assets stop

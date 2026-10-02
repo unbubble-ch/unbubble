@@ -35,7 +35,7 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -285,6 +285,37 @@ def assign(
     return chosen
 
 
+def hold_for_first_review(
+    chosen: Mapping[uuid.UUID, uuid.UUID], waiting: Collection[uuid.UUID]
+) -> tuple[dict[uuid.UUID, uuid.UUID], set[uuid.UUID]]:
+    """Split attachments into those made now and those deferred to the next run.
+
+    ``waiting`` names the stories with no release yet whose complete draft set
+    for their current sources is waiting for its review. An article attached
+    to one of them now would move its ``source_revision`` under those drafts,
+    the review would find them describing an older source set, and the story
+    would be written again from the start next hour. A story that grows in
+    every ingest run never reaches its first release that way: on 2026-10-02
+    the Parmelin resignation, 31 articles from ten newsrooms, was written
+    eight times in eight hours, reviewed never, and published never, while
+    four smaller stories of the same occurrence went public
+    (docs/evaluations/2026-10-02-story-fragmentation.md).
+
+    A deferred article is held, not released to discovery: it belongs to the
+    story, and clustering it could found a second story of the same
+    occurrence. The next run attaches it, by when the review has published
+    the story or raised it.
+    """
+    kept: dict[uuid.UUID, uuid.UUID] = {}
+    deferred: set[uuid.UUID] = set()
+    for article_id, story_id in chosen.items():
+        if story_id in waiting:
+            deferred.add(article_id)
+        else:
+            kept[article_id] = story_id
+    return kept, deferred
+
+
 def cluster_attaches(
     members: Iterable[uuid.UUID],
     anchors: Iterable[uuid.UUID],
@@ -367,6 +398,7 @@ __all__ = [
     "attach_score",
     "cluster_attaches",
     "founding_ids",
+    "hold_for_first_review",
     "is_open",
     "member_span",
     "open_stories",

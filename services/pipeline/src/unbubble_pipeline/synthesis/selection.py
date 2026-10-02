@@ -10,6 +10,7 @@ between them.
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 import structlog
 from sqlalchemy import func, or_, select
@@ -18,7 +19,7 @@ from sqlalchemy.orm import Session, selectinload
 from unbubble_core.config import Settings, get_settings
 from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
 from unbubble_core.llm.pricing import peak_tariff
-from unbubble_core.models import Article, Story, StoryArticle, Synthesis
+from unbubble_core.models import Article, Story, StoryArticle, StoryRelease, Synthesis
 from unbubble_core.sources import distinct_newsrooms, is_confirmed_commentary
 
 log = structlog.get_logger(__name__)
@@ -149,7 +150,9 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
         .options(
             selectinload(Story.story_articles)
             .selectinload(StoryArticle.article)
-            .selectinload(Article.outlet)
+            .selectinload(Article.outlet),
+            # `offer` reads when the live release was made.
+            selectinload(Story.published_release),
         )
         .where(Story.id.in_(ready))
         .order_by(
@@ -170,31 +173,100 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
         )
     ).unique()
 
+    # When each story first reached readers, which sets its cooldown phase.
+    first_release: dict[uuid.UUID, datetime] = {}
+    for story_id, released in session.execute(
+        select(StoryRelease.story_id, func.min(StoryRelease.created_at)).group_by(
+            StoryRelease.story_id
+        )
+    ).all():
+        first_release[story_id] = released
+
     settings = get_settings()
-    cooldown = timedelta(hours=settings.resynthesis_cooldown_hours)
     now = datetime.now(UTC)
     chosen: list[Story] = []
     deferred = 0
     for story in candidates:
         if story.id in exhausted_ids:
             continue
-        if story.id not in delivered_ids:
-            chosen.append(story)  # never synthesised at this prompt
-        else:
-            attempted = last_attempt.get(story.id)
-            if attempted is None or now - attempted < cooldown:
-                continue
-            if outgrown(story, attempted) is None:
-                continue
-            if waits_for_off_peak(story, now, settings):
-                deferred += 1
-                continue
-            chosen.append(story)
+        decision = offer(
+            story,
+            delivered=story.id in delivered_ids,
+            last_attempt=last_attempt.get(story.id),
+            released_at=story.published_release.created_at if story.published_release else None,
+            first_released_at=first_release.get(story.id),
+            now=now,
+            settings=settings,
+        )
+        if decision == "defer":
+            deferred += 1
+        if decision != "now":
+            continue
+        chosen.append(story)
         if len(chosen) >= limit:
             break
     if deferred:
         log.info("synthesis.deferred_to_off_peak", stories=deferred)
     return chosen
+
+
+def offer(
+    story: Story,
+    *,
+    delivered: bool,
+    last_attempt: datetime | None,
+    released_at: datetime | None,
+    now: datetime,
+    settings: Settings,
+    first_released_at: datetime | None = None,
+) -> Literal["now", "skip", "defer"]:
+    """Whether one eligible story is written in this batch.
+
+    Immediately when the story has no text at this prompt yet, or nothing on
+    the page: a first synthesis is the product and waits for nothing. Every
+    other re-write -- a released story whose sources have since grown, as
+    much as a delivered one whose evidence was refreshed -- goes through the
+    cost rules: the cooldown, a change a reader could see (`outgrown`), and
+    the off-peak tariff.
+
+    The grown-sources case once skipped all three. `delivered` is keyed on
+    the story's current ``source_revision``, every new member moves that, and
+    a story that was not delivered was taken as never written: measured on
+    2026-10-02, 112 of 143 re-writes of released stories came within the six
+    hours `resynthesis_cooldown_hours` promises, 55 of them within ninety
+    minutes (docs/evaluations/2026-10-02-story-fragmentation.md).
+
+    What changed is read against the text readers have: the release, for a
+    story whose current sources have no complete text, so that a re-write the
+    guardrails rejected is tried again once the cooldown has passed; the last
+    attempt, for a delivered one.
+
+    The cooldown has two phases (decision 0027, the owner's, 2026-10-02):
+    `resynthesis_cooldown_first_day_hours` while the story's first release is
+    younger than `resynthesis_first_day_hours`, `resynthesis_cooldown_hours`
+    after that. Counted from the first release rather than from the founding
+    coverage, because the cooldown is about text readers have: a story whose
+    first release came hours after its first report, as a fast-growing one
+    does, would otherwise spend its busiest hours on the page already in the
+    slow phase.
+    """
+    if last_attempt is None or (not delivered and released_at is None):
+        return "now"
+    if now - last_attempt < cooldown(first_released_at or released_at, now, settings):
+        return "skip"
+    if outgrown(story, last_attempt if delivered or released_at is None else released_at) is None:
+        return "skip"
+    if waits_for_off_peak(story, now, settings):
+        return "defer"
+    return "now"
+
+
+def cooldown(first_released_at: datetime | None, now: datetime, settings: Settings) -> timedelta:
+    """How long a released story is left alone after a re-write: short on its first day."""
+    first_day = timedelta(hours=settings.resynthesis_first_day_hours)
+    if first_released_at is not None and now - first_released_at < first_day:
+        return timedelta(hours=settings.resynthesis_cooldown_first_day_hours)
+    return timedelta(hours=settings.resynthesis_cooldown_hours)
 
 
 def waits_for_off_peak(story: Story, now: datetime, settings: Settings) -> bool:

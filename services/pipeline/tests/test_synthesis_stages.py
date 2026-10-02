@@ -720,13 +720,10 @@ def test_coverage_breakdown_counts_commentary_as_a_region_present() -> None:
     assert regions(lines)["it"][0] == "1"
 
 
-def test_coverage_breakdown_ignores_a_report_provisionally_linked_as_commentary() -> None:
-    """Topical retrieval may nominate a report, but it cannot change synthesis
-    evidence: only a perspective is commentary (decision 0023).
-    """
+def _covered_with_commentary(kind: ArticleKind) -> tuple[list[str], set[str]]:
     srf = _outlet("srf-news", newsroom="srf", language=Language.DE)
     rts = _member(_outlet("rts-info", newsroom="rts", language=Language.FR))
-    rts.article.kind = ArticleKind.REPORT
+    rts.article.kind = kind
 
     class FakeStory:
         pass
@@ -734,11 +731,23 @@ def test_coverage_breakdown_ignores_a_report_provisionally_linked_as_commentary(
     fake = FakeStory()
     fake.story_articles = [_member(srf)]  # type: ignore[attr-defined]
     fake.commentary = [rts]  # type: ignore[attr-defined]
+    return coverage_breakdown(fake)  # type: ignore[arg-type]
 
-    lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
 
+def test_coverage_breakdown_ignores_a_discard_linked_as_commentary() -> None:
+    """A link to something comparable with nothing is no evidence for the
+    synthesis (decision 0023)."""
+    lines, covered = _covered_with_commentary(ArticleKind.DISCARD)
     assert covered == {"de"}
     assert regions(lines)["fr"] == ("0", None)
+
+
+def test_coverage_breakdown_counts_a_report_linked_as_commentary() -> None:
+    """The linker admits a report only where check B placed it on the story's
+    occurrence as commentary (decision 0027), and the page shows it, so the
+    region it comes from is covered."""
+    _lines, covered = _covered_with_commentary(ArticleKind.REPORT)
+    assert covered == {"de", "fr"}
 
 
 class TestOffPeakDeferral:

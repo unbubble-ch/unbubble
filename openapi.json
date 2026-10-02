@@ -3933,8 +3933,16 @@
             "title": "Quote Max Words",
             "type": "integer"
           },
+          "resynthesis_cooldown_first_day_hours": {
+            "title": "Resynthesis Cooldown First Day Hours",
+            "type": "integer"
+          },
           "resynthesis_cooldown_hours": {
             "title": "Resynthesis Cooldown Hours",
+            "type": "integer"
+          },
+          "resynthesis_first_day_hours": {
+            "title": "Resynthesis First Day Hours",
             "type": "integer"
           },
           "revision_rounds": {
@@ -3954,6 +3962,8 @@
           "batch_size",
           "story_concurrency",
           "resynthesis_cooldown_hours",
+          "resynthesis_cooldown_first_day_hours",
+          "resynthesis_first_day_hours",
           "revision_rounds",
           "quote_max_words",
           "daily_spend_cap_usd"

@@ -10,6 +10,7 @@ they just approved.
 from unbubble_pipeline.review.actions import approve_story, reject_story, unpublish_story
 from unbubble_pipeline.review.queue import (
     QueueEntry,
+    awaiting_first_review,
     draft_fingerprint,
     newest_drafts,
     review_queue,
@@ -19,6 +20,7 @@ from unbubble_pipeline.review.queue import (
 __all__ = [
     "QueueEntry",
     "approve_story",
+    "awaiting_first_review",
     "draft_fingerprint",
     "newest_drafts",
     "reject_story",

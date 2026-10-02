@@ -14,6 +14,7 @@ product is named after.
 
 import uuid
 from collections import defaultdict
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -22,7 +23,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings, get_settings
-from unbubble_core.enums import ArticleKind, StoryKind
+from unbubble_core.enums import ArticleKind, StoryKind, StoryStatus
 from unbubble_core.llm.client import LlmClient
 from unbubble_core.models import (
     Article,
@@ -35,6 +36,8 @@ from unbubble_core.models import (
     StoryCommentary,
     StoryRelease,
     StoryReleaseSource,
+    Synthesis,
+    SynthesisReview,
 )
 from unbubble_core.ratings import bucket_of, title_head
 from unbubble_core.rerank import Reranker, RerankerUnavailableError
@@ -91,6 +94,7 @@ from unbubble_pipeline.clustering.tracking import (
     TRACKABLE,
     assign,
     cluster_attaches,
+    hold_for_first_review,
     open_stories,
     pairs_to_score,
     propose,
@@ -102,6 +106,7 @@ from unbubble_pipeline.resources import (
     RerankerResource,
     VectorStoreResource,
 )
+from unbubble_pipeline.review.queue import awaiting_first_review
 
 GROUP = "clustering"
 RETRY = RetryPolicy(max_retries=2, delay=30)
@@ -259,6 +264,45 @@ def syndication_detect(
     )
 
 
+def _awaiting_first_review(
+    session: Session, stories: Sequence[Story], story_ids: set[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Which of these stories have a first release one review away.
+
+    Only candidates without a release can qualify, so only they are read, and
+    only the columns `review.awaiting_first_review` looks at: a synthesis row
+    carries its whole input snapshot, and every open story's history of them
+    is far more than this question needs.
+    """
+    unreleased = [
+        s.id
+        for s in stories
+        if s.id in story_ids
+        and s.status == StoryStatus.CANDIDATE
+        and s.published_release_id is None
+    ]
+    if not unreleased:
+        return set()
+    rows = session.scalars(
+        select(Story)
+        .options(
+            selectinload(Story.syntheses)
+            .load_only(
+                Synthesis.id,
+                Synthesis.story_id,
+                Synthesis.language,
+                Synthesis.version,
+                Synthesis.source_revision,
+                Synthesis.status,
+            )
+            .selectinload(Synthesis.reviews)
+            .load_only(SynthesisReview.id, SynthesisReview.synthesis_id, SynthesisReview.reviewer)
+        )
+        .where(Story.id.in_(unreleased))
+    )
+    return {story.id for story in rows if awaiting_first_review(story)}
+
+
 def _track(
     session: Session,
     store: VectorStore,
@@ -284,8 +328,10 @@ def _track(
 
     With `tracking_attachment_check` the model then names each proposed
     article's relation to the story, and only the same occurrence attaches
-    (`clustering.confirm`). The third value returned is what it could not
-    judge this run, which the caller keeps out of discovery.
+    (`clustering.confirm`). The third value returned is what the caller keeps
+    out of discovery this run: what the model could not judge, what it placed
+    on a story's occurrence as commentary, and what waits one run to join a
+    story whose first release is under review.
     """
     # Only a story whose newest member is recent can be open, and membership
     # moves `last_activity_at` no earlier than that member's publication, so
@@ -404,9 +450,23 @@ def _track(
         stats["attachment_held"] = len(outcome.held)
         for relation, count in outcome.relations.items():
             stats[f"attachment_{relation}"] = count
-        chosen, held = outcome.kept, outcome.held
+        # A report the model calls commentary on a running story's occurrence
+        # has, by that verdict, no occurrence of its own, so it cannot found
+        # one either. Released to discovery it did exactly that: on
+        # 2026-10-02 every founding report of the four duplicate Parmelin
+        # stories had been called commentary on the open one minutes before,
+        # and the perspectives found beside it lifted it over the gate
+        # (docs/evaluations/2026-10-02-story-fragmentation.md). The verdict is
+        # stored, so the next run reads it again without a call.
+        stats["commentary_kept_from_discovery"] = len(outcome.commentary)
+        chosen, held = outcome.kept, outcome.held | set(outcome.commentary)
 
     rows = {story.id: story for story in stories}
+    chosen, deferred = hold_for_first_review(
+        chosen, _awaiting_first_review(session, stories, set(chosen.values()))
+    )
+    stats["deferred_for_first_review"] = len(deferred)
+    held |= deferred
     members_of = {story.id: [link.article for link in story.story_articles] for story in stories}
     gained: dict[uuid.UUID, list[Article]] = defaultdict(list)
     for article_id, story_id in chosen.items():
@@ -560,13 +620,27 @@ def cluster_stories(
             tracking["attached"],
         )
 
-        # Discovery runs over what no story took, less what the attachment
-        # check could not judge this run: clustering one of those could found
-        # a second story about the event an open story already covers.
+        # Discovery runs over what no story took, less what tracking held:
+        # clustering any of those could found a second story about the
+        # occurrence an open story already covers. A report linked as
+        # commentary has its place too, and keeps it once its story closes
+        # and tracking stops proposing it (docs/decisions/0027).
+        linked_reports = {
+            row[0]
+            for row in session.execute(
+                select(StoryCommentary.article_id)
+                .join(Article, Article.id == StoryCommentary.article_id)
+                .where(Article.kind == ArticleKind.REPORT)
+                .distinct()
+            )
+        }
         by_id = {
             a_id: a
             for a_id, a in primaries.items()
-            if a_id in placeable and a_id not in in_a_story and a_id not in held
+            if a_id in placeable
+            and a_id not in in_a_story
+            and a_id not in held
+            and a_id not in linked_reports
         }
         pool_vectors = {a_id: vectors[a_id] for a_id in by_id if a_id in vectors}
         context.log.info(
@@ -825,7 +899,11 @@ def story_gate(
         ).all()
         # Largest first, so a burst's biggest fragment founds the story and the
         # smaller ones are tested against it rather than the other way round.
-        clusters = sorted(clusters, key=lambda c: -len(c.members))
+        # A cluster row that founded a story outlives its members, which
+        # `cluster_stories` deletes every run; read as a cluster here, each
+        # of them counted as `no_report`: 1,371 such rows on 2026-10-02 put
+        # that counter at about 1,430 a run, against 496 clusters formed.
+        clusters = sorted((c for c in clusters if c.members), key=lambda c: -len(c.members))
 
         vectors = fetch_vectors(
             store, [m.article_id for cluster in clusters for m in cluster.members]

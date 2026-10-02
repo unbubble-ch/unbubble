@@ -155,6 +155,8 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             batch_size=settings.synthesis_batch_size,
             story_concurrency=settings.synthesis_story_concurrency,
             resynthesis_cooldown_hours=settings.resynthesis_cooldown_hours,
+            resynthesis_cooldown_first_day_hours=settings.resynthesis_cooldown_first_day_hours,
+            resynthesis_first_day_hours=settings.resynthesis_first_day_hours,
             revision_rounds=settings.review_revision_rounds,
             quote_max_words=settings.quote_max_words,
             daily_spend_cap_usd=settings.llm_daily_spend_cap_usd,
