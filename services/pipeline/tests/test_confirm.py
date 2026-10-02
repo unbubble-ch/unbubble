@@ -349,6 +349,20 @@ def test_the_founding_check_asks_check_b_of_the_reports_and_keys_on_them(
     assert insert.compile().params["founders_key_m0"] == confirm.member_key(r.id for r in reports)
 
 
+def test_a_founding_check_without_reports_asks_nothing() -> None:
+    """Check A can leave a part of perspectives alone; there is nothing to anchor on.
+
+    On production (2026-10-02) such a part reached this function and failed
+    story_gate with an IndexError on the empty anchors.
+    """
+    client = Mock()
+    got = confirm.check_founding(
+        Mock(), client, SETTINGS, reports=[], perspectives=[_article("Kommentar")]
+    )
+    assert got == {}
+    client.structured.assert_not_called()
+
+
 def test_a_founding_check_without_perspectives_costs_nothing() -> None:
     client = Mock()
     assert (

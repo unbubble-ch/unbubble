@@ -493,7 +493,9 @@ def check_founding(
     the cluster re-forming next hour finds the answer. None if the model
     could not say; the caller then founds nothing from the cluster this run.
     """
-    if not perspectives:
+    if not perspectives or not reports:
+        # Without a report there is no occurrence to relate a perspective to;
+        # the caller founds nothing from such a cluster either way.
         return {}
     key = member_key(a.id for a in reports)
     known = {

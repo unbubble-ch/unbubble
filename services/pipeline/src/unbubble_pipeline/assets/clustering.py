@@ -974,6 +974,11 @@ def story_gate(
                 # them counts only when the model places it on their
                 # occurrence (docs/decisions/0023).
                 part_kinds = by_kind(part)
+                if not part_kinds.reports:
+                    # Check A can leave a part of perspectives alone. It has
+                    # no occurrence to anchor a check on, and none to found.
+                    held["event_check_no_report"] += 1
+                    continue
                 relations: dict[uuid.UUID, str] | None = None
                 if part_kinds.perspectives and settings.tracking_attachment_check:
                     founding_checks += 1

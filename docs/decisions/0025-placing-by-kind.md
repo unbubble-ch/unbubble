@@ -1,8 +1,8 @@
 # 0025 — Placing articles by kind: what stage 2 had to decide
 
 Date: 2026-09-30
-Status: proposed — built on branch `article-kind-stage2`; merging it switches
-placement by kind on, because there is no switch.
+Status: accepted. Merged as #57 and live since 2026-10-01; the first production
+run after its fix (#58) placed articles as measured here.
 
 Builds stage 2 of [0023](0023-article-kind.md) on the owner's rules of
 2026-09-30 (reports found and grow stories; perspectives become commentary

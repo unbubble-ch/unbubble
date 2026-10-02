@@ -41,4 +41,5 @@ still need a decision or a verification. Each of those should end up here.
 | [0022](0022-confirm-membership.md) | A language model confirms story membership; short-cycle reactions are members | proposed — implemented behind two settings, off |
 | [0023](0023-article-kind.md) | Every article gets a kind: report, perspective or discard; only reports found stories, perspectives link and debate, discard goes nowhere | stage 1 accepted; stage 2 built, see 0025 |
 | [0024](0024-launch-on-the-alpha-prompts.md) | The public launch writes with the private-alpha prompts; the release policy chooses only the publication gate | accepted |
-| [0025](0025-placing-by-kind.md) | Placing articles by kind: founding perspectives confirmed by check B, three stories per commentary, question-anchored debates, «Zum Thema» | proposed — built on `article-kind-stage2` |
+| [0025](0025-placing-by-kind.md) | Placing articles by kind: founding perspectives confirmed by check B, three stories per commentary, question-anchored debates, «Zum Thema» | accepted — merged as #57 |
+| [0026](0026-alpha-reset-by-retraction.md) | Reset the alpha by retracting the pre-stage-2 archive instead of a chronological rebuild, which a 2-day test showed too slow | accepted, applied 2026-10-02 |
