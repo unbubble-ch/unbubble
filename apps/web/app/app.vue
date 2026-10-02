@@ -141,6 +141,8 @@ useReadMarks()
 
 <template>
   <UApp>
+    <!-- The region maps' geometry, once per page; see RegionMapShapes. -->
+    <RegionMapShapes />
     <div class="min-h-screen bg-paper">
       <div class="mx-auto max-w-[1160px] px-5 sm:px-8">
         <!-- Masthead. The wordmark is the one place the serif is used for

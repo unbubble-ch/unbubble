@@ -42,8 +42,6 @@ const props = defineProps<{
 const size = computed(() => props.size ?? 56)
 const height = computed(() => Math.round(size.value * (regions.height / regions.width)))
 
-const shape = regions.paths as Record<string, string>
-
 /** Light to dark. Step 0 is "no newsroom here reported it". */
 const STEPS = [
   'var(--color-hairline)',
@@ -115,7 +113,6 @@ const { t } = useI18n()
 const paths = computed(() =>
   LANGUAGES.map(code => ({
     code,
-    d: shape[code] ?? '',
     covering: covering(code),
     tracked: props.tracked?.[code] ?? 0
   }))
@@ -147,30 +144,29 @@ const paths = computed(() =>
            independently, so their shared borders can disagree by a fraction of a
            unit; over this base such a gap shows a neutral tone instead of a white
            crack through the middle of the country. -->
-      <path
-        :d="shape.country"
+      <use
+        :href="`#${regionShapeId('country')}`"
         :fill="baseTone"
-        fill-rule="evenodd"
       />
       <!-- The seam is drawn in the surface colour, because the regions must stay
            distinguishable even when all three carry the same tone — otherwise a
            story covered everywhere reads as one undivided shape and the point of
            the map is lost. non-scaling-stroke keeps it one hairline wide whether
-           this renders at 36px in a tile or 180px on a story page. -->
-      <path
+           this renders at 36px in a tile or 180px on a story page. The
+           geometry, with the stroke join and non-scaling-stroke, is written
+           once per page by RegionMapShapes; each map only references it with
+           its own fills. -->
+      <use
         v-for="region in paths"
         :key="region.code"
-        :d="region.d"
+        :href="`#${regionShapeId(region.code)}`"
         :fill="tone(region.code)"
-        fill-rule="evenodd"
         :stroke="onDark ? 'var(--color-ink-950)' : 'var(--color-surface)'"
         stroke-width="0.9"
-        stroke-linejoin="round"
-        vector-effect="non-scaling-stroke"
         @mouseenter="hovered = region.code"
       >
         <title>{{ $t('coverage.region_' + region.code) }}</title>
-      </path>
+      </use>
     </svg>
   </span>
 </template>
