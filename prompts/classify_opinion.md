@@ -29,6 +29,31 @@ a service piece and a "was wir wissen" summary are reports. A satirical or
 polemical *tone* alone does not make a report an opinion piece; arguing a
 position in the newsroom's or author's own voice does.
 
+**Review** (`is_opinion: false`, `genre: "review"`): a critic's verdict on
+one work or venue -- a film, series, book, album, concert, game, play,
+exhibition or restaurant. Reviews are a genre of their own, not «Meinung»,
+even though the critic judges in their own voice and the verdict is the
+point: the mark tells a reader that a newsroom takes a position on a public
+question, and a star rating takes none. Labels such as "Kritik",
+"Filmkritik", "Rezension", "Critique", "Recensione", star or point ratings,
+or a culture or food section in the address are evidence of a review. In
+German, "Kritik an …" (criticism of a person or decision) is not that label.
+
+Tell a review from opinion by what is being judged:
+- A critic rating a new film is a review; a column arguing that the
+  federal film subsidy should be cut is opinion, even when it names films.
+- A restaurant critique is a review; a commentary on a canton's
+  hospitality law is opinion.
+- A theatre review of one production is a review; an essay demanding that
+  a city theatre lose its subsidy is opinion.
+- A review that, in passing, calls a book timely is still a review; a piece
+  that uses a book as the occasion to argue about a public question in its
+  own voice is opinion.
+
+Tell a review from a report by whether anything is rated: news about a work
+-- a premiere, an award, sales figures, an interview with its author -- is a
+report.
+
 ## Rules
 
 1. Judge the piece in front of you, not the newsroom. A newsroom known for

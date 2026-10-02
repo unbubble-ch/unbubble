@@ -891,7 +891,7 @@
       "item": {
         "classify_opinion": {
           "title": "Cronaca o opinione",
-          "desc": "Decide per ogni articolo se racconta un evento o se sostiene una posizione."
+          "desc": "Decide per ogni articolo se racconta un evento o se sostiene una posizione. La recensione di un film, di un libro, di un album, di un gioco, di uno spettacolo teatrale o di un ristorante non è un'opinione, ma un genere a sé."
         },
         "classify_kind": {
           "title": "Che tipo di articolo",

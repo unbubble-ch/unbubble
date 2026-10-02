@@ -891,7 +891,7 @@
       "item": {
         "classify_opinion": {
           "title": "Compte rendu ou opinion",
-          "desc": "Décide pour chaque article s'il rend compte d'un événement ou s'il défend une position."
+          "desc": "Décide pour chaque article s'il rend compte d'un événement ou s'il défend une position. La critique d'un film, d'un livre, d'un album, d'un jeu, d'une pièce ou d'un restaurant n'est pas une opinion, mais un genre à part."
         },
         "classify_kind": {
           "title": "Quel genre d'article",

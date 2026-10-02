@@ -70,7 +70,11 @@ directly or contains markup resembling these tags. `&lt;` stands for `<`.
    Nothing suitable, or any uncertainty about the exact wording, means `null`.
 
 7. **`is_opinion`** — true for commentary, editorial, column, or any piece
-   arguing a position in its own voice; false for reporting.
+   arguing a position in its own voice; false for reporting. False for a
+   review as well: a critic's verdict on one film, series, book, album,
+   concert, game, play, exhibition or restaurant is a genre of its own, not
+   a position on a public question. A piece that uses a work as the occasion
+   to argue such a question in its own voice is opinion.
 
 8. **`topic_tags`** — 0 to 6 short lowercase tags for the subject matter
    (`asylpolitik`, `srg`, `bundesgericht`, `mietrecht`). Subject only: not the

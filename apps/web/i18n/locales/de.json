@@ -891,7 +891,7 @@
       "item": {
         "classify_opinion": {
           "title": "Bericht oder Meinung",
-          "desc": "Entscheidet für jeden Artikel, ob er über ein Ereignis berichtet oder eine Haltung vertritt."
+          "desc": "Entscheidet für jeden Artikel, ob er über ein Ereignis berichtet oder eine Haltung vertritt. Eine Kritik eines Films, Buchs, Albums, Spiels, Theaterstücks oder Restaurants ist keine Meinung, sondern eine eigene Gattung."
         },
         "classify_kind": {
           "title": "Welche Art von Artikel",
