@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from unbubble_core.schemas import DisplaySchema, StorySummary
+from unbubble_core.schemas import CardOutlet, DisplaySchema, StoryCard
 
 __all__ = ["Health", "HomePage", "Section"]
 
@@ -19,7 +19,7 @@ class Section(DisplaySchema):
     """A titled list of stories, plus why these stories are in it."""
 
     key: str
-    stories: list[StorySummary] = []
+    stories: list[StoryCard] = []
     #: Populated only for sections that depend on fög ratings, so the UI can say
     #: what the claim rests on instead of implying completeness.
     rated_newsrooms: int | None = None
@@ -47,8 +47,13 @@ class HomePage(DisplaySchema):
 
     #: The single most relevant story, rendered as the hero and excluded from
     #: every section below so it is never shown twice.
-    lead: StorySummary | None = None
+    lead: StoryCard | None = None
     sections: list[Section] = []
+    #: Every outlet a card on this page names (`StoryCard.outlet_slugs`), once.
+    #: Served beside the cards rather than inside each: the same outlets recur
+    #: on almost every card, and repeating them per card was 650 of the page's
+    #: 670 KB on 2026-10-02.
+    outlets: list[CardOutlet] = []
     #: How many of each balance class the page is showing. Surfaced rather than
     #: kept internal: the whole reason `select` round-robins is that publication
     #: volume must not become editorial weighting, and a number the reader can

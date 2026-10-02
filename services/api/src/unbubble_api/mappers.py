@@ -19,17 +19,21 @@ from collections.abc import Mapping
 from unbubble_api.coverage import describe
 from unbubble_api.queries import release, released_sources
 from unbubble_core.config import Settings
-from unbubble_core.enums import Language
+from unbubble_core.enums import Language, RatingDimension
 from unbubble_core.frontpage import active_at
 from unbubble_core.headlines import is_usable as is_usable_headline
 from unbubble_core.models import Article, Outlet, Story, StoryReleaseSource, Synthesis
 from unbubble_core.ratings import bucket_of
 from unbubble_core.schemas import (
     ArticleTeaser,
+    CardCoverage,
+    CardOutlet,
     NewsroomRead,
+    NewsroomRef,
     OutletRead,
     Perspective,
     PreviewImage,
+    StoryCard,
     StoryCommentaryRead,
     StorySource,
     StorySummary,
@@ -40,9 +44,12 @@ from unbubble_core.sources import SourceGroup, count_articles, group_sources
 __all__ = [
     "SUMMARY_CHARS",
     "article_teaser",
+    "card_outlet",
+    "card_outlets",
     "fallback_title",
     "outlet_fields",
     "outlet_read",
+    "story_card",
     "story_commentary",
     "story_source",
     "story_summary",
@@ -246,6 +253,62 @@ def story_summary(
         coverage=describe(covering, settings, tracked, unique_perspective=alone),
         preview_image=_preview(covering, settings),
     )
+
+
+def story_card(summary: StorySummary) -> StoryCard:
+    """The card a list shows, cut from the summary rather than built beside it.
+
+    Built from the one `StorySummary` the ranking already read, so the card's
+    title, counts and coverage are the summary's by construction; a second
+    mapper from the rows would be a second place to count newsrooms.
+    """
+    coverage = summary.coverage
+    return StoryCard(
+        id=summary.id,
+        slug=summary.slug,
+        kind=summary.kind,
+        title=summary.title,
+        summary=summary.summary,
+        article_count=summary.article_count,
+        newsroom_count=summary.newsroom_count,
+        unique_perspective=summary.unique_perspective,
+        first_published_at=summary.first_published_at,
+        last_activity_at=summary.last_activity_at,
+        active_at=summary.active_at,
+        outlet_slugs=[outlet.slug for outlet in summary.outlets],
+        coverage=CardCoverage(
+            flags=coverage.flags,
+            by_language=coverage.by_language,
+            newsrooms_tracked=coverage.newsrooms_tracked,
+        ),
+        preview_image=summary.preview_image,
+    )
+
+
+def card_outlet(outlet: OutletRead) -> CardOutlet:
+    """An outlet as a card draws it: identity, newsroom key, and the lean study."""
+    return CardOutlet(
+        id=outlet.id,
+        name=outlet.name,
+        slug=outlet.slug,
+        language=outlet.language,
+        favicon_url=outlet.favicon_url,
+        newsroom=NewsroomRef(id=outlet.newsroom.id),
+        ratings=[r for r in outlet.ratings if r.dimension == RatingDimension.LEFT_RIGHT],
+        lean=outlet.lean,
+        lean_left_max=outlet.lean_left_max,
+        lean_right_min=outlet.lean_right_min,
+    )
+
+
+def card_outlets(summaries: list[StorySummary]) -> list[CardOutlet]:
+    """Every outlet the given cards name, once, in order of first appearance."""
+    seen: dict[str, CardOutlet] = {}
+    for summary in summaries:
+        for outlet in summary.outlets:
+            if outlet.slug not in seen:
+                seen[outlet.slug] = card_outlet(outlet)
+    return list(seen.values())
 
 
 def synthesis_read(synthesis: Synthesis) -> SynthesisRead:

@@ -29,7 +29,14 @@ export default defineNuxtConfig({
       '/it/story/**': { swr: 300 },
       '/de/outlet/**': { swr: 3600 },
       '/fr/outlet/**': { swr: 3600 },
-      '/it/outlet/**': { swr: 3600 }
+      '/it/outlet/**': { swr: 3600 },
+      // An hour, because that is how often its counts are taken
+      // (`methodology_report_refresh`, :50 every hour) and the page prints the
+      // time they were taken. Uncached, every view re-rendered the paper and
+      // its two figures from scratch, about 1.3 s locally on 2026-10-02.
+      '/de/methodik': { swr: 3600 },
+      '/fr/methodik': { swr: 3600 },
+      '/it/methodik': { swr: 3600 }
     }
   },
 

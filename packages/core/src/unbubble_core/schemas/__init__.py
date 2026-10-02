@@ -22,10 +22,14 @@ from unbubble_core.schemas.media import (
 )
 from unbubble_core.schemas.story import (
     ArticleTeaser,
+    CardCoverage,
+    CardOutlet,
     Coverage,
     LeanBucket,
+    NewsroomRef,
     Perspective,
     PreviewImage,
+    StoryCard,
     StoryCommentaryRead,
     StoryDetail,
     StorySource,
@@ -36,12 +40,15 @@ from unbubble_core.schemas.story import (
 
 __all__ = [
     "ArticleTeaser",
+    "CardCoverage",
+    "CardOutlet",
     "Citation",
     "Coverage",
     "DisplaySchema",
     "I18nString",
     "LeanBucket",
     "NewsroomRead",
+    "NewsroomRef",
     "OutletDetail",
     "OutletRead",
     "OwnerRead",
@@ -51,6 +58,7 @@ __all__ = [
     "PublisherDetail",
     "PublisherNewsroom",
     "RatingRead",
+    "StoryCard",
     "StoryCommentaryRead",
     "StoryDetail",
     "StorySource",

@@ -400,6 +400,117 @@
         "title": "Cadence",
         "type": "string"
       },
+      "CardCoverage": {
+        "additionalProperties": false,
+        "description": "The part of `Coverage` a card draws: the region map and the gap marks.\n\nThe lean buckets are not here because the card's tally is drawn from the\noutlets themselves, one dot per newsroom, which is what keeps the number\nprinted beside the dots equal to the dots.",
+        "properties": {
+          "by_language": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "By Language",
+            "type": "object"
+          },
+          "flags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "newsrooms_tracked": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Newsrooms Tracked",
+            "type": "object"
+          }
+        },
+        "title": "CardCoverage",
+        "type": "object"
+      },
+      "CardOutlet": {
+        "additionalProperties": false,
+        "description": "An outlet as a story card draws it: a name, a dot on the tally, a click.\n\n`OutletRead` rides along on the story page, where its Wikipedia summary,\nlogo, owner and quality detail are read. A card reads none of them, and\nserving the full shape for every outlet on every card made the front page\n670 KB, 650 KB of it outlets (docs/evaluations/\n2026-10-02-frontpage-payload-and-methodology.md).\n\nThe left-right rating stays whole, citation included: the dot's position is\nthe study's number, and a number never travels without the study that\nmeasured it (`RatingRead`). Every other rating is left out because no card\nshows it.",
+        "properties": {
+          "favicon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Favicon Url"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "lean": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "centre",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lean"
+          },
+          "lean_left_max": {
+            "title": "Lean Left Max",
+            "type": "number"
+          },
+          "lean_right_min": {
+            "title": "Lean Right Min",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "newsroom": {
+            "$ref": "#/components/schemas/NewsroomRef"
+          },
+          "ratings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RatingRead"
+            },
+            "title": "Ratings",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "language",
+          "newsroom",
+          "lean_left_max",
+          "lean_right_min"
+        ],
+        "title": "CardOutlet",
+        "type": "object"
+      },
       "Citation": {
         "additionalProperties": false,
         "description": "Provenance for a rating. Rendered in the tooltip next to every badge.",
@@ -574,7 +685,7 @@
       },
       "CorpusStats": {
         "additionalProperties": false,
-        "description": "The corpus right now, and what arrived in the last 24 hours.",
+        "description": "The corpus when the figures were taken, and what arrived in the 24 hours before.",
         "properties": {
           "articles_last_24h": {
             "default": 0,
@@ -695,7 +806,7 @@
       },
       "CostStats": {
         "additionalProperties": false,
-        "description": "What the models have cost, over the window and today.",
+        "description": "What the models have cost, over the window and on the day the figures were taken.",
         "properties": {
           "by_purpose": {
             "default": [],
@@ -1312,12 +1423,20 @@
           "lead": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/StorySummary"
+                "$ref": "#/components/schemas/StoryCard"
               },
               {
                 "type": "null"
               }
             ]
+          },
+          "outlets": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CardOutlet"
+            },
+            "title": "Outlets",
+            "type": "array"
           },
           "sections": {
             "default": [],
@@ -1532,7 +1651,7 @@
       },
       "MethodologyReport": {
         "additionalProperties": false,
-        "description": "Everything the methodology page needs, live.",
+        "description": "Everything the methodology page needs.\n\n`parameters` is the configuration of the process answering this request.\nThe four count groups are the latest stored set, and `generated_at` is when\nthat set was taken -- not when this response was built -- so the date the\npage prints is the date the numbers are true for.",
         "properties": {
           "corpus": {
             "$ref": "#/components/schemas/CorpusStats",
@@ -1678,6 +1797,22 @@
           "owner"
         ],
         "title": "NewsroomRead",
+        "type": "object"
+      },
+      "NewsroomRef": {
+        "additionalProperties": false,
+        "description": "Which newsroom a masthead belongs to, and nothing else about it.\n\nThe card draws one dot per newsroom, so it needs the key that collapses\nBlick and Blick Romandie into one; the owner, the city and the editor are\nthe outlet page's business.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "NewsroomRef",
         "type": "object"
       },
       "OutletClicks": {
@@ -2349,12 +2484,12 @@
         "title": "OwnershipType",
         "type": "string"
       },
-      "Page_StorySummary_": {
+      "Page_StoryCard_": {
         "additionalProperties": false,
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/StorySummary"
+              "$ref": "#/components/schemas/StoryCard"
             },
             "title": "Items",
             "type": "array"
@@ -2378,7 +2513,7 @@
           "limit",
           "offset"
         ],
-        "title": "Page[StorySummary]",
+        "title": "Page[StoryCard]",
         "type": "object"
       },
       "PairRelationship": {
@@ -2877,7 +3012,7 @@
           "stories": {
             "default": [],
             "items": {
-              "$ref": "#/components/schemas/StorySummary"
+              "$ref": "#/components/schemas/StoryCard"
             },
             "title": "Stories",
             "type": "array"
@@ -3186,6 +3321,124 @@
           "computed_at"
         ],
         "title": "StatsPeriod",
+        "type": "object"
+      },
+      "StoryCard": {
+        "additionalProperties": false,
+        "description": "A story as a list shows it: the front page and the feed.\n\nExactly what a card renders or links with, and nothing it does not, which\nis the whole reason it exists beside `StorySummary` (which the ranking\nreads and the story page extends). The fields are copied from that one\nsummary, so a card cannot count or title a story differently from the page\nit links to; `newsroom_count` in particular is still `group_sources()`'s.\n\n`outlet_slugs` names the covering outlets in coverage order. Their shapes\nare served once per response where a page needs them (`HomePage.outlets`)\nor from `/v1/outlets`, because the same thirty-odd outlets appear on\nalmost every card and repeating each one per card was most of the page.",
+        "properties": {
+          "active_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active At"
+          },
+          "article_count": {
+            "title": "Article Count",
+            "type": "integer"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/CardCoverage",
+            "default": {
+              "by_language": {},
+              "flags": [],
+              "newsrooms_tracked": {}
+            }
+          },
+          "first_published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Published At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StoryKind",
+            "default": "event"
+          },
+          "last_activity_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity At"
+          },
+          "newsroom_count": {
+            "title": "Newsroom Count",
+            "type": "integer"
+          },
+          "outlet_slugs": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Outlet Slugs",
+            "type": "array"
+          },
+          "preview_image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviewImage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unique_perspective": {
+            "default": false,
+            "title": "Unique Perspective",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "article_count",
+          "newsroom_count"
+        ],
+        "title": "StoryCard",
         "type": "object"
       },
       "StoryCommentaryRead": {
@@ -3570,165 +3823,6 @@
         ],
         "title": "StoryStatus",
         "type": "string"
-      },
-      "StorySummary": {
-        "additionalProperties": false,
-        "description": "Feed item. The default feed shows the whole country, not one language.",
-        "properties": {
-          "active_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Active At"
-          },
-          "article_count": {
-            "title": "Article Count",
-            "type": "integer"
-          },
-          "coverage": {
-            "$ref": "#/components/schemas/Coverage",
-            "default": {
-              "by_language": {},
-              "centre": {
-                "newsrooms": 0,
-                "outlets": []
-              },
-              "centre_share": 0,
-              "flags": [],
-              "left": {
-                "newsrooms": 0,
-                "outlets": []
-              },
-              "left_share": 0,
-              "newsrooms_tracked": {},
-              "private_newsrooms": 0,
-              "public_newsrooms": 0,
-              "right": {
-                "newsrooms": 0,
-                "outlets": []
-              },
-              "right_share": 0,
-              "unrated": {
-                "newsrooms": 0,
-                "outlets": []
-              }
-            }
-          },
-          "first_published_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "First Published At"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/StoryKind",
-            "default": "event"
-          },
-          "language_coverage": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Language Coverage",
-            "type": "array"
-          },
-          "last_activity_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Activity At"
-          },
-          "newsroom_count": {
-            "title": "Newsroom Count",
-            "type": "integer"
-          },
-          "outlets": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/OutletRead"
-            },
-            "title": "Outlets",
-            "type": "array"
-          },
-          "preview_image": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PreviewImage"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "slug": {
-            "title": "Slug",
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/StoryStatus"
-          },
-          "summary": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Summary"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "topic_tags": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "Topic Tags",
-            "type": "array"
-          },
-          "unique_perspective": {
-            "default": false,
-            "title": "Unique Perspective",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "status",
-          "title",
-          "article_count",
-          "newsroom_count"
-        ],
-        "title": "StorySummary",
-        "type": "object"
       },
       "StoryTrackingParameters": {
         "additionalProperties": false,
@@ -4337,21 +4431,8 @@
     },
     "/v1/methodology": {
       "get": {
+        "description": "The running configuration, and the counts the pipeline last took.\n\nThe counts are read, not computed: `methodology_report_refresh` takes them\nonce an hour (`unbubble_core.methodology`). Counting them here cost about\ntwo seconds per request on 2026-10-02, most of it parsing every validation\nreport of the last 30 days, for figures that move by the hour.\n\nA 503 rather than zeros before the first run: a page printing \"0 stories,\n0 syntheses checked\" would state something false with every appearance of\nbeing measured.",
         "operationId": "get_methodology_report",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "window_days",
-            "required": false,
-            "schema": {
-              "default": 30,
-              "maximum": 90,
-              "minimum": 1,
-              "title": "Window Days",
-              "type": "integer"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -4363,18 +4444,18 @@
             },
             "description": "Successful Response"
           },
-          "422": {
+          "503": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ErrorDetail"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "The pipeline has not stored a set of figures yet."
           }
         },
-        "summary": "Live numbers behind the methodology page",
+        "summary": "The numbers behind the methodology page",
         "tags": [
           "methodology"
         ]
@@ -4653,7 +4734,7 @@
     },
     "/v1/stories": {
       "get": {
-        "description": "Published stories, newest first.\n\n``only_language`` is opt-in and filters by *coverage*, not by the reader's\ninterface language. Leaving it unset returns the whole country, which is\nthe product thesis rather than an oversight (docs/product.md 8.1).",
+        "description": "Published stories, newest first, as cards.\n\nCards rather than summaries: every consumer of this list (the sitemap,\n`llms.txt`, the Markdown front page) reads a title, a slug, a count and a\ndate, and the full outlet shape per card made a page of twenty 295 KB.\n`outlet_slugs` resolves against `/v1/outlets`.\n\n``only_language`` is opt-in and filters by *coverage*, not by the reader's\ninterface language. Leaving it unset returns the whole country, which is\nthe product thesis rather than an oversight (docs/product.md 8.1).",
         "operationId": "list_stories",
         "parameters": [
           {
@@ -4750,7 +4831,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_StorySummary_"
+                  "$ref": "#/components/schemas/Page_StoryCard_"
                 }
               }
             },

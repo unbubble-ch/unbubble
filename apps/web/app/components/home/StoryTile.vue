@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { spectrumModel, talliedNewsrooms, zoneOf } from '#shared/domain/spectrum'
-import type { StorySummary } from '~/client'
+import type { ResolvedCard } from '#shared/domain/story'
 
 /**
  * One story on the front page: a headline in the serif, a line of measured
@@ -19,7 +19,7 @@ import type { StorySummary } from '~/client'
  * the headline, and one in three is our own placeholder anyway.
  */
 const props = defineProps<{
-  story: StorySummary
+  story: ResolvedCard
   /** 'card' is a grid tile, 'row' a one-line list entry with the instruments on the right. */
   variant?: 'card' | 'row'
   /** Show the publisher's preview image (broad-coverage tiles and the latest list). */

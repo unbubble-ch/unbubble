@@ -17,7 +17,7 @@ from unbubble_pipeline.assets.ingestion import (
     rss_poll,
     sitemap_poll,
 )
-from unbubble_pipeline.assets.methodology import methodology_figures
+from unbubble_pipeline.assets.methodology import methodology_figures, methodology_report
 from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_prompt
 from unbubble_pipeline.assets.reader_stats import reader_stats
 from unbubble_pipeline.assets.synthesis import (
@@ -50,6 +50,7 @@ ALL_ASSETS: list[AssetsDefinition | SourceAsset] = [
     triage_syntheses,
     retention_purge,
     methodology_figures,
+    methodology_report,
     reader_stats,
 ]
 
@@ -65,6 +66,7 @@ __all__ = [
     "fetch_fulltext",
     "link_commentary",
     "methodology_figures",
+    "methodology_report",
     "reader_stats",
     "retention_purge",
     "rss_poll",

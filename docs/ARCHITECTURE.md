@@ -341,6 +341,14 @@ reader_stats        aggregate reader counts copied daily from Umami by the
   metrics jsonb                    counts only: visitors, clicks, readers and
                                    their breakdowns; nothing per person
   computed_at
+
+methodology_snapshot  the methodology page's counts, taken hourly by the
+                    `methodology_report` asset; `/v1/methodology` serves the
+                    stored set instead of counting per request
+  window_days (pk)                 30; one row per window, replaced each run
+  figures jsonb                    a `MethodologyFigures`: corpus, guardrail,
+                                   triage and cost counts; no text
+  generated_at                     when the counts were taken; what the page prints
 ```
 
 Rules the contractor must respect:

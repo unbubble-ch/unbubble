@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { StorySummary } from '~/client'
+import type { ResolvedCard } from '#shared/domain/story'
 
 /**
  * A story only one newsroom carried. The newsroom is the point, so it leads:
@@ -10,7 +10,7 @@ import type { StorySummary } from '~/client'
  * Colours are inherited: the block sits on the page's ink band, so text and
  * marks take the band's paper colour from the parent.
  */
-const props = defineProps<{ story: StorySummary }>()
+const props = defineProps<{ story: ResolvedCard }>()
 const localePath = useLocalePath()
 const age = useStoryAge(() => props.story)
 const outlet = computed(() => props.story.outlets?.[0])

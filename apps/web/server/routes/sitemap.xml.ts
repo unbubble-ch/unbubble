@@ -19,7 +19,7 @@
  * newsroom yesterday has changed and should be recrawled, and that is exactly
  * the field the pipeline maintains for it.
  */
-import type { OutletRead, StorySummary } from '~/client'
+import type { OutletRead, StoryCard } from '~/client'
 import { listOutlets, listStories } from '~/client/sdk.gen'
 import { LANGUAGES } from '#shared/domain/locales'
 
@@ -66,7 +66,7 @@ export default defineEventHandler(async (event) => {
   // hundred stories published, one page of 50 was silently telling crawlers
   // the rest did not exist. Capped at 40 pages (2000 stories); past that the
   // sitemap should be split into an index, not grown.
-  const stories: StorySummary[] = []
+  const stories: StoryCard[] = []
   try {
     for (let offset = 0; offset < 2000; offset += 50) {
       const { data } = await listStories({

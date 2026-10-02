@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Mapping
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
@@ -190,4 +190,26 @@ def release_story(
     return release
 
 
-__all__ = ["ReleaseNotReadyError", "release_story"]
+def published_stories() -> Select[tuple[Story]]:
+    """Stories whose last complete, immutable release readers may observe.
+
+    The join is the guarantee, not the status filter: publication moves one
+    pointer, and a query that selected on status alone would serve a story
+    whose release was still being built (docs/ARCHITECTURE.md 6).
+
+    Here, beside the code that moves the pointer, because the API serves these
+    stories and the pipeline counts them for the methodology page; two
+    definitions of "published" would let the page's count of served stories
+    disagree with the stories actually served.
+    """
+    return (
+        select(Story)
+        .join(
+            StoryRelease,
+            (StoryRelease.id == Story.published_release_id) & (StoryRelease.story_id == Story.id),
+        )
+        .where(Story.status == StoryStatus.PUBLISHED)
+    )
+
+
+__all__ = ["ReleaseNotReadyError", "published_stories", "release_story"]

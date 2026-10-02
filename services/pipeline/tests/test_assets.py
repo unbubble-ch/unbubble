@@ -14,11 +14,17 @@ from dagster import Failure, build_asset_context
 
 from unbubble_core.enums import Language
 from unbubble_core.rerank import RerankerUnavailableError
+from unbubble_core.schemas.methodology import (
+    CostStats,
+    GuardrailStats,
+    MethodologyFigures,
+    TriageStats,
+)
 from unbubble_pipeline.assets import clustering as clustering_assets
 from unbubble_pipeline.assets import methodology
 from unbubble_pipeline.assets.clustering import embed, link_commentary
 from unbubble_pipeline.assets.ingestion import retention_purge
-from unbubble_pipeline.assets.methodology import methodology_figures
+from unbubble_pipeline.assets.methodology import methodology_figures, methodology_report
 
 
 def _article(title: str = "Eine Meldung") -> SimpleNamespace:
@@ -285,6 +291,39 @@ class TestMethodologyFigures:
         context = build_asset_context(resources={"vector_store": fake_vector_store()})
         with pytest.raises(Failure, match="relationship pairs=0"):
             methodology_figures(context)
+
+
+class TestMethodologyReport:
+    def test_the_counted_set_is_stored_with_the_moment_it_was_taken(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        fake_session,  # type: ignore[no-untyped-def]
+    ) -> None:
+        figures = MethodologyFigures(
+            window_days=30,
+            guardrails=GuardrailStats(window_days=30, syntheses_checked=51_811),
+            triage=TriageStats(window_days=30),
+            cost=CostStats(window_days=30),
+        )
+        taken: list[object] = []
+        stored: list[tuple[object, object]] = []
+
+        def compute(_session: object, *, daily_cap_usd: float, now: object) -> MethodologyFigures:
+            taken.append(now)
+            return figures
+
+        def store(_session: object, given: MethodologyFigures, *, generated_at: object) -> None:
+            stored.append((given, generated_at))
+
+        monkeypatch.setattr(methodology, "compute_figures", compute)
+        monkeypatch.setattr(methodology, "store_figures", store)
+
+        result = methodology_report(build_asset_context(resources={"db": fake_session()}))
+
+        assert result.value == 51_811
+        # One timestamp for both: the date the page prints must be the moment
+        # the counts were taken, not when the row happened to be written.
+        assert stored == [(figures, taken[0])]
 
 
 class TestClusterStoriesReadsTheKind:

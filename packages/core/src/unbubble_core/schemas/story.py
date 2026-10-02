@@ -13,7 +13,7 @@ from pydantic import Field
 
 from unbubble_core.enums import AnalysisScope, Language, StoryKind, StoryStatus
 from unbubble_core.schemas.common import DisplaySchema
-from unbubble_core.schemas.media import LeanSide, NewsroomRead, OutletRead
+from unbubble_core.schemas.media import LeanSide, NewsroomRead, OutletRead, RatingRead
 
 
 class ArticleTeaser(DisplaySchema):
@@ -268,6 +268,100 @@ class StorySummary(DisplaySchema):
     summary: str | None = None
     #: Taken from the first member article whose photograph can be credited,
     #: which is not always the first member: see ``unbubble_api.mappers``.
+    preview_image: PreviewImage | None = None
+
+
+class NewsroomRef(DisplaySchema):
+    """Which newsroom a masthead belongs to, and nothing else about it.
+
+    The card draws one dot per newsroom, so it needs the key that collapses
+    Blick and Blick Romandie into one; the owner, the city and the editor are
+    the outlet page's business.
+    """
+
+    id: uuid.UUID
+
+
+class CardOutlet(DisplaySchema):
+    """An outlet as a story card draws it: a name, a dot on the tally, a click.
+
+    `OutletRead` rides along on the story page, where its Wikipedia summary,
+    logo, owner and quality detail are read. A card reads none of them, and
+    serving the full shape for every outlet on every card made the front page
+    670 KB, 650 KB of it outlets (docs/evaluations/
+    2026-10-02-frontpage-payload-and-methodology.md).
+
+    The left-right rating stays whole, citation included: the dot's position is
+    the study's number, and a number never travels without the study that
+    measured it (`RatingRead`). Every other rating is left out because no card
+    shows it.
+    """
+
+    id: uuid.UUID
+    name: str
+    slug: str
+    #: Counted against an outbound click (the photo credit) as `outlet_lang`.
+    language: Language
+    #: The single-voice band shows the publisher's icon beside its name.
+    favicon_url: str | None = None
+    newsroom: NewsroomRef
+    #: Only the `left_right` row, or none when no study measured the title.
+    ratings: list[RatingRead] = []
+    lean: LeanSide | None = None
+    #: The served cut, for the same reason `OutletRead` carries it: the tally
+    #: sorts dots into fields with the server's thresholds, never its own.
+    lean_left_max: float
+    lean_right_min: float
+
+
+class CardCoverage(DisplaySchema):
+    """The part of `Coverage` a card draws: the region map and the gap marks.
+
+    The lean buckets are not here because the card's tally is drawn from the
+    outlets themselves, one dot per newsroom, which is what keeps the number
+    printed beside the dots equal to the dots.
+    """
+
+    #: `for_the_left` / `for_the_right` mark a side as a gap on the tally.
+    flags: list[str] = []
+    #: Newsrooms per language region that covered the story, and how many
+    #: unbubble tracks there: the map shades each region by that share.
+    by_language: dict[str, int] = {}
+    newsrooms_tracked: dict[str, int] = {}
+
+
+class StoryCard(DisplaySchema):
+    """A story as a list shows it: the front page and the feed.
+
+    Exactly what a card renders or links with, and nothing it does not, which
+    is the whole reason it exists beside `StorySummary` (which the ranking
+    reads and the story page extends). The fields are copied from that one
+    summary, so a card cannot count or title a story differently from the page
+    it links to; `newsroom_count` in particular is still `group_sources()`'s.
+
+    `outlet_slugs` names the covering outlets in coverage order. Their shapes
+    are served once per response where a page needs them (`HomePage.outlets`)
+    or from `/v1/outlets`, because the same thirty-odd outlets appear on
+    almost every card and repeating each one per card was most of the page.
+    """
+
+    id: uuid.UUID
+    slug: str
+    kind: StoryKind = StoryKind.EVENT
+    title: str
+    summary: str | None = None
+    #: "X Artikel, Y Redaktionen" as the gate counted them (members only).
+    article_count: int
+    newsroom_count: int
+    #: One newsroom, one article, promoted on purpose (see `StorySummary`).
+    unique_perspective: bool = False
+    first_published_at: datetime | None = None
+    #: The sitemap's `lastmod`.
+    last_activity_at: datetime | None = None
+    #: What the card's age reads ("vor 3 Std."), as on the front page's rules.
+    active_at: datetime | None = None
+    outlet_slugs: list[str] = []
+    coverage: CardCoverage = CardCoverage()
     preview_image: PreviewImage | None = None
 
 

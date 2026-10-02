@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { StorySummary } from '~/client'
+import type { ResolvedCard } from '#shared/domain/story'
 
 /**
  * A story that crossed all three language borders. The section head already
@@ -9,7 +9,7 @@ import type { StorySummary } from '~/client'
  * the one instrument kept is the page's ordinary horizontal
  * links · Mitte · rechts tally.
  */
-const props = defineProps<{ story: StorySummary }>()
+const props = defineProps<{ story: ResolvedCard }>()
 const localePath = useLocalePath()
 const { isStorySeen } = useReadMarks()
 const seen = computed(() => isStorySeen(props.story.slug))

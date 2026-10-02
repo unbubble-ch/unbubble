@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { LANGUAGES, type Locale } from '#shared/domain/locales'
-import { rowNeedsPlaceholder } from '#shared/domain/story'
-import type { StorySummary } from '~/client'
+import { rowNeedsPlaceholder, type ResolvedCard } from '#shared/domain/story'
 
 /**
  * One block of the front page, headed the way a newspaper heads a section:
@@ -29,7 +28,7 @@ import type { StorySummary } from '~/client'
 const props = defineProps<{
   title: string
   hint?: string
-  stories: StorySummary[]
+  stories: ResolvedCard[]
   layout?: 'feature' | 'spread' | 'trilingual' | 'voices' | 'rhythm'
   /** Show preview images on the tiles (rhythm; feature has its own rule). */
   image?: boolean
@@ -71,8 +70,8 @@ function gridFor(n: number): string {
  * left with a single story renders wide instead: no pair may show a hole
  * where its partner would sit.
  */
-const rhythmRows = computed<StorySummary[][]>(() => {
-  const rows: StorySummary[][] = []
+const rhythmRows = computed<ResolvedCard[][]>(() => {
+  const rows: ResolvedCard[][] = []
   let index = 0
   let pair = true
   while (index < props.stories.length) {

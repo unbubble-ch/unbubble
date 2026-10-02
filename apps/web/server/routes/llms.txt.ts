@@ -1,10 +1,10 @@
-import type { StorySummary } from '~/client'
+import type { StoryCard } from '~/client'
 import { listStories } from '~/client/sdk.gen'
 
 /** `/llms.txt`: what the site is and where its Markdown lives, for agents. */
 export default defineEventHandler(async (event) => {
   const site = siteOrigin(event)
-  let stories: StorySummary[] = []
+  let stories: StoryCard[] = []
   try {
     const { data } = await listStories({
       client: apiClient(),

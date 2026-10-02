@@ -49,7 +49,18 @@ export const getFrontPage = <ThrowOnError extends boolean = false>(options?: Opt
 export const getBalanceReport = <ThrowOnError extends boolean = false>(options?: Options<GetBalanceReportData, ThrowOnError>): RequestResult<GetBalanceReportResponses, GetBalanceReportErrors, ThrowOnError> => (options?.client ?? client).get<GetBalanceReportResponses, GetBalanceReportErrors, ThrowOnError>({ url: '/v1/frontpage/balance', ...options });
 
 /**
- * Live numbers behind the methodology page
+ * The numbers behind the methodology page
+ *
+ * The running configuration, and the counts the pipeline last took.
+ *
+ * The counts are read, not computed: `methodology_report_refresh` takes them
+ * once an hour (`unbubble_core.methodology`). Counting them here cost about
+ * two seconds per request on 2026-10-02, most of it parsing every validation
+ * report of the last 30 days, for figures that move by the hour.
+ *
+ * A 503 rather than zeros before the first run: a page printing "0 stories,
+ * 0 syntheses checked" would state something false with every appearance of
+ * being measured.
  */
 export const getMethodologyReport = <ThrowOnError extends boolean = false>(options?: Options<GetMethodologyReportData, ThrowOnError>): RequestResult<GetMethodologyReportResponses, GetMethodologyReportErrors, ThrowOnError> => (options?.client ?? client).get<GetMethodologyReportResponses, GetMethodologyReportErrors, ThrowOnError>({ url: '/v1/methodology', ...options });
 
@@ -108,7 +119,12 @@ export const getOutletStatistics = <ThrowOnError extends boolean = false>(option
 /**
  * Story feed
  *
- * Published stories, newest first.
+ * Published stories, newest first, as cards.
+ *
+ * Cards rather than summaries: every consumer of this list (the sitemap,
+ * `llms.txt`, the Markdown front page) reads a title, a slug, a count and a
+ * date, and the full outlet shape per card made a page of twenty 295 KB.
+ * `outlet_slugs` resolves against `/v1/outlets`.
  *
  * ``only_language`` is opt-in and filters by *coverage*, not by the reader's
  * interface language. Leaving it unset returns the whole country, which is

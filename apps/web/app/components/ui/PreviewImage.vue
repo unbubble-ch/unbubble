@@ -33,7 +33,7 @@
  * was never an option either way: substituting one would misrepresent the
  * source.
  */
-import type { OutletRead, PreviewImage } from '~/client'
+import type { CardOutlet, PreviewImage } from '~/client'
 
 const props = defineProps<{
   image?: PreviewImage | null
@@ -88,7 +88,7 @@ const props = defineProps<{
    */
   placeholder?: boolean
   /** The story's newsrooms, so a click on the credit counts against the right one. */
-  outlets?: readonly OutletRead[]
+  outlets?: readonly CardOutlet[]
 }>()
 
 const src = computed(() => props.image?.url ?? null)

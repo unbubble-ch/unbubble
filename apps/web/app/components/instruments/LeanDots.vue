@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatLean, spectrumModel, zoneOf, type SpectrumPoint } from '#shared/domain/spectrum'
 import { isBlindSpot } from '#shared/domain/flags'
-import type { OutletRead } from '~/client'
+import type { CardOutlet } from '~/client'
 
 /**
  * Who covered a story, by side: one dot per newsroom in three fields --
@@ -34,7 +34,7 @@ import type { OutletRead } from '~/client'
  * fields of dots are a tally, and a tally is what a count deserves.
  */
 const props = defineProps<{
-  outlets?: readonly OutletRead[] | null
+  outlets?: readonly CardOutlet[] | null
   /** `Coverage.flags` -- `for_the_left` / `for_the_right` mark a side as a gap. */
   flags?: readonly string[] | null
   size?: 'sm' | 'md' | 'lg'

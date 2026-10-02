@@ -17,7 +17,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import Select, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.enums import Language, StoryStatus, SynthesisStatus
@@ -31,6 +31,11 @@ from unbubble_core.models import (
     Synthesis,
 )
 
+# The release rule itself lives in core, beside the code that publishes, so the
+# pipeline's count of served stories and this API's served stories are one
+# query. Re-exported because every router reads it from here.
+from unbubble_core.releases import published_stories
+
 __all__ = [
     "latest_published_synthesis",
     "merged_into",
@@ -40,23 +45,6 @@ __all__ = [
     "release_loads",
     "released_sources",
 ]
-
-
-def published_stories() -> Select[tuple[Story]]:
-    """Stories whose last complete, immutable release readers may observe.
-
-    The join is the guarantee, not the status filter: publication moves one
-    pointer, and a query that selected on status alone would serve a story
-    whose release was still being built (docs/ARCHITECTURE.md 6).
-    """
-    return (
-        select(Story)
-        .join(
-            StoryRelease,
-            (StoryRelease.id == Story.published_release_id) & (StoryRelease.story_id == Story.id),
-        )
-        .where(Story.status == StoryStatus.PUBLISHED)
-    )
 
 
 #: How many merges a slug is followed through. Two is the realistic maximum

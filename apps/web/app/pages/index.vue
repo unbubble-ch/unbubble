@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Locale } from '#shared/domain/locales'
 import { talliedNewsrooms } from '#shared/domain/spectrum'
+import { resolveHomePage, type ResolvedSection } from '#shared/domain/story'
 import { getFrontPageQuery } from '~/client/@pinia/colada.gen'
 
 /**
@@ -26,6 +27,13 @@ const { data, isPending, error, refresh } = useQuery(
   () => transportIndependentQuery(getFrontPageQuery({ query: { lang: locale.value } }))
 )
 
+/**
+ * The page with each card's outlets attached. The API serves every outlet once
+ * beside the cards rather than inside each (`HomePage.outlets`); everything
+ * below reads this, never `data` directly, so no tile can meet a bare slug.
+ */
+const page = computed(() => (data.value ? resolveHomePage(data.value) : undefined))
+
 useSeoMeta({
   title: () => t('feed.title'),
   description: () => t('site.description')
@@ -33,7 +41,7 @@ useSeoMeta({
 
 /** A hero image is shown when the publisher nominated one; the panel is one
  * column when they did not, rather than half of it showing a placeholder. */
-const showLeadImage = computed(() => Boolean(data.value?.lead?.preview_image))
+const showLeadImage = computed(() => Boolean(page.value?.lead?.preview_image))
 
 /**
  * API section keys are snake_case; i18n keys are camelCase and predate them.
@@ -111,7 +119,7 @@ const ORDER = [
 const PAIRED = ['for_the_left', 'for_the_right'] as const
 const REGIONS = ['region_de', 'region_fr', 'region_it'] as const
 
-type Section = NonNullable<NonNullable<typeof data.value>['sections']>[number]
+type Section = ResolvedSection
 interface Row { key: string, kind: 'single' | 'pair' | 'languages', sections: Section[], trilingual?: Section }
 
 type SectionsByKey = Map<string, Section>
@@ -143,7 +151,7 @@ function rowFor(key: (typeof ORDER)[number], byKey: SectionsByKey): Row | null {
 }
 
 const sectionRows = computed<Row[]>(() => {
-  const sections = data.value?.sections ?? []
+  const sections = page.value?.sections ?? []
   const byKey = new Map(sections.map(s => [s.key, s]))
   const rows: Row[] = []
   for (const key of ORDER) {
@@ -175,10 +183,10 @@ function regionRowCount(sections: Section[]): number {
   return Math.min(REGION_ROWS, ...sections.map(s => s.stories?.length ?? 0))
 }
 function regionCells(sections: Section[]) {
-  const cells: { key: string, section: Section, story: NonNullable<Section['stories']>[number] }[] = []
+  const cells: { key: string, section: Section, story: Section['stories'][number] }[] = []
   for (let row = 0; row < regionRowCount(sections); row++) {
     for (const section of sections) {
-      cells.push({ key: `${section.key}-${row}`, section, story: section.stories![row]! })
+      cells.push({ key: `${section.key}-${row}`, section, story: section.stories[row]! })
     }
   }
   return cells
@@ -200,7 +208,7 @@ function pairCells(sections: Section[]) {
   const rows = pairCount(sections)
   const cells: {
     key: string
-    story: NonNullable<Section['stories']>[number]
+    story: Section['stories'][number]
     column: number
     last: boolean
   }[] = []
@@ -218,19 +226,19 @@ const BALANCE_ORDER = ['all_sides', 'left_lean', 'right_lean', 'left_only', 'rig
 
 const balanceRows = computed(() =>
   BALANCE_ORDER
-    .map(key => ({ key, count: data.value?.balance?.[key] ?? 0 }))
+    .map(key => ({ key, count: page.value?.balance?.[key] ?? 0 }))
     .filter(row => row.count > 0)
 )
 
 // How far down the page readers get, and which block they open stories from.
 // Each block carries its key as `data-section`; see useAnalytics.
-const page = ref<HTMLElement | null>(null)
-useSectionsSeen('front-section-seen', page, data)
+const root = ref<HTMLElement | null>(null)
+useSectionsSeen('front-section-seen', root, page)
 </script>
 
 <template>
   <div
-    ref="page"
+    ref="root"
     class="space-y-24 py-12"
     @click="onStoryOpen"
     @auxclick="onStoryOpen"
@@ -260,12 +268,12 @@ useSectionsSeen('front-section-seen', page, data)
       </div>
     </div>
 
-    <template v-else-if="data">
+    <template v-else-if="page">
       <!-- The lead: one story at full size, its picture beside it when the
            publisher nominated one. The headline is the action; there is no
            button, because a button says the reader is not there yet. -->
       <section
-        v-if="data.lead"
+        v-if="page.lead"
         data-section="lead"
         class="grid gap-10 border-b border-default pb-14"
         :class="showLeadImage ? 'md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]' : ''"
@@ -276,24 +284,24 @@ useSectionsSeen('front-section-seen', page, data)
         >
           <p class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span class="section-tag">{{ $t('home.lead') }}</span>
-            <span class="text-note text-muted">{{ $t('story.newsroomCount', { n: talliedNewsrooms(data.lead.outlets) }, talliedNewsrooms(data.lead.outlets)) }}</span>
+            <span class="text-note text-muted">{{ $t('story.newsroomCount', { n: talliedNewsrooms(page.lead.outlets) }, talliedNewsrooms(page.lead.outlets)) }}</span>
           </p>
           <NuxtLink
-            :to="localePath(`/story/${data.lead.slug}`)"
+            :to="localePath(`/story/${page.lead.slug}`)"
             class="group block"
           >
             <h1
               class="headline text-3xl sm:text-4xl lg:text-[2.6rem] group-hover:underline decoration-1 underline-offset-4"
-              :class="isStorySeen(data.lead.slug) ? 'text-muted' : ''"
+              :class="isStorySeen(page.lead.slug) ? 'text-muted' : ''"
             >
-              {{ data.lead.title }}
+              {{ page.lead.title }}
             </h1>
           </NuxtLink>
           <p
-            v-if="data.lead.summary"
+            v-if="page.lead.summary"
             class="prose-serif max-w-2xl text-lg text-default line-clamp-4"
           >
-            {{ data.lead.summary }}
+            {{ page.lead.summary }}
           </p>
           <!-- No article count and no spread beneath the instruments: the
                tally already shows every newsroom, and the number above it
@@ -301,14 +309,14 @@ useSectionsSeen('front-section-seen', page, data)
           <div class="flex max-w-lg items-center gap-4 pb-3">
             <LeanDots
               class="min-w-0 flex-1"
-              :outlets="data.lead.outlets"
-              :flags="data.lead.coverage?.flags"
+              :outlets="page.lead.outlets"
+              :flags="page.lead.coverage?.flags"
               size="lg"
               labels
             />
             <RegionMap
-              :by-language="data.lead.coverage?.by_language"
-              :tracked="data.lead.coverage?.newsrooms_tracked"
+              :by-language="page.lead.coverage?.by_language"
+              :tracked="page.lead.coverage?.newsrooms_tracked"
               :size="72"
             />
           </div>
@@ -316,10 +324,10 @@ useSectionsSeen('front-section-seen', page, data)
 
         <PreviewImage
           v-if="showLeadImage"
-          :image="data.lead.preview_image"
-          :outlets="data.lead.outlets"
-          :to="localePath(`/story/${data.lead.slug}`)"
-          :alt="data.lead.title"
+          :image="page.lead.preview_image"
+          :outlets="page.lead.outlets"
+          :to="localePath(`/story/${page.lead.slug}`)"
+          :alt="page.lead.title"
           rounded="rounded-none"
           class="order-1 min-h-56 md:order-2 md:min-h-0"
           fill

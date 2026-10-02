@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 
 from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
-from unbubble_api.mappers import story_summary
+from unbubble_api.mappers import card_outlets, story_card, story_summary
 from unbubble_api.queries import published_headlines, published_stories, release_loads
 from unbubble_api.schemas import HomePage, Section
 from unbubble_core.config import Settings
@@ -76,6 +76,12 @@ class Assembled:
     lead: StorySummary | None
     sections: list[Section]
     counts: dict[str, int]
+
+    def shown(self) -> list[StorySummary]:
+        """The stories the page renders, lead first, in page order."""
+        by_id = {summary.id: summary for summary in self.summaries}
+        lead = [self.lead] if self.lead is not None else []
+        return lead + [by_id[card.id] for section in self.sections for card in section.stories]
 
 
 def assemble(
@@ -234,7 +240,7 @@ def assemble(
     sections = [
         Section(
             key=key,
-            stories=[by_id[row.story_id] for row in rows[: section_cap(key)]],
+            stories=[story_card(by_id[row.story_id]) for row in rows[: section_cap(key)]],
             total=len(rows),
             layout=spec_of(key).layout,
             rated_newsrooms=(
@@ -281,4 +287,9 @@ def get_front_page(
     built = assemble(db, language, settings, min(per_section, settings.frontpage_section_cap))
     if built is None:
         return HomePage()
-    return HomePage(lead=built.lead, sections=built.sections, balance=built.counts)
+    return HomePage(
+        lead=story_card(built.lead) if built.lead is not None else None,
+        sections=built.sections,
+        balance=built.counts,
+        outlets=card_outlets(built.shown()),
+    )

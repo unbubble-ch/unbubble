@@ -78,6 +78,12 @@ review bot's Telegram chat when it changes (`unbubble_pipeline.alert`).
 | `synthesis_backfill` | manual | the synthesis lane with a story limit and a franc ceiling | `unbubble/queue=hourly` |
 | `hourly_pipeline` | manual | everything in one run | both |
 | `retention` | `03:30` | purge full text past 30 days | — |
+| `methodology_report_refresh` | `:50` | count the corpus, guardrail, triage and cost figures `/v1/methodology` serves | — |
+
+`/v1/methodology` answers **503** until `methodology_report_refresh` has stored
+a first set (a fresh database, or the first deploy that carries the table). The
+next `:50` tick fixes it; to fix it at once, launch the job from the Dagster UI.
+The page prints when the counts were taken, so a set an hour old says so.
 
 Each lane tag is limited to one run at a time (`dagster.yaml`,
 `tag_concurrency_limits`), and each schedule skips its tick while a run on its

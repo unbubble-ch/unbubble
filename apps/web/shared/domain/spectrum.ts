@@ -1,4 +1,11 @@
-import type { OutletRead, RatingRead } from '~/client'
+import type { CardOutlet, RatingRead } from '~/client'
+
+/**
+ * Typed against `CardOutlet`, the smallest outlet shape the API serves. The
+ * story page's `OutletRead` carries every one of its fields, so both shapes go
+ * through the same rule: the front page's cards and the story page draw the
+ * tally from one function, not from two copies that could disagree.
+ */
 
 /**
  * The model behind the Spectrum: who covered a story, and where each of them
@@ -92,7 +99,7 @@ export function pct(value: number): number {
   return Math.min(100, Math.max(0, ((value + 100) / 200) * 100))
 }
 
-export function leanRating(outlet: OutletRead): RatingRead | undefined {
+export function leanRating(outlet: CardOutlet): RatingRead | undefined {
   return outlet.ratings?.find(r => r.dimension === 'left_right')
 }
 
@@ -115,7 +122,7 @@ function binEdge(value: number, leftMax: number): number {
   return Math.min(100 - BIN_WIDTH, Math.max(-100, edge))
 }
 
-export function spectrumModel(outlets: readonly OutletRead[] | undefined | null): SpectrumModel {
+export function spectrumModel(outlets: readonly CardOutlet[] | undefined | null): SpectrumModel {
   const list = outlets ?? []
   const leftMax = list[0]?.lean_left_max ?? EMPTY_SPECTRUM_CUT.leftMax
   const rightMin = list[0]?.lean_right_min ?? EMPTY_SPECTRUM_CUT.rightMin
@@ -126,14 +133,14 @@ export function spectrumModel(outlets: readonly OutletRead[] | undefined | null)
   // figure is the better knowledge we have about that desk. Taking whichever
   // masthead the API happened to list first dropped the −12 into the
   // "unmeasured" tray.
-  const byNewsroom = new Map<string, OutletRead[]>()
+  const byNewsroom = new Map<string, CardOutlet[]>()
   for (const outlet of list) {
     const key = outlet.newsroom?.id ?? outlet.id
     const group = byNewsroom.get(key) ?? []
     group.push(outlet)
     byNewsroom.set(key, group)
   }
-  const rank = (outlet: OutletRead) => {
+  const rank = (outlet: CardOutlet) => {
     const rating = leanRating(outlet)
     if (rating?.value != null) return 2
     if (rating?.side || outlet.lean) return 1
@@ -204,7 +211,7 @@ export function formatLean(value: number): string {
  * (`newsroom_count`) when a newsroom is present through a commentary rather
  * than a report -- the dot is drawn, so it is counted here.
  */
-export function talliedNewsrooms(outlets: readonly OutletRead[] | undefined | null): number {
+export function talliedNewsrooms(outlets: readonly CardOutlet[] | undefined | null): number {
   return new Set((outlets ?? []).map(o => o.newsroom?.id ?? o.id)).size
 }
 
@@ -221,14 +228,14 @@ export function zoneOf(point: SpectrumPoint, model: SpectrumModel): LeanSide {
  *
  * The thresholds come off the outlet and only off the outlet: the server owns
  * where the cut sits (docs/product.md 8.2b) and both fields are required on
- * `OutletRead`, so a local default could only ever mask a response that is
+ * both outlet shapes, so a local default could only ever mask a response that is
  * already wrong.
  *
  * `outlet.lean` is a last resort and provably redundant -- the API derives it
  * from this same rating row (`ratings.bucket_of` returns null when there is no
  * left-right row), so it cannot contradict the branches above it.
  */
-export function outletZone(outlet: OutletRead): OutletZone {
+export function outletZone(outlet: CardOutlet): OutletZone {
   const rating = leanRating(outlet)
   if (rating?.value != null) {
     return sideOfValue(rating.value, outlet.lean_left_max, outlet.lean_right_min)

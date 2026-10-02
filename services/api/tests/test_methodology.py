@@ -1,19 +1,27 @@
-"""The methodology page's arithmetic, without a database.
+"""The methodology endpoint, without a database.
 
 `build_parameters` is checked against a real `Settings` instance so a renamed
 or removed config field fails here rather than silently reading `None` on the
-live page. The three aggregation builders take pre-fetched rows, mirroring how
-`balance._scope` is tested -- the ranking and rate arithmetic is what is worth
-getting right, not the SQL that feeds it.
+live page. The counts are the pipeline's (`unbubble_core.methodology`, tested
+in core); what is checked here is that the endpoint serves the stored set and
+its date, and refuses to stand in zeros for a set that was never taken.
 """
 
-from unbubble_api.routers.methodology import (
-    build_cost_stats,
-    build_guardrail_stats,
-    build_parameters,
-    build_triage_stats,
-)
+from datetime import UTC, datetime
+from unittest.mock import Mock
+
+import pytest
+from fastapi import HTTPException
+
+from unbubble_api.routers import methodology
+from unbubble_api.routers.methodology import build_parameters, get_methodology_report
 from unbubble_core.config import Settings
+from unbubble_core.schemas.methodology import (
+    CostStats,
+    GuardrailStats,
+    MethodologyFigures,
+    TriageStats,
+)
 
 
 def _settings(**overrides: object) -> Settings:
@@ -46,61 +54,34 @@ def test_build_parameters_never_carries_secrets_or_endpoints() -> None:
         assert forbidden not in rendered
 
 
-def test_guardrail_shapes_are_ranked_and_normalised() -> None:
-    reports: list[dict[str, object]] = [
-        {"errors": ["quote from 'srf-news' not found in its own extract"]},
-        {"errors": ["quote from 'blick' not found in its own extract"]},
-        {"insight_warnings": ["insight names 1 of 3 covering newsrooms"]},
-        {},  # a clean synthesis: counted towards the denominator, not the failures
-    ]
+def test_the_report_serves_the_stored_counts_and_when_they_were_taken(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    taken = datetime(2026, 10, 2, 12, 50, tzinfo=UTC)
+    figures = MethodologyFigures(
+        window_days=30,
+        guardrails=GuardrailStats(window_days=30, syntheses_checked=51_811),
+        triage=TriageStats(window_days=30, approved=8, raised=2, raise_rate=0.2),
+        cost=CostStats(window_days=30, spend_usd=12.5),
+    )
+    monkeypatch.setattr(methodology, "latest_figures", lambda db: (figures, taken))
 
-    stats = build_guardrail_stats(reports, window_days=30)
+    report = get_methodology_report(Mock(), _settings())
 
-    assert stats.syntheses_checked == 4
-    assert stats.total_failures == 3
-    # The two quote messages differ only by outlet slug and must collapse to
-    # one shape -- that is the entire point of `shape_of`.
-    top = stats.top[0]
-    assert top.bucket == "errors"
-    assert top.shape == "quote from X not found in its own extract"
-    assert top.count == 2
-    assert top.share == 2 / 3
-
-
-def test_guardrail_stats_on_an_empty_window_divides_by_nothing() -> None:
-    stats = build_guardrail_stats([], window_days=7)
-    assert stats.total_failures == 0
-    assert stats.top == []
+    assert report.guardrails.syntheses_checked == 51_811
+    assert report.triage.raise_rate == 0.2
+    assert report.cost.spend_usd == 12.5
+    # The date the page prints is the date the numbers are true for, not the
+    # moment this response happened to be built.
+    assert report.generated_at == taken
 
 
-def test_triage_rate_is_raised_over_judged_not_over_everything() -> None:
-    stats = build_triage_stats([("approve", 8), ("raise", 92)], window_days=1)
-    assert stats.approved == 8
-    assert stats.raised == 92
-    assert stats.raise_rate == 92 / 100
+def test_no_stored_counts_is_an_error_not_a_page_of_zeros(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(methodology, "latest_figures", lambda db: None)
 
+    with pytest.raises(HTTPException) as raised:
+        get_methodology_report(Mock(), _settings())
 
-def test_triage_stats_on_an_empty_window_divides_by_nothing() -> None:
-    stats = build_triage_stats([], window_days=1)
-    assert stats.raise_rate == 0.0
-
-
-def test_cost_stats_sort_by_spend_and_compute_cache_hit_share() -> None:
-    rows = [
-        ("perspective", 1065, 1065, 191.7, 1_000_000, 520_000),
-        ("synthesize", 120, 120, 211.2, 400_000, None),
-        ("extract", 10, 10, 6.6, None, None),
-    ]
-
-    stats = build_cost_stats(rows, window_days=30, spend_today_usd=6.96, daily_cap_usd=25.0)
-
-    assert [row.purpose for row in stats.by_purpose] == ["synthesize", "perspective", "extract"]
-    assert stats.spend_usd == 191.7 + 211.2 + 6.6
-    assert stats.spend_today_usd == 6.96
-    assert stats.daily_cap_usd == 25.0
-    perspective = next(row for row in stats.by_purpose if row.purpose == "perspective")
-    assert perspective.cache_hit_share == 0.52
-    # No prompt-token figure at all (calls made before cache tracking shipped)
-    # must read as "unknown", never as a false 0% hit rate.
-    synthesize = next(row for row in stats.by_purpose if row.purpose == "synthesize")
-    assert synthesize.cache_hit_share is None
+    assert raised.value.status_code == 503

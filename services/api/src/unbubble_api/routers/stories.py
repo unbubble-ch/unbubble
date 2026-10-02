@@ -14,6 +14,7 @@ from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_api.errors import NOT_FOUND, not_found
 from unbubble_api.mappers import (
+    story_card,
     story_commentary,
     story_source,
     story_summary,
@@ -30,7 +31,7 @@ from unbubble_api.queries import (
 )
 from unbubble_core.enums import Language
 from unbubble_core.models import Story, StoryRelease
-from unbubble_core.schemas import Page, StoryDetail, StorySummary
+from unbubble_core.schemas import Page, StoryCard, StoryDetail
 from unbubble_core.sources import group_sources
 
 router = APIRouter(prefix="/stories", tags=["stories"])
@@ -45,8 +46,13 @@ def list_stories(
     offset: Annotated[int, Query(ge=0)] = 0,
     only_language: Annotated[Language | None, Query()] = None,
     tag: Annotated[str | None, Query(max_length=60)] = None,
-) -> Page[StorySummary]:
-    """Published stories, newest first.
+) -> Page[StoryCard]:
+    """Published stories, newest first, as cards.
+
+    Cards rather than summaries: every consumer of this list (the sitemap,
+    `llms.txt`, the Markdown front page) reads a title, a slug, a count and a
+    date, and the full outlet shape per card made a page of twenty 295 KB.
+    `outlet_slugs` resolves against `/v1/outlets`.
 
     ``only_language`` is opt-in and filters by *coverage*, not by the reader's
     interface language. Leaving it unset returns the whole country, which is
@@ -69,9 +75,9 @@ def list_stories(
     )
     headlines = published_headlines(db, [story.id for story in stories], language)
     tracked = tracked_newsrooms(db)
-    return Page[StorySummary](
+    return Page[StoryCard](
         items=[
-            story_summary(story, headlines.get(story.id), language, settings, tracked)
+            story_card(story_summary(story, headlines.get(story.id), language, settings, tracked))
             for story in stories
         ],
         total=total,

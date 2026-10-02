@@ -1,4 +1,4 @@
-import type { StorySummary, StorySource } from '~/client'
+import type { CardOutlet, HomePage, Section, StoryCard, StorySource } from '~/client'
 
 type Article = NonNullable<StorySource['article']>
 
@@ -33,8 +33,50 @@ export function memberArticles(source: StorySource): Article[] {
  * Only rows of two: a tile that stands alone has no neighbour to match, and
  * giving it a frame would print the wordmark where nothing was missing.
  */
-export function rowNeedsPlaceholder(stories: StorySummary[]): boolean {
+export function rowNeedsPlaceholder(stories: readonly Pick<StoryCard, 'preview_image'>[]): boolean {
   if (stories.length !== 2) return false
   const withImage = stories.filter(story => Boolean(story.preview_image)).length
   return withImage === 1
+}
+
+/**
+ * A card with its outlets in hand, which is what every tile draws from.
+ *
+ * The API names a card's outlets by slug and serves each outlet once per page
+ * (`HomePage.outlets`), because the same few dozen outlets sit on nearly every
+ * card and repeating them was most of the front page's weight. The tiles still
+ * want the objects -- the tally places each dot by the outlet's study -- so
+ * the page resolves them here, once, and the components never see a slug.
+ */
+export type ResolvedCard = StoryCard & { outlets: CardOutlet[] }
+export type ResolvedSection = Omit<Section, 'stories'> & { stories: ResolvedCard[] }
+export interface ResolvedHomePage extends Omit<HomePage, 'lead' | 'sections'> {
+  lead: ResolvedCard | null
+  sections: ResolvedSection[]
+}
+
+/**
+ * Attach each card's outlets, in the order the API listed them.
+ *
+ * A slug the page did not serve is dropped rather than drawn as a guess. The
+ * API guarantees that cannot happen (services/api/tests/test_story_card.py);
+ * should it regress, the tally shows one dot fewer than the story's count
+ * instead of an invented one.
+ */
+export function resolveHomePage(page: HomePage): ResolvedHomePage {
+  const bySlug = new Map((page.outlets ?? []).map(outlet => [outlet.slug, outlet]))
+  const resolve = (card: StoryCard): ResolvedCard => ({
+    ...card,
+    outlets: (card.outlet_slugs ?? [])
+      .map(slug => bySlug.get(slug))
+      .filter((outlet): outlet is CardOutlet => Boolean(outlet))
+  })
+  return {
+    ...page,
+    lead: page.lead ? resolve(page.lead) : null,
+    sections: (page.sections ?? []).map(section => ({
+      ...section,
+      stories: (section.stories ?? []).map(resolve)
+    }))
+  }
 }

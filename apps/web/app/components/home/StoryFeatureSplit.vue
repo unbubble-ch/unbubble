@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { StorySummary } from '~/client'
+import type { ResolvedCard } from '#shared/domain/story'
 
 /**
  * The broad-coverage block, laid out the way a newspaper lays out its second
@@ -13,7 +13,7 @@ import type { StorySummary } from '~/client'
  * them.
  */
 const props = defineProps<{
-  stories: StorySummary[]
+  stories: ResolvedCard[]
   /**
    * Show the lead's publisher image. Off for sections outside the image
    * budget (design decision 2026-08-28: pictures only on the lead and the
@@ -22,7 +22,7 @@ const props = defineProps<{
   image?: boolean
 }>()
 
-interface Row { lead: StorySummary, side: StorySummary[], reverse: boolean }
+interface Row { lead: ResolvedCard, side: ResolvedCard[], reverse: boolean }
 
 const rows = computed<Row[]>(() => {
   const out: Row[] = []

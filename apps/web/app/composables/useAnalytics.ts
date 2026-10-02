@@ -1,5 +1,5 @@
 import type { Ref, WatchSource } from 'vue'
-import type { OutletRead, StoryDetail } from '~/client'
+import type { CardOutlet, StoryDetail } from '~/client'
 import { outletZone, type OutletZone } from '#shared/domain/spectrum'
 
 /**
@@ -101,7 +101,7 @@ export function track<E extends keyof AnalyticsEvents>(name: E, data: AnalyticsE
 
 /** The outbound event's properties, derived from the outlet in one place. */
 export function outboundPayload(
-  outlet: OutletRead,
+  outlet: CardOutlet,
   placement: OutboundPlacement,
   siteLang: string,
   article?: { language?: string | null, paywalled?: boolean | null, is_opinion?: boolean | null },

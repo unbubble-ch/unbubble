@@ -236,6 +236,87 @@ export type BalanceScope = {
 export type Cadence = 'daily' | 'weekly';
 
 /**
+ * CardCoverage
+ *
+ * The part of `Coverage` a card draws: the region map and the gap marks.
+ *
+ * The lean buckets are not here because the card's tally is drawn from the
+ * outlets themselves, one dot per newsroom, which is what keeps the number
+ * printed beside the dots equal to the dots.
+ */
+export type CardCoverage = {
+    /**
+     * By Language
+     */
+    by_language?: {
+        [key: string]: number;
+    };
+    /**
+     * Flags
+     */
+    flags?: Array<string>;
+    /**
+     * Newsrooms Tracked
+     */
+    newsrooms_tracked?: {
+        [key: string]: number;
+    };
+};
+
+/**
+ * CardOutlet
+ *
+ * An outlet as a story card draws it: a name, a dot on the tally, a click.
+ *
+ * `OutletRead` rides along on the story page, where its Wikipedia summary,
+ * logo, owner and quality detail are read. A card reads none of them, and
+ * serving the full shape for every outlet on every card made the front page
+ * 670 KB, 650 KB of it outlets (docs/evaluations/
+ * 2026-10-02-frontpage-payload-and-methodology.md).
+ *
+ * The left-right rating stays whole, citation included: the dot's position is
+ * the study's number, and a number never travels without the study that
+ * measured it (`RatingRead`). Every other rating is left out because no card
+ * shows it.
+ */
+export type CardOutlet = {
+    /**
+     * Favicon Url
+     */
+    favicon_url?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    language: Language;
+    /**
+     * Lean
+     */
+    lean?: 'left' | 'centre' | 'right' | null;
+    /**
+     * Lean Left Max
+     */
+    lean_left_max: number;
+    /**
+     * Lean Right Min
+     */
+    lean_right_min: number;
+    /**
+     * Name
+     */
+    name: string;
+    newsroom: NewsroomRef;
+    /**
+     * Ratings
+     */
+    ratings?: Array<RatingRead>;
+    /**
+     * Slug
+     */
+    slug: string;
+};
+
+/**
  * Citation
  *
  * Provenance for a rating. Rendered in the tooltip next to every badge.
@@ -374,7 +455,7 @@ export type CorpusScale = {
 /**
  * CorpusStats
  *
- * The corpus right now, and what arrived in the last 24 hours.
+ * The corpus when the figures were taken, and what arrived in the 24 hours before.
  */
 export type CorpusStats = {
     /**
@@ -449,7 +530,7 @@ export type CostComparison = {
 /**
  * CostStats
  *
- * What the models have cost, over the window and today.
+ * What the models have cost, over the window and on the day the figures were taken.
  */
 export type CostStats = {
     /**
@@ -923,7 +1004,11 @@ export type HomePage = {
     balance?: {
         [key: string]: number;
     };
-    lead?: StorySummary | null;
+    lead?: StoryCard | null;
+    /**
+     * Outlets
+     */
+    outlets?: Array<CardOutlet>;
     /**
      * Sections
      */
@@ -1078,7 +1163,12 @@ export type MethodologyParameters = {
 /**
  * MethodologyReport
  *
- * Everything the methodology page needs, live.
+ * Everything the methodology page needs.
+ *
+ * `parameters` is the configuration of the process answering this request.
+ * The four count groups are the latest stored set, and `generated_at` is when
+ * that set was taken -- not when this response was built -- so the date the
+ * page prints is the date the numbers are true for.
  */
 export type MethodologyReport = {
     corpus?: CorpusStats;
@@ -1141,6 +1231,22 @@ export type NewsroomRead = {
      * Source Url
      */
     source_url?: string | null;
+};
+
+/**
+ * NewsroomRef
+ *
+ * Which newsroom a masthead belongs to, and nothing else about it.
+ *
+ * The card draws one dot per newsroom, so it needs the key that collapses
+ * Blick and Blick Romandie into one; the owner, the city and the editor are
+ * the outlet page's business.
+ */
+export type NewsroomRef = {
+    /**
+     * Id
+     */
+    id: string;
 };
 
 /**
@@ -1458,13 +1564,13 @@ export type OwnerRead = {
 export type OwnershipType = 'public_broadcaster' | 'listed_company' | 'private_company' | 'foundation' | 'cooperative';
 
 /**
- * Page[StorySummary]
+ * Page[StoryCard]
  */
-export type PageStorySummary = {
+export type PageStoryCard = {
     /**
      * Items
      */
-    items: Array<StorySummary>;
+    items: Array<StoryCard>;
     /**
      * Limit
      */
@@ -1823,7 +1929,7 @@ export type Section = {
     /**
      * Stories
      */
-    stories?: Array<StorySummary>;
+    stories?: Array<StoryCard>;
     /**
      * Total
      */
@@ -1986,6 +2092,72 @@ export type StatsPeriod = {
      * Start
      */
     start: string;
+};
+
+/**
+ * StoryCard
+ *
+ * A story as a list shows it: the front page and the feed.
+ *
+ * Exactly what a card renders or links with, and nothing it does not, which
+ * is the whole reason it exists beside `StorySummary` (which the ranking
+ * reads and the story page extends). The fields are copied from that one
+ * summary, so a card cannot count or title a story differently from the page
+ * it links to; `newsroom_count` in particular is still `group_sources()`'s.
+ *
+ * `outlet_slugs` names the covering outlets in coverage order. Their shapes
+ * are served once per response where a page needs them (`HomePage.outlets`)
+ * or from `/v1/outlets`, because the same thirty-odd outlets appear on
+ * almost every card and repeating each one per card was most of the page.
+ */
+export type StoryCard = {
+    /**
+     * Active At
+     */
+    active_at?: string | null;
+    /**
+     * Article Count
+     */
+    article_count: number;
+    coverage?: CardCoverage;
+    /**
+     * First Published At
+     */
+    first_published_at?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    kind?: StoryKind;
+    /**
+     * Last Activity At
+     */
+    last_activity_at?: string | null;
+    /**
+     * Newsroom Count
+     */
+    newsroom_count: number;
+    /**
+     * Outlet Slugs
+     */
+    outlet_slugs?: Array<string>;
+    preview_image?: PreviewImage | null;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Summary
+     */
+    summary?: string | null;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Unique Perspective
+     */
+    unique_perspective?: boolean;
 };
 
 /**
@@ -2196,70 +2368,6 @@ export type StoryStats = {
  * StoryStatus
  */
 export type StoryStatus = 'candidate' | 'published' | 'held' | 'retracted' | 'merged';
-
-/**
- * StorySummary
- *
- * Feed item. The default feed shows the whole country, not one language.
- */
-export type StorySummary = {
-    /**
-     * Active At
-     */
-    active_at?: string | null;
-    /**
-     * Article Count
-     */
-    article_count: number;
-    coverage?: Coverage;
-    /**
-     * First Published At
-     */
-    first_published_at?: string | null;
-    /**
-     * Id
-     */
-    id: string;
-    kind?: StoryKind;
-    /**
-     * Language Coverage
-     */
-    language_coverage?: Array<string>;
-    /**
-     * Last Activity At
-     */
-    last_activity_at?: string | null;
-    /**
-     * Newsroom Count
-     */
-    newsroom_count: number;
-    /**
-     * Outlets
-     */
-    outlets?: Array<OutletRead>;
-    preview_image?: PreviewImage | null;
-    /**
-     * Slug
-     */
-    slug: string;
-    status: StoryStatus;
-    /**
-     * Summary
-     */
-    summary?: string | null;
-    /**
-     * Title
-     */
-    title: string;
-    /**
-     * Topic Tags
-     */
-    topic_tags?: Array<string>;
-    /**
-     * Unique Perspective
-     */
-    unique_perspective?: boolean;
-};
 
 /**
  * StoryTrackingParameters
@@ -2671,20 +2779,15 @@ export type GetBalanceReportResponse = GetBalanceReportResponses[keyof GetBalanc
 export type GetMethodologyReportData = {
     body?: never;
     path?: never;
-    query?: {
-        /**
-         * Window Days
-         */
-        window_days?: number;
-    };
+    query?: never;
     url: '/v1/methodology';
 };
 
 export type GetMethodologyReportErrors = {
     /**
-     * Validation Error
+     * The pipeline has not stored a set of figures yet.
      */
-    422: HttpValidationError;
+    503: ErrorDetail;
 };
 
 export type GetMethodologyReportError = GetMethodologyReportErrors[keyof GetMethodologyReportErrors];
@@ -2931,7 +3034,7 @@ export type ListStoriesResponses = {
     /**
      * Successful Response
      */
-    200: PageStorySummary;
+    200: PageStoryCard;
 };
 
 export type ListStoriesResponse = ListStoriesResponses[keyof ListStoriesResponses];

@@ -1,4 +1,4 @@
-import type { StoryDetail, StorySource, StorySummary } from '~/client'
+import type { StoryCard, StoryDetail, StorySource } from '~/client'
 import { outletZone } from '#shared/domain/spectrum'
 import { LANGUAGES, type Locale } from '#shared/domain/locales'
 import { memberArticles } from '#shared/domain/story'
@@ -200,7 +200,7 @@ export function storyMarkdown(story: StoryDetail, locale: Locale, site: string):
   ].join('\n')
 }
 
-export function homeMarkdown(stories: StorySummary[], locale: Locale, site: string): string {
+export function homeMarkdown(stories: StoryCard[], locale: Locale, site: string): string {
   const L = LABELS[locale]!
   const out: string[] = [
     `# ${L.site}`,
@@ -218,7 +218,7 @@ export function homeMarkdown(stories: StorySummary[], locale: Locale, site: stri
   return out.join('\n')
 }
 
-export function llmsTxt(stories: StorySummary[], site: string): string {
+export function llmsTxt(stories: StoryCard[], site: string): string {
   const out: string[] = [
     '# unbubble',
     '',

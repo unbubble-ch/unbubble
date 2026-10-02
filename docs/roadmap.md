@@ -368,7 +368,18 @@ the current stack:
 | Nuxt SSR TTFB, story page | **1.5–4 ms** |
 
 So response time is not a problem today and a cache would not fix a measured
-one. **Valkey earns its place as load insurance, not as a latency fix**, and the
+one.
+
+**Re-measured on 2026-10-02, and two things had changed**
+([evaluation](evaluations/2026-10-02-frontpage-payload-and-methodology.md)).
+The front page's API response had grown to 670 KB, 650 KB of it the full outlet
+shape repeated on every card; cards now carry slugs and the page serves each
+outlet once (697 → 50 KB, SSR HTML 752 → 549 KB, 77 → 45 KB gzipped). And
+`/v1/methodology` cost about two seconds on every call, parsing 51,811
+validation reports per request; the pipeline now counts them hourly and the API
+reads the stored set (1071 → 4 ms). Neither moved Lighthouse mobile beyond its
+run-to-run noise: the home page is bound by 281 KB of script, 103 KB of fonts
+and a publisher's photograph as LCP, not by the document. **Valkey earns its place as load insurance, not as a latency fix**, and the
 distinction matters for how it is built: correctness under a traffic spike, not
 milliseconds. The expensive path is the feed, which `selectinload`s every story's
 articles → outlets → ratings → newsroom → owner and runs a `COUNT` beside it;

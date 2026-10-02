@@ -19,8 +19,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, String, text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from unbubble_core.enums import Language
@@ -78,3 +79,26 @@ class PairRelationshipSample(Base):
     generated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )
+
+
+class MethodologySnapshot(Base):
+    """The methodology page's counts, taken by the pipeline once an hour.
+
+    Stored rather than counted per request because one of the counts reads
+    every synthesis's validation report in the window: 51,811 JSON documents
+    for 30 days on 2026-10-02, about 2 s of work behind a page whose numbers
+    change by the hour, not by the request (docs/evaluations/
+    2026-10-02-frontpage-payload-and-methodology.md). One row per window,
+    replaced each run, so `generated_at` always says when the served numbers
+    were true.
+
+    Display-safe by construction: `figures` holds a validated
+    `unbubble_core.schemas.MethodologyFigures` -- counts, shares, model
+    purposes and normalised guardrail shapes, never an article or a quote.
+    """
+
+    __tablename__ = "methodology_snapshot"
+
+    window_days: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    figures: Mapped[dict[str, Any]]
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

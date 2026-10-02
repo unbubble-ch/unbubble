@@ -3,9 +3,14 @@
 The page's argument is "radical transparency": every threshold that decides
 what a reader sees is read back from the running configuration rather than
 typed into prose, and every claim about how well the pipeline behaves is a
-live count over the same tables the pipeline writes. Nothing here is a
-snapshot taken once and forgotten -- the numbers move as the corpus does, and
-the page says so.
+count over the same tables the pipeline writes. Nothing here is a snapshot
+taken once and forgotten: the counts are retaken every hour, the report says
+when (`generated_at`), and the page prints that date.
+
+The counts themselves are defined in `unbubble_core.schemas.methodology`, not
+here, because the pipeline writes them and this API only reads them back. They
+are re-exported below so a client of this package finds every part of the
+report in one place.
 
 Two things are deliberately excluded from `MethodologyParameters`: sampling
 internals (temperature, top_p, thinking/reasoning mode) and anything naming an
@@ -20,6 +25,45 @@ from __future__ import annotations
 from datetime import datetime
 
 from unbubble_core.schemas.common import DisplaySchema
+from unbubble_core.schemas.methodology import (
+    CorpusStats,
+    CostByPurpose,
+    CostStats,
+    GuardrailFailure,
+    GuardrailStats,
+    SourceStats,
+    StoryStats,
+    SynthesisStats,
+    TriageStats,
+)
+
+__all__ = [
+    "ClusteringParameters",
+    "CommentaryParameters",
+    "CorpusStats",
+    "CostByPurpose",
+    "CostStats",
+    "DebateParameters",
+    "EmbeddingMap",
+    "EmbeddingParameters",
+    "EmbeddingPoint",
+    "FrontpageParameters",
+    "GuardrailFailure",
+    "GuardrailStats",
+    "IngestionParameters",
+    "MethodologyParameters",
+    "MethodologyReport",
+    "PairRelationship",
+    "RelationshipSample",
+    "SingletonParameters",
+    "SourceStats",
+    "StoryGateParameters",
+    "StoryStats",
+    "StoryTrackingParameters",
+    "SynthesisParameters",
+    "SynthesisStats",
+    "TriageStats",
+]
 
 
 class IngestionParameters(DisplaySchema):
@@ -197,106 +241,14 @@ class MethodologyParameters(DisplaySchema):
     synthesis: SynthesisParameters
 
 
-class SourceStats(DisplaySchema):
-    """The launch set, in numbers rather than a claim."""
-
-    outlets_active: int = 0
-    newsrooms: int = 0
-    owners: int = 0
-
-
-class StoryStats(DisplaySchema):
-    """Stories by what stage of the pipeline they are at."""
-
-    published: int = 0
-    candidate: int = 0
-    held: int = 0
-    retracted: int = 0
-    #: Folded into another story by an operator; the slug redirects there.
-    merged: int = 0
-    #: Published *and* complete: a synthesis with a non-empty insight in every
-    #: language. This is what `_published_stories` actually serves -- the
-    #: number a reader sees is this one, not `published`.
-    served: int = 0
-
-
-class SynthesisStats(DisplaySchema):
-    """Syntheses -- one row per story, per language, per version -- by status."""
-
-    published: int = 0
-    draft: int = 0
-    rejected: int = 0
-
-
-class CorpusStats(DisplaySchema):
-    """The corpus right now, and what arrived in the last 24 hours."""
-
-    outlets: SourceStats = SourceStats()
-    articles_total: int = 0
-    articles_last_24h: int = 0
-    stories: StoryStats = StoryStats()
-    syntheses: SynthesisStats = SynthesisStats()
-
-
-class GuardrailFailure(DisplaySchema):
-    """One recurring shape of mechanical guardrail failure.
-
-    `shape` has its quoted literals (outlet slugs, language codes) replaced
-    with `X`, which is what turns two hundred one-off messages into a ranked
-    list of real causes (see `unbubble_core.llm.validation.shape_of`).
-    """
-
-    bucket: str
-    shape: str
-    count: int
-    share: float = 0.0
-
-
-class GuardrailStats(DisplaySchema):
-    """Guardrail failures over the reporting window, ranked."""
-
-    window_days: int
-    syntheses_checked: int = 0
-    total_failures: int = 0
-    top: list[GuardrailFailure] = []
-
-
-class TriageStats(DisplaySchema):
-    """What the LLM triage decided over the reporting window."""
-
-    window_days: int
-    approved: int = 0
-    raised: int = 0
-    #: `raised / (approved + raised)`, precomputed so a client never has to
-    #: guess whether an empty window means "nothing raised" or "nothing judged".
-    raise_rate: float = 0.0
-
-
-class CostByPurpose(DisplaySchema):
-    """One call type's cost and cache behaviour."""
-
-    purpose: str
-    calls: int = 0
-    ok_calls: int = 0
-    cost_usd: float = 0.0
-    #: Share of prompt tokens the provider served from its own cache. Only
-    #: meaningful once the prompt-cache-friendly ordering shipped (2026-08-28);
-    #: earlier calls carry no cached-token figure and are excluded here.
-    cache_hit_share: float | None = None
-
-
-class CostStats(DisplaySchema):
-    """What the models have cost, over the window and today."""
-
-    window_days: int
-    spend_usd: float = 0.0
-    spend_today_usd: float = 0.0
-    daily_cap_usd: float = 0.0
-    by_purpose: list[CostByPurpose] = []
-
-
 class MethodologyReport(DisplaySchema):
-    """Everything the methodology page needs, live."""
+    """Everything the methodology page needs.
+
+    `parameters` is the configuration of the process answering this request.
+    The four count groups are the latest stored set, and `generated_at` is when
+    that set was taken -- not when this response was built -- so the date the
+    page prints is the date the numbers are true for.
+    """
 
     parameters: MethodologyParameters
     corpus: CorpusStats = CorpusStats()

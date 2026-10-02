@@ -19,6 +19,8 @@ from unbubble_pipeline.jobs import (
     ingest_schedule,
     methodology_figures_job,
     methodology_figures_schedule,
+    methodology_report_job,
+    methodology_report_schedule,
     skip_while_running,
     synthesis_job,
     synthesis_schedule,
@@ -94,6 +96,20 @@ def test_methodology_figures_have_a_daily_job_and_running_schedule() -> None:
     assert methodology_figures_schedule.cron_schedule == "10 4 * * *"
     hourly = {str(k) for k in hourly_pipeline_job.selection.resolve(_repo().asset_graph)}
     assert "AssetKey(['methodology_figures'])" not in hourly
+
+
+def test_methodology_counts_are_taken_hourly_outside_both_lanes() -> None:
+    """Hourly is the staleness the page promises (its SWR window is the same
+    hour), and outside the lanes so a slow count never delays a feed poll."""
+    _repo().get_all_jobs()
+    assert methodology_report_job.name == "methodology_report_refresh"
+    assert methodology_report_schedule.job.name == methodology_report_job.name
+    assert methodology_report_schedule.cron_schedule == "50 * * * *"
+    assert QUEUE_TAG not in methodology_report_job.tags
+    assert methodology_report_schedule.default_status.value == "RUNNING"
+    for lane in (ingest_job, synthesis_job, hourly_pipeline_job):
+        assets = {str(k) for k in lane.selection.resolve(_repo().asset_graph)}
+        assert "AssetKey(['methodology_report'])" not in assets
 
 
 def test_tick_is_skipped_while_a_run_is_queued_or_started() -> None:

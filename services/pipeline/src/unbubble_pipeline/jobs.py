@@ -1,7 +1,8 @@
 """Jobs and schedules.
 
-Ingestion and synthesis run through the day. Retention and the display-safe
-methodology snapshots run once a night. Everything else is a backfill someone
+Ingestion and synthesis run through the day, and so does the count behind the
+methodology page. Retention and the display-safe methodology samples run once
+a night. Everything else is a backfill someone
 triggers deliberately.
 """
 
@@ -26,6 +27,7 @@ from unbubble_pipeline.assets import (
     fetch_fulltext,
     link_commentary,
     methodology_figures,
+    methodology_report,
     reader_stats,
     retention_purge,
     rss_poll,
@@ -103,8 +105,8 @@ synthesis_job = define_asset_job(
 hourly_pipeline_job = define_asset_job(
     name="hourly_pipeline",
     selection=AssetSelection.all(include_sources=True)
-    - AssetSelection.assets(retention_purge, methodology_figures, reader_stats),
-    description="Everything except retention, in one run. Manual use.",
+    - AssetSelection.assets(retention_purge, methodology_figures, methodology_report, reader_stats),
+    description="Everything except retention and the page snapshots, in one run. Manual use.",
     tags={QUEUE_TAG: HOURLY_QUEUE, "unbubble/ingest": INGEST_QUEUE},
 )
 
@@ -207,6 +209,26 @@ methodology_figures_schedule = ScheduleDefinition(
     default_status=DefaultScheduleStatus.RUNNING,
 )
 
+# Hourly, at a minute no other schedule uses: the counts move with ingestion
+# (:07, :37) and synthesis (:12), and an hour is how stale the page may be --
+# its SWR window in apps/web/nuxt.config.ts is the same hour. No queue tag:
+# it only reads, and it shares no work with either lane. Skipped while a
+# previous run is still in flight, for the same pile-up reason as the lanes.
+methodology_report_job = define_asset_job(
+    name="methodology_report_refresh",
+    selection=AssetSelection.assets(methodology_report),
+    description="Count the corpus, guardrail, triage and cost figures the methodology page serves.",
+)
+
+methodology_report_schedule = ScheduleDefinition(
+    name="methodology_report_schedule",
+    job=methodology_report_job,
+    cron_schedule="50 * * * *",
+    execution_timezone=SCHEDULE_TIMEZONE,
+    default_status=DefaultScheduleStatus.RUNNING,
+    should_execute=skip_while_running("methodology_report_refresh"),
+)
+
 reader_stats_job = define_asset_job(
     name="reader_stats_refresh",
     selection=AssetSelection.assets(reader_stats),
@@ -245,6 +267,7 @@ ALL_JOBS = [
     observe_prompts_job,
     retention_job,
     methodology_figures_job,
+    methodology_report_job,
     reader_stats_job,
     synthesis_backfill_job,
 ]
@@ -253,5 +276,6 @@ ALL_SCHEDULES = [
     synthesis_schedule,
     retention_schedule,
     methodology_figures_schedule,
+    methodology_report_schedule,
     reader_stats_schedule,
 ]

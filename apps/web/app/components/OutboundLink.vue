@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { OutletRead } from '~/client'
+import type { CardOutlet } from '~/client'
 import type { OutboundPlacement } from '~/composables/useAnalytics'
 
 /**
@@ -19,7 +19,7 @@ import type { OutboundPlacement } from '~/composables/useAnalytics'
  */
 const props = defineProps<{
   href: string
-  outlet?: OutletRead
+  outlet?: CardOutlet
   placement: OutboundPlacement
   /** The article, when the link is to one the page knows by id. */
   article?: { id?: string, language?: string | null, paywalled?: boolean | null, is_opinion?: boolean | null }

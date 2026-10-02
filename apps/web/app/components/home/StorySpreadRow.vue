@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { spectrumModel, talliedNewsrooms } from '#shared/domain/spectrum'
-import type { StorySummary } from '~/client'
+import type { ResolvedCard } from '#shared/domain/story'
 
 /**
  * A story whose covering newsrooms lie far apart, as an article row with the
@@ -12,7 +12,7 @@ import type { StorySummary } from '~/client'
  * spread as a number is no longer printed anywhere on the front page (owner,
  * 2026-09-07): «Spannweite 64» meant nothing without the scale beside it.
  */
-const props = defineProps<{ story: StorySummary }>()
+const props = defineProps<{ story: ResolvedCard }>()
 
 const localePath = useLocalePath()
 const { t } = useI18n()
