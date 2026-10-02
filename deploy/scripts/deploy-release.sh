@@ -182,6 +182,25 @@ for path in /api/ready /; do
 	fi
 done
 
+echo "== warming the page cache"
+# The web container's render cache lives in process memory and starts empty on
+# every release, so the first reader of each page waits for a full render
+# (about 1.1 s for /de on production, about 70 ms once cached). The front pages
+# and the newest stories are rendered here instead, from inside the container,
+# before the first reader arrives.
+#
+# A failure here is reported and does not fail the release, which is a
+# deliberate exception to "failures are loud" being "failures are fatal". By
+# this point the release has migrated and passed readiness; an exit here would
+# run the trap above and restart the very stack it just verified, and the cache
+# would still be empty. A page that cannot render is a reader-facing fault the
+# warm-up only happened to notice first, so it stays visible: as a ::warning::
+# annotation on the GitHub Actions run, plus the per-page lines in its log.
+if ! "${COMPOSE[@]}" exec -T -e WARM_HOST="${SITE_DOMAIN}" web \
+	node --input-type=module - <deploy/scripts/warm-web-cache.mjs; then
+	echo "::warning title=Page cache not warmed::Some pages failed to render after deploy ${SHA}; see 'warming the page cache' in this log. The first readers pay the uncached render."
+fi
+
 ./deploy/scripts/install-backup-cron.sh
 
 echo "== pruning superseded release images"

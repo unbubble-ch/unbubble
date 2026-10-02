@@ -39,10 +39,13 @@ Pushing to `main` starts `.github/workflows/release.yml`:
    immutable SHA, pulls the candidate images, and contract-tests all three
    providers while the current stack is still serving traffic.
 5. It then cancels writers, creates a verified pre-migration backup, migrates,
-   seeds, starts the stack, waits for API/Dagster readiness, and installs the
-   backup cron. The only planned interruption is the short database
-   quiesce/migration/restart window; slow provider checks no longer take the
-   site offline.
+   seeds, starts the stack, waits for API/Dagster readiness, renders the three
+   front pages and the ten newest stories in each language into the web
+   container's page cache (`deploy/scripts/warm-web-cache.mjs`), and installs
+   the backup cron. A page that fails to warm is a `::warning::` on the
+   workflow run, not a failed release. The only planned interruption is the
+   short database quiesce/migration/restart window; slow provider checks no
+   longer take the site offline.
 
 The deployment is fail-safe before migration: if backup, image pull, or the
 provider contract check fails, the previous image tag is restored. A successful
@@ -123,6 +126,37 @@ separate at `ops.unbubble.ch` with username `admin` and its own generated
 password (`OPS_BASICAUTH_PASSWORD` in the local env file). Umami uses its own
 administrator account at `analytics.unbubble.ch`; its collector endpoint is
 public so browsers can send events, while the dashboard/API use Umami login.
+
+### The alpha password hash: bcrypt cost 10, not Caddy's default
+
+`ALPHA_BASICAUTH_HASH` is a bcrypt hash at **cost 10**. Caddy's
+`hash-password` defaults to cost 14, and Caddy checks the hash on the first
+authenticated request after every restart, before it can cache the result.
+At cost 14 that check took about 1.2 s on production, so the first reader
+after every deploy waited over a second before anything was rendered. At
+cost 10 the same first request took 185 ms (production, 2026-10-02). Each step of cost
+doubles the work. In Caddy 2.11.3 on a laptop, hashing took about 0.1 s at
+cost 10 and about 2.2 s at cost 14.
+
+What cost 10 gives up is resistance to an offline guess if the hash leaks
+from the VPS's `.env`. A long random password makes that moot. Cost would
+only matter for a password short enough to guess. Every alpha reader types
+or stores the password once, so length costs nobody anything:
+
+```sh
+openssl rand -base64 24          # the new password; give it to readers, not to git
+docker run --rm -it caddy:2.11.3-alpine \
+  caddy hash-password --algorithm bcrypt --bcrypt-cost 10
+```
+
+`hash-password` reads the password from the terminal without echoing it, so
+it never appears in shell history or the process list. Put the `$2a$10$...`
+line it prints into `.env.production` as `ALPHA_BASICAUTH_HASH`, run
+`make prod-sync-env`, then `make prod-deploy`, which recreates Caddy with the
+new value. Neither the password nor its hash belongs in the repository.
+Re-hashing the existing password the same way changes nothing for readers.
+`OPS_BASICAUTH_HASH` takes the same command; the ops host is used rarely, so
+its first-check delay matters less, but nothing is gained by keeping it at 14.
 
 The public statistics page (`/statistik`, decision 0020) is filled by the
 daily `reader_stats` asset, which reads Umami with a separate **view-only**
