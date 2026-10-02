@@ -28,9 +28,9 @@ from unbubble_pipeline.cli import review as review_cli
 def _delegate(run: Callable[[], int], prog: str, argv: Sequence[str]) -> int:
     """Run a script that reads `sys.argv` itself, with the arguments given here.
 
-    Used only for the seed and backfill scripts, whose parsing lives in the
-    script. Swapping the argument vector keeps one implementation rather than
-    a second parser here that could drift from the one the script enforces.
+    Used only for the seed scripts, whose parsing lives in the script.
+    Swapping the argument vector keeps one implementation rather than a
+    second parser here that could drift from the one the script enforces.
     """
     saved = sys.argv
     sys.argv = [prog, *argv]
@@ -76,14 +76,6 @@ def _ops(rest: Sequence[str]) -> int:
     from unbubble_pipeline import ops
 
     return ops.main(list(rest))
-
-
-def _backfill(args: argparse.Namespace) -> int:
-    from unbubble_pipeline import backfill_previews, backfill_public_previews
-
-    if args.what == "previews":
-        return _delegate(backfill_previews.main, "backfill-previews", args.rest)
-    return _delegate(backfill_public_previews.main, "backfill-public-previews", args.rest)
 
 
 def _seeds(args: argparse.Namespace) -> int:
@@ -138,11 +130,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="Dagster run queue: queue, cancel-in-flight, fail-zombies, backfill, ...",
         add_help=False,
     ).add_argument("rest", nargs=argparse.REMAINDER)
-
-    backfill = sub.add_parser("backfill", help="one-off crawls for material ingestion missed")
-    backfill.add_argument("what", choices=("previews", "public-previews"))
-    backfill.add_argument("rest", nargs=argparse.REMAINDER)
-    backfill.set_defaults(handler=_backfill)
 
     prompts_cli.add_parser(sub)
 

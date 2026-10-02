@@ -188,14 +188,9 @@ def needs_framing(article: Article) -> bool:
     current_version = load_prompt("framing_evidence")[1]
     if article.extraction.get("framing_prompt_version") != current_version:
         return True
-    status = article.extraction.get("framing_status")
-    if status == "ready":
-        return False
-    if status == "failed":
-        # Existing failures predate the bounded corrective retry. Once a new
-        # attempt has been recorded, do not spend on the same item forever.
-        return int(article.extraction.get("framing_attempts") or 0) < 1
-    return True
+    # A failure at the current prompt is final: `enrich` already made its
+    # bounded retry, and asking again would spend on the same item forever.
+    return article.extraction.get("framing_status") not in ("ready", "failed")
 
 
 def extract_one(session: Session, article: Article, client: LlmClient, settings: Settings) -> bool:

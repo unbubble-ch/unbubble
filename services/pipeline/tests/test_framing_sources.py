@@ -67,20 +67,16 @@ def test_standalone_page_cut_uses_only_the_text_before_it() -> None:
     assert source.paragraphs == ["Visible opening."]
 
 
-def test_existing_failed_framing_gets_one_bounded_repair() -> None:
-    item = article(
-        teaser="Public preview.",
-        extraction={
-            "framing_status": "failed",
-            "framing_prompt_version": "current",
-        },
-    )
-    # The prompt digest is environment-independent but intentionally not copied
-    # into this fixture; a stale prompt is also a valid reason to repair.
-    assert needs_framing(item)
-    item.extraction["framing_attempts"] = 1
+def test_failed_framing_is_repaired_only_when_the_prompt_changed() -> None:
     from unbubble_core.llm.prompts import load_prompt
 
+    item = article(
+        teaser="Public preview.",
+        extraction={"framing_status": "failed", "framing_prompt_version": "stale"},
+    )
+    # A new prompt is a reason to ask again; the old answer was to another one.
+    assert needs_framing(item)
+    # At the current prompt the failure is final: `enrich` already retried.
     item.extraction["framing_prompt_version"] = load_prompt("framing_evidence")[1]
     assert not needs_framing(item)
 

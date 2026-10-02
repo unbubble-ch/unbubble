@@ -1,4 +1,4 @@
-"""Score the article-kind prompt against its labels, and backfill a local copy.
+"""Score the article-kind prompt against its labels.
 
 The labels in docs/evaluations/2026-09-30-article-kind-labels.csv (200
 articles, stratified by outlet) are the regression suite for
@@ -6,15 +6,10 @@ articles, stratified by outlet) are the regression suite for
 replaces the old one, and the numbers are compared with the evaluation's.
 
     uv run python -m unbubble_pipeline.experiments.article_kind regression [--out FILE]
-    uv run python -m unbubble_pipeline.experiments.article_kind backfill --days 14 --budget 3
 
 `regression` runs against the local database, which must hold the labelled
 articles (`make sync-prod-db`), and keeps nothing: every kind and ledger row
 is rolled back. It costs 200 calls, about USD 0.03.
-
-`backfill` writes kinds into the local database, for measuring what placing
-articles by kind would change. It refuses any database that is not on this
-machine, because a production backfill is the pipeline's job, not a script's.
 """
 
 from __future__ import annotations
@@ -30,7 +25,6 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
-from sqlalchemy.engine import make_url
 from sqlalchemy.orm import selectinload
 
 from unbubble_core.config import Settings, get_settings
@@ -79,9 +73,9 @@ class MeteredClient(LlmClient):
 
 
 def _classify(
-    article_id: uuid.UUID, client: LlmClient, settings: Settings, *, keep: bool
+    article_id: uuid.UUID, client: LlmClient, settings: Settings
 ) -> tuple[str | None, str | None]:
-    """One article through the production code path, in its own session."""
+    """One article through the production code path, in its own session, rolled back."""
     session = get_session_factory()()
     try:
         article = session.scalars(
@@ -89,15 +83,11 @@ def _classify(
             .options(selectinload(Article.outlet), selectinload(Article.content))
             .where(Article.id == article_id)
         ).one()
-        if not keep:
-            # Scored afresh every run, whatever the local copy already holds.
-            article.kind = None
+        # Scored afresh every run, whatever the local copy already holds.
+        article.kind = None
         article_kind.classify_one(session, article, client, settings)
         kind, reason = (article.kind.value if article.kind else None), article.kind_reason
-        if keep:
-            session.commit()
-        else:
-            session.rollback()
+        session.rollback()
         return kind, reason
     finally:
         session.close()
@@ -132,7 +122,7 @@ def regression(path: Path, out: Path | None) -> None:
     rows = list(csv.DictReader(path.open(encoding="utf-8")))
     ids = [uuid.UUID(r["article_id"]) for r in rows]
     with ThreadPoolExecutor(max_workers=max(1, settings.llm_concurrency)) as pool:
-        answers = list(pool.map(lambda i: _classify(i, client, settings, keep=False), ids))
+        answers = list(pool.map(lambda i: _classify(i, client, settings), ids))
     # `main` is the set the prompt was revised against, `holdout` one labelled
     # after the revision; only the second is an unbiased estimate.
     for part in dict.fromkeys(r["set"] for r in rows):
@@ -162,58 +152,14 @@ def regression(path: Path, out: Path | None) -> None:
     print(client.summary())
 
 
-def backfill(days: int, budget: float) -> None:
-    settings = get_settings()
-    host = make_url(str(settings.database_url)).host
-    if host not in LOCAL_HOSTS:
-        raise SystemExit(f"refusing to backfill a database on {host!r}: local copies only")
-    client = MeteredClient(settings)
-    session = get_session_factory()()
-    try:
-        ids = [
-            a.id for a in article_kind.pending_articles(session, limit=100_000, window_days=days)
-        ]
-    finally:
-        session.close()
-    print(f"{len(ids)} articles without a kind")
-    stop = threading.Event()
-    tally: Counter[str] = Counter()
-
-    def one(article_id: uuid.UUID) -> None:
-        if stop.is_set():
-            return
-        if client.usd >= budget:
-            stop.set()
-            return
-        kind, _reason = _classify(article_id, client, settings, keep=True)
-        with client.lock:
-            tally[kind or "failed"] += 1
-            done = sum(tally.values())
-        if done % 500 == 0:
-            print(done, dict(tally), f"USD {client.usd:.3f}", flush=True)
-
-    with ThreadPoolExecutor(max_workers=max(1, settings.llm_concurrency)) as pool:
-        list(pool.map(one, ids))
-    if stop.is_set():
-        print(f"stopped at the budget of USD {budget:.2f}")
-    print(dict(tally))
-    print(client.summary())
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     reg = sub.add_parser("regression")
     reg.add_argument("--labels", type=Path, default=LABELS_CSV)
     reg.add_argument("--out", type=Path)
-    fill = sub.add_parser("backfill")
-    fill.add_argument("--days", type=int, default=14)
-    fill.add_argument("--budget", type=float, required=True)
     args = parser.parse_args()
-    if args.command == "regression":
-        regression(args.labels, args.out)
-    else:
-        backfill(args.days, args.budget)
+    regression(args.labels, args.out)
 
 
 if __name__ == "__main__":

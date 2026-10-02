@@ -565,18 +565,9 @@ this product must not be doing (`unbubble_pipeline.crawl.credit`). The credit
 can only be read from the article page, and the page is not kept, so it is
 captured at fetch time and nowhere else.
 
-**That means a fresh column is an empty front page.** After the migration that
-adds `article.preview_image_credit`, every existing article has NULL and every
-picture is hidden until the backfill has run:
-
-    make backfill-previews ARGS="250"          # story members, newest first
-    make backfill-previews ARGS="500 --all"    # every article
-
-It fills NULL only, never overwrites, and is safe to re-run and to interrupt.
-Politeness is unchanged -- robots.txt per URL, the per-host crawl delay -- so
-it is ordinary ingestion traffic, triggered by hand. Newest first, because a
-bounded run does not reach the end of the archive and the front page is made of
-the newest stories.
+An article fetched before that capture existed can never get a credit back
+short of fetching its page again, so a new field read from the page must be
+filled by the fetch from the day it ships, not by a later crawl.
 
 Expect roughly a third of article pages to yield a credit and four in five
 *stories* to keep a picture: a story has several members and the API takes the

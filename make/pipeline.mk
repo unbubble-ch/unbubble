@@ -29,27 +29,6 @@ prune: ## Drop story members the clustering disagrees with (ARGS="<slug> --apply
 quality: ## Weekly quality report (ARGS="--days 30")
 	uv run python -m unbubble_pipeline.quality $(ARGS)
 
-# Both backfills exist because `fetch_fulltext` only ever selects articles at
-# `fulltext_status == PENDING`: once an article reaches a terminal status it is
-# never revisited, so a field added to the fetch path later is filled for new
-# articles and stays NULL for every older one. Each fills only NULL and never
-# overwrites, so both are safe to re-run and safe to interrupt.
-.PHONY: backfill-previews
-backfill-previews: ## Fill missing preview images (ARGS="<limit> [--all]", default 200, story members only)
-	uv run python -m unbubble_pipeline.backfill_previews $(ARGS)
-
-.PHONY: backfill-public-previews
-backfill-public-previews: ## Fill missing article teasers (ARGS="--limit 200 [--story <slug>]")
-	uv run python -m unbubble_pipeline.backfill_public_previews $(ARGS)
-
-# Measures, changes nothing. Whether a preview image can be shown at all turns
-# on whether its photographer can be named, and no two publishers state that
-# the same way -- so the mechanisms are counted before anything is built to
-# depend on one.
-.PHONY: survey-image-credits
-survey-image-credits: ## Measure which outlets state a readable photo credit (ARGS="<per-outlet> [--out=PATH]")
-	uv run python -m unbubble_pipeline.survey_image_credits $(ARGS)
-
 .PHONY: bot
 bot: ## Run the Telegram review bot (approve stories from a phone)
 	uv run python -m unbubble_pipeline.telegram_bot
