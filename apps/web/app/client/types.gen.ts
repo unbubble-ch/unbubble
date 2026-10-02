@@ -104,7 +104,7 @@ export type ArticleTeaser = {
     /**
      * Is Opinion
      */
-    is_opinion?: boolean | null;
+    is_opinion?: boolean;
     /**
      * Is Syndication Primary
      */

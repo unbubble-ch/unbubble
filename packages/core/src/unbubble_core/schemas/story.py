@@ -37,7 +37,10 @@ class ArticleTeaser(DisplaySchema):
     teaser: str | None = Field(default=None, max_length=400)
     language: Language
     published_at: datetime | None = None
-    is_opinion: bool | None = None
+    #: Whether the reader sees «Meinung»: a perspective the opinion label calls
+    #: opinion, never a report or a discard (`unbubble_core.sources.
+    #: shows_opinion_mark`). Not the stored label, which answers a wider question.
+    is_opinion: bool = False
     paywalled: bool = False
     outlet: OutletRead
     gist: str | None = None

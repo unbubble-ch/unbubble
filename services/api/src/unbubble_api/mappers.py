@@ -39,7 +39,7 @@ from unbubble_core.schemas import (
     StorySummary,
     SynthesisRead,
 )
-from unbubble_core.sources import SourceGroup, count_articles, group_sources
+from unbubble_core.sources import SourceGroup, count_articles, group_sources, shows_opinion_mark
 
 __all__ = [
     "SUMMARY_CHARS",
@@ -417,7 +417,7 @@ def article_teaser(
         teaser=article.teaser,
         language=article.language,
         published_at=article.published_at,
-        is_opinion=article.is_opinion,
+        is_opinion=shows_opinion_mark(article),
         paywalled=article.paywalled,
         outlet=outlet_read(article.outlet, settings),
         republished_as=[

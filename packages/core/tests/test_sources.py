@@ -9,13 +9,16 @@ came back from the database.
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from unbubble_core.enums import Cadence, Language, PaywallModel
+import pytest
+
+from unbubble_core.enums import ArticleKind, Cadence, Language, PaywallModel
 from unbubble_core.models import Article, Newsroom, Outlet, Owner
 from unbubble_core.sources import (
     count_articles,
     distinct_newsrooms,
     group_sources,
     newsrooms_by_language,
+    shows_opinion_mark,
 )
 
 BASE = datetime(2026, 8, 21, 6, 0, tzinfo=UTC)
@@ -241,3 +244,31 @@ def test_a_newsroom_counts_in_every_language_it_published_in() -> None:
 
     assert {code: len(ids) for code, ids in regions.items()} == {"de": 2, "fr": 1}
     assert len(distinct_newsrooms(articles)) == 2
+
+
+@pytest.mark.parametrize(
+    ("kind", "is_opinion", "shown"),
+    [
+        # The one case readers see: an argued position, filed as a perspective.
+        (ArticleKind.PERSPECTIVE, True, True),
+        # A perspective that explains or interviews without taking a side.
+        (ArticleKind.PERSPECTIVE, False, False),
+        (ArticleKind.PERSPECTIVE, None, False),
+        # A Weltwoche Daily bundle, a quiz or a poll the opinion label called
+        # opinion: it reports, or it compares with nothing, so it is unmarked.
+        (ArticleKind.REPORT, True, False),
+        (ArticleKind.DISCARD, True, False),
+        (ArticleKind.REPORT, False, False),
+        # Not yet read by the kind call: nothing is claimed about it.
+        (None, True, False),
+        (None, None, False),
+    ],
+)
+def test_the_opinion_mark_needs_a_perspective_and_the_opinion_label(
+    kind: ArticleKind | None, is_opinion: bool | None, shown: bool
+) -> None:
+    article = make_article(make_outlet("weltwoche"), 0)
+    article.kind = kind
+    article.is_opinion = is_opinion
+
+    assert shows_opinion_mark(article) is shown

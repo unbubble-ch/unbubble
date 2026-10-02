@@ -133,15 +133,9 @@
             "type": "string"
           },
           "is_opinion": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Opinion"
+            "default": false,
+            "title": "Is Opinion",
+            "type": "boolean"
           },
           "is_syndication_primary": {
             "default": true,

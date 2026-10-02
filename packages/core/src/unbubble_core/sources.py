@@ -195,6 +195,25 @@ def is_confirmed_commentary(article: Article) -> bool:
     return article.kind in (ArticleKind.PERSPECTIVE, ArticleKind.REPORT)
 
 
+def shows_opinion_mark(article: Article) -> bool:
+    """Whether a reader sees «Meinung» on this article.
+
+    Only a ``perspective`` the opinion label calls opinion (owner decision
+    2026-10-02). The two labels come from separate calls, and on their own the
+    opinion label also marked Weltwoche Daily bundles, quizzes, polls and
+    satire listicles that the kind call had already filed as report or
+    discard: 23 of 221 marks, 10 %, in a sample of 4,772 primaries
+    (docs/evaluations/2026-10-02-opinion-flag.md). A piece that reports an
+    occurrence is not an argued position, whatever its headline. An article
+    without a kind has not been read and is not marked.
+
+    The stored ``is_opinion`` is left alone: the commentary linker and the
+    debate gate read it for their own questions, and this is a rule about
+    what is shown, applied where the API maps an article for display.
+    """
+    return article.kind is ArticleKind.PERSPECTIVE and article.is_opinion is True
+
+
 def tracked_newsrooms(session: Session) -> dict[str, int]:
     """How many newsrooms unbubble follows in each language region.
 

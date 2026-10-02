@@ -10,9 +10,9 @@ no source for.
 import uuid
 
 from unbubble_api.coverage import bucket_of, describe
-from unbubble_api.mappers import outlet_read
+from unbubble_api.mappers import article_teaser, outlet_read
 from unbubble_core.config import Settings
-from unbubble_core.enums import Cadence, Language, PaywallModel, RatingDimension
+from unbubble_core.enums import ArticleKind, Cadence, Language, PaywallModel, RatingDimension
 from unbubble_core.models import Article, Newsroom, Outlet, OutletRating, Owner
 
 SETTINGS = Settings()
@@ -209,6 +209,23 @@ def test_outlet_read_carries_the_lean_bucket() -> None:
     assert outlet_read(make_outlet("srf", lean=-1.0), SETTINGS).lean == "centre"
     assert outlet_read(make_outlet("weltwoche", lean=59.0), SETTINGS).lean == "right"
     assert outlet_read(make_outlet("rsi", lean=None), SETTINGS).lean is None
+
+
+def test_the_teaser_marks_opinion_only_on_a_perspective() -> None:
+    """«Meinung» is the shown mark, not the stored label: a Weltwoche Daily
+    bundle the opinion label called opinion is a report and goes unmarked."""
+    outlet = make_outlet("weltwoche", lean=59.0)
+    column = make_article(outlet, is_opinion=True)
+    column.kind = ArticleKind.PERSPECTIVE
+    bundle = make_article(outlet, is_opinion=True)
+    bundle.kind = ArticleKind.REPORT
+    for article in (column, bundle):
+        # Column defaults apply at flush; there is no flush without a database.
+        article.paywalled = False
+        article.is_syndication_primary = True
+
+    assert article_teaser(column, Language.DE, SETTINGS).is_opinion is True
+    assert article_teaser(bundle, Language.DE, SETTINGS).is_opinion is False
 
 
 def test_commentary_is_a_separate_field_from_the_counted_sources() -> None:
