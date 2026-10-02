@@ -1,4 +1,4 @@
-import { createSharedComposable, useLocalStorage } from '@vueuse/core'
+import { createSharedComposable, useLocalStorage, useMounted } from '@vueuse/core'
 
 /**
  * What this reader has already read, remembered in their own browser.
@@ -104,6 +104,18 @@ const useMarks = createSharedComposable(() =>
 
 export function useReadMarks() {
   const marks = useMarks()
+  /**
+   * Each caller reports nothing read until it has itself mounted, so its
+   * first render always matches the server's, which cannot know the marks.
+   * The shared store filling after the root mounts covers components that
+   * hydrate with the page, but not one hydrated later (the front page
+   * hydrates its tiles as they near the viewport): it would hydrate with the
+   * marks already loaded, its class would disagree with the server's markup,
+   * and a production build keeps the server's class without patching it, so
+   * the tile would never turn grey. A component that mounts after the marks
+   * are in still shows them before the browser paints.
+   */
+  const mounted = useMounted()
 
   function markArticle(id: string) {
     if (!id) return
@@ -115,8 +127,8 @@ export function useReadMarks() {
     marks.value = { ...marks.value, stories: { ...marks.value.stories, [slug]: Date.now() } }
   }
 
-  const isArticleRead = (id: string | undefined | null) => Boolean(id && marks.value.articles[id])
-  const isStorySeen = (slug: string | undefined | null) => Boolean(slug && marks.value.stories[slug])
+  const isArticleRead = (id: string | undefined | null) => Boolean(mounted.value && id && marks.value.articles[id])
+  const isStorySeen = (slug: string | undefined | null) => Boolean(mounted.value && slug && marks.value.stories[slug])
 
   return { markArticle, markStory, isArticleRead, isStorySeen }
 }

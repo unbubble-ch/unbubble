@@ -230,6 +230,21 @@ const balanceRows = computed(() =>
     .filter(row => row.count > 0)
 )
 
+/**
+ * Everything below the lead is server-rendered as usual but hydrated only as
+ * it nears the viewport. Hydrating all forty tiles at once was one main-thread
+ * task of about 0.4 s on a phone-speed CPU, most of the page's blocking time,
+ * for tiles the reader had not reached (docs/evaluations/
+ * 2026-10-02-mobile-page-speed.md). The layout copy a screen width hides (the
+ * phone and desktop grids of the blind spots and regions) is never hydrated
+ * at all. Until a tile hydrates its links are plain links and still work.
+ *
+ * The margin is there so a tile hydrates before it scrolls in: its read mark
+ * (`useReadMarks`) only appears once it has, and should not flip from black
+ * to grey under the reader's eyes.
+ */
+const BELOW_THE_LEAD = { rootMargin: '600px 0px' }
+
 // How far down the page readers get, and which block they open stories from.
 // Each block carries its key as `data-section`; see useAnalytics.
 const root = ref<HTMLElement | null>(null)
@@ -366,9 +381,10 @@ useSectionsSeen('front-section-seen', root, page)
                 {{ $t(`home.${sectionKey(section.key)}`) }}<span class="font-normal normal-case tracking-normal"> · {{ $t('home.storyCount', { n: pairCount(row.sections) }, pairCount(row.sections)) }}</span>
               </h3>
               <div class="divide-y divide-default">
-                <StoryTile
+                <LazyStoryTile
                   v-for="story in (section.stories ?? []).slice(0, pairCount(row.sections))"
                   :key="story.id"
+                  :hydrate-on-visible="BELOW_THE_LEAD"
                   :story="story"
                   variant="row"
                   stacked
@@ -404,7 +420,8 @@ useSectionsSeen('front-section-seen', root, page)
                   cell.last ? 'pb-0' : 'border-b border-default'
                 ]"
               >
-                <StoryTile
+                <LazyStoryTile
+                  :hydrate-on-visible="BELOW_THE_LEAD"
                   :story="cell.story"
                   variant="row"
                   stacked
@@ -422,8 +439,9 @@ useSectionsSeen('front-section-seen', root, page)
           v-else-if="row.kind === 'languages'"
           class="-mx-5 space-y-14 bg-paper-2 px-5 py-12 sm:-mx-8 sm:px-8"
         >
-          <HomeSection
+          <LazyHomeSection
             v-if="row.trilingual"
+            :hydrate-on-visible="BELOW_THE_LEAD"
             :title="$t('home.allThree')"
             :hint="hintFor('all_three_languages')"
             :stories="row.trilingual.stories ?? []"
@@ -461,9 +479,10 @@ useSectionsSeen('front-section-seen', root, page)
                   </h3>
                 </div>
                 <div class="divide-y divide-default">
-                  <StoryTile
+                  <LazyStoryTile
                     v-for="story in (section.stories ?? []).slice(0, regionRowCount(row.sections))"
                     :key="story.id"
+                    :hydrate-on-visible="BELOW_THE_LEAD"
                     :story="story"
                     variant="row"
                     stacked
@@ -500,7 +519,8 @@ useSectionsSeen('front-section-seen', root, page)
                 :key="cell.key"
                 class="border-b border-default py-7"
               >
-                <StoryTile
+                <LazyStoryTile
+                  :hydrate-on-visible="BELOW_THE_LEAD"
                   :story="cell.story"
                   variant="row"
                   stacked
@@ -512,8 +532,9 @@ useSectionsSeen('front-section-seen', root, page)
           </section>
         </div>
 
-        <HomeSection
+        <LazyHomeSection
           v-else
+          :hydrate-on-visible="BELOW_THE_LEAD"
           :title="$t(`home.${sectionKey(row.sections[0]!.key)}`)"
           :hint="hintFor(row.sections[0]!.key)"
           :stories="row.sections[0]!.stories ?? []"
