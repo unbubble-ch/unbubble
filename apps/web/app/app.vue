@@ -13,7 +13,7 @@ function switchLanguage(code: Locale) {
 const localePath = useLocalePath()
 // `seo: false`: the module's alternates would be relative (it has no base
 // URL at runtime), and a relative hreflang is one a crawler ignores. The same
-// links are built below from the request origin instead.
+// links are built below from the site's configured origin instead.
 const head = useLocaleHead({ seo: false })
 const route = useRoute()
 const runtimeConfig = useRuntimeConfig()
@@ -23,7 +23,7 @@ const runtimeConfig = useRuntimeConfig()
 const buildSha = computed(() => String(runtimeConfig.public.buildSha || ''))
 const renderedAt = useRenderedAt()
 
-const requestUrl = useRequestURL()
+const origin = useSiteOrigin()
 
 /**
  * Absolute canonical and hreflang links for the current page, one per locale
@@ -31,12 +31,12 @@ const requestUrl = useRequestURL()
  * exists). Query strings are dropped: a filter or a tab is not a page.
  */
 const OG_LOCALE: Record<string, string> = { de: 'de_CH', fr: 'fr_CH', it: 'it_CH' }
-const canonical = computed(() => `${requestUrl.origin}${route.path}`)
+const canonical = computed(() => `${origin}${route.path}`)
 const alternates = computed(() =>
   locales.value.map(entry => ({
     code: entry.code,
     language: entry.language ?? entry.code,
-    href: `${requestUrl.origin}${switchLocalePath(entry.code) || route.path}`
+    href: `${origin}${switchLocalePath(entry.code) || route.path}`
   }))
 )
 
@@ -93,7 +93,7 @@ useSeoMeta({
   ogTitle: () => t('site.name'),
   ogDescription: () => t('site.description'),
   ogUrl: canonical,
-  ogImage: () => `${requestUrl.origin}/og/${locale.value}/site.png`,
+  ogImage: () => `${origin}/og/${locale.value}/site.png`,
   ogImageWidth: 1200,
   ogImageHeight: 630,
   twitterCard: 'summary_large_image',

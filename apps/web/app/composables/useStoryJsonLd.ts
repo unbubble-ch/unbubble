@@ -19,14 +19,14 @@ import type { StoryDetail } from '~/client'
  * bare structured data would strip exactly the provenance that makes them
  * defensible (docs/product.md 1.3).
  */
-export function useStoryJsonLd(story: Ref<StoryDetail | null | undefined>, site: Ref<string>) {
+export function useStoryJsonLd(story: Ref<StoryDetail | null | undefined>, site: string) {
   const { locale } = useI18n()
 
   const graph = computed(() => {
     const value = story.value
     if (!value) return null
 
-    const url = `${site.value}/${locale.value}/story/${value.slug}`
+    const url = `${site}/${locale.value}/story/${value.slug}`
     const members = (value.sources ?? []).flatMap(source =>
       memberArticles(source).map(article => ({
         '@type': 'NewsArticle',
@@ -57,7 +57,7 @@ export function useStoryJsonLd(story: Ref<StoryDetail | null | undefined>, site:
       'isPartOf': {
         '@type': 'WebSite',
         'name': 'unbubble.ch',
-        'url': site.value
+        'url': site
       },
       // `about` rather than `mainEntity`: the page is about the event, and the
       // event is not something we can name as an entity without inventing one.

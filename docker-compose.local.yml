@@ -25,6 +25,8 @@ services:
       # serve the API under /api, so it has to be the published port. The base
       # compose file defaults this to the production URL.
       NUXT_PUBLIC_API_BASE: http://localhost:8000
+      # No Caddy and no TLS here: the site is the published port.
+      NUXT_PUBLIC_SITE_URL: http://localhost:3000
 
   dagster-webserver:
     ports:

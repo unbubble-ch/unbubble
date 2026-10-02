@@ -292,6 +292,13 @@ services:
     logging: *logging
     environment:
       NUXT_PUBLIC_API_BASE: ${NUXT_PUBLIC_API_BASE:-https://unbubble.ch/api}
+      # Every absolute URL the site emits (canonical, hreflang, og:url,
+      # og:image, JSON-LD, sitemap) is built from this, never from the request:
+      # SWR-cached pages are rendered without the request's Host header. From
+      # SITE_DOMAIN, with the same default as Caddy's, so the site names
+      # exactly the host Caddy answers on. The web server refuses to start
+      # without it.
+      NUXT_PUBLIC_SITE_URL: https://${SITE_DOMAIN:-unbubble.ch}
       NUXT_PUBLIC_UMAMI_SCRIPT_URL: ${NUXT_PUBLIC_UMAMI_SCRIPT_URL:-}
       NUXT_PUBLIC_UMAMI_WEBSITE_ID: ${NUXT_PUBLIC_UMAMI_WEBSITE_ID:-}
       NUXT_PUBLIC_ANALYTICS_SHARE_URL: ${NUXT_PUBLIC_ANALYTICS_SHARE_URL:-}

@@ -61,10 +61,9 @@ if (import.meta.server) {
  * The description is cut to a sentence boundary near 200 characters: the
  * shared-facts paragraph runs to 600, and every platform truncates mid-word.
  */
-const requestUrl = useRequestURL()
-const origin = computed(() => requestUrl.origin)
-const pageUrl = computed(() => `${origin.value}/${locale.value}/story/${slug.value}`)
-const cardUrl = computed(() => `${origin.value}/og/${locale.value}/story/${slug.value}.png`)
+const origin = useSiteOrigin()
+const pageUrl = computed(() => `${origin}/${locale.value}/story/${slug.value}`)
+const cardUrl = computed(() => `${origin}/og/${locale.value}/story/${slug.value}.png`)
 const summary = computed(() => clampDescription(story.value?.synthesis?.shared_facts ?? story.value?.summary) ?? t('site.description'))
 
 useSeoMeta({

@@ -1,19 +1,11 @@
 import type { H3Event } from 'h3'
+import { siteOriginFrom } from '#shared/site'
 
 /**
- * The public origin, for absolute URLs in robots.txt, sitemaps and JSON-LD.
- *
- * Derived from the request rather than configured, so a preview deployment or a
- * Tailscale address emits its own URLs instead of advertising production ones — a
- * sitemap that lists a host the crawler did not ask about is worse than no
- * sitemap. `x-forwarded-proto` is what Caddy sets in front of us.
+ * The public origin, for absolute URLs in robots.txt, sitemaps, llms.txt and
+ * the Markdown pages. The rule, and why it is configured rather than read off
+ * the request, is in `shared/site.ts`.
  */
 export function siteOrigin(event: H3Event): string {
-  const host
-    = getRequestHeader(event, 'x-forwarded-host')
-      ?? getRequestHeader(event, 'host')
-      ?? 'unbubble.ch'
-  const local = host.startsWith('localhost') || /^\d+\.\d+\.\d+\.\d+/.test(host)
-  const proto = getRequestHeader(event, 'x-forwarded-proto') ?? (local ? 'http' : 'https')
-  return `${proto}://${host}`
+  return siteOriginFrom(useRuntimeConfig(event).public.siteUrl, () => getRequestURL(event).origin)
 }

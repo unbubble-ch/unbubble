@@ -36,14 +36,14 @@ const { t } = useI18n()
 // first rendered and quietly share the wrong link the day someone gives
 // `<NuxtPage>` a page key.
 const route = useRoute()
-const requestUrl = useRequestURL()
+const origin = useSiteOrigin()
 //
 // `utm_source=share` marks the visits a share brings back, which is the only
 // way to tell word of mouth from someone typing the address. It is the query
 // Umami's UTM report already reads, and the canonical link ignores the query,
 // so the page stays one page to a crawler.
 const url = computed(() => {
-  const shared = new URL(route.fullPath, requestUrl.origin)
+  const shared = new URL(route.fullPath, origin)
   shared.searchParams.set('utm_source', 'share')
   return shared.href
 })

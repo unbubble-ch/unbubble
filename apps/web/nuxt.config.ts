@@ -70,6 +70,11 @@ export default defineNuxtConfig({
     apiInternalBase: 'http://localhost:8000',
     public: {
       apiBase: '/api',
+      // The public origin every absolute URL is built from (canonical,
+      // hreflang, og:url, og:image, JSON-LD, sitemap), as
+      // NUXT_PUBLIC_SITE_URL. Required in production; why it cannot come from
+      // the request is in `shared/site.ts`.
+      siteUrl: '',
       // The Impressum's operator block (owner, 2026-09-07: the entity behind
       // souverana.ch). Overridable per deployment as NUXT_PUBLIC_OPERATOR_*;
       // address lines are joined with `|`.
@@ -141,12 +146,10 @@ export default defineNuxtConfig({
   i18n: {
     strategy: 'prefix',
     defaultLocale: 'de',
-    // hreflang, canonical and og:url are built in app.vue from the request
-    // origin, for the same reason as `server/utils/site.ts` -- a preview or
-    // a Tailscale address then advertises its own URLs, not production's.
-    // The module wants a build-time string here regardless; this one only
-    // silences its warning, `useLocaleHead({ seo: false })` keeps it from
-    // emitting links of its own.
+    // hreflang, canonical and og:url are built in app.vue from the configured
+    // `siteUrl` (`shared/site.ts`). The module wants a build-time string here
+    // regardless; this one only silences its warning, `useLocaleHead({ seo:
+    // false })` keeps it from emitting links of its own.
     baseUrl: 'https://unbubble.ch',
     locales: [
       { code: 'de', language: 'de-CH', name: 'Deutsch', file: 'de.json' },

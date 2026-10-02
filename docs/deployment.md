@@ -89,6 +89,21 @@ PROD_DIR  = /opt/unbubble
 PROD_SSH_KEY = $(HOME)/.ssh/unbubble-prod
 ```
 
+## The public origin
+
+Every absolute URL the site emits -- canonical and hreflang links, `og:url`,
+`og:image`, the story JSON-LD, the share link, `robots.txt`, the sitemap and
+`llms.txt` -- is built from `NUXT_PUBLIC_SITE_URL` (`apps/web/shared/site.ts`),
+never from the request. Pages under the SWR `routeRules` are rendered from a
+copy of the request without its Host header, and until 2026-10-02 every cached
+page named `http://localhost` as its canonical URL while the uncached ones were
+right.
+
+`docker-compose.yml` sets it to `https://${SITE_DOMAIN}`, so the server's
+`.env` needs only the `SITE_DOMAIN` it already has for Caddy. The web container
+refuses to start in production if the value is missing or is anything but a
+bare `http(s)` origin; `docker compose logs web` then names the variable.
+
 ## Provisioning a new box
 
 `deploy/cloud-init.yaml` is the cloud-config that turns a bare Ubuntu VPS into
