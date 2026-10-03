@@ -93,10 +93,17 @@ class Perspective(DisplaySchema):
     text: str
     #: In its original language, with a translation in the paragraph.
     quote: str | None = None
+    #: The language of the piece the quote comes from, for the page's `lang`.
+    #: None where there is no quote, and on cards written before the field.
+    quote_language: Language | None = None
     evidence_scope: AnalysisScope = AnalysisScope.FULL_TEXT
-    #: The card reads a commentary on the subject, not a report of the event.
-    #: Older rows predate the distinction and default to a report.
+    #: Every piece the card reads is a commentary on the subject, not a report
+    #: of the event. On releases from before one card covered all of a
+    #: newsroom's pieces, a newsroom could carry one card of each kind.
     is_commentary: bool = False
+    #: How many of the newsroom's pieces the card was written from; 1 on cards
+    #: stored before the field, which were all written from one article.
+    pieces_read: int = Field(default=1, ge=1)
 
 
 class SynthesisRead(DisplaySchema):

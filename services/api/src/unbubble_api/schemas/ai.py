@@ -137,4 +137,6 @@ class AiReport(DisplaySchema):
     #: answer to "what do you do with what you fetched".
     fulltext_retention_days: int
     quote_max_words: int
+    #: The most pieces one newsroom's reading is written from (decision 0030).
+    perspective_max_pieces: int
     generated_at: datetime

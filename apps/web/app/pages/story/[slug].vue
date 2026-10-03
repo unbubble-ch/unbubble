@@ -97,7 +97,7 @@ const age = computed(() => relativeAge(story.value?.first_published_at, locale.v
  * and last, how many pieces are opinion, how many sit behind a paywall.
  */
 const {
-  reports, publishedAt, firstReport, lastReport, opinionCount, paywalledCount, articleUrls
+  reports, publishedAt, firstReport, lastReport, opinionCount, paywalledCount, anchoredSlugs
 } = useStoryMembers(story)
 
 const timeFormat = computed(() =>
@@ -281,7 +281,7 @@ const gapSides = computed(() => blindSpotSides(flags.value))
             <StoryInsight
               :insight="story.synthesis.insight ?? ''"
               :outlets="outlets"
-              :article-urls="articleUrls"
+              :anchored="anchoredSlugs"
               data-section="insight"
             />
           </template>

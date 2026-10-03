@@ -65,8 +65,7 @@
     "paywalledHint": "Dieser Artikel steht hinter einer Bezahlschranke. Wir umgehen sie nicht: gelesen haben wir nur Titel und Vorschautext, die der Verlag selbst öffentlich zeigt.",
     "opinionHint": "Ein Meinungsbeitrag: Kommentar, Leitartikel oder Kolumne, in dem die Redaktion eine Haltung vertritt. Er zählt zur Berichterstattung dieser Redaktion.",
     "firstToReportHint": "Diese Redaktion hat als erste aller hier gezeigten über das Ereignis berichtet.",
-    "commentaryAssessment": "Unsere Lesart dieses Beitrags",
-    "deskReadingNote": "Eine Lesart für alle {n} Artikel dieser Redaktion.",
+    "deskReadingNote": "Eine Lesart aus {n} Beiträgen dieser Redaktion.",
     "assessmentUnavailablePaywalled": "Hinter der Bezahlschranke lagen uns nur Titel und Vorschau vor – zu wenig für eine belastbare Lesart.",
     "before": "Vorgeschichte",
     "after": "Wie es weiterging"
@@ -469,7 +468,7 @@
       "p": [
         "Erster Schritt: Ein KI-Modell liest jeden Artikel der Story einzeln, in seiner Originalsprache, und hält in fester Form fest, was darin steht. Kernaussagen, Rahmung, Ton, Wortwahl, Auslassungen, höchstens ein wörtliches Zitat, dazu die Schlagzeile in den beiden anderen Landessprachen. Ein zweiter Durchgang hält fest, an welchen Stellen sich die Sichtweise des Artikels zeigt, etwa in der Wortwahl, in der Auswahl der Stimmen oder darin, wie sicher etwas behauptet wird.",
         "Zweiter Schritt: Ein weiteres KI-Modell erhält alle diese Notizen zusammen, unverändert in ihren Sprachen, dazu die Einstufungen der Titel. Daraus verfasst es den Vergleich dreimal: auf Deutsch, auf Französisch, auf Italienisch, jedes Mal aus demselben Material. Eine einzige Fassung zu schreiben und dann zu übersetzen, würde die Nuancen zerstören, um die es hier geht.",
-        "Der Text folgt einer festen Struktur. «Worum es geht» sammelt, was alle Quellen gemeinsam berichten. «Was auffällt» benennt die Unterschiede in Inhalt, Ton und dem, was ungesagt bleibt. «Was fehlt» nennt die Seite oder Region, von der nichts kam. Neben jedem Artikel steht zudem «Unsere Lesart», zwei bis vier Sätze, die ein eigener Aufruf nur aus den Befunden zu diesem einen Artikel schreibt.",
+        "Der Text folgt einer festen Struktur. «Worum es geht» sammelt, was alle Quellen gemeinsam berichten. «Was auffällt» benennt die Unterschiede in Inhalt, Ton und dem, was ungesagt bleibt. «Was fehlt» nennt die Seite oder Region, von der nichts kam. Neben den Beiträgen jeder Redaktion steht zudem «Unsere Lesart», zwei bis vier Sätze, die ein eigener Aufruf nur aus den Befunden zu den Berichten und Kommentaren dieser einen Redaktion schreibt, aus höchstens {perspectiveMaxPieces} Beiträgen: zuerst ihren Kommentaren, dann den Berichten, von denen wir am meisten Text lesen konnten, die neusten zuerst. Die anderen Redaktionen sieht er dabei nicht.",
         "Vor der Veröffentlichung durchläuft jede Fassung eine Reihe mechanischer Kontrollen. Jedes genannte Medium muss in der Story tatsächlich vertreten sein. Jedes Zitat muss wörtlich in den Notizen des zitierten Titels stehen, darf {quoteMaxWords} Wörter nicht überschreiten und nicht von einer Redaktion zur anderen wandern. Der Text muss in der verlangten Sprache stehen. Jede behauptete Lücke wird mit der tatsächlichen Abdeckung abgeglichen.",
         "Fällt eine Kontrolle durch, schreibt das Modell neu. Fällt sie erneut durch, wird der Text verworfen. In den letzten {guardrailDays} Tagen haben diese Kontrollen {guardrailChecked} Fassungen geprüft und {guardrailFailures} beanstandet.",
         "{review}",
@@ -754,8 +753,8 @@
           "group": "write"
         },
         {
-          "what": "«Unsere Lesart» neben jedem Artikel.",
-          "who": "Ein erstes Sprachmodell bekommt den Text eines einzelnen Artikels und hält fest, an welchen Stellen sich dessen Sichtweise zeigt. Ein zweites bekommt diese Befunde, die Schlagzeile des Artikels und die Eigentümerangaben der Redaktion und schreibt daraus zwei bis vier Sätze. Die anderen Artikel der Story bekommt es dafür nicht.",
+          "what": "«Unsere Lesart» neben den Beiträgen jeder Redaktion.",
+          "who": "Ein erstes Sprachmodell bekommt den Text eines einzelnen Artikels und hält fest, an welchen Stellen sich dessen Sichtweise zeigt. Ein zweites bekommt diese Befunde für die Berichte und Kommentare, die eine Redaktion zur Story veröffentlicht hat, mit Schlagzeile und Art jedes Beitrags, dazu die Eigentümerangaben der Redaktion, und schreibt daraus zwei bis vier Sätze. Hat eine Redaktion mehr als {perspectiveMaxPieces} Beiträge, bekommt es ihre Kommentare und danach die Berichte mit dem meisten lesbaren Text, die neusten zuerst. Die Beiträge der anderen Redaktionen bekommt es dafür nicht.",
           "group": "write"
         },
         {
@@ -934,7 +933,7 @@
         },
         "framing_perspective": {
           "title": "Lesart aus den Belegen",
-          "desc": "Formt aus den gesammelten Belegen die Lesart, die neben dem Artikel steht."
+          "desc": "Formt aus den gesammelten Belegen zu allen Beiträgen einer Redaktion die Lesart, die neben ihnen steht."
         },
         "review": {
           "title": "Qualitätskontrolle",
@@ -946,7 +945,7 @@
         },
         "revise_perspective": {
           "title": "Überarbeitung einer Lesart",
-          "desc": "Dasselbe für eine einzelne Lesart neben einem Artikel."
+          "desc": "Dasselbe für eine einzelne Lesart neben den Beiträgen einer Redaktion."
         },
         "slug": {
           "title": "Internetadresse einer Story",

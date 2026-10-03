@@ -90,7 +90,8 @@ class OutletStats(DisplaySchema):
     clicks_by_site_lang: dict[str, Count]
     #: Where on unbubble the link was: `lead` (the newsroom's article in the
     #: source list), `more` (its further pieces), `insight` (named in «Was
-    #: auffällt»), `copy`, `rerun`, `photo-credit`.
+    #: auffällt», only in periods before those names became in-page links),
+    #: `copy`, `rerun`, `photo-credit`.
     clicks_by_placement: dict[str, Count]
     clicks_cross_language: Count
     clicks_paywalled: Count

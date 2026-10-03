@@ -22,12 +22,14 @@ from dataclasses import dataclass
 from typing import Any
 
 from unbubble_core.enums import AnalysisScope, Language, StoryKind
-from unbubble_core.llm.prompts import load_prompt, render, xml_text
+from unbubble_core.llm.guardrails.terms import MAX_TERMS_PER_OUTLET
+from unbubble_core.llm.prompts import load_prompt, render, xml_element, xml_text
 from unbubble_pipeline.synthesis.framing_inputs import stable
 from unbubble_pipeline.synthesis.prompting import (
     LANGUAGE_NAMES,
+    SCOPE_RANK,
     observations,
-    representative_with_framing,
+    pieces_with_framing,
     verbatim_terms,
 )
 
@@ -37,7 +39,8 @@ EVENT_PROMPT = "synthesis_alpha"
 #: the comparison is of positions and arguments (docs/decisions/0012). The
 #: perspective cards use the same prompt as an event story's.
 DEBATE_PROMPT = "debate"
-#: One newsroom's card, written from that article's framing findings alone.
+#: One newsroom's card, written from the framing findings of all its pieces on
+#: the story and nothing from any other newsroom.
 PERSPECTIVE_PROMPT = "framing_perspective"
 #: The cards read Stage 1's framing findings, so the prompt that produced them
 #: is part of this artefact even though Stage 2 never calls it.
@@ -73,15 +76,24 @@ def system_prompt(kind: StoryKind) -> str:
 
 @dataclass(frozen=True, slots=True)
 class PerspectiveRequest:
-    """One newsroom's paragraph call: the prompt, and what it was allowed to read.
+    """One newsroom's card call: the prompt, and what it was allowed to read.
 
-    The scope travels with the text because it is recorded on the published
-    paragraph: a card written from a public preview must not be presented as
-    one written from the article.
+    The scope and the piece count travel with the text because both are
+    recorded on the published card. A card written from public previews must
+    not be presented as one written from the articles, and the page's «aus N
+    Beiträgen» line has to state what the call read, not what the page lists.
     """
 
     user: str
+    #: The most complete text basis among the pieces. The page marks a card as
+    #: resting on a limited basis only when every piece it read was limited,
+    #: because the hint then says so of the whole card; a preview beside a full
+    #: article is bounded inside the prompt, piece by piece.
     scope: AnalysisScope
+    #: How many of the newsroom's pieces the call was shown.
+    pieces: int = 1
+    #: Every piece read was a commentary, so the card reads no report.
+    commentary_only: bool = False
 
     @property
     def digest(self) -> str:
@@ -120,40 +132,97 @@ class PromptSet:
     def perspective_request(
         self, slug: str, entries: list[dict[str, Any]], language: Language
     ) -> PerspectiveRequest | None:
-        """One newsroom's paragraph prompt, or None when it has no usable framing findings."""
-        representative = representative_with_framing(entries)
-        if representative is None:
+        """One newsroom's card prompt, or None when none of its pieces has framing findings.
+
+        Every piece with findings is shown, each labelled with its headline,
+        kind and text basis. The card used to be written from the one piece
+        with the best basis while the page said it spoke for all of them: a
+        newsroom with six German reports wore a reading of its one French
+        article. A piece without findings has nothing the card could rest on,
+        so it is left out and not counted.
+        """
+        pieces = pieces_with_framing(entries)
+        if not pieces:
             return None
-        scope = AnalysisScope(
-            representative["extraction"].get("framing_scope") or AnalysisScope.FULL_TEXT.value
+        offered = offered_terms(pieces)
+        rendered = []
+        for index, entry in enumerate(pieces, 1):
+            framing = entry["extraction"]["framing"]
+            scope = entry["extraction"].get("framing_scope") or AnalysisScope.FULL_TEXT.value
+            rendered.append(
+                xml_element(
+                    "piece",
+                    "\n".join(
+                        [
+                            xml_element("headline", xml_text(entry["title"])),
+                            xml_element("findings", xml_text(stable(observations(framing)))),
+                            verbatim_terms({"terms": offered[index - 1]}, entry["language"]),
+                        ]
+                    ),
+                    index=index,
+                    # A commentary is read for the position it argues, a
+                    # report for how it frames the event; the card prompt
+                    # branches on this word (docs/decisions/0012).
+                    kind="commentary" if entry.get("is_commentary") else "report",
+                    scope=scope,
+                    language=entry["language"],
+                )
+            )
+        best = min(
+            pieces, key=lambda e: SCOPE_RANK.get(str(e["extraction"].get("framing_scope")), 3)
         )
-        framing = representative["extraction"]["framing"]
         return PerspectiveRequest(
             user=render(
                 load_prompt(PERSPECTIVE_PROMPT)[0],
-                evidence=xml_text(
-                    stable({"scope": scope.value, "analysis": observations(framing)})
-                ),
-                terms=verbatim_terms(framing, representative["language"]),
-                profile=xml_text(
-                    stable(
-                        {
-                            **representative.get("profile", {}),
-                            "article_headline": representative["title"],
-                            # A commentary is read for the position it argues, a
-                            # report for how it frames the event; the card prompt
-                            # branches on this word (docs/decisions/0012).
-                            "piece_kind": (
-                                "commentary" if representative.get("is_commentary") else "report"
-                            ),
-                        }
-                    )
-                ),
+                pieces=xml_element("pieces", "\n\n".join(rendered), count=len(pieces)),
+                # The newsroom's context is the same for each of its pieces.
+                profile=xml_text(stable(pieces[0].get("profile", {}))),
                 language=LANGUAGE_NAMES[language],
                 language_code=language.value,
             ),
-            scope=scope,
+            scope=AnalysisScope(
+                best["extraction"].get("framing_scope") or AnalysisScope.FULL_TEXT.value
+            ),
+            pieces=len(pieces),
+            commentary_only=all(bool(e.get("is_commentary")) for e in pieces),
         )
+
+
+def offered_terms(pieces: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """Per piece, the verified terms the card is shown: two in all, whatever the count.
+
+    A card may quote two terms (`MAX_TERMS_PER_OUTLET`), and a card shown every
+    piece's terms did not keep to that. On the prompt check of 2026-10-03,
+    cards shown up to eighteen terms quoted three to five of them in two or
+    three of five multi-piece groups per run, even when told to count, and the
+    term check then deleted the sentences that carried them. Offered two, a
+    card has nothing to run over with.
+
+    The first term of the first report and of the first commentary, so a
+    newsroom's argued wording has its chance beside its reporting; with one
+    kind only, the first terms of its first two pieces, or the two of a single
+    piece. The order of `pieces_with_framing` makes the choice stable.
+    """
+    terms = [list((entry["extraction"]["framing"] or {}).get("terms") or []) for entry in pieces]
+    offered: list[list[dict[str, Any]]] = [[] for _ in pieces]
+    reports = [i for i, entry in enumerate(pieces) if not entry.get("is_commentary") and terms[i]]
+    commentary = [i for i, entry in enumerate(pieces) if entry.get("is_commentary") and terms[i]]
+    order = [*reports[:1], *commentary[:1]] if reports and commentary else reports + commentary
+    budget = MAX_TERMS_PER_OUTLET
+    for i in order[:budget]:
+        offered[i].append(terms[i][0])
+    left = budget - sum(len(chosen) for chosen in offered)
+    # One piece with terms, or one of each kind with a second term spare:
+    # fill from the pieces already chosen, in order.
+    for i in order:
+        if left <= 0:
+            break
+        for term in terms[i][len(offered[i]) :]:
+            if left <= 0:
+                break
+            offered[i].append(term)
+            left -= 1
+    return offered
 
 
 def prompt_set() -> PromptSet:

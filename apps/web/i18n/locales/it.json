@@ -65,8 +65,7 @@
     "paywalledHint": "Questo articolo è dietro un paywall. Non lo aggiriamo: abbiamo letto solo titolo e sommario, che l'editore stesso mostra pubblicamente.",
     "opinionHint": "Un pezzo d'opinione: commento, editoriale o rubrica in cui la redazione sostiene una posizione. Conta nella copertura di questa redazione.",
     "firstToReportHint": "Questa redazione è stata la prima, tra quelle mostrate qui, a riferire dell'evento.",
-    "commentaryAssessment": "La nostra lettura di questo contributo",
-    "deskReadingNote": "Una lettura per tutti i {n} articoli di questa redazione.",
+    "deskReadingNote": "Una lettura basata su {n} contributi di questa redazione.",
     "assessmentUnavailablePaywalled": "Dietro il paywall avevamo solo titolo e sommario – troppo poco per una lettura affidabile.",
     "before": "Gli antefatti",
     "after": "Come è proseguita"
@@ -520,7 +519,7 @@
       "p": [
         "Primo passo: un modello di IA legge ogni articolo della storia singolarmente, nella sua lingua originale, e annota in una forma fissa ciò che vi è scritto. Messaggi chiave, inquadramento, tono, scelta delle parole, omissioni, al massimo una citazione letterale, oltre al titolo tradotto nelle altre due lingue nazionali. Un secondo passaggio annota i punti in cui si manifesta il punto di vista dell'articolo, per esempio nella scelta delle parole, delle voci citate o nel grado di certezza delle affermazioni.",
         "Secondo passo: un altro modello di IA riceve tutte queste note insieme, inalterate nelle loro lingue, oltre alle classificazioni delle testate. Da qui scrive il confronto tre volte: in tedesco, in francese, in italiano, ogni volta a partire dallo stesso materiale. Scrivere un'unica versione e poi tradurla distruggerebbe le sfumature di cui si tratta qui.",
-        "Il testo segue una struttura fissa. «Di cosa si tratta» raccoglie ciò che tutte le fonti riportano in comune. «Cosa salta all'occhio» indica le differenze di contenuto, di tono e ciò che resta taciuto. «Cosa manca» indica lo schieramento o la regione da cui non è arrivato nulla. Accanto a ogni articolo compare inoltre «La nostra lettura», da due a quattro frasi che una chiamata a parte scrive solo dalle osservazioni su quell'unico articolo.",
+        "Il testo segue una struttura fissa. «Di cosa si tratta» raccoglie ciò che tutte le fonti riportano in comune. «Cosa salta all'occhio» indica le differenze di contenuto, di tono e ciò che resta taciuto. «Cosa manca» indica lo schieramento o la regione da cui non è arrivato nulla. Accanto ai contributi di ogni redazione compare inoltre «La nostra lettura», da due a quattro frasi che una chiamata a parte scrive solo dalle osservazioni sugli articoli e sui commenti di quell'unica redazione, al massimo {perspectiveMaxPieces}: prima i suoi commenti, poi gli articoli di cui abbiamo potuto leggere più testo, a partire dai più recenti. Le altre redazioni non le vede.",
         "Prima della pubblicazione, ogni versione passa attraverso una serie di controlli meccanici. Ogni testata citata deve essere effettivamente presente nella storia. Ogni citazione deve trovarsi parola per parola nelle note della testata citata, non superare {quoteMaxWords} parole e non spostarsi da una redazione all'altra. Il testo deve essere nella lingua richiesta. Ogni lacuna dichiarata viene confrontata con la copertura effettiva.",
         "Se un controllo fallisce, il modello riscrive. Se fallisce di nuovo, il testo viene scartato. Negli ultimi {guardrailDays} giorni questi controlli hanno esaminato {guardrailChecked} versioni e ne hanno respinte {guardrailFailures}.",
         "{review}",
@@ -754,8 +753,8 @@
           "group": "write"
         },
         {
-          "what": "«La nostra lettura» accanto a ogni articolo.",
-          "who": "Un primo modello linguistico riceve il testo di un singolo articolo e annota i passaggi in cui emerge il suo punto di vista. Un secondo riceve queste annotazioni, il titolo dell'articolo e i dati di proprietà della redazione, e ne scrive da due a quattro frasi. Gli altri articoli della storia non li riceve per questo.",
+          "what": "«La nostra lettura» accanto ai contributi di ogni redazione.",
+          "who": "Un primo modello linguistico riceve il testo di un singolo articolo e annota i passaggi in cui emerge il suo punto di vista. Un secondo riceve queste annotazioni per gli articoli e i commenti che una redazione ha pubblicato sulla storia, con il titolo e il tipo di ciascuno, insieme ai dati di proprietà della redazione, e ne scrive da due a quattro frasi. Se una redazione ha più di {perspectiveMaxPieces} contributi, riceve i suoi commenti e poi gli articoli con più testo leggibile, a partire dai più recenti. I contributi delle altre redazioni non li riceve per questo.",
           "group": "write"
         },
         {
@@ -934,7 +933,7 @@
         },
         "framing_perspective": {
           "title": "Analisi dagli indizi",
-          "desc": "Trasforma gli indizi raccolti nell'analisi che compare accanto all'articolo."
+          "desc": "Trasforma gli indizi raccolti su tutti i contributi di una redazione nell'analisi che compare accanto a essi."
         },
         "review": {
           "title": "Controllo qualità",
@@ -946,7 +945,7 @@
         },
         "revise_perspective": {
           "title": "Revisione di un'analisi",
-          "desc": "Lo stesso per una singola analisi accanto a un articolo."
+          "desc": "Lo stesso per una singola analisi accanto ai contributi di una redazione."
         },
         "slug": {
           "title": "Indirizzo internet di una storia",

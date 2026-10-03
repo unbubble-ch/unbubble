@@ -30,6 +30,8 @@ function count(value: number | null | undefined): string {
 }
 
 const TONE = 'var(--color-ink-700)'
+// Names in «Was auffällt» jump within the page (docs/decisions/0030) and
+// send no `insight` click; periods counted before 2026-10-03 still carry some.
 const PLACEMENTS = ['lead', 'more', 'insight', 'copy', 'rerun', 'photo-credit'] as const
 
 const fromRows = computed(() =>

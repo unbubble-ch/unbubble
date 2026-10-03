@@ -63,7 +63,9 @@ What is **not** a problem and gets no entry:
   `<framing_observations>` for its source. Perspectives are written from those
   findings, not from the key claims; check them against the findings. A wording
   that does not appear in the key claims is not a contradiction as long as the
-  findings support it.
+  findings support it. One perspective is written from all of a newsroom's
+  sources, its reports and its commentary together, so a sentence is supported
+  when the findings of any of that newsroom's sources support it.
 - A quote under the matching newsroom that is contained in that newsroom's
   `<quotable_sentence>`. Verbatim quotes stay in their original language.
 - A word in «…» that is listed in that newsroom's `<verbatim_terms>`, followed

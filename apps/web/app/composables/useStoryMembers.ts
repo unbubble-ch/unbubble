@@ -1,5 +1,5 @@
 import type { StoryCommentaryRead, StoryDetail, StorySource, SynthesisRead } from '~/client'
-import { memberArticles } from '#shared/domain/story'
+import { deskCard, memberArticles } from '#shared/domain/story'
 
 type Article = NonNullable<StorySource['article']>
 type Perspective = NonNullable<SynthesisRead['perspectives']>[number]
@@ -95,58 +95,31 @@ export function useStoryMembers(story: Ref<StoryDetail | null | undefined>) {
   })
 
   /**
-   * The reading for a member: written per *newsroom* by Stage 2, but keyed by
-   * whichever masthead the model saw. Blick's row carried no reading because the
-   * paragraph was filed under `blick-romandie`, the same desk's other masthead —
-   * which is why the newsroom id alone is not enough to look one up. So: the
-   * article's own masthead first, then the row's, then any masthead of the same
-   * newsroom.
+   * The reading for the block a member leads: written per *newsroom* by
+   * Stage 2, but keyed by whichever masthead the model saw. Blick's row carried
+   * no reading because the paragraph was filed under `blick-romandie`, the same
+   * desk's other masthead — which is why the newsroom id alone is not enough to
+   * look one up. So: the article's own masthead first, then the row's, then any
+   * masthead of the same newsroom; among a masthead's cards, `deskCard` picks.
    */
   function perspectiveFor(member: StoryMember): Perspective | undefined {
-    // A newsroom's report and its commentary get separate cards; a row takes
-    // the card of its own kind. Cards written before the distinction carry no
-    // kind and read as reports, so a commentary row falls back to them rather
-    // than to nothing.
     const all = story.value?.synthesis?.perspectives ?? []
-    // A report row may take a card of unknown kind (written before the
-    // distinction, all such cards read reports); a commentary row takes only a
-    // card written for a commentary, and otherwise none.
-    const ofKind = (candidates: Perspective[]) =>
-      member.commentary
-        ? candidates.find(p => p.is_commentary)
-        : candidates.find(p => !p.is_commentary)
-    const own = member.article.outlet?.slug
-    const slugs = [own, member.source.outlet.slug].filter((s): s is string => Boolean(s))
-    for (const slug of slugs) {
-      const direct = ofKind(all.filter(p => p.outlet_slug === slug))
+    for (const slug of mastheadsOf(member)) {
+      const direct = deskCard(all.filter(p => p.outlet_slug === slug))
       if (direct) return direct
     }
     const newsroom = member.source.newsroom.id
-    return ofKind(all.filter(p => newsroomOf.value[p.outlet_slug] === newsroom))
+    return deskCard(all.filter(p => newsroomOf.value[p.outlet_slug] === newsroom))
   }
 
   /**
-   * Where a newsroom named in «Was auffällt» should send the reader: its own
-   * article on this story, not its profile. The profile says who they are; the
-   * claim in the paragraph is about what they wrote, and that is checkable only
-   * against the piece itself. Keyed by outlet slug for every masthead that
-   * appears, so a Romandie masthead resolves to its own article; the
-   * representative article wins over a later one from the same desk.
+   * Every masthead slug that has a block in the source list, so «Was auffällt»
+   * links a name in-page only where there is something to land on. A masthead
+   * with no piece of its own here -- a syndicated copy, say -- keeps the
+   * profile link. Every lens lists every member, so the set does not depend on
+   * the lens the reader picked.
    */
-  const articleUrls = computed<Record<string, string>>(() => {
-    const out: Record<string, string> = {}
-    for (const source of sources.value) {
-      for (const article of memberArticles(source)) {
-        const slug = article.outlet?.slug
-        if (slug && article.url && !out[slug]) out[slug] = article.url
-      }
-      if (source.article?.url && !out[source.outlet.slug]) out[source.outlet.slug] = source.article.url
-    }
-    for (const member of commentary.value) {
-      if (!out[member.source.outlet.slug]) out[member.source.outlet.slug] = member.article.url
-    }
-    return out
-  })
+  const anchoredSlugs = computed<string[]>(() => [...new Set(members.value.flatMap(mastheadsOf))])
 
   return {
     members,
@@ -159,6 +132,15 @@ export function useStoryMembers(story: Ref<StoryDetail | null | undefined>) {
     opinionCount,
     paywalledCount,
     perspectiveFor,
-    articleUrls
+    anchoredSlugs
   }
+}
+
+/**
+ * The mastheads a member stands for: its article's own, then the row's. They
+ * differ when a newsroom's further piece ran under its other masthead.
+ */
+export function mastheadsOf(member: StoryMember): string[] {
+  return [...new Set([member.article.outlet?.slug, member.source.outlet.slug])]
+    .filter((slug): slug is string => Boolean(slug))
 }

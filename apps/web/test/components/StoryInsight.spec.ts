@@ -5,10 +5,11 @@ import type { OutletRead } from '../../app/client'
 import StoryInsight from '../../app/components/story/StoryInsight.vue'
 
 /**
- * «Was auffällt» names newsrooms so a reader can check each claim against the
- * article, and groups them by measured side. So every mention links to the
- * article, and every rated name carries its side -- attributed in the hover,
- * never asserted without a source.
+ * «Was auffällt» names newsrooms so a reader can check each claim against what
+ * the newsroom published, and groups them by measured side. So every mention
+ * jumps to the newsroom's block in the source list on the same page, and every
+ * rated name carries its side -- attributed in the hover, never asserted
+ * without a source.
  */
 function outlet(slug: string, name: string, over: Partial<OutletRead> = {}): OutletRead {
   return {
@@ -39,7 +40,8 @@ async function mount() {
     props: {
       insight: INSIGHT,
       outlets: [nzz, courrier, unrated],
-      articleUrls: { 'nzz': 'https://nzz.example/a', 'le-courrier': 'https://courrier.example/b' }
+      // ZüriToday has no block of its own on this page.
+      anchored: ['nzz', 'le-courrier']
     },
     // The AI mark is a Nuxt UI tooltip, which needs the app's provider; it is
     // not what this test is about.
@@ -48,11 +50,23 @@ async function mount() {
 }
 
 describe('StoryInsight', () => {
-  it('links every mention of a newsroom, not only the first', async () => {
+  it('links every mention of a newsroom to its block on this page, not only the first', async () => {
     const wrapper = await mount()
-    const nzzLinks = wrapper.findAll('a[href="https://nzz.example/a"]')
-    expect(nzzLinks).toHaveLength(2)
+    expect(wrapper.findAll('a[href="#source-nzz"]')).toHaveLength(2)
+    expect(wrapper.find('a[href="#source-le-courrier"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('«belle» (schön)')
+  })
+
+  it('never sends the reader off the page from a name', async () => {
+    const wrapper = await mount()
+    const outbound = wrapper.findAll('a').filter(a => /^https?:/.test(a.attributes('href') ?? ''))
+    expect(outbound).toHaveLength(0)
+  })
+
+  it('links a newsroom without a block on this page to its profile', async () => {
+    const wrapper = await mount()
+    const link = wrapper.findAll('a').find(a => a.text() === 'ZüriToday')
+    expect(link?.attributes('href')).toContain('/outlet/zueritoday')
   })
 
   it('rings each rated name with its side and says where the side comes from', async () => {

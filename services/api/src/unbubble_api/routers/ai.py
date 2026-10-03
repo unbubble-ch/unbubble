@@ -184,5 +184,6 @@ def get_ai_report(
         human_approves_every_text=not settings.review_auto_publish,
         fulltext_retention_days=settings.fulltext_retention_days,
         quote_max_words=settings.quote_max_words,
+        perspective_max_pieces=settings.perspective_max_pieces,
         generated_at=datetime.now(UTC),
     )

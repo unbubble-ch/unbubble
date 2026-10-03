@@ -65,8 +65,7 @@
     "paywalledHint": "Cet article est derrière un mur payant. Nous ne le contournons pas : nous n'avons lu que le titre et le chapeau que l'éditeur montre lui-même publiquement.",
     "opinionHint": "Un article d'opinion : commentaire, éditorial ou chronique dans lequel la rédaction défend une position. Il compte dans la couverture de cette rédaction.",
     "firstToReportHint": "Cette rédaction a été la première, parmi celles montrées ici, à rapporter l'événement.",
-    "commentaryAssessment": "Notre lecture de cette contribution",
-    "deskReadingNote": "Une lecture pour les {n} articles de cette rédaction.",
+    "deskReadingNote": "Une lecture fondée sur {n} contributions de cette rédaction.",
     "assessmentUnavailablePaywalled": "Derrière le mur payant, nous n'avions que le titre et le chapeau – trop peu pour une lecture fiable.",
     "before": "Ce qui a précédé",
     "after": "La suite"
@@ -520,7 +519,7 @@
       "p": [
         "Première étape : un modèle d'IA lit chaque article du sujet individuellement, dans sa langue d'origine, et consigne dans un format fixe ce qu'il contient. Messages clés, angle de traitement, ton, choix des mots, omissions, au maximum une citation littérale, ainsi que le titre traduit dans les deux autres langues nationales. Un second passage relève les endroits où se manifeste le point de vue de l'article, par exemple dans le choix des mots, des voix citées ou dans le degré de certitude des affirmations.",
         "Deuxième étape : un autre modèle d'IA reçoit toutes ces notes ensemble, inchangées dans leurs langues respectives, ainsi que les positionnements des titres. Il en rédige la comparaison trois fois : en allemand, en français, en italien, chaque fois à partir du même matériau. Rédiger une seule version puis la traduire détruirait les nuances qui sont justement en jeu ici.",
-        "Le texte suit une structure fixe. «De quoi il s'agit» rassemble ce que toutes les sources rapportent en commun. «Ce qui ressort» nomme les différences de contenu, de ton et ce qui reste non-dit. «Ce qui manque» nomme le camp ou la région dont rien n'est venu. À côté de chaque article figure en outre «Notre lecture», deux à quatre phrases qu'un appel distinct rédige à partir des seules observations sur cet article.",
+        "Le texte suit une structure fixe. «De quoi il s'agit» rassemble ce que toutes les sources rapportent en commun. «Ce qui ressort» nomme les différences de contenu, de ton et ce qui reste non-dit. «Ce qui manque» nomme le camp ou la région dont rien n'est venu. À côté des contributions de chaque rédaction figure en outre «Notre lecture», deux à quatre phrases qu'un appel distinct rédige à partir des seules observations sur les articles et commentaires de cette rédaction, au plus {perspectiveMaxPieces} : d'abord ses commentaires, puis les articles dont nous avons pu lire le plus de texte, les plus récents en premier. Les autres rédactions, il ne les voit pas.",
         "Avant publication, chaque version passe par une série de contrôles mécaniques. Chaque média cité doit réellement figurer dans le sujet. Chaque citation doit se trouver mot pour mot dans les notes du titre cité, ne pas dépasser {quoteMaxWords} mots et ne pas migrer d'une rédaction à une autre. Le texte doit être dans la langue demandée. Chaque lacune affirmée est comparée à la couverture réelle.",
         "Si un contrôle échoue, le modèle réécrit. S'il échoue à nouveau, le texte est rejeté. Au cours des {guardrailDays} derniers jours, ces contrôles ont examiné {guardrailChecked} versions et en ont refusé {guardrailFailures}.",
         "{review}",
@@ -754,8 +753,8 @@
           "group": "write"
         },
         {
-          "what": "« Notre lecture » à côté de chaque article.",
-          "who": "Un premier modèle de langage reçoit le texte d'un seul article et relève les passages où son point de vue apparaît. Un second reçoit ces relevés, le titre de l'article et les données de propriété de la rédaction, et en écrit deux à quatre phrases. Les autres articles du sujet, il ne les reçoit pas pour cela.",
+          "what": "« Notre lecture » à côté des contributions de chaque rédaction.",
+          "who": "Un premier modèle de langage reçoit le texte d'un seul article et relève les passages où son point de vue apparaît. Un second reçoit ces relevés pour les articles et commentaires qu'une rédaction a publiés sur le sujet, avec le titre et la nature de chacun, ainsi que les données de propriété de la rédaction, et en écrit deux à quatre phrases. Si une rédaction a publié plus de {perspectiveMaxPieces} contributions, il reçoit ses commentaires, puis les articles dont le texte lisible est le plus complet, les plus récents en premier. Les contributions des autres rédactions, il ne les reçoit pas pour cela.",
           "group": "write"
         },
         {
@@ -934,7 +933,7 @@
         },
         "framing_perspective": {
           "title": "Analyse à partir des indices",
-          "desc": "Transforme les indices relevés en l'analyse affichée à côté de l'article."
+          "desc": "Transforme les indices relevés sur toutes les contributions d'une rédaction en l'analyse affichée à côté d'elles."
         },
         "review": {
           "title": "Contrôle qualité",
@@ -946,7 +945,7 @@
         },
         "revise_perspective": {
           "title": "Correction d'une analyse",
-          "desc": "La même chose pour une seule analyse placée à côté d'un article."
+          "desc": "La même chose pour une seule analyse placée à côté des contributions d'une rédaction."
         },
         "slug": {
           "title": "Adresse internet d'un sujet",

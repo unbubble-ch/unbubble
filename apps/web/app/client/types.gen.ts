@@ -30,6 +30,10 @@ export type AiReport = {
      */
     models?: Array<ModelUse>;
     /**
+     * Perspective Max Pieces
+     */
+    perspective_max_pieces: number;
+    /**
      * Prompts
      */
     prompts?: Array<PromptFile>;
@@ -1643,9 +1647,14 @@ export type Perspective = {
      */
     outlet_slug: string;
     /**
+     * Pieces Read
+     */
+    pieces_read?: number;
+    /**
      * Quote
      */
     quote?: string | null;
+    quote_language?: Language | null;
     /**
      * Text
      */
@@ -2498,6 +2507,10 @@ export type SynthesisParameters = {
      * Model Synthesis
      */
     model_synthesis: string;
+    /**
+     * Perspective Max Pieces
+     */
+    perspective_max_pieces: number;
     /**
      * Quote Max Words
      */

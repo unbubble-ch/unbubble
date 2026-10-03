@@ -1,4 +1,4 @@
-import type { CardOutlet, HomePage, Section, StoryCard, StorySource } from '~/client'
+import type { CardOutlet, HomePage, Section, StoryCard, StorySource, SynthesisRead } from '~/client'
 
 type Article = NonNullable<StorySource['article']>
 
@@ -16,6 +16,48 @@ type Article = NonNullable<StorySource['article']>
 export function memberArticles(source: StorySource): Article[] {
   return [source.article, ...(source.more_from_newsroom ?? [])]
     .filter((article): article is Article => Boolean(article))
+}
+
+type Card = Pick<NonNullable<SynthesisRead['perspectives']>[number], 'is_commentary' | 'pieces_read'>
+
+/**
+ * The one reading a newsroom's block shows, out of the cards filed for it.
+ *
+ * A card is written from all of a newsroom's pieces on the story
+ * (docs/decisions/0030), so there is one. Releases from before that are
+ * immutable and carry up to two per newsroom, one for its reports and one
+ * for its commentary; the block then shows the reports' card, and the
+ * commentary's only when there is no other. Two stacked readings in one block
+ * read as two verdicts on one newsroom.
+ */
+export function deskCard<T extends Card>(cards: readonly T[]): T | undefined {
+  return cards.find(card => !card.is_commentary) ?? cards.find(card => card.is_commentary)
+}
+
+/**
+ * How many pieces a card speaks for, when that is worth saying: more than one.
+ *
+ * Read off the card, never counted from the page. The page lists pieces the
+ * card may not have read -- one without findings, a later arrival not yet
+ * re-read, every piece of a release from before the card read them all -- and
+ * a line counting those claimed a reading of articles nobody read.
+ */
+export function piecesRead(card: Card | undefined): number | null {
+  const n = card?.pieces_read ?? 1
+  return n > 1 ? n : null
+}
+
+/**
+ * The in-page address of a masthead's block in the source list.
+ *
+ * «Was auffällt» names newsrooms, and each name jumps to that newsroom's
+ * block rather than out to an article: the block holds all of its pieces and
+ * the reading beside them, which is what a claim about how a newsroom covered
+ * the story can be checked against. One function, so the link and the target
+ * cannot drift apart.
+ */
+export function sourceAnchor(outletSlug: string): string {
+  return `source-${outletSlug}`
 }
 
 /**

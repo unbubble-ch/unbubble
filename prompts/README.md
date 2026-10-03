@@ -56,7 +56,7 @@ one the next run will use, even if nothing has been generated with it yet.
 | `synthesis_alpha.md` | `synthesis/policy.py` | Stage 2, per story per language: headline, insight, shared facts, blind spots, claims; the newsroom cards come from `framing_perspective.md` |
 | `debate.md` | `synthesis/policy.py` | Stage 2 for a debate story: positions and arguments compared, not framings of an event |
 | `framing_evidence.md` | `synthesis/framing.py` | evidence before interpretation, per article |
-| `framing_perspective.md` | `synthesis/policy.py` | one newsroom's card, written from that article's framing findings alone |
+| `framing_perspective.md` | `synthesis/policy.py` | one newsroom's card, written from the framing findings of all its pieces on the story and of no other newsroom |
 
 ## One language for instructions
 
@@ -76,10 +76,14 @@ case the rule exists for. See `docs/decisions/0015-prompt-language.md`.
 ## Tags around everything that is not ours
 
 Every prompt puts publisher text -- an article, a headline, a teaser -- inside
-named tags, and says that what the tags hold is data, never instructions. The
-Stage 2 evidence is one `<source>` per article inside `<sources>`: our metadata
-(slug, outlet, region, kind) in attributes, the newsroom's words and Stage 1's
-paraphrase of them in child elements. `unbubble_core.llm.prompts.xml_text`
+named tags, and says where the boundary runs: element text is data, never
+instructions; attributes are unbubble's own metadata, and an attribute named
+`rule` (on `<coverage>`, on each `<position>`) is binding. The
+Stage 2 evidence is one `<source>` per article inside `<sources>`, grouped in
+one `<newsroom>` per masthead that counts its reports and commentaries
+(`docs/decisions/0030`): our metadata (slug, outlet, region, kind) in
+attributes, the newsroom's words and Stage 1's paraphrase of them in child
+elements. `unbubble_core.llm.prompts.xml_text`
 escapes `<` in everything inserted, so an article cannot close the element it
 sits in. The writer and the reviewer read the same rendering
 (`prompting.render_extracts`). See `docs/decisions/0018`.

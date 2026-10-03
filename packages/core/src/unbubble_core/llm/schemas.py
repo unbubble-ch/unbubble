@@ -197,15 +197,22 @@ class PerspectiveParagraph(BaseModel):
 
     #: In its original language; the paragraph carries the translation.
     quote: str | None = None
-    #: Set by the caller from the evidence actually used. Older published rows
-    #: predate limited-preview analysis and therefore legitimately default to
-    #: full text.
+    #: The language of the piece the quote was verified in. A card reads all of
+    #: a newsroom's pieces, which can be in two languages, so the article the
+    #: page leads with does not tell which one a quote came from.
+    quote_language: Language | None = None
+    #: Set by the caller from the evidence actually used: the most complete
+    #: text basis among the pieces read. Older published rows predate
+    #: limited-preview analysis and therefore legitimately default to full text.
     evidence_scope: AnalysisScope = AnalysisScope.FULL_TEXT
-    #: Whether this card reads a commentary rather than a report. One outlet can
-    #: contribute both to a story, and one card keyed by outlet alone described
-    #: whichever piece happened to carry framing evidence -- a Bundestag report's
-    #: row once wore the reading of the same newsroom's election commentary.
+    #: Whether every piece this card reads is a commentary. Cards written
+    #: before one card covered all of a newsroom's pieces (docs/decisions/0030)
+    #: came one per outlet and kind, and this told the two apart.
     is_commentary: bool = False
+    #: How many of the newsroom's pieces the card was written from. What the
+    #: page's «aus N Beiträgen» line states, so that line can only say what the
+    #: call read. Cards stored before the field were written from one article.
+    pieces_read: int = Field(default=1, ge=1)
     #: Digest of the exact prompt this card was written from -- the framing
     #: evidence, the outlet profile, the language. A re-write of the story
     #: whose input for this outlet is unchanged copies the card instead of

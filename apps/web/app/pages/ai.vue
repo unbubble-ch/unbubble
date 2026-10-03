@@ -96,6 +96,7 @@ const params = computed<Record<string, string | number>>(() => {
     outRate: r ? r.cost.alternative_output_rate_chf.toFixed(2) : dash,
     retentionDays: r?.fulltext_retention_days ?? dash,
     quoteMaxWords: r?.quote_max_words ?? dash,
+    perspectiveMaxPieces: r?.perspective_max_pieces ?? dash,
     billedTokens: millions(f?.billed_prompt_tokens),
     kwh: num(f?.kwh, 1),
     litres: num(f?.litres),

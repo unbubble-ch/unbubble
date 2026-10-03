@@ -62,7 +62,7 @@ def snapshot(quote: str | None = "Das ist woertlich so gesagt worden.") -> dict:
 
 def test_quotable_material_is_labelled_for_the_model() -> None:
     rendered = render_extracts(snapshot())
-    quotable = ElementTree.fromstring(rendered).find("source/quotable_sentence")
+    quotable = ElementTree.fromstring(rendered).find(".//source/quotable_sentence")
     assert quotable is not None
     assert quotable.text == "Das ist woertlich so gesagt worden."
 
@@ -71,7 +71,7 @@ def test_an_outlet_with_nothing_verbatim_is_told_so() -> None:
     """Otherwise the model condenses our own paraphrased claims into
     plausible-looking quotes and attributes them to the newsroom."""
     rendered = render_extracts(snapshot(quote=None))
-    quotable = ElementTree.fromstring(rendered).find("source/quotable_sentence")
+    quotable = ElementTree.fromstring(rendered).find(".//source/quotable_sentence")
     assert quotable is not None
     assert quotable.get("available") == "false"
     assert not quotable.text
@@ -89,7 +89,7 @@ def test_the_rating_reaches_the_model_as_a_label_and_never_as_a_number() -> None
     its citation in the badge tooltip.
     """
     rendered = render_extracts(snapshot())
-    position = ElementTree.fromstring(rendered).find("source/position")
+    position = ElementTree.fromstring(rendered).find(".//source/position")
     assert position is not None
     assert position.text == "rechts / droite / destra"
     assert position.get("study") == "fög", "the study still travels with the label"
@@ -324,7 +324,7 @@ def test_the_block_states_the_measured_bucket_and_region() -> None:
     """The prompt is asked to write "rechts eingestufte Medien wie X", which it
     can only ground if the block says which side X was measured on -- working
     it out from a raw score needs a threshold the model cannot see."""
-    source = ElementTree.fromstring(render_extracts(snapshot())).find("source")
+    source = ElementTree.fromstring(render_extracts(snapshot())).find(".//source")
     assert source is not None
     assert source.findtext("position") == "rechts / droite / destra"
     assert source.get("region", "").startswith("Deutschschweiz")
@@ -337,7 +337,7 @@ def test_an_unmeasured_outlet_is_marked_as_such() -> None:
     rendered = render_extracts(payload)
     assert (
         ElementTree.fromstring(rendered)
-        .findtext("source/position", "")
+        .findtext(".//source/position", "")
         .startswith("nicht eingestuft")
     )
 

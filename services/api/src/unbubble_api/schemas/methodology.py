@@ -231,6 +231,8 @@ class SynthesisParameters(DisplaySchema):
     #: How often a raised story is revised by the writer before a person is asked (decision 0013).
     revision_rounds: int
     quote_max_words: int
+    #: The most pieces one newsroom's reading is written from (decision 0030).
+    perspective_max_pieces: int
     daily_spend_cap_usd: float
 
 

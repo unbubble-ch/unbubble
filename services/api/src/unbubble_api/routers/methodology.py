@@ -169,6 +169,7 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             resynthesis_first_day_hours=settings.resynthesis_first_day_hours,
             revision_rounds=settings.review_revision_rounds,
             quote_max_words=settings.quote_max_words,
+            perspective_max_pieces=settings.perspective_max_pieces,
             daily_spend_cap_usd=settings.llm_daily_spend_cap_usd,
         ),
     )

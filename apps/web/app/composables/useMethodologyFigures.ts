@@ -78,6 +78,7 @@ export function useMethodologyFigures(
       modelSynthesis: p?.synthesis.model_synthesis ?? '…',
       modelReview: p?.synthesis.model_review ?? '…',
       quoteMaxWords: p?.synthesis.quote_max_words ?? '…',
+      perspectiveMaxPieces: p?.synthesis.perspective_max_pieces ?? '…',
       guardrailDays: guardrails?.window_days ?? '…',
       guardrailChecked: guardrails?.syntheses_checked ?? '…',
       guardrailFailures: guardrails?.total_failures ?? '…',

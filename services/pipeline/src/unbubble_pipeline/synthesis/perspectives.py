@@ -1,4 +1,4 @@
-"""The per-newsroom paragraphs: one model call per article, issued concurrently.
+"""The per-newsroom paragraphs: one model call per newsroom, issued concurrently.
 
 Its own module rather than part of the story orchestrator because it is the
 only part of Stage 2 that fans out: a thread pool, a per-call language retry
@@ -13,7 +13,7 @@ import structlog
 from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
-from unbubble_core.enums import AnalysisScope, Language
+from unbubble_core.enums import Language
 from unbubble_core.llm.client import LlmClient, is_scaleway
 from unbubble_core.llm.guardrails.terms import (
     strip_unverified_terms,
@@ -21,13 +21,14 @@ from unbubble_core.llm.guardrails.terms import (
     unglossed_terms,
     unverified_terms,
 )
+from unbubble_core.llm.guardrails.text import SENTENCE_END, normalise, word_count
 from unbubble_core.llm.prompts import xml_element, xml_text
 from unbubble_core.llm.schemas import ArticlePerspective, PerspectiveParagraph
 from unbubble_core.models import Story
 from unbubble_core.text import detect
 from unbubble_pipeline.synthesis.ledger import record
-from unbubble_pipeline.synthesis.policy import SYSTEM, PromptSet
-from unbubble_pipeline.synthesis.prompting import LANGUAGE_NAMES, terms_of
+from unbubble_pipeline.synthesis.policy import SYSTEM, PerspectiveRequest, PromptSet
+from unbubble_pipeline.synthesis.prompting import LANGUAGE_NAMES, pieces_for_card, terms_of
 
 log = structlog.get_logger(__name__)
 
@@ -41,30 +42,61 @@ log = structlog.get_logger(__name__)
 PERSPECTIVE_MAX_OUTPUT_TOKENS = 768
 
 #: What one worker hands back: the newsroom, its answer and call result, why it
-#: failed if it did, and what the model was allowed to read.
-_Outcome = tuple[str, bool, Any, Any, Exception | None, AnalysisScope | None]
+#: failed if it did, and the request it answered.
+_Outcome = tuple[str, Any, Any, Exception | None, PerspectiveRequest | None]
 
 
 def previous_cards(
     story: Story, language: Language, prompt_version: str
-) -> dict[tuple[str, bool, str], PerspectiveParagraph]:
+) -> dict[tuple[str, str], PerspectiveParagraph]:
     """The newest earlier cards of this language at this prompt, by what they answered.
 
-    Keyed by outlet, kind and the digest of the prompt the card came from, so a
-    card is only ever offered for reuse against the identical question. Cards
-    without a digest predate the bookkeeping and are never offered.
+    Keyed by outlet and the digest of the prompt the card came from, so a card
+    is only ever offered for reuse against the identical question; the prompt
+    carries every piece the card read, so a piece added or changed is a new
+    digest. Cards without a digest predate the bookkeeping, and cards without
+    `pieces_read` were written from a single article: neither is ever offered.
     """
     rows = [
         s for s in story.syntheses if s.language == language and s.prompt_version == prompt_version
     ]
     rows.sort(key=lambda s: s.version)
-    cards: dict[tuple[str, bool, str], PerspectiveParagraph] = {}
+    cards: dict[tuple[str, str], PerspectiveParagraph] = {}
     for row in rows:
         for item in (row.sections or {}).get("perspectives", []):
+            if "pieces_read" not in item:
+                continue
             card = PerspectiveParagraph(**item)
             if card.input_digest:
-                cards[(card.outlet_slug, card.is_commentary, card.input_digest)] = card
+                cards[(card.outlet_slug, card.input_digest)] = card
     return cards
+
+
+def _keeps_its_shape(text: str, stripped: str) -> bool:
+    """Whether deleting quoted sentences left the card's opening and all but one sentence."""
+    before = [s for s in SENTENCE_END.split(text.strip()) if s.strip()]
+    after = [s for s in SENTENCE_END.split(stripped.strip()) if s.strip()]
+    return bool(after) and after[0] == before[0] and len(before) - len(after) <= 1
+
+
+def quote_language(quote: str, entries: list[dict[str, Any]], max_words: int) -> str | None:
+    """The language of the one piece a card's quote is verbatim in, or None.
+
+    A card reads several pieces, possibly in several languages, and the page
+    sets the quote in its piece's language. So the quote is held to one
+    piece's quotable sentence rather than to the newsroom's pooled text: words
+    that only exist across two pieces are no piece's sentence.
+    """
+    if word_count(quote) > max_words:
+        return None
+    needle = normalise(quote).strip("\"' ")
+    if not needle:
+        return None
+    for entry in entries:
+        sentence = (entry.get("extraction") or {}).get("notable_quote")
+        if sentence and needle in normalise(str(sentence)):
+            return str(entry["language"])
+    return None
 
 
 def perspectives_for(
@@ -79,7 +111,7 @@ def perspectives_for(
     prompt_version: str | None = None,
     reused: list[PerspectiveParagraph] | None = None,
 ) -> list[PerspectiveParagraph]:
-    """One paragraph per newsroom, each from a call that saw only that article.
+    """One paragraph per newsroom, each from a call that saw only that newsroom's pieces.
 
     A card whose question is unchanged since the story's previous version at
     this prompt is copied rather than asked again: ``prompt_version`` turns the
@@ -96,9 +128,14 @@ def perspectives_for(
     says nothing.
 
     Isolation fixes it by construction rather than by instruction: a model shown
-    one article cannot compare it to another. It also makes misattribution
+    one newsroom cannot compare it to another. It also makes misattribution
     impossible, because the caller knows which newsroom it asked about instead
     of trusting a slug in the answer.
+
+    The call sees every piece the newsroom published on the story, reports and
+    commentary alike (docs/decisions/0030). It used to see only the piece with
+    the best text basis while the page said the card spoke for all of them, and
+    a newsroom's commentary got a second card stacked under the first.
 
     One newsroom's failure costs that paragraph, not the story: the card falls
     back to no "Unsere Einordnung", which is what it showed before this section
@@ -107,7 +144,7 @@ def perspectives_for(
     model = f"openai/{settings.model_synthesis}"
 
     # Issued concurrently, and this is the one place in the pipeline where that
-    # is unambiguously safe: each call sees exactly one article *by design* --
+    # is unambiguously safe: each call sees exactly one newsroom *by design* --
     # the isolation described above is what stops the model comparing newsrooms
     # it was not asked about -- so they share no state and their order cannot
     # matter. They also dominate the call count, 32 per story against ~7 for
@@ -116,14 +153,10 @@ def perspectives_for(
     # Only the model calls run in threads. `record()` and the session stay on
     # the calling thread: a SQLAlchemy Session is not thread-safe, and the
     # ordering of the log rows is worth nothing next to the risk.
-    digests: dict[tuple[str, bool], str] = {}
-
-    def call(slug: str, kind: bool, entries: list[dict[str, Any]]) -> _Outcome:
+    def call(slug: str, entries: list[dict[str, Any]]) -> _Outcome:
         request = prompts.perspective_request(slug, entries, language)
         if request is None:
-            return slug, kind, None, None, ValueError("No usable framing evidence"), None
-        digests[(slug, kind)] = request.digest
-        scope = request.scope
+            return slug, None, None, ValueError("No usable framing evidence"), None
         # The paragraph must be in the requested language. GLM answered one
         # perspective in Chinese (2026-08-28) and nothing checked: the section
         # checks cover insight, shared facts and blind spots, and a perspective
@@ -131,8 +164,15 @@ def perspectives_for(
         # dropped -- a card in the wrong language is worse than no card.
         prompt = request.user
         terms = {slug: terms_of(entries)}
-        source_language = str(entries[0].get("language") or "")
-        languages = {term_key(t): source_language for t in terms[slug]} if source_language else {}
+        # Each term is glossed by its own piece's language: one newsroom's
+        # pieces can be in two languages, and a French word is not German
+        # because the newsroom's first piece was.
+        languages = {
+            term_key(t): str(entry["language"])
+            for entry in entries
+            if entry.get("language")
+            for t in terms_of([entry])
+        }
         failure: RuntimeError | None = None
         #: The last answer whose only fault was its quotation marks, kept for the salvage.
         quoted: tuple[ArticlePerspective, Any] | None = None
@@ -155,7 +195,7 @@ def perspectives_for(
                     ),
                 )
             except Exception as exc:  # noqa: BLE001  # handed back to the caller, which records it in llm_call
-                return slug, kind, None, None, exc, scope
+                return slug, None, None, exc, request
             # Two ways a card can be unpublishable and one retry fixes both.
             # The paragraph must be in the requested language: GLM answered one
             # perspective in Chinese (2026-08-28) and nothing checked. And a
@@ -182,9 +222,18 @@ def perspectives_for(
                 problems = unverified_terms(output.text, terms)
                 if problems:
                     # Deleted, not retried, for the reason `guardrails._strip_terms`
-                    # gives: the retry rarely removes the quotation.
+                    # gives: the retry rarely removes the quotation. Unless the
+                    # deletion would take the opening sentence or more than one.
+                    # On the prompt check of 2026-10-03, cards read from several
+                    # pieces quoted unproved wording often enough that deleting
+                    # straight away left one-sentence cards and cards opening
+                    # with «Ein Kommentar wiederum …». One retry costs less.
                     stripped = strip_unverified_terms(output.text, terms)
-                    if stripped.strip() and not unverified_terms(stripped, terms):
+                    if (
+                        stripped.strip()
+                        and not unverified_terms(stripped, terms)
+                        and (attempt == 1 or _keeps_its_shape(output.text, stripped))
+                    ):
                         log.info(
                             "perspective.quoted_sentences_stripped", story=story.slug, outlet=slug
                         )
@@ -192,7 +241,7 @@ def perspectives_for(
                         problems = []
                 unglossed = unglossed_terms(output.text, languages, language.value)
                 if not problems and (not unglossed or attempt == 1):
-                    return slug, kind, output, result, None, scope
+                    return slug, output, result, None, request
                 if not problems:
                     # Only a translation is missing: worth one retry, never the card.
                     correction = "\n".join(unglossed)
@@ -225,26 +274,24 @@ def perspectives_for(
             text = strip_unverified_terms(last.text, terms)
             if text.strip() and not unverified_terms(text, terms):
                 log.info("perspective.quoted_sentences_stripped", story=story.slug, outlet=slug)
-                return slug, kind, last.model_copy(update={"text": text}), last_result, None, scope
-        return slug, kind, None, None, failure, scope
+                return slug, last.model_copy(update={"text": text}), last_result, None, request
+        return slug, None, None, failure, request
 
-    # One card per outlet *and kind*: a newsroom's report and its commentary on
-    # the same story are different pieces read for different things, and one
-    # card for both described whichever happened to carry framing evidence.
+    # One card per outlet, written from its pieces up to the cap: the reader
+    # sees one block per newsroom, and the card beside it has to speak for
+    # what is in it. The cap's selection is the card's input, so the digest
+    # and the quote check both cover exactly the pieces it read.
     earlier = previous_cards(story, language, prompt_version) if prompt_version is not None else {}
     copied: list[PerspectiveParagraph] = []
-    work: list[tuple[str, bool, list[dict[str, Any]]]] = []
-    for slug, entries in snapshot["outlets"].items():
-        for kind in (False, True):
-            of_kind = [e for e in entries if bool(e.get("is_commentary")) is kind]
-            if not of_kind:
-                continue
-            request = prompts.perspective_request(slug, of_kind, language)
-            previous = earlier.get((slug, kind, request.digest)) if request is not None else None
-            if previous is not None:
-                copied.append(previous)
-                continue
-            work.append((slug, kind, of_kind))
+    work: list[tuple[str, list[dict[str, Any]]]] = []
+    for slug, all_entries in snapshot["outlets"].items():
+        entries = pieces_for_card(all_entries, settings.perspective_max_pieces) or all_entries
+        request = prompts.perspective_request(slug, entries, language)
+        previous = earlier.get((slug, request.digest)) if request is not None else None
+        if previous is not None:
+            copied.append(previous)
+            continue
+        work.append((slug, entries))
     if reused is not None:
         reused.extend(copied)
     if copied:
@@ -256,8 +303,9 @@ def perspectives_for(
         done = list(pool.map(lambda item: call(*item), work))
 
     written: list[PerspectiveParagraph] = list(copied)
-    for slug, kind, output, result, exc, scope in done:
-        if exc is not None:
+    entries_of = dict(work)
+    for slug, output, result, exc, request in done:
+        if exc is not None or request is None:
             record(
                 session,
                 purpose="perspective",
@@ -268,14 +316,24 @@ def perspectives_for(
             log.warning("perspective.failed", story=story.slug, outlet=slug, error=str(exc)[:160])
             continue
         record(session, purpose="perspective", model=model, subject_id=story.id, result=result)
+        quote = output.quote
+        quoted_in = (
+            quote_language(quote, entries_of[slug], settings.quote_max_words) if quote else None
+        )
+        if quote and quoted_in is None:
+            # Not one piece's own sentence, or too long: the card stands, the quote goes.
+            log.info("perspective.quote_dropped", story=story.slug, outlet=slug)
+            quote = None
         written.append(
             PerspectiveParagraph(
                 outlet_slug=slug,
                 text=output.text,
-                quote=output.quote,
-                evidence_scope=scope or AnalysisScope.FULL_TEXT,
-                is_commentary=kind,
-                input_digest=digests.get((slug, kind)),
+                quote=quote,
+                quote_language=quoted_in,
+                evidence_scope=request.scope,
+                is_commentary=request.commentary_only,
+                pieces_read=request.pieces,
+                input_digest=request.digest,
             )
         )
 

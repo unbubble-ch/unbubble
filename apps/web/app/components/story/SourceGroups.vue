@@ -5,7 +5,8 @@ import { isBlindSpot } from '#shared/domain/flags'
 import { LANGUAGES } from '#shared/domain/locales'
 import { onKeyStroke } from '@vueuse/core'
 import type { OutletRead, StoryDetail } from '~/client'
-import type { StoryMember } from '~/composables/useStoryMembers'
+import { mastheadsOf, type StoryMember } from '~/composables/useStoryMembers'
+import { sourceAnchor } from '#shared/domain/story'
 
 /**
  * Every article of a story, as one list with a left margin that says which
@@ -164,10 +165,10 @@ interface Desk {
   more: StoryMember[]
   /** The newsroom's commentary on the subject, shown in the same block, tagged. */
   commentaries: StoryMember[]
-  /** unbubble's reading of the reports, once for the whole desk. */
+  /** unbubble's one reading of the newsroom's pieces, beside the whole desk. */
   perspective?: ReturnType<typeof perspectiveFor>
-  /** unbubble's reading of the commentary, when one was written for it. */
-  commentaryPerspective?: ReturnType<typeof perspectiveFor>
+  /** Mastheads whose in-page anchor sits on this desk, for «Was auffällt». */
+  anchors: string[]
 }
 
 /**
@@ -179,22 +180,21 @@ interface Desk {
  * each with its own right-hand column, read as three verdicts of which two
  * were missing. Here the desk is the unit: the lead article, its further
  * pieces beneath it in a compact list, and one reading beside the whole
- * block that says how many articles it covers.
+ * block, written from all of the newsroom's pieces (docs/decisions/0030).
  *
  * A newsroom's commentary belongs to the same block. It is a different kind
- * of piece -- tagged, never counted as coverage -- and it gets a reading of
- * its own only when the pipeline wrote one for the commentary. It never
- * borrows the reports' reading: that is how a Tages-Anzeiger commentary once
- * appeared under the exact paragraph written about the newsroom's reports.
+ * of piece -- tagged, never counted as coverage -- and the one reading covers
+ * it too. Releases from before that carry a separate commentary card; the
+ * block shows only one reading, the reports' where there is one.
  */
-function desks(group: Group): Desk[] {
+function desksOf(group: Group): Desk[] {
   const byNewsroom = new Map<string, Desk>()
   const out: Desk[] = []
   for (const entry of group.entries) {
     const newsroom = entry.source.newsroom.id
     let desk = byNewsroom.get(newsroom)
     if (!desk) {
-      desk = { entry, more: [], commentaries: [] }
+      desk = { entry, more: [], commentaries: [], anchors: [] }
       byNewsroom.set(newsroom, desk)
       out.push(desk)
       if (entry.commentary) desk.commentaries.push(entry)
@@ -210,14 +210,32 @@ function desks(group: Group): Desk[] {
       desk.more.push(entry)
     }
   }
-  for (const desk of out) {
-    const lead = desk.entry.commentary ? undefined : desk.entry
-    desk.perspective = lead ? perspectiveFor(lead) : undefined
-    const commentary = desk.commentaries[0]
-    desk.commentaryPerspective = commentary ? perspectiveFor(commentary) : undefined
-  }
+  for (const desk of out) desk.perspective = perspectiveFor(desk.entry)
   return out
 }
+
+/**
+ * Every group's desks, with each masthead's anchor on the first desk that
+ * holds one of its pieces. A masthead can sit in two desks -- a commentary
+ * under its own Romandie masthead in one region, the same masthead's report
+ * inside the parent desk in another -- and an id may exist only once.
+ */
+const deskGroups = computed(() => {
+  const anchored = new Set<string>()
+  return groups.value.map((group) => {
+    const desks = desksOf(group)
+    for (const desk of desks) {
+      for (const member of [desk.entry, ...desk.more, ...desk.commentaries]) {
+        for (const slug of mastheadsOf(member)) {
+          if (anchored.has(slug)) continue
+          anchored.add(slug)
+          desk.anchors.push(slug)
+        }
+      }
+    }
+    return { group, desks }
+  })
+})
 
 // No fold. Five-then-«show more» hid Blick -- the lowest-rated title sorts
 // last -- under a margin that still said «7 Redaktionen», and the page
@@ -274,7 +292,7 @@ function desks(group: Group): Desk[] {
       tabindex="0"
     >
       <div
-        v-for="group in groups"
+        v-for="{ group, desks } in deskGroups"
         :key="group.key"
         class="grid gap-x-8 border-t border-default py-4 md:grid-cols-[180px_minmax(0,1fr)]"
       >
@@ -310,17 +328,25 @@ function desks(group: Group): Desk[] {
         <div class="divide-y divide-default">
           <template v-if="group.entries.length">
             <div
-              v-for="desk in desks(group)"
+              v-for="desk in desks"
               :key="desk.entry.key"
               :class="passes(desk.entry.source.outlet) ? '' : 'opacity-45 transition-opacity hover:opacity-100'"
             >
+              <!-- Where a name in «Was auffällt» lands. The page has no sticky
+                   header to clear; the margin only keeps the block's first
+                   line off the window's edge. -->
+              <span
+                v-for="slug in desk.anchors"
+                :id="sourceAnchor(slug)"
+                :key="slug"
+                class="block scroll-mt-6"
+              />
               <SourceEntry
                 :source="desk.entry.source"
                 :article="desk.entry.article"
                 :more="desk.more.map(m => m.article)"
                 :commentaries="desk.commentaries.filter(c => c !== desk.entry).map(c => c.article)"
                 :perspective="desk.perspective"
-                :commentary-perspective="desk.commentaryPerspective"
                 :show="lens === 'position' ? 'region' : lens === 'region' ? 'position' : 'both'"
                 :first="!desk.entry.commentary && (desk.entry.article.id === firstReporterId || desk.more.some(m => m.article.id === firstReporterId))"
                 :commentary="desk.entry.commentary"

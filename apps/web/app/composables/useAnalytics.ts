@@ -45,7 +45,7 @@ export interface AnalyticsEvents {
 }
 
 /** Where on the page an outbound link sat. */
-export type OutboundPlacement = 'lead' | 'more' | 'copy' | 'rerun' | 'insight' | 'photo-credit'
+export type OutboundPlacement = 'lead' | 'more' | 'copy' | 'rerun' | 'photo-credit'
 
 export type AgeBucket = '<6h' | '6-24h' | '1-3d' | '>3d' | 'unknown'
 

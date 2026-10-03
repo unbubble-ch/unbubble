@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveHomePage, rowNeedsPlaceholder } from '#shared/domain/story'
+import { deskCard, piecesRead, resolveHomePage, rowNeedsPlaceholder } from '#shared/domain/story'
 import type { CardOutlet, StoryCard } from '~/client'
 
 function story(hasImage: boolean): StoryCard {
@@ -72,5 +72,36 @@ describe('resolveHomePage', () => {
 
   it('keeps an empty page empty', () => {
     expect(resolveHomePage({})).toMatchObject({ lead: null, sections: [] })
+  })
+})
+
+describe('deskCard', () => {
+  const report = { is_commentary: false, pieces_read: 1, text: 'reports' }
+  const commentary = { is_commentary: true, pieces_read: 1, text: 'commentary' }
+
+  it('shows one reading per block, the reports\' on a release that has both', () => {
+    // Releases from before one card read all of a newsroom's pieces carry one
+    // card per kind; two stacked readings read as two verdicts.
+    expect(deskCard([commentary, report])?.text).toBe('reports')
+  })
+
+  it('falls back to the commentary\'s card when that is all the newsroom has', () => {
+    expect(deskCard([commentary])?.text).toBe('commentary')
+  })
+
+  it('shows nothing rather than inventing a reading', () => {
+    expect(deskCard([])).toBeUndefined()
+  })
+})
+
+describe('piecesRead', () => {
+  it('states what the card read, never what the page lists', () => {
+    expect(piecesRead({ is_commentary: false, pieces_read: 4 })).toBe(4)
+  })
+
+  it('says nothing for a single piece or a card stored before the count', () => {
+    expect(piecesRead({ is_commentary: false, pieces_read: 1 })).toBeNull()
+    expect(piecesRead({ is_commentary: false })).toBeNull()
+    expect(piecesRead(undefined)).toBeNull()
   })
 })

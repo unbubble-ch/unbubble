@@ -34,9 +34,11 @@ and `end`.
 
 `placement` says which outbound link was used. `lead` is the headline of a
 newsroom's article in the source list and `more` is one of its further pieces.
-`copy` is the same text at another masthead, `rerun` is a republication,
-`insight` is a newsroom named in «Was auffällt», and `photo-credit` is the
-credit on a preview picture.
+`copy` is the same text at another masthead, `rerun` is a republication, and
+`photo-credit` is the credit on a preview picture. `insight`, a newsroom named
+in «Was auffällt», appears only in data collected before 2026-10-03: since then
+those names jump to the newsroom's block on the same page and are not outbound
+links ([decision 0030](decisions/0030-one-reading-per-newsroom.md)).
 
 `zone` is `outletZone()` from `shared/domain/spectrum.ts`, the same function
 the spectrum uses, so a click is counted on the side the reader saw. It is

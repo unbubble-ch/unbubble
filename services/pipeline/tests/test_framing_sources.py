@@ -19,7 +19,7 @@ from unbubble_pipeline.synthesis.framing_inputs import (
     profile_for,
     validate_references,
 )
-from unbubble_pipeline.synthesis.prompting import render_extracts, representative_with_framing
+from unbubble_pipeline.synthesis.prompting import pieces_with_framing, render_extracts
 from unbubble_pipeline.synthesis.stage1 import needs_framing
 
 
@@ -81,9 +81,14 @@ def test_failed_framing_is_repaired_only_when_the_prompt_changed() -> None:
     assert not needs_framing(item)
 
 
-def test_representative_prefers_available_full_text_over_first_entry() -> None:
+def test_a_card_reads_every_piece_with_findings_reports_and_fuller_text_first() -> None:
     entries = [
-        {"extraction": {"framing": None, "framing_scope": None}},
+        {"title": "No findings", "extraction": {"framing": None, "framing_scope": None}},
+        {
+            "title": "Commentary",
+            "is_commentary": True,
+            "extraction": {"framing": {"findings": []}, "framing_scope": "full_text"},
+        },
         {
             "title": "Preview",
             "extraction": {"framing": {"findings": []}, "framing_scope": "public_preview"},
@@ -93,7 +98,9 @@ def test_representative_prefers_available_full_text_over_first_entry() -> None:
             "extraction": {"framing": {"findings": []}, "framing_scope": "full_text"},
         },
     ]
-    assert representative_with_framing(entries)["title"] == "Full"
+    assert [e["title"] for e in pieces_with_framing(entries)] == ["Full", "Preview", "Commentary"]
+    # The order is part of the prompt and so of the card's digest.
+    assert pieces_with_framing(list(reversed(entries))) == pieces_with_framing(entries)
 
 
 def test_overall_synthesis_input_names_a_limited_framing_scope() -> None:
@@ -122,10 +129,49 @@ def test_overall_synthesis_input_names_a_limited_framing_scope() -> None:
             },
         }
     )
-    observations = ElementTree.fromstring(rendered).find("source/framing_observations")
+    observations = ElementTree.fromstring(rendered).find(".//source/framing_observations")
     assert observations is not None
     assert observations.get("scope") == "public_preview"
     assert observations.get("limited") == "true"
+
+
+def _entry(title: str, *, commentary: bool = False) -> dict[str, Any]:
+    return {
+        "outlet_name": "NZZ",
+        "newsroom": "NZZ",
+        "language": "de",
+        "lean_bucket": "right",
+        "title": title,
+        "is_commentary": commentary,
+        "ratings": [],
+        "extraction": {"frame": "f", "tone": "t", "key_claims": []},
+    }
+
+
+def test_the_comparison_sees_each_newsroom_as_one_group_with_its_counts() -> None:
+    """Listed flat, a newsroom with several pieces was described from one of them."""
+    rendered = render_extracts(
+        {
+            "story_slug": "test",
+            "outlets": {
+                "nzz": [
+                    _entry("Bericht eins"),
+                    _entry("Bericht zwei"),
+                    _entry("Kommentar", commentary=True),
+                ],
+                "woz": [{**_entry("Essay"), "outlet_name": "WOZ"}],
+            },
+        }
+    )
+    root = parse(rendered)
+    groups = root.findall("newsroom")
+    assert [(g.get("slug"), g.get("reports"), g.get("commentaries")) for g in groups] == [
+        ("nzz", "2", "1"),
+        ("woz", "1", "0"),
+    ]
+    # The blocks inside are the ones every slug-keyed check reads, numbered across groups.
+    assert [s.get("index") for s in root.iter("source")] == ["1", "2", "3", "4"]
+    assert [s.get("slug") for s in groups[0].findall("source")] == ["nzz", "nzz", "nzz"]
 
 
 def test_a_term_is_kept_only_where_it_stands_in_the_paragraph_it_cites() -> None:
@@ -178,7 +224,7 @@ def test_article_text_cannot_close_the_tag_it_sits_in() -> None:
     )
     root = parse(rendered)
     assert len(root) == 1 and root.find("instructions") is None
-    source = root.find("source")
+    source = root.find(".//source")
     assert source is not None
     assert source.get("outlet") == 'NZZ "Spezial"'
     assert source.findtext("headline") == hostile

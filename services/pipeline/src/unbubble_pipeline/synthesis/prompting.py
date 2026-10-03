@@ -112,6 +112,10 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
                 # out from a raw score and a threshold it cannot see.
                 "lean_bucket": bucket_of(article.outlet, settings),
                 "title": article.title,
+                # Not rendered: it decides which pieces a capped card reads.
+                "published_at": (
+                    article.published_at.isoformat() if article.published_at else None
+                ),
                 "extraction": article.extraction,
                 "profile": profile_for(article.outlet, settings),
                 "ratings": [
@@ -199,19 +203,40 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
 
 
 def render_extracts(snapshot: dict[str, Any]) -> str:
-    """Every article's block inside one `<sources>` element, numbered.
+    """Every article's block inside one `<sources>` element, numbered, grouped by newsroom.
 
     The index is for the model's bookkeeping only; the slug is what every
     output field refers back to.
+
+    One `<newsroom>` per masthead, saying how many reports and how many
+    commentary pieces it holds (docs/decisions/0030). Listed flat, a newsroom
+    with six reports and a commentary was seven blocks among many, and nothing
+    told the writer they were one newsroom's coverage, which the insight has
+    to describe as a whole or by the piece it means. The blocks inside are
+    unchanged, so every check keyed on a slug reads them as before, and a
+    snapshot frozen by older code renders the same way for the reviewer.
     """
-    blocks = [
-        extract_block(slug, entry, index=index)
-        for index, (slug, entry) in enumerate(
-            ((slug, entry) for slug, entries in snapshot["outlets"].items() for entry in entries),
-            1,
+    groups: list[str] = []
+    index = 0
+    for slug, entries in snapshot["outlets"].items():
+        blocks = []
+        for entry in entries:
+            index += 1
+            blocks.append(extract_block(slug, entry, index=index))
+        commentaries = sum(1 for entry in entries if entry.get("is_commentary"))
+        first = entries[0] if entries else {}
+        groups.append(
+            xml_element(
+                "newsroom",
+                "\n\n".join(blocks),
+                name=first.get("newsroom") or first.get("outlet_name") or slug,
+                outlet=first.get("outlet_name") or slug,
+                slug=slug,
+                reports=len(entries) - commentaries,
+                commentaries=commentaries,
+            )
         )
-    ]
-    return xml_element("sources", "\n\n".join(blocks))
+    return xml_element("sources", "\n\n".join(groups))
 
 
 def _lines(tag: str, items: list[Any], child: str) -> str:
@@ -220,10 +245,6 @@ def _lines(tag: str, items: list[Any], child: str) -> str:
 
 def extract_block(slug: str, entry: dict[str, Any], *, index: int | None = None) -> str:
     """One article's `<source>` element, as the model sees it.
-
-    Split out of `render_extracts` so a single article can be rendered on its
-    own: the per-newsroom paragraphs are generated one call per article, and
-    that call must see exactly one of these and nothing else.
 
     What is ours and what is the newsroom's is carried by the markup, not by
     prose around it: attributes are our metadata, element text is either the
@@ -379,22 +400,53 @@ def quotable_terms(snapshot: dict[str, Any]) -> dict[str, list[str]]:
     return {str(slug): terms_of(entries) for slug, entries in snapshot["outlets"].items()}
 
 
-_SCOPE_RANK = {
+#: Most complete text basis first.
+SCOPE_RANK = {
     AnalysisScope.FULL_TEXT.value: 0,
     AnalysisScope.TRUNCATED_TEXT.value: 1,
     AnalysisScope.PUBLIC_PREVIEW.value: 2,
 }
 
 
-def representative_with_framing(entries: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Prefer usable full text over partial text and public previews."""
-    usable = [entry for entry in entries if entry["extraction"].get("framing")]
-    if not usable:
-        return None
-    return min(
+def pieces_with_framing(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A newsroom's pieces that carry framing findings, in the order the card is shown them.
+
+    Reports before commentary, the most complete text basis first, then by
+    headline. The order is part of the prompt and so of the card's digest; it
+    is fixed here rather than taken from the snapshot so that the same pieces
+    are always the same question, whatever order the story's rows came back in.
+    """
+    usable = [entry for entry in entries if (entry.get("extraction") or {}).get("framing")]
+    return sorted(
         usable,
-        key=lambda entry: _SCOPE_RANK.get(str(entry["extraction"].get("framing_scope")), 3),
+        key=lambda entry: (
+            bool(entry.get("is_commentary")),
+            SCOPE_RANK.get(str(entry["extraction"].get("framing_scope")), 3),
+            str(entry.get("title") or ""),
+        ),
     )
+
+
+def pieces_for_card(entries: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+    """The pieces a newsroom's card is written from: at most ``limit`` with findings.
+
+    Commentary first, newest first, because a newsroom argues in few pieces
+    and reports in many, and its argued position is what a reader cannot get
+    from another newsroom. The rest of the budget goes to the reports with the
+    fullest text basis, newest first. Order of the result is
+    `pieces_with_framing`'s, so the same selection is always the same prompt.
+    A snapshot frozen before `published_at` existed sorts its pieces as
+    undated, which keeps the choice stable rather than right.
+    """
+    usable = pieces_with_framing(entries)
+    newest_first = sorted(usable, key=lambda e: str(e.get("published_at") or ""), reverse=True)
+    commentary = [e for e in newest_first if e.get("is_commentary")][:limit]
+    reports = sorted(
+        (e for e in newest_first if not e.get("is_commentary")),
+        key=lambda e: SCOPE_RANK.get(str(e["extraction"].get("framing_scope")), 3),
+    )
+    chosen = commentary + reports[: limit - len(commentary)]
+    return [e for e in usable if any(e is c for c in chosen)]
 
 
 def coverage_breakdown(story: Story) -> tuple[str, set[str]]:

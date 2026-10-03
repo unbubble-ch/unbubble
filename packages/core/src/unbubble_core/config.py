@@ -445,6 +445,13 @@ class Settings(BaseSettings):
     #: launch (docs/legal.md 2, Phase 6).
     display_preview_images: bool = True
     quote_max_words: int = 25
+    #: The most pieces one newsroom's reading is written from
+    #: (docs/decisions/0030). On the prompt check of 2026-10-03 a 43-piece
+    #: newsroom cost a 36k-token prompt per language for a 600-character card,
+    #: and its card was asked again with every piece added. All commentary
+    #: first, then the reports with the fullest text, newest first; the card
+    #: records how many it read, so the page's «aus N Beiträgen» stays true.
+    perspective_max_pieces: int = Field(default=8, ge=1)
 
     # --- Windows ----------------------------------------------------------------
     cluster_window_days: int = 7

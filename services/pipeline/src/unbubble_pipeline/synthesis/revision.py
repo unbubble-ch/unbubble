@@ -37,7 +37,9 @@ from unbubble_core.llm.schemas import ArticlePerspective, PerspectiveParagraph, 
 from unbubble_core.models import Story, Synthesis
 from unbubble_pipeline.synthesis import guardrails, persist, prompting
 from unbubble_pipeline.synthesis.ledger import record
+from unbubble_pipeline.synthesis.perspectives import quote_language
 from unbubble_pipeline.synthesis.policy import SYSTEM, prompt_set, system_prompt
+from unbubble_pipeline.synthesis.prompting import pieces_for_card
 from unbubble_pipeline.synthesis.triage import Issue
 
 log = structlog.get_logger(__name__)
@@ -159,11 +161,16 @@ def _revise_card(
 ) -> PerspectiveParagraph | None:
     """One card, revised in the conversation that wrote it. None keeps the old card."""
     prompts = prompt_set()
-    entries = [
+    # A card reads all of its newsroom's pieces, so it is revised against all
+    # of them. A commentary card reads only commentary either way: written
+    # today when nothing else was there, or under the older one-card-per-kind
+    # rule, when it was asked about the commentary alone.
+    of_card = [
         e
         for e in snapshot["outlets"].get(card.outlet_slug, [])
-        if bool(e.get("is_commentary")) is card.is_commentary
+        if not card.is_commentary or e.get("is_commentary")
     ]
+    entries = pieces_for_card(of_card, settings.perspective_max_pieces) or of_card
     request = prompts.perspective_request(card.outlet_slug, entries, language) if entries else None
     if request is None:
         return None
@@ -197,7 +204,18 @@ def _revise_card(
     if not kept:
         log.info("revision.card_overreach", story=story.slug, outlet=card.outlet_slug)
         return None
-    return card.model_copy(update={"text": output.text, "quote": output.quote})
+    # Held to one piece's sentence like a fresh card's quote, and set in that
+    # piece's language; a quote no piece carries is dropped, not the revision.
+    quoted_in = (
+        quote_language(output.quote, entries, settings.quote_max_words) if output.quote else None
+    )
+    return card.model_copy(
+        update={
+            "text": output.text,
+            "quote": output.quote if quoted_in else None,
+            "quote_language": quoted_in,
+        }
+    )
 
 
 def _revise_body(

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { swissDateFormat } from '#shared/domain/locales'
 import { leanRating, outletZone } from '#shared/domain/spectrum'
+import { piecesRead } from '#shared/domain/story'
 import type { StorySource, SynthesisRead } from '~/client'
 
 /**
@@ -15,7 +16,7 @@ import type { StorySource, SynthesisRead } from '~/client'
  *
  * Two voices, two columns, one rule for telling them apart (docs/product.md 1.3):
  * the headline and the abstract are the newsroom's text, set in the serif and
- * hotlinked out; «Einordnung» is unbubble's paraphrase, set in the grotesk and
+ * hotlinked out; «Unsere Lesart» is unbubble's paraphrase, set in the grotesk and
  * labelled. The abstract is the publisher's own teaser when the reader can
  * read it, else our one-line gist in the reader's language.
  */
@@ -29,12 +30,10 @@ const props = defineProps<{
   first?: boolean
   /** A piece about the story's subject that is not a report of its event. */
   commentary?: boolean
-  /** Further reports from the same newsroom; the reading beside covers them all. */
+  /** Further reports from the same newsroom, listed under the lead. */
   more?: NonNullable<StorySource['article']>[]
   /** The newsroom's commentary pieces, when the lead is a report. */
   commentaries?: NonNullable<StorySource['article']>[]
-  /** unbubble's reading of the commentary, written for the commentary alone. */
-  commentaryPerspective?: NonNullable<SynthesisRead['perspectives']>[number]
   /** When the story's first report appeared, so an earlier commentary can say so. */
   storyStart?: string | null
 }>()
@@ -47,10 +46,10 @@ const renderedAt = useRenderedAt()
 const age = computed(() => relativeAge(article.value.published_at, locale.value, renderedAt.value))
 const show = computed(() => props.show ?? 'region')
 const limitedAssessment = computed(() =>
-  leadPerspective.value?.evidence_scope && leadPerspective.value.evidence_scope !== 'full_text'
+  props.perspective?.evidence_scope && props.perspective.evidence_scope !== 'full_text'
 )
 const limitedAssessmentHint = computed(() =>
-  leadPerspective.value?.evidence_scope === 'public_preview'
+  props.perspective?.evidence_scope === 'public_preview'
     ? t('story.limitedAssessmentPreviewHint')
     : t('story.limitedAssessmentTruncatedHint')
 )
@@ -98,10 +97,14 @@ const TAG = 'cursor-help border border-default px-1.5 text-micro uppercase track
 
 const more = computed(() => props.more ?? [])
 const commentaries = computed(() => props.commentaries ?? [])
-/** The reading shown beside the lead: the commentary's own when the lead is one. */
-const leadPerspective = computed(() => (props.commentary ? props.commentaryPerspective : props.perspective))
-/** How many pieces the one reading beside this block speaks for. */
-const deskSize = computed(() => 1 + more.value.length)
+/** How many pieces the reading was written from, when more than one. */
+const readFrom = computed(() => piecesRead(props.perspective))
+/**
+ * A quote sits in its piece's language, which need not be the lead's: one
+ * reading covers every piece of the newsroom. Older cards were written from
+ * one article and say nothing, and the lead is the best guess left.
+ */
+const quoteLang = computed(() => props.perspective?.quote_language ?? article.value.language)
 const ageOf = (item: NonNullable<StorySource['article']>) =>
   relativeAge(item.published_at, locale.value, renderedAt.value)
 
@@ -327,12 +330,12 @@ const leadEarlier = computed(() => (props.commentary ? earlierDate(article.value
 
     <!-- unbubble's reading, beside it and labelled. -->
     <div
-      v-if="leadPerspective"
+      v-if="perspective"
       class="min-w-0 border-t border-default pt-3 lg:col-span-5 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0"
     >
       <div class="mb-1.5 flex flex-wrap items-center gap-2">
         <p class="eyebrow !text-micro">
-          {{ commentary ? $t('story.commentaryAssessment') : $t('story.ourAssessment') }}
+          {{ $t('story.ourAssessment') }}
         </p>
         <UTooltip
           v-if="limitedAssessment"
@@ -342,44 +345,29 @@ const leadEarlier = computed(() => (props.commentary ? earlierDate(article.value
         </UTooltip>
       </div>
       <p
-        v-if="more.length"
+        v-if="readFrom"
         class="mb-1.5 text-micro text-muted"
+        data-testid="pieces-read"
       >
-        {{ $t('story.deskReadingNote', { n: deskSize }) }}
+        {{ $t('story.deskReadingNote', { n: readFrom }) }}
       </p>
       <!-- A step smaller than the newsroom's abstract beside it: our reading
            is the secondary voice on this row and must not outweigh the
            article it reads. -->
       <p class="text-meta leading-[1.5] text-ink-700">
-        {{ leadPerspective.text }}<AiMark
+        {{ perspective.text }}<AiMark
           kind="assessment"
           size="sm"
         />
       </p>
       <!-- Quotes stay in their original language on purpose. -->
       <blockquote
-        v-if="leadPerspective.quote"
+        v-if="perspective.quote"
         class="mt-2 border-l border-ink-950 pl-3 font-serif text-note italic text-default"
-        :lang="article.language"
+        :lang="quoteLang"
       >
-        {{ leadPerspective.quote }}
+        {{ perspective.quote }}
       </blockquote>
-      <!-- The commentary's own reading, under the reports' one, when the
-           pipeline wrote it for the commentary alone. -->
-      <div
-        v-if="!commentary && commentaries.length && commentaryPerspective"
-        class="mt-4 border-t border-default pt-3"
-      >
-        <p class="eyebrow mb-1.5 !text-micro">
-          {{ $t('story.commentaryAssessment') }}
-        </p>
-        <p class="text-meta leading-[1.5] text-ink-700">
-          {{ commentaryPerspective.text }}<AiMark
-            kind="assessment"
-            size="sm"
-          />
-        </p>
-      </div>
     </div>
     <!-- An article may lack a reading when the available evidence could not
          support a defensible assessment, most often because only the preview

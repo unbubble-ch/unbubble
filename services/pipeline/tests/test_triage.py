@@ -193,7 +193,7 @@ def test_the_reviewer_sees_the_framing_findings_and_the_text_basis() -> None:
             }
         }
     )
-    source = ElementTree.fromstring(rendered).find("source")
+    source = ElementTree.fromstring(rendered).find(".//source")
     assert source is not None
     assert source.find("analysis_basis").get("scope") == "teaser_or_title"  # type: ignore[union-attr]
     assert "unumgänglich" in source.findtext("framing_observations", "")

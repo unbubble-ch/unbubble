@@ -1,20 +1,25 @@
 <script setup lang="ts">
 import { formatLean, leanRating, outletZone, type LeanSide } from '#shared/domain/spectrum'
+import { sourceAnchor } from '#shared/domain/story'
 import type { OutletRead } from '~/client'
 
 /**
  * The lead text: what happened, then where the coverage divides.
  *
- * Newsroom names inside the text link to that newsroom's own article on this
- * story (owner, 2026-09-07; the profile page is one click further), so a
- * reader can check who is claimed to frame the story which way against the
- * piece itself. That is the whole point of the section: "the German-language
+ * Newsroom names inside the text jump to that newsroom's block in the source
+ * list further down this page (docs/decisions/0030), so a reader can check who
+ * is claimed to frame the story which way against what the newsroom
+ * published. That is the whole point of the section: "the German-language
  * newsrooms emphasise the political angle" is unfalsifiable by a reader, and
- * the guardrails reject one, so every insight names newsrooms.
+ * the guardrails reject one, so every insight names newsrooms. The block holds
+ * all of the newsroom's pieces with their links out and our reading beside
+ * them; a link straight to one article picked one of several pieces and left
+ * the page before the reader had seen the others. A masthead with no block
+ * here links to its profile instead.
  *
  * Every mention links, not only the first (owner, 2026-09-24). The paragraph
  * is read sentence by sentence, and a reader who reaches "…, während die NZZ
- * …" in the fourth sentence wants the article there, not three lines up.
+ * …" in the fourth sentence wants the newsroom there, not three lines up.
  *
  * Each linked name carries its side as a small letter in a ring -- L · M · R,
  * localised -- because the insight groups newsrooms by measured position and
@@ -33,11 +38,26 @@ import type { OutletRead } from '~/client'
 const props = defineProps<{
   insight: string
   outlets: OutletRead[]
-  /** Outlet slug -> that newsroom's article on this story. A name links there, not to the profile. */
-  articleUrls?: Record<string, string>
+  /** Outlet slugs with a block in the source list, which a name jumps to. */
+  anchored?: readonly string[]
 }>()
 
 const localePath = useLocalePath()
+const anchoredSet = computed(() => new Set(props.anchored ?? []))
+
+/**
+ * Scrolled here rather than left to the browser: a fragment change also
+ * reaches the router as a navigation, and the scroll would then be decided
+ * twice. Smooth unless the reader asked for less motion. The href stays a real
+ * address, so a middle click or a copied link still lands on the block.
+ */
+function jump(event: MouseEvent, slug: string) {
+  const target = document.getElementById(sourceAnchor(slug))
+  if (!target) return
+  event.preventDefault()
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  target.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' })
+}
 
 type Segment = { kind: 'text' | 'outlet', value: string, outlet?: OutletRead }
 
@@ -141,13 +161,12 @@ const segments = computed<Segment[]>(() => {
           v-if="segment.outlet"
           class="whitespace-nowrap"
         >
-          <OutboundLink
-            v-if="articleUrls?.[segment.outlet.slug]"
-            :href="articleUrls[segment.outlet.slug]!"
-            :outlet="segment.outlet"
-            placement="insight"
+          <a
+            v-if="anchoredSet.has(segment.outlet.slug)"
+            :href="`#${sourceAnchor(segment.outlet.slug)}`"
             class="font-semibold underline decoration-hairline underline-offset-3 hover:decoration-current"
-          >{{ segment.value }}</OutboundLink>
+            @click="jump($event, segment.outlet.slug)"
+          >{{ segment.value }}</a>
           <ULink
             v-else
             :to="localePath(`/outlet/${segment.outlet.slug}`)"

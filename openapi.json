@@ -41,6 +41,10 @@
             "title": "Models",
             "type": "array"
           },
+          "perspective_max_pieces": {
+            "title": "Perspective Max Pieces",
+            "type": "integer"
+          },
           "prompts": {
             "default": [],
             "items": {
@@ -64,6 +68,7 @@
           "human_approves_every_text",
           "fulltext_retention_days",
           "quote_max_words",
+          "perspective_max_pieces",
           "generated_at"
         ],
         "title": "AiReport",
@@ -2579,6 +2584,12 @@
             "title": "Outlet Slug",
             "type": "string"
           },
+          "pieces_read": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Pieces Read",
+            "type": "integer"
+          },
           "quote": {
             "anyOf": [
               {
@@ -2589,6 +2600,16 @@
               }
             ],
             "title": "Quote"
+          },
+          "quote_language": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Language"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "text": {
             "title": "Text",
@@ -4001,6 +4022,10 @@
             "title": "Model Synthesis",
             "type": "string"
           },
+          "perspective_max_pieces": {
+            "title": "Perspective Max Pieces",
+            "type": "integer"
+          },
           "quote_max_words": {
             "title": "Quote Max Words",
             "type": "integer"
@@ -4038,6 +4063,7 @@
           "resynthesis_first_day_hours",
           "revision_rounds",
           "quote_max_words",
+          "perspective_max_pieces",
           "daily_spend_cap_usd"
         ],
         "title": "SynthesisParameters",
