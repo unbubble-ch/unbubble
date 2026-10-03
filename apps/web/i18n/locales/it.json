@@ -66,7 +66,9 @@
     "firstToReportHint": "Questa redazione è stata la prima, tra quelle mostrate qui, a riferire dell'evento.",
     "commentaryAssessment": "La nostra lettura di questo contributo",
     "deskReadingNote": "Una lettura per tutti i {n} articoli di questa redazione.",
-    "assessmentUnavailablePaywalled": "Dietro il paywall avevamo solo titolo e sommario – troppo poco per una lettura affidabile."
+    "assessmentUnavailablePaywalled": "Dietro il paywall avevamo solo titolo e sommario – troppo poco per una lettura affidabile.",
+    "before": "Gli antefatti",
+    "after": "Come è proseguita"
   },
   "outlet": {
     "owner": "Proprietario",

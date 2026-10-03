@@ -1883,6 +1883,31 @@ export type RegionBreakdown = {
 };
 
 /**
+ * RelatedStory
+ *
+ * Another story on the same subject, as the story page names it.
+ *
+ * The page names it with a link and nothing more: the headline, so a reader
+ * can tell where it leads, and a date, so the order is plain. Its outlets
+ * and counts are on its own page, and serving them here would make a link
+ * into a second card (docs/decisions/0028).
+ */
+export type RelatedStory = {
+    /**
+     * Reported At
+     */
+    reported_at?: string | null;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Title
+     */
+    title: string;
+};
+
+/**
  * RelationshipSample
  *
  * A dated sample of scored pairs, for the cosine-vs-reranker figure.
@@ -2212,6 +2237,11 @@ export type StoryDetail = {
      * First Published At
      */
     first_published_at?: string | null;
+    /**
+     * Followed By
+     */
+    followed_by?: Array<RelatedStory>;
+    follows?: RelatedStory | null;
     /**
      * Id
      */

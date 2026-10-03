@@ -487,6 +487,51 @@ class DebateCheck(Base):
     )
 
 
+class StoryFollowUp(Base):
+    """A story founded on a new step of an earlier story's subject.
+
+    Check B calls an article ``new_event`` when it reports an occurrence that
+    follows from an open story's but is news in its own right
+    (docs/decisions/0022). Such an article stays out of the older story and
+    may found a story of its own; this row records that the later story was
+    founded on what the model, at founding time, called the earlier story's
+    next step. It reads the stored verdicts, so no model is asked again
+    (docs/decisions/0028).
+
+    Additive metadata, never membership: neither story's articles, slug or
+    releases change because of it (rule 7). The row names the stories as they
+    were when the link arose; which of them a reader is shown, after merges and
+    retractions, is decided at read time by `unbubble_core.follow_ups`, so a
+    later merge never has to rewrite a link.
+
+    One earlier story per later one, which is the primary key: a reader's
+    "what came before" is one story, and the founding verdicts name the one
+    they point at most often.
+    """
+
+    __tablename__ = "story_follow_up"
+    __table_args__ = (
+        CheckConstraint("earlier_story_id <> later_story_id", name="follow_up_not_itself"),
+        Index("ix_story_follow_up_earlier", "earlier_story_id"),
+    )
+
+    later_story_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("story.id", ondelete="CASCADE"), primary_key=True
+    )
+    earlier_story_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("story.id", ondelete="CASCADE"), nullable=False
+    )
+    #: How many of the later story's founding articles check B called a new
+    #: step of the earlier story, and how many founders it had. Kept so a
+    #: link resting on one founder of twelve can be told from one resting on
+    #: all of them when its precision is measured.
+    founders_on_earlier: Mapped[int] = mapped_column(Integer, nullable=False)
+    founders: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
 class StoryMerge(Base):
     """Log table: "these two stories are actually one". Append-only."""
 
@@ -507,5 +552,6 @@ __all__ = [
     "PairScore",
     "Story",
     "StoryArticle",
+    "StoryFollowUp",
     "StoryMerge",
 ]

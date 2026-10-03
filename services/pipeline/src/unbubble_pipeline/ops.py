@@ -11,6 +11,7 @@ step that orphans them (docs/ARCHITECTURE.md 5, Deployment).
     ops fail-zombies [--idle-minutes N] fail STARTED runs with no event for N min
     ops backfill --limit N [--max-usd X]  launch synthesis_backfill through the queue
     ops dedupe-articles [--outlet S] [--apply]  fold rows stored twice (dry run without --apply)
+    ops link-follow-ups [--since T] [--apply]  link stories to the earlier story they follow
 
 Must run where the Dagster instance is reachable: inside the webserver or
 code-server container (`docker compose exec dagster-webserver uv run python -m
@@ -386,6 +387,98 @@ def dedupe_articles(*, apply: bool, outlet: str | None) -> int:
     return 0
 
 
+#: When check B began storing its verdicts on production: stage 2 went live
+#: on 2026-10-01 at 06:25 UTC (docs/evaluations/2026-10-02-story-fragmentation.md).
+#: No story founded earlier has verdicts to read.
+FOLLOW_UPS_SINCE = datetime(2026, 10, 1, 6, 25, tzinfo=UTC)
+
+
+def _utc(value: str) -> datetime:
+    """An ISO 8601 time; one written without a zone is read as UTC, as the docs give times."""
+    parsed = datetime.fromisoformat(value)
+    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
+
+
+def link_follow_ups(*, since: datetime, apply: bool) -> int:
+    """Record which stories founded since ``since`` follow an earlier one.
+
+    The gate records the link as a story is founded; this is the same rule
+    over stories founded before it did (docs/decisions/0028). It reads only
+    stored verdicts, asks no model, and leaves a story that already has its
+    link alone, so it can be run again. Dry run by default: the links are
+    printed, earlier story first, for an operator to read before ``--apply``.
+    """
+    from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
+
+    from unbubble_core.db import session_scope
+    from unbubble_core.enums import StoryKind
+    from unbubble_core.models import Story, StoryArticle, StoryFollowUp
+    from unbubble_pipeline.clustering.follow_ups import (
+        Founding,
+        find_links,
+        founding_reports,
+        write_links,
+    )
+    from unbubble_pipeline.clustering.tracking import founding_ids
+
+    with session_scope() as session:
+        stories = session.scalars(
+            select(Story)
+            .options(selectinload(Story.story_articles).selectinload(StoryArticle.article))
+            .where(Story.kind == StoryKind.EVENT, Story.created_at >= since)
+            .order_by(Story.created_at)
+        ).all()
+        foundings = []
+        for story in stories:
+            founders = founding_ids(story)
+            foundings.append(
+                Founding(
+                    story_id=story.id,
+                    founded_at=story.created_at,
+                    reports=founding_reports(
+                        link.article for link in story.story_articles if link.article_id in founders
+                    ),
+                )
+            )
+        links = find_links(session, foundings)
+        named = {
+            row.id: row
+            for row in session.execute(
+                select(Story.id, Story.slug, Story.status, Story.created_at).where(
+                    Story.id.in_({s for link in links for s in (link.earlier, link.later)})
+                )
+            )
+        }
+        existing = set(
+            session.scalars(
+                select(StoryFollowUp.later_story_id).where(
+                    StoryFollowUp.later_story_id.in_([link.later for link in links])
+                )
+            )
+        )
+        for link in sorted(links, key=lambda link: named[link.later].created_at):
+            earlier, later = named[link.earlier], named[link.later]
+            mark = "  (already linked)" if link.later in existing else ""
+            print(
+                f"  {earlier.created_at:%m-%d %H:%M} {earlier.status.value:9} {earlier.slug}\n"
+                f"    -> {later.created_at:%m-%d %H:%M} {later.status.value:9} {later.slug}"
+                f"  [{link.founders_on_earlier}/{link.founders} founding reports]{mark}"
+            )
+        print(
+            f"{len(stories)} event stories founded since {since:%Y-%m-%d %H:%M} UTC, "
+            f"{len(links)} follow a story founded before them, "
+            f"{len(existing)} of those already linked"
+        )
+        if not apply:
+            session.rollback()
+            print("dry run: pass --apply to write the links")
+            return 0
+        written = write_links(session, links)
+        print(f"{written} link(s) written")
+    return 0
+
+
 def backfill(limit: int, max_usd: float | None) -> int:
     """Launch `synthesis_backfill` with per-run config, through the queue.
 
@@ -437,7 +530,19 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("from_slug")
     m.add_argument("into_slug")
     m.add_argument("--note", required=True)
+    lf = sub.add_parser(
+        "link-follow-ups", help="record which stories follow an earlier one, from stored verdicts"
+    )
+    lf.add_argument(
+        "--since",
+        type=_utc,
+        default=FOLLOW_UPS_SINCE,
+        help="stories founded at or after this time (ISO 8601, default: stage 2 going live)",
+    )
+    lf.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
+    if args.cmd == "link-follow-ups":
+        return link_follow_ups(since=args.since, apply=args.apply)
     if args.cmd == "merges":
         return merge_candidates(args.min_shared)
     if args.cmd == "merge":

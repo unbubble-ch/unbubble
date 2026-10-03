@@ -374,6 +374,15 @@ const gapSides = computed(() => blindSpotSides(flags.value))
         data-section="sources"
       />
 
+      <!-- Other stories on the same subject: the step before this one and
+           the steps after it. After the articles, which stay the page's
+           main way out. -->
+      <RelatedStories
+        :story="story"
+        class="mt-12"
+        data-section="related"
+      />
+
       <p
         class="mt-10"
         data-section="end"

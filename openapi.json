@@ -2942,6 +2942,38 @@
         "title": "RegionBreakdown",
         "type": "object"
       },
+      "RelatedStory": {
+        "additionalProperties": false,
+        "description": "Another story on the same subject, as the story page names it.\n\nThe page names it with a link and nothing more: the headline, so a reader\ncan tell where it leads, and a date, so the order is plain. Its outlets\nand counts are on its own page, and serving them here would make a link\ninto a second card (docs/decisions/0028).",
+        "properties": {
+          "reported_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported At"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title"
+        ],
+        "title": "RelatedStory",
+        "type": "object"
+      },
       "RelationshipSample": {
         "additionalProperties": false,
         "description": "A dated sample of scored pairs, for the cosine-vs-reranker figure.\n\nNamed without \"Pair...Sample\" on purpose: `unbubble_core.models.exports`\nalready has a `PairRelationshipSample` table, and a schema module and a\nmodel module both defining that exact name is the kind of near-collision\nthe model/schema naming convention elsewhere in this package exists to\navoid (`Story` vs `StorySummary`, `Outlet` vs `OutletRead`).",
@@ -3551,6 +3583,24 @@
               }
             ],
             "title": "First Published At"
+          },
+          "followed_by": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RelatedStory"
+            },
+            "title": "Followed By",
+            "type": "array"
+          },
+          "follows": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelatedStory"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "format": "uuid",

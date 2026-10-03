@@ -29,7 +29,8 @@ Section keys are the `data-section` attributes in `pages/index.vue` and
 (`top`, `unique_perspective`, `opinions`, `latest`, …) plus `lead`,
 `blind-spots`, `all_three_languages`, `language-borders` and `balance`. On a
 story page they are `instrument`, `shared-facts`, `insight`, `blind-spots`,
-`sources` and `end`.
+`sources`, `related` (only when the story follows or is followed by another)
+and `end`.
 
 `placement` says which outbound link was used. `lead` is the headline of a
 newsroom's article in the source list and `more` is one of its further pieces.

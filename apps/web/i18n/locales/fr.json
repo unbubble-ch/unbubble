@@ -66,7 +66,9 @@
     "firstToReportHint": "Cette rédaction a été la première, parmi celles montrées ici, à rapporter l'événement.",
     "commentaryAssessment": "Notre lecture de cette contribution",
     "deskReadingNote": "Une lecture pour les {n} articles de cette rédaction.",
-    "assessmentUnavailablePaywalled": "Derrière le mur payant, nous n'avions que le titre et le chapeau – trop peu pour une lecture fiable."
+    "assessmentUnavailablePaywalled": "Derrière le mur payant, nous n'avions que le titre et le chapeau – trop peu pour une lecture fiable.",
+    "before": "Ce qui a précédé",
+    "after": "La suite"
   },
   "outlet": {
     "owner": "Propriétaire",

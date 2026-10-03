@@ -72,6 +72,12 @@ from unbubble_pipeline.clustering.embedding import (
     existing_ids,
     fetch_vectors,
 )
+from unbubble_pipeline.clustering.follow_ups import (
+    Founding,
+    find_links,
+    founding_reports,
+    write_links,
+)
 from unbubble_pipeline.clustering.gate import by_kind, decide, founding_members, is_sport
 from unbubble_pipeline.clustering.naming import name_story
 from unbubble_pipeline.clustering.rerank_edges import load_cached, ordered, score_pairs
@@ -1098,6 +1104,27 @@ def story_gate(
                 minted.append((story, members, [m.id for m in members]))
                 promoted += 1
 
+        # Whether a story just founded is a new step of an earlier one is
+        # already stored: tracking asked check B of its founding reports
+        # against the open stories before discovery saw them
+        # (docs/decisions/0028). Read after the loop, so a fragment that
+        # joined a minted story counts among its founders.
+        founded_at = datetime.now(UTC)
+        follow_ups = write_links(
+            session,
+            find_links(
+                session,
+                [
+                    Founding(
+                        story_id=story.id,
+                        founded_at=founded_at,
+                        reports=founding_reports(members),
+                    )
+                    for story, members, _ in minted
+                ],
+            ),
+        )
+
         total = session.scalar(select(func.count()).select_from(Story)) or 0
 
     if checks and checks_failed == checks:
@@ -1120,6 +1147,7 @@ def story_gate(
         promoted,
         metadata={
             "new_stories": promoted,
+            "follow_ups_linked": follow_ups,
             "fragments_joined": fragments,
             "below_gate": skipped,
             # Which rule held them back, because "below the gate" alone cannot

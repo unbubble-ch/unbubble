@@ -5,7 +5,8 @@ status codes come back, and the order the pieces are assembled in. Which rows
 to load is `queries`; what they look like once served is `mappers`.
 """
 
-from typing import Annotated
+import uuid
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
@@ -30,8 +31,9 @@ from unbubble_api.queries import (
     released_sources,
 )
 from unbubble_core.enums import Language
+from unbubble_core.follow_ups import related_stories, reported_at
 from unbubble_core.models import Story, StoryRelease
-from unbubble_core.schemas import Page, StoryCard, StoryDetail
+from unbubble_core.schemas import Page, RelatedStory, StoryCard, StoryDetail
 from unbubble_core.sources import group_sources
 
 router = APIRouter(prefix="/stories", tags=["stories"])
@@ -133,4 +135,33 @@ def get_story(
             story_commentary(link, language, settings)
             for link in sorted(commentary, key=lambda link: -(link.topic_similarity or 0.0))
         ],
+        **related_fields(db, story.id, language),
     )
+
+
+def related_fields(db: DbSession, story_id: uuid.UUID, language: Language) -> dict[str, Any]:
+    """The earlier story this one follows and the later ones that follow it.
+
+    Named by their public headline in the reader's language. A story without
+    one there is left out rather than shown under another language's
+    headline: what is not finished is not shown (rule 8), and a published
+    story has all three, so this drops nothing in practice.
+    """
+    related = related_stories(db, story_id)
+    ids = [s for s in (related.before, *related.after) if s is not None]
+    if not ids:
+        return {}
+    headlines = published_headlines(db, ids, language)
+    slugs = dict(db.execute(select(Story.id, Story.slug).where(Story.id.in_(ids))).tuples().all())
+    dates = reported_at(db, ids)
+
+    def named(story: uuid.UUID) -> RelatedStory | None:
+        if story not in headlines or story not in slugs:
+            return None
+        return RelatedStory(
+            slug=slugs[story], title=headlines[story][0], reported_at=dates.get(story)
+        )
+
+    follows = named(related.before) if related.before is not None else None
+    followed_by = [r for s in related.after if (r := named(s)) is not None]
+    return {"follows": follows, "followed_by": followed_by}

@@ -28,6 +28,7 @@ while the schedule is dead. Use `make ops ARGS="backfill ..."` or
 | lost the database | [Restore from backup](#restore-from-backup) |
 | have to stop reading an outlet | [Drop a source](#drop-a-source) |
 | see one outlet's article listed twice on a story page | [One article stored twice](#one-article-stored-twice) |
+| want older stories to name the story they follow | [Link follow-up stories](#link-follow-up-stories) |
 | have to get a file out of git history | [Purge a file from history](#purge-a-file-from-history) |
 | are rotating a key or adding an environment variable | [Keys and environment](#keys-and-environment) |
 | are worried about the disk | [Disk and growth](#disk-and-growth) |
@@ -449,6 +450,29 @@ leaves every listing. The keeper gains the missing articles through the
 ordinary revision path, so it is re-synthesised and re-released with the
 wider coverage rather than patched. Merging the other way round is refused:
 readers keep the URL that has been shared longest.
+
+---
+
+## Link follow-up stories
+
+`story_gate` records, as it founds a story, which earlier story it is a new
+step of (decision 0028). Stories founded before that code ran are linked from
+the same stored verdicts, with no model call:
+
+    make ops ARGS="link-follow-ups"            # dry run: prints each link, writes nothing
+    make ops ARGS="link-follow-ups --apply"
+
+On production, after the migration has run:
+
+    ssh -i ~/.ssh/unbubble-prod ubuntu@$PROD_HOST 'cd /opt/unbubble && \
+      docker compose --env-file .env -f docker-compose.yml exec -T dagster-webserver \
+      uv run --no-sync python -m unbubble_pipeline.ops link-follow-ups'          # then --apply
+
+The default start is 2026-10-01 06:25 UTC, when check B began storing
+verdicts; `--since` takes another ISO time. A story that already has its link
+is left alone, so a second run writes nothing. The dry run lists each link
+with both stories' status: a link to a candidate is shown once it publishes,
+and one whose follow-up was merged into its predecessor is not shown at all.
 
 ---
 

@@ -422,6 +422,23 @@ class StoryCommentaryRead(DisplaySchema):
     topic_similarity: float | None = None
 
 
+class RelatedStory(DisplaySchema):
+    """Another story on the same subject, as the story page names it.
+
+    The page names it with a link and nothing more: the headline, so a reader
+    can tell where it leads, and a date, so the order is plain. Its outlets
+    and counts are on its own page, and serving them here would make a link
+    into a second card (docs/decisions/0028).
+    """
+
+    slug: str
+    #: The neutral headline of its public release, in the reader's language.
+    title: str
+    #: When its occurrence was reported, read off its first release
+    #: (`unbubble_core.follow_ups.reported_at`), not its earliest member.
+    reported_at: datetime | None = None
+
+
 class StoryDetail(StorySummary):
     #: Absent when the synthesis failed validation twice: the page still
     #: renders from extracts and shows "Zusammenfassung folgt" (docs/ARCHITECTURE.md 7.3).
@@ -432,3 +449,10 @@ class StoryDetail(StorySummary):
     #: Topically related non-coverage, counted towards nothing. See
     #: `StoryCommentaryRead` for why it is a separate list.
     commentary: list[StoryCommentaryRead] = []
+    #: The earlier story this one is a new step of, when the founding reports
+    #: were judged so (docs/decisions/0028). Additive: it changes neither
+    #: story's articles, counts nor address.
+    follows: RelatedStory | None = None
+    #: Later stories that are new steps of this one, oldest first, at most
+    #: three (`unbubble_core.follow_ups.MAX_FOLLOW_UPS`), the newest kept.
+    followed_by: list[RelatedStory] = []
