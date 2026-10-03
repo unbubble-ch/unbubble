@@ -34,6 +34,18 @@ updates:
       frontend:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    # TypeScript 7 is a native compiler without the JavaScript compiler API
+    # that three of our tools load. The client generator crashes on it
+    # (`ts.SyntaxKind` is undefined, hey-api/hey-api#4235; fixed only in
+    # `@hey-api/openapi-ts@next`, not in any release up to 0.99.0),
+    # typescript-eslint 8.71 peers `typescript <6.1.0`, and vue-tsc, which
+    # `nuxt typecheck` runs, is built on the same API. Without this ignore the
+    # major reopens as a red PR (#19). Revisit once stable releases of
+    # @hey-api/openapi-ts and typescript-eslint both accept typescript 7:
+    # delete this block and Dependabot offers the major again.
+    ignore:
+      - dependency-name: typescript
+        versions: [">=7.0.0"]
 
   # Every Dockerfile is listed because this ecosystem reads the directories it
   # is given and does not descend into subdirectories. A new service needs its
