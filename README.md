@@ -57,7 +57,7 @@ purpose.
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/) (Python 3.12 is fetched automatically)
-- Node 22 and pnpm 10
+- Node 26 (`.nvmrc`) and the pnpm version pinned in `package.json`
 - Docker with Compose
 
 ## Getting started

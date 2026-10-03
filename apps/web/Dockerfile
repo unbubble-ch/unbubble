@@ -1,13 +1,17 @@
 # syntax=docker/dockerfile:1
 # Build context is the repo root: pnpm workspace files live there.
-FROM node:22-bookworm-slim@sha256:83f487e0a63425e5b4d146fb5e5be574bcbe1b7b843d3ebafdd95eaf7767a7e5 AS build
+FROM node:26-bookworm-slim@sha256:662933cf47f013bc8e4beb31a6116448427a82057ba7c42c97e4c5ba766504c2 AS build
 
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
-RUN corepack enable
 
 WORKDIR /repo
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Node 25 stopped bundling corepack, so pnpm comes from npm instead. The
+# version is read from `packageManager`, the same field CI's pnpm/action-setup
+# reads, so the image, CI and a contributor's machine run one pnpm, and
+# changing it stays a one-line edit to package.json.
+RUN npm install --global "pnpm@$(node -p 'require("./package.json").packageManager.split("@")[1].split("+")[0]')"
 COPY apps/web/package.json apps/web/
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile --ignore-scripts
@@ -19,7 +23,7 @@ COPY apps/web apps/web
 RUN pnpm --filter @unbubble/web run generate:client \
  && pnpm --filter @unbubble/web run build
 
-FROM node:22-bookworm-slim@sha256:83f487e0a63425e5b4d146fb5e5be574bcbe1b7b843d3ebafdd95eaf7767a7e5 AS runtime
+FROM node:26-bookworm-slim@sha256:662933cf47f013bc8e4beb31a6116448427a82057ba7c42c97e4c5ba766504c2 AS runtime
 # Which commit this image was built from, so a reader -- and whoever is
 # debugging a deploy -- can see it in the footer instead of inferring it from
 # an asset hash. Nitro maps NUXT_PUBLIC_* onto runtimeConfig.public at start.

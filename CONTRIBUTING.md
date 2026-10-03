@@ -9,7 +9,14 @@ preferences, and a change that violates one is wrong even when the tests pass.
 ## From clone to green tests
 
 You need [uv](https://docs.astral.sh/uv/) (it fetches Python 3.12 itself),
-Node 22 with pnpm 10, and Docker with Compose.
+Node 26 (the major in `.nvmrc`), the pnpm version pinned in `package.json`'s
+`packageManager` field, and Docker with Compose. Node 25 and later no longer
+bundle corepack, so install pnpm with npm, which is also how the web image
+gets it:
+
+```bash
+npm install --global "pnpm@$(node -p 'require("./package.json").packageManager.split("@")[1].split("+")[0]')"
+```
 
 ```bash
 make install     # uv sync + pnpm install
