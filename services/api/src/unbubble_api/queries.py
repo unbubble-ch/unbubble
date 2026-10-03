@@ -35,6 +35,7 @@ from unbubble_core.models import (
 # pipeline's count of served stories and this API's served stories are one
 # query. Re-exported because every router reads it from here.
 from unbubble_core.releases import published_stories
+from unbubble_core.sources import is_confirmed_commentary
 
 __all__ = [
     "latest_published_synthesis",
@@ -107,11 +108,22 @@ def released_sources(
     Returned as two lists because they are two different claims. Reporting is
     coverage and feeds the gate's counts; commentary is context and must move
     neither of them (docs/ARCHITECTURE.md 6).
+
+    The commentary list is exactly what the story page lists under «Zum
+    Thema», and every reader of it (the page, the card's count, the coverage
+    picture, the front-page boost) takes it from here. The release snapshot
+    already admits only confirmed commentary; the rule is applied again on
+    read because an article's kind can be read again after the snapshot was
+    frozen, and a piece reclassified as discard must not stay on the page or
+    in the count until the next release.
     """
     reporting: list[StoryReleaseSource] = []
     commentary: list[StoryReleaseSource] = []
     for source in release(story).sources:
-        (commentary if source.is_commentary else reporting).append(source)
+        if not source.is_commentary:
+            reporting.append(source)
+        elif is_confirmed_commentary(source.article):
+            commentary.append(source)
     return reporting, commentary
 
 

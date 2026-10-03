@@ -22,6 +22,7 @@
     "blindSpots": "Cosa manca",
     "articleCount": "{n} articolo | {n} articoli",
     "newsroomCount": "{n} redazione | {n} redazioni",
+    "commentaryCount": "{n} approfondimento | {n} approfondimenti",
     "synthesisPending": "Sintesi in arrivo",
     "synthesisPendingHint": "La storia è pubblicata, il confronto è ancora in verifica.",
     "noVerdict": "unbubble non giudica chi abbia ragione. Descriviamo le differenze di racconto.",

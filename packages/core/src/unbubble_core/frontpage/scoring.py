@@ -24,6 +24,7 @@ from unbubble_core.ranking import RankableStory
 __all__ = [
     "QUALITY_SCALE_MAX",
     "active_at",
+    "commentary_lift",
     "daily_jitter",
     "prestige",
     "reach",
@@ -149,6 +150,30 @@ def relevance(summary: RankableStory, *, now: datetime, settings: Settings) -> f
         + settings.frontpage_weight_quality * prestige(summary, settings)
         + settings.frontpage_weight_reach * reach(summary, settings)
     )
+
+
+def commentary_lift(summary: RankableStory, settings: Settings) -> float:
+    """The factor a story's fit is multiplied by to order its row, 1.0 for none.
+
+    A story the story page lists commentary for (`commentary_count`, the
+    pieces under «Zum Thema») is the one unbubble most wants read: the
+    commentary, analysis and interviews are where newsrooms argue, which is
+    the comparison the product exists for (owner, 2026-10-03).
+
+    Present or absent, never graded by how many. The count grows with how big
+    the story is, and breadth is already in `reach` and in `top`'s fit; a
+    graded lift would pay for it twice. A factor rather than an addend because
+    the rows score on different scales (a region's share, a blind spot's
+    loudness), and a fixed addend would weigh more in the narrow ones.
+
+    Used only to order stories within a section (`distribution.lift`), never
+    for entry or placement: relevance decides merit, balance decides entry and
+    fit decides placement (docs/decisions/0009), and this changes none of the
+    three.
+    """
+    if summary.commentary_count > 0:
+        return 1.0 + settings.frontpage_commentary_lift
+    return 1.0
 
 
 def daily_jitter(story_id: uuid.UUID, day: date) -> float:

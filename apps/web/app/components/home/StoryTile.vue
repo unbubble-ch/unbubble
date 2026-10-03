@@ -131,7 +131,7 @@ const kicker = computed(() => {
       />
       <div class="min-w-0">
         <div class="flex items-baseline justify-between gap-3 text-micro text-muted">
-          <span class="truncate">{{ kicker }}</span>
+          <span class="truncate">{{ kicker }}<CommentaryCount :story="story" /></span>
           <span
             v-if="age"
             class="shrink-0 tabular-nums"
@@ -214,7 +214,7 @@ const kicker = computed(() => {
     />
 
     <div class="flex items-baseline justify-between gap-3 text-micro text-muted">
-      <span class="truncate">{{ kicker }}</span>
+      <span class="truncate">{{ kicker }}<CommentaryCount :story="story" /></span>
       <span
         v-if="age"
         class="shrink-0 tabular-nums"

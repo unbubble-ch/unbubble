@@ -37,16 +37,19 @@ from unbubble_core.enums import Language
 from unbubble_core.frontpage import (
     BALANCE_CLASSES,
     FRONTPAGE_STORY_CAP,
+    LIFTED_SECTIONS,
     SECTION_CAPS,
     SECTION_FLOORS,
     active_sections,
     balance_class,
     balance_shortfall,
+    commentary_lift,
     distribute,
     enforce_floors,
     fill_capacities,
     fits,
     fresh_pool,
+    lift,
     relevance,
     select,
     spec_of,
@@ -224,6 +227,17 @@ def assemble(
         placed,
         matrix,
         capacities,
+        order=lambda story_id: freshness.get(story_id, 0.0),
+    )
+
+    # Last, and only an order: within a row, a story whose page lists
+    # commentary under «Zum Thema» counts its fit `1 + frontpage_commentary_lift`
+    # times. Which section it is in and whether it reached the page are
+    # decided above and do not move (docs/decisions/0029).
+    placed = lift(
+        placed,
+        {summary.id: commentary_lift(summary, settings) for summary in rest},
+        LIFTED_SECTIONS,
         order=lambda story_id: freshness.get(story_id, 0.0),
     )
 

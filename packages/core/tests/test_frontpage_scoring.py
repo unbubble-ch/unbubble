@@ -10,6 +10,7 @@ from unbubble_core.frontpage import (
     active_at,
     balance_class,
     balance_shortfall,
+    commentary_lift,
     fits,
     prestige,
     reach,
@@ -642,3 +643,27 @@ def test_recency_follows_the_coverage_not_the_founding_article() -> None:
     assert relevance(growing, now=NOW, settings=SETTINGS) > relevance(
         finished, now=NOW, settings=SETTINGS
     )
+
+
+# -- commentary lift (docs/decisions/0029) ----------------------------------
+
+
+def test_commentary_lifts_by_presence_not_by_count() -> None:
+    """One piece under «Zum Thema» earns the lift, and ten earn no more.
+
+    The count grows with the story's size, which `reach` already pays for.
+    """
+    settings = Settings(_env_file=None, frontpage_commentary_lift=0.15)  # type: ignore[call-arg]
+    bare = _story(centre=4)
+    one = _story(centre=4).model_copy(update={"commentary_count": 1})
+    many = _story(centre=4).model_copy(update={"commentary_count": 10})
+
+    assert commentary_lift(bare, settings) == 1.0
+    assert commentary_lift(one, settings) == pytest.approx(1.15)
+    assert commentary_lift(many, settings) == commentary_lift(one, settings)
+
+
+def test_a_negative_lift_fails_at_startup() -> None:
+    """A negative weight would push the stories unbubble most wants read down."""
+    with pytest.raises(ValueError, match="frontpage_commentary_lift"):
+        Settings(_env_file=None, frontpage_commentary_lift=-0.1)  # type: ignore[call-arg]

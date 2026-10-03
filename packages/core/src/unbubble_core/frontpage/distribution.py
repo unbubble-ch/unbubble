@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 
 from unbubble_core.frontpage.sections import SECTIONS
@@ -32,6 +32,7 @@ __all__ = [
     "distribute",
     "enforce_floors",
     "fill_capacities",
+    "lift",
     "loads",
     "unplaced",
 ]
@@ -378,6 +379,39 @@ def fill_capacities(
         placed[source].append(row)
     for rows in placed.values():
         rows.sort(key=lambda p: (-p.score, rank(p.story_id), str(p.story_id)))
+    return placed
+
+
+def lift(
+    placed: dict[str, list[Placement]],
+    factors: Mapping[uuid.UUID, float],
+    sections: Collection[str],
+    *,
+    order: Order | None = None,
+) -> dict[str, list[Placement]]:
+    """Re-order the rows of `sections` by fit times each story's factor.
+
+    The last pass, and only an ordering: every story stays in the section
+    the passes above put it in, so a zero fit stays a hard exclusion and the
+    floors stay met. What it can change is which stories of a row are shown
+    before the display cap, because the cap takes the head of the row.
+
+    `Placement.score` keeps the unlifted fit: it states how good an example
+    of the section the story is, and that does not change with commentary.
+    A story without a factor counts 1.0. Ties break as everywhere else, on
+    `order` and then the id.
+    """
+    rank = order or (lambda story_id: 0.0)
+    for section in sections:
+        rows = placed.get(section)
+        if rows:
+            rows.sort(
+                key=lambda p: (
+                    -p.score * factors.get(p.story_id, 1.0),
+                    rank(p.story_id),
+                    str(p.story_id),
+                )
+            )
     return placed
 
 

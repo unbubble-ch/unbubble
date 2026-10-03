@@ -4,12 +4,14 @@ import uuid
 
 from unbubble_core.frontpage import (
     FACETS,
+    LIFTED_SECTIONS,
     SECTION_CAPS,
     SKELETON,
     Placement,
     by_section,
     distribute,
     fill_capacities,
+    lift,
     loads,
     unplaced,
 )
@@ -262,3 +264,35 @@ def test_one_floor_does_not_drain_the_other_below_its_own() -> None:
     counts = loads(placed)
     assert counts["for_the_right"] == 2
     assert counts["for_the_left"] == 0
+
+
+def test_the_lift_reorders_a_row_and_moves_nobody_out_of_it() -> None:
+    """Only an order: membership, the zero exclusion and `score` stay as placed."""
+    ids = _ids(3)
+    placed = {
+        "top": [Placement(ids[0], "top", 0.80), Placement(ids[1], "top", 0.72)],
+        "latest": [Placement(ids[2], "latest", 0.5)],
+    }
+
+    lift(placed, {ids[1]: 1.15}, {"top"})
+
+    assert [p.story_id for p in placed["top"]] == [ids[1], ids[0]]
+    assert [p.score for p in placed["top"]] == [0.72, 0.80], "the fit is not rewritten"
+    assert [p.story_id for p in placed["latest"]] == [ids[2]]
+
+
+def test_the_lift_does_not_overturn_a_wider_gap() -> None:
+    """A story with commentary passes a near tie, not a clearly better example."""
+    ids = _ids(2)
+    placed = {"top": [Placement(ids[0], "top", 0.90), Placement(ids[1], "top", 0.70)]}
+
+    lift(placed, {ids[1]: 1.15}, {"top"})
+
+    assert [p.story_id for p in placed["top"]] == [ids[0], ids[1]]
+
+
+def test_rows_whose_order_is_their_claim_are_not_lifted() -> None:
+    """«Neueste» is newest first and a region row ranks by the region's share."""
+    assert "latest" not in LIFTED_SECTIONS
+    assert not {"region_de", "region_fr", "region_it"} & LIFTED_SECTIONS
+    assert {"top", "for_the_left", "for_the_right", "all_three_languages"} <= LIFTED_SECTIONS

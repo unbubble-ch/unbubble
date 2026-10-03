@@ -42,7 +42,13 @@ from unbubble_api.schemas import (
     SynthesisParameters,
 )
 from unbubble_core.config import Settings
-from unbubble_core.frontpage import FRONTPAGE_STORY_CAP, PAGE_BLOCKS, SECTION_FLOORS
+from unbubble_core.frontpage import (
+    FRONTPAGE_STORY_CAP,
+    LIFTED_SECTIONS,
+    PAGE_BLOCKS,
+    SECTION_FLOORS,
+    SECTIONS,
+)
 from unbubble_core.methodology import latest_figures
 from unbubble_core.models import EmbeddingMapPoint, PairRelationshipSample
 
@@ -134,6 +140,8 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             weight_recency=settings.frontpage_weight_recency,
             weight_quality=settings.frontpage_weight_quality,
             weight_reach=settings.frontpage_weight_reach,
+            commentary_lift=settings.frontpage_commentary_lift,
+            lifted_sections=[key for key in SECTIONS if key in LIFTED_SECTIONS],
             quality_when_unrated=settings.frontpage_quality_when_unrated,
             max_age_hours=settings.frontpage_max_age_hours,
             min_pool=settings.frontpage_min_pool,

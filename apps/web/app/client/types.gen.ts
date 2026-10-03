@@ -816,6 +816,10 @@ export type FrontpageParameters = {
      */
     blind_spot_floor: number;
     /**
+     * Commentary Lift
+     */
+    commentary_lift: number;
+    /**
      * Contested Spread
      */
     contested_spread: number;
@@ -847,6 +851,10 @@ export type FrontpageParameters = {
      * Lean Right Min
      */
     lean_right_min: number;
+    /**
+     * Lifted Sections
+     */
+    lifted_sections: Array<string>;
     /**
      * Max Age Hours
      */
@@ -2144,6 +2152,10 @@ export type StoryCard = {
      * Article Count
      */
     article_count: number;
+    /**
+     * Commentary Count
+     */
+    commentary_count?: number;
     coverage?: CardCoverage;
     /**
      * First Published At
@@ -2232,6 +2244,10 @@ export type StoryDetail = {
      * Commentary
      */
     commentary?: Array<StoryCommentaryRead>;
+    /**
+     * Commentary Count
+     */
+    commentary_count?: number;
     coverage?: Coverage;
     /**
      * First Published At

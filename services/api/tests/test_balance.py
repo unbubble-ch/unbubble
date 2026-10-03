@@ -11,9 +11,10 @@ from types import SimpleNamespace
 
 from test_coverage import SETTINGS, make_article, make_outlet
 
-from unbubble_api.mappers import story_summary
+from unbubble_api.mappers import story_card, story_summary
+from unbubble_api.queries import released_sources
 from unbubble_api.routers.balance import _scope
-from unbubble_core.enums import Language, StoryKind
+from unbubble_core.enums import ArticleKind, Language, StoryKind
 
 
 class _Story:
@@ -49,8 +50,13 @@ class _Story:
                 event_score=0.1,
             )
             for article in (commentary or [])
-            if article.is_opinion is True
+            if article.is_opinion is True or article.kind is not None
         ]
+        # The snapshot admits only confirmed commentary, which since decision
+        # 0023 means a classified piece; an opinion piece here stands for one.
+        for source in sources:
+            if source.is_commentary and source.article.kind is None:
+                source.article.kind = ArticleKind.PERSPECTIVE
         self.published_release = SimpleNamespace(
             sources=sources,
             language_coverage=sorted({article.language.value for article in articles}),
@@ -296,3 +302,51 @@ def test_activity_is_read_from_the_release() -> None:
 
     assert summary.first_published_at == now - timedelta(hours=100)
     assert summary.active_at == now - timedelta(hours=30)
+
+
+def _commented(*commentary: object) -> _Story:
+    story = _Story([make_article(make_outlet("republik", lean=None))], commentary=list(commentary))
+    story.slug = "commented"  # type: ignore[attr-defined]
+    story.status = "published"  # type: ignore[attr-defined]
+    story.first_published_at = None  # type: ignore[attr-defined]
+    return story
+
+
+def test_the_card_counts_the_commentary_the_story_page_lists() -> None:
+    """«3 Einordnungen» on the card is the length of «Zum Thema» on the page.
+
+    Both read `queries.released_sources`, so a perspective and a report check
+    B placed as commentary count, and the reporting members do not: they are
+    `newsroom_count`'s.
+    """
+    analysis = make_article(make_outlet("nzz", lean=20.0))
+    analysis.kind = ArticleKind.PERSPECTIVE
+    portrait = make_article(make_outlet("srf", lean=-1.0))
+    portrait.kind = ArticleKind.REPORT
+    story = _commented(analysis, portrait)
+
+    summary = story_summary(story, None, Language.DE, SETTINGS, {"de": 10})  # type: ignore[arg-type]
+
+    assert summary.commentary_count == 2
+    assert story_card(summary).commentary_count == 2
+    assert summary.newsroom_count == 1
+
+
+def test_a_piece_reclassified_as_discard_leaves_the_page_and_the_count() -> None:
+    """The snapshot froze the link while the piece was a perspective.
+
+    A kind read again later can make it a discard. Read through the same rule
+    as the snapshot, it drops from «Zum Thema», from the card's count and from
+    the coverage picture at once, instead of waiting for the next release.
+    """
+    bundle = make_article(make_outlet("weltwoche", lean=60.0))
+    bundle.kind = ArticleKind.DISCARD
+    story = _commented(bundle)
+
+    reporting, commentary = released_sources(story)  # type: ignore[arg-type]
+    summary = story_summary(story, None, Language.DE, SETTINGS, {"de": 10})  # type: ignore[arg-type]
+
+    assert len(reporting) == 1
+    assert commentary == []
+    assert summary.commentary_count == 0
+    assert [outlet.slug for outlet in summary.outlets] == ["republik"]

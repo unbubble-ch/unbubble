@@ -31,6 +31,7 @@ __all__ = [
     "FACETS",
     "FRONTPAGE_STORY_CAP",
     "LANGUAGES",
+    "LIFTED_SECTIONS",
     "PAGE_BLOCKS",
     "SECTIONS",
     "SECTION_CAPS",
@@ -126,6 +127,16 @@ class SectionSpec:
     #: Whether the heading rests on a fög rating, so the UI can say how many
     #: rated newsrooms the claim covers instead of implying completeness.
     rated_claim: bool = False
+    #: Whether a story with commentary under «Zum Thema» moves up this row
+    #: (`scoring.commentary_lift`, docs/decisions/0029). Off where the row's
+    #: order is what the row says. «Neueste» is newest first, and a lifted
+    #: older story above a newer one would make the heading false. A region
+    #: row ranks by the region's share of the coverage, which is how it shows
+    #: what that region reads that the others do not. Lifted, Russia's move
+    #: against Nestlé (6 of its 7 newsrooms German-language) passed six
+    #: stories only German-language newsrooms carried, on the production page
+    #: of 2026-10-03.
+    lifted: bool = True
 
 
 #: The one table. Order is `Section` order, which is reading order.
@@ -150,10 +161,10 @@ SECTION_SPECS: tuple[SectionSpec, ...] = (
     SectionSpec(Section.UNIQUE_PERSPECTIVE, cap=4, block=Block.VOICES),
     SectionSpec(Section.OPINIONS, cap=4, block=Block.OPINIONS),
     SectionSpec(Section.ALL_THREE_LANGUAGES, cap=3, block=Block.LANGUAGES, facet=True),
-    SectionSpec(Section.REGION_DE, cap=2, block=Block.LANGUAGES, facet=True),
-    SectionSpec(Section.REGION_FR, cap=2, block=Block.LANGUAGES, facet=True),
-    SectionSpec(Section.REGION_IT, cap=2, block=Block.LANGUAGES, facet=True),
-    SectionSpec(Section.LATEST, cap=12, block=Block.LATEST, layout="list"),
+    SectionSpec(Section.REGION_DE, cap=2, block=Block.LANGUAGES, facet=True, lifted=False),
+    SectionSpec(Section.REGION_FR, cap=2, block=Block.LANGUAGES, facet=True, lifted=False),
+    SectionSpec(Section.REGION_IT, cap=2, block=Block.LANGUAGES, facet=True, lifted=False),
+    SectionSpec(Section.LATEST, cap=12, block=Block.LATEST, layout="list", lifted=False),
 )
 
 _BY_KEY: dict[Section, SectionSpec] = {spec.key: spec for spec in SECTION_SPECS}
@@ -225,6 +236,9 @@ SECTION_CAPS: dict[str, int] = _ints("cap")
 #: a minimum rather than only a maximum. Sections without one are absent, which
 #: is what lets `enforce_floors` read "a floored section" off the mapping.
 SECTION_FLOORS: dict[str, int] = _ints("floor", drop_zero=True)
+
+#: Rows whose order a story's commentary may change.
+LIFTED_SECTIONS: frozenset[str] = frozenset(spec.key for spec in SECTION_SPECS if spec.lifted)
 
 #: The homepage is deliberately finite, but should take more than one quick
 #: scroll. Derived from the caps rather than pinned beside them, because the two

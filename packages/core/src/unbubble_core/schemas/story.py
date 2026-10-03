@@ -272,6 +272,13 @@ class StorySummary(DisplaySchema):
     #: Taken from the first member article whose photograph can be credited,
     #: which is not always the first member: see ``unbubble_api.mappers``.
     preview_image: PreviewImage | None = None
+    #: How many pieces the story page lists under «Zum Thema»: commentary,
+    #: analysis, interviews and the reports check B placed as commentary.
+    #: Counted from the same list the page renders
+    #: (`unbubble_api.queries.released_sources`), so the card's «3
+    #: Einordnungen» and the page cannot disagree. Members are not counted:
+    #: a founding perspective is coverage and sits in `newsroom_count`.
+    commentary_count: int = 0
 
 
 class NewsroomRef(DisplaySchema):
@@ -366,6 +373,8 @@ class StoryCard(DisplaySchema):
     outlet_slugs: list[str] = []
     coverage: CardCoverage = CardCoverage()
     preview_image: PreviewImage | None = None
+    #: The pieces listed under «Zum Thema», as `StorySummary` counts them.
+    commentary_count: int = 0
 
 
 class StorySource(DisplaySchema):

@@ -252,6 +252,7 @@ def story_summary(
         outlets=[outlet_read(outlet, settings) for outlet in outlets.values()],
         coverage=describe(covering, settings, tracked, unique_perspective=alone),
         preview_image=_preview(covering, settings),
+        commentary_count=len(commentary_links),
     )
 
 
@@ -282,6 +283,7 @@ def story_card(summary: StorySummary) -> StoryCard:
             newsrooms_tracked=coverage.newsrooms_tracked,
         ),
         preview_image=summary.preview_image,
+        commentary_count=summary.commentary_count,
     )
 
 

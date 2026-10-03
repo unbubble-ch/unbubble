@@ -876,6 +876,12 @@ class Settings(BaseSettings):
     frontpage_weight_recency: float = 1.0
     frontpage_weight_quality: float = 0.7
     frontpage_weight_reach: float = 0.8
+    #: How much higher a story ranks within its section when the story page
+    #: lists commentary under «Zum Thema»: its fit counts as `1 + this` times
+    #: itself for the order of the row, never for which section it is in or
+    #: whether it reaches the page (docs/decisions/0029). Zero switches the
+    #: lift off.
+    frontpage_commentary_lift: float = Field(default=0.15, ge=0.0)
     #: What an unrated outlet contributes to the quality term.
     #:
     #: The median of the rated population, which is what "neutral" has to mean

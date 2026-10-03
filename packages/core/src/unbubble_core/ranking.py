@@ -7,7 +7,7 @@ domain decision to a serialisation format. The practical cost showed up in the
 callers -- `capacity.py` and the balance tests had to fabricate
 response-shaped objects to ask a question about ranking.
 
-These protocols say exactly what the rules read and nothing more: seven
+These protocols say exactly what the rules read and nothing more: ten
 attributes on a story, one on an outlet, three on a rating. Anything with that
 shape can be ranked, which is what makes the rules testable with a few small
 objects and what lets the pipeline reuse them later without importing an API
@@ -122,3 +122,6 @@ class RankableStory(Protocol):
 
     @property
     def coverage(self) -> CoverageLike: ...
+
+    @property
+    def commentary_count(self) -> int: ...

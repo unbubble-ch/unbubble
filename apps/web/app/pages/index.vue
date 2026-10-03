@@ -299,7 +299,7 @@ useSectionsSeen('front-section-seen', root, page)
         >
           <p class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span class="section-tag">{{ $t('home.lead') }}</span>
-            <span class="text-note text-muted">{{ $t('story.newsroomCount', { n: talliedNewsrooms(page.lead.outlets) }, talliedNewsrooms(page.lead.outlets)) }}</span>
+            <span class="text-note text-muted">{{ $t('story.newsroomCount', { n: talliedNewsrooms(page.lead.outlets) }, talliedNewsrooms(page.lead.outlets)) }}<CommentaryCount :story="page.lead" /></span>
           </p>
           <NuxtLink
             :to="localePath(`/story/${page.lead.slug}`)"

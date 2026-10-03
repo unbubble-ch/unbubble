@@ -36,7 +36,7 @@ const seen = computed(() => isStorySeen(props.story.slug))
     <div class="min-w-0">
       <p class="flex items-baseline justify-between gap-3 text-micro text-muted">
         <span>
-          {{ t('story.newsroomCount', { n: talliedNewsrooms(story.outlets) }, talliedNewsrooms(story.outlets)) }}
+          {{ t('story.newsroomCount', { n: talliedNewsrooms(story.outlets) }, talliedNewsrooms(story.outlets)) }}<CommentaryCount :story="story" />
         </span>
         <span
           v-if="age"

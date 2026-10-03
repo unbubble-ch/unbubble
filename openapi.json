@@ -1173,6 +1173,10 @@
             "title": "Blind Spot Floor",
             "type": "integer"
           },
+          "commentary_lift": {
+            "title": "Commentary Lift",
+            "type": "number"
+          },
           "contested_spread": {
             "title": "Contested Spread",
             "type": "number"
@@ -1204,6 +1208,13 @@
           "lean_right_min": {
             "title": "Lean Right Min",
             "type": "number"
+          },
+          "lifted_sections": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lifted Sections",
+            "type": "array"
           },
           "max_age_hours": {
             "title": "Max Age Hours",
@@ -1259,6 +1270,8 @@
           "weight_recency",
           "weight_quality",
           "weight_reach",
+          "commentary_lift",
+          "lifted_sections",
           "quality_when_unrated",
           "lean_left_max",
           "lean_right_min",
@@ -3369,6 +3382,11 @@
             "title": "Article Count",
             "type": "integer"
           },
+          "commentary_count": {
+            "default": 0,
+            "title": "Commentary Count",
+            "type": "integer"
+          },
           "coverage": {
             "$ref": "#/components/schemas/CardCoverage",
             "default": {
@@ -3542,6 +3560,11 @@
             },
             "title": "Commentary",
             "type": "array"
+          },
+          "commentary_count": {
+            "default": 0,
+            "title": "Commentary Count",
+            "type": "integer"
           },
           "coverage": {
             "$ref": "#/components/schemas/Coverage",
