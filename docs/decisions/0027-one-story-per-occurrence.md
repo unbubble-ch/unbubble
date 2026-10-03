@@ -112,6 +112,16 @@ what waits, so nothing has to be queued:
 
 ### 2. Check B's `new_event` on same-cycle developments
 
+**Status, 2026-10-03: prompt revised on branch `checkb-same-day-reactions`,
+not yet deployed.** `confirm_attachment.md` now separates what someone says
+about the occurrence (`same_event` within about 48 h) from what someone does
+(`new_event`). 39 production cases were added to the regression suite in
+three equal groups. The 13 reactions go from 3 to 5 right to 13 of 13, and
+the later steps and different events stay right in every run. The old
+suite's member decision does not drop
+([evaluation](../evaluations/2026-10-03-same-cycle-reactions.md)). The
+`related` link is not built.
+
 0022 recorded that check B errs one way: a third party's reaction within
 48 h becomes a `new_event`. That bias is now the main cause of the splits
 that remain:

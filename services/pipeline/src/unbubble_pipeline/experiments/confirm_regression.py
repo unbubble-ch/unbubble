@@ -5,13 +5,17 @@ founding clusters) and ...-attachments.csv (112 tracking candidates) are the
 regression suite for `prompts/confirm_event.md` and
 `prompts/confirm_attachment.md`: a new prompt version is run here before it
 replaces the old one, and the numbers are compared with the evaluation's.
+docs/evaluations/2026-10-03-same-cycle-reactions.csv adds 39 candidates from
+production in three equal groups (`reaction`, `later_step`, `different`),
+reported per group, so that a prompt cannot win the reactions by calling
+everything `same_event`.
 
     uv run python -m unbubble_pipeline.experiments.confirm_regression [--events] [--attachments]
 
 Runs against the *local* database (`make sync-prod-db`), which must hold the
 labelled articles. Nothing is kept: every verdict and ledger row is rolled
 back, so the run asks the model afresh each time. It costs one call per
-cluster and one per story, about 110 calls and $0.02 at the rates measured on
+cluster and one per story, about 140 calls and $0.03 at the rates measured on
 2026-09-30.
 """
 
@@ -24,19 +28,20 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import selectinload
 
 from unbubble_core.config import get_settings
 from unbubble_core.db import session_scope
 from unbubble_core.llm.client import CallResult, LlmClient
-from unbubble_core.models import Article, Story
+from unbubble_core.models import Article, AttachmentCheck, Story
 from unbubble_core.paths import find_repo_data_root
 from unbubble_pipeline.clustering import confirm
 
 EVALUATIONS = find_repo_data_root() / "docs" / "evaluations"
 EVENTS_CSV = EVALUATIONS / "2026-09-30-discovery-merges-labels.csv"
 ATTACHMENTS_CSV = EVALUATIONS / "2026-09-30-discovery-merges-attachments.csv"
+REACTIONS_CSV = EVALUATIONS / "2026-10-03-same-cycle-reactions.csv"
 
 
 class CountingClient(LlmClient):
@@ -101,12 +106,19 @@ def run_attachments(
             continue
         anchors = _articles(session, [uuid.UUID(x) for x in mine[0]["anchor_ids"].split()])
         candidates = _articles(session, [uuid.UUID(r["candidate_id"]) for r in mine])
+        # A copy synced since check B went live holds production's verdicts,
+        # and a stored verdict answers instead of the model. Removed inside
+        # the run's transaction, which is rolled back.
+        session.execute(
+            delete(AttachmentCheck).where(
+                AttachmentCheck.story_id == story_id,
+                AttachmentCheck.article_id.in_([c.id for c in candidates]),
+            )
+        )
         relations = confirm.check_attachments(
             session,
             client,
             settings,
-            # Stored verdicts for the story would answer for the model, and
-            # the run is rolled back, so a synced copy holds none of its own.
             story_id=story_id,
             anchors=anchors,
             candidates=candidates,
@@ -119,6 +131,10 @@ def run_attachments(
             tally["same_relation" if got == r["relation"] else "other_relation"] += 1
             member_label, member_got = r["relation"] == confirm.MEMBER, got == confirm.MEMBER
             tally["member_agrees" if member_label == member_got else "member_disagrees"] += 1
+            if r.get("group"):
+                tally[f"{r['group']}_{'right' if got == r['relation'] else 'wrong'}"] += 1
+                if member_label != member_got:
+                    tally[f"{r['group']}_member_wrong"] += 1
             if show and got != r["relation"]:
                 print(f"  {r['relation']:>15} -> {got}: [{case}] {r['candidate_title']}")
     return tally
@@ -137,8 +153,9 @@ def main() -> None:
             if args.events or both:
                 print("events:", dict(run_events(session, client, EVENTS_CSV)))
             if args.attachments or both:
-                tally = run_attachments(session, client, ATTACHMENTS_CSV, show=args.show)
-                print("attachments:", dict(tally))
+                for path in (ATTACHMENTS_CSV, REACTIONS_CSV):
+                    tally = run_attachments(session, client, path, show=args.show)
+                    print(f"attachments {path.stem}:", dict(sorted(tally.items())))
         finally:
             session.rollback()
     print(f"calls {CountingClient.calls}, USD {CountingClient.usd:.4f}")
