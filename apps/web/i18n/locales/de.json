@@ -390,11 +390,11 @@
         },
         {
           "title": "Lesen",
-          "detail": "Ist ein Artikel frei zugänglich, lesen wir seinen Text. Hinter einer Bezahlschranke bleibt es beim Vorschautext. Ein Sprachmodell vermerkt dabei, ob es sich um einen Bericht oder einen Meinungsbeitrag handelt."
+          "detail": "Ist ein Artikel frei zugänglich, lesen wir seinen Text. Hinter einer Bezahlschranke bleibt es beim Vorschautext. Ein Sprachmodell ordnet jeden Artikel einer von drei Arten zu: Bericht über ein Ereignis, einordnender Beitrag wie Kommentar, Analyse, Interview oder Hintergrund, oder etwas, das sich mit nichts vergleichen lässt, etwa ein Newsletter, ein Quiz oder ein Ratgeber."
         },
         {
           "title": "Zuordnen",
-          "detail": "Gehört der Artikel zu einer Story, die bereits läuft? Massstab dafür sind die Berichte, mit denen sie begonnen hat. Erst was zu keiner passt, kommt in den Vergleich."
+          "detail": "Gehört ein neuer Bericht zu einer Story, die bereits läuft? Massstab sind die Berichte, mit denen sie begonnen hat. Am Ende entscheidet ein Sprachmodell, ob er vom selben Ereignis berichtet oder von einem neuen. Was zu keiner Story gehört, kommt in den Vergleich."
         },
         {
           "title": "Vergleichen",
@@ -402,12 +402,12 @@
         },
         {
           "title": "Bündeln",
-          "detail": "Berichten mindestens {minNewsrooms} unabhängige Redaktionen, entsteht eine Story.",
+          "detail": "Ein Sprachmodell prüft, ob die gefundene Gruppe von einem einzigen Ereignis handelt, und trennt Artikel über ein anderes ab. Berichten danach mindestens {minNewsrooms} unabhängige Redaktionen, entsteht eine Story.",
           "note": "{storiesPublished} Storys bisher"
         },
         {
           "title": "Schreiben",
-          "detail": "Ein drittes KI-Modell liest jeden Artikel einzeln und verfasst daraus den Vergleich, jeweils einmal pro Landessprache."
+          "detail": "Ein Sprachmodell liest jeden Artikel einzeln und verfasst daraus den Vergleich, jeweils einmal pro Landessprache."
         },
         {
           "title": "Prüfen",
@@ -415,7 +415,7 @@
         },
         {
           "title": "Anzeigen",
-          "detail": "Die Startseite wählt daraus höchstens {storyCap} Storys und mischt sie täglich neu."
+          "detail": "Die Startseite verteilt höchstens {storyCap} Storys auf feste Rubriken, die jeden Tag dieselben sind."
         }
       ]
     },
@@ -436,7 +436,7 @@
         "Für {editorialCount} weitere Redaktionen fehlen gemessene Werte. Dort ordnen wir selbst ein, gestützt auf Nachprüfbares: Bei RSI darauf, dass das fög die Schwesterredaktionen SRF und RTS in der Mitte gemessen hat. Bei P.S. darauf, dass sie sich selbst «Die unabhängige linke Zürcher Zeitung» nennt. Auf der Achse sind solche Einordnungen hohl gezeichnet, und in der Quellenangabe steht, dass sie von uns stammen.",
         "Die Qualitätsbewertung in Sternen stammt aus dem Medienqualitätsrating MQR-24 und, wo dieses ein Medium nicht erfasst, aus dem Jahrbuch Qualität der Medien des fög. Die beiden Studien messen unterschiedlich und werden nie verrechnet. Wer mit dem Zeiger auf die Sterne fährt, sieht den Originalwert, seine Skala und die Quelle."
       ],
-      "figureCaption": "Abbildung 2. Die Achse der fög-Studie von −100 bis +100. Der gewählte Titel steht dunkel zwischen den übrigen, blassen Redaktionen – genauso wie auf jeder Medienseite. Ein hohles Zeichen bezeichnet eine Einordnung von unbubble.",
+      "figureCaption": "Abbildung 2. Die Achse der fög-Studie von −100 bis +100. Der gewählte Titel steht dunkel zwischen den übrigen, blassen Redaktionen, genauso wie auf jeder Medienseite. Ein hohles Zeichen bezeichnet eine Einordnung von unbubble.",
       "chooseOutlet": "Titel auf der Achse hervorheben"
     },
     "ereignis": {
@@ -444,8 +444,9 @@
       "p": [
         "Zwei spezialisierte KI-Modelle arbeiten hier hintereinander. Das erste liest einen Artikel und gibt einen Vektor mit {dimensions} Zahlen zurück. Dieser Vektor bildet den Inhalt mathematisch ab. Zwei Artikel zum selben Thema erhalten ähnliche Vektoren, egal ob der eine auf Deutsch und der andere auf Italienisch verfasst ist.",
         "Ähnliche Vektoren heissen aber: ähnliches Thema, nicht zwingend dasselbe Ereignis. Zwei Berichte über zwei verschiedene Auftritte derselben Politikerin landen direkt nebeneinander. Deshalb folgt ein zweites, auf Paare spezialisiertes Modell. Es liest ein Artikelpaar im Ganzen und gibt einen Wert zwischen 0 und 1 zurück: Handelt es sich um dasselbe Ereignis? Dieses zweite Modell bekommt nur Paare vorgelegt, deren Ähnlichkeit über einer ersten Schwelle liegt, weil diese Prüfung aufwendig ist.",
-        "Sehr grosse Gruppen teilen wir entlang ihrer schwächsten Verbindungen weiter auf. Gruppen, die sich nicht sauber trennen lassen, verwerfen wir. Lieber zwei getrennte Storys als eine, die Zusammenhangloses vermischt.",
-        "Bevor wir neue Gruppen bilden, prüfen wir für jeden neuen Artikel zuerst, ob er zu einer Story gehört, die bereits läuft. Massstab dafür sind die Berichte, mit denen die Story begonnen hat, nicht die zuletzt dazugekommenen. So wächst eine Story mit dem Ereignis, aber nicht mit allem, was danach darüber geschrieben wird. Ein Artikel gehört immer nur zu einer Story. {openDays} Tage nach dem letzten neuen Bericht, spätestens {maxAgeDays} Tage nach dem ersten, ist eine Ereignis-Story abgeschlossen. Eine Story aus Meinungsbeiträgen bleibt länger offen, {debateOpenDays} Tage nach dem letzten Beitrag und höchstens {debateMaxAgeDays} Tage, weil Wochenzeitungen langsamer antworten. Was später zum Thema erscheint, wird eine eigene Story. Ob zwei Storys dasselbe Ereignis beschreiben, entscheidet keine Maschine: Zusammengelegt wird nur von Hand, und die alte Adresse führt dann zur verbleibenden Story.",
+        "Sehr grosse Gruppen teilen wir entlang ihrer schwächsten Verbindungen weiter auf. Gruppen, die sich nicht sauber trennen lassen, verwerfen wir. Lieber zwei getrennte Storys als eine, die Zusammenhangloses vermischt. Trotzdem kann eine Gruppe zwei gleichartige Ereignisse vermischen, etwa zwei Brände an verschiedenen Orten, denn auch das zweite Modell hält sie oft für eines. Deshalb liest ein Sprachmodell vor dem Anlegen einer Story Titel und Vorschautexte der Gruppe und teilt sie nach Ereignissen auf. Es darf Artikel abtrennen, aber keine hinzufügen. Jeder Teil muss danach die Schwelle für eine Story erneut erreichen.",
+        "Bevor wir neue Gruppen bilden, prüfen wir für jeden neuen Bericht zuerst, ob er zu einer Story gehört, die bereits läuft. Die beiden Modelle schlagen dafür passende Storys vor. Massstab sind die Berichte, mit denen die Story begonnen hat, nicht die zuletzt dazugekommenen. Danach liest ein Sprachmodell den neuen Bericht neben diesen ersten Berichten und entscheidet, ob er vom selben Ereignis berichtet, ein neues meldet, es kommentiert oder von etwas anderem handelt. Nur im ersten Fall kommt er dazu. Dabei gilt eine einfache Regel. Was jemand innerhalb von etwa {newsCycleHours} Stunden über das Ereignis sagt, etwa eine Reaktion, ein Dementi oder eine Stellungnahme, gehört zur Story. Was jemand tut und was eigene Folgen hat, etwa ein Entscheid, eine Abstimmung, eine Verhaftung oder eine Klage, wird eine neue Story. Ebenso alles, was später erscheint und für sich eine Nachricht ist. Ein Artikel gehört immer nur zu einer Story. {openDays} Tage nach dem letzten neuen Bericht, spätestens {maxAgeDays} Tage nach dem ersten, ist eine Ereignis-Story abgeschlossen. Eine Story aus Meinungsbeiträgen bleibt länger offen, {debateOpenDays} Tage nach dem letzten Beitrag und höchstens {debateMaxAgeDays} Tage, weil Wochenzeitungen langsamer antworten.",
+        "Geht eine neue Story aus einer früheren hervor, verbinden wir die beiden. Auf der Story-Seite steht die frühere unter «Vorgeschichte», die späteren stehen unter «Wie es weiterging». Grundlage ist das Urteil des Sprachmodells. Hat es einen der ersten Berichte der neuen Story als neues Ereignis zu einer laufenden Story eingeordnet, gilt diese als Vorgeschichte. Die Verbindung wird einmal festgehalten und danach nicht mehr geändert. Ob zwei Storys dasselbe Ereignis beschreiben, entscheidet dagegen keine Maschine. Zusammengelegt wird nur von Hand, und die alte Adresse führt dann zur verbleibenden Story.",
         "Wenn ein zweiter Titel denselben Text fast unverändert übernimmt, zählt das als eine Stimme. Ähnlichkeit allein genügt uns dafür nicht: Entweder verweisen beide Adressen auf dieselbe Artikelnummer des Verlags, oder mindestens die Hälfte des Textes ist wortgleich. Ebenso zählt es als ein Artikel, wenn eine Redaktion ihren eigenen Bericht innerhalb von zwei Tagen unter neuem Titel aktualisiert."
       ],
       "spaceCaption": "Abbildung 3. Eine Woche Artikel. Jedes Zeichen steht für {dimensions} Zahlen, gezeichnet auf zwei Achsen.",
@@ -457,20 +458,22 @@
         "Eine Story erscheint, sobald mindestens {minNewsrooms} voneinander unabhängige Redaktionen berichtet haben, also Redaktionen verschiedener Verlage. Mindestens ein Artikel muss dabei über das Ereignis selbst berichten. Ein Kommentar, eine Analyse oder ein Interview zählt mit, wenn ein Sprachmodell bestätigt, dass der Beitrag von genau diesem Ereignis handelt und nicht bloss vom selben Thema. Beiträge allein ergeben nie eine Story. Auf jeder Story stehen beide Zahlen: «X Artikel, Y Redaktionen».",
         "Zwei Ausnahmen senken die Schwelle auf {oneSidedMinNewsrooms} Redaktionen. Erstens: Die gesamte eingestufte Berichterstattung liegt auf einer Seite des Spektrums. Ein Thema, über das nur rechts eingestufte Titel schreiben, ist genau der blinde Fleck, für den unbubble existiert. Sobald auch die Mitte berichtet, gilt wieder die normale Schwelle. Zweitens: Eine Story ist nur in einer Sprachregion erschienen.",
         "Ein Bericht, den sonst niemand aufgegriffen hat, kann als Einzelstimme erscheinen. Bedingung: Er kommt aus einem Titel, der selten in Gruppen auftaucht, hat inhaltlich Bezug zum übrigen Nachrichtengeschehen und liegt im Volltext vor. Dazu kommen zwei Sicherungen: Wir warten, bis wir eine Woche lang gesehen haben, was dieser Titel sonst schreibt, und Sammelmeldungen, die mehrere Themen in einem Titel aneinanderreihen, kommen nicht in Frage. Die WOZ erscheint einmal pro Woche. Würde nur zählen, wer Gesellschaft hat, käme eine Wochenzeitung hier nie vor. Ihre Kommentare und Essays stehen neben den Storys, zu denen sie passen, oder in «Meinungen im Vergleich».",
-        "Kommentare, Analysen, Interviews und Hintergrundstücke berichten über kein neues Ereignis, und neue Beiträge dieser Art hängen wir deshalb nie als Bericht an eine laufende Story an. Passen sie zu einem Ereignis, über das es eine Story gibt, erscheinen sie dort als Beitrag «Zum Thema», bei ihrer Redaktion und mit einer eigenen Einordnung. Ob ein Beitrag wirklich von diesem Ereignis oder seinem unmittelbaren Thema handelt und nicht bloss vom selben Themenfeld, prüft ein Sprachmodell; nur dann erscheint er dort. Dasselbe gilt für einen Bericht, der laut diesem Urteil kein eigenes Ereignis meldet, etwa ein Porträt oder eine Bilanz am Tag einer Rücktrittsankündigung: Auch er erscheint «Zum Thema» und nicht als eigene Story. Ein solcher Beitrag steht neben höchstens {commentaryStoriesPerArticle} Storys und nie neben zwei Storys zum selben Ereignis. Ist er erschienen, bevor über das Ereignis berichtet wurde, steht sein Datum dabei. Bleiben Beiträge übrig, die zu keinem Ereignis passen, bilden sie eine eigene Story, sobald mindestens {debateMinNewsrooms} Redaktionen innerhalb von {debateWindowDays} Tagen über dieselbe Frage geschrieben haben – oder zwei, wenn sie auf verschiedenen Seiten der gemessenen Skala stehen, denn genau dieser Gegensatz ist der Vergleich, den diese Rubrik zeigen soll. Dasselbe Thema genügt nicht: Ein Sprachmodell prüft, ob die Beiträge im selben konkreten Streit Stellung nehmen, zur selben Abstimmung, zum selben Entscheid oder zur selben Auseinandersetzung, und nicht bloss über dieselbe Partei oder dasselbe Land schreiben. Der Vergleichstext vergleicht dann Positionen und Argumente statt der Darstellung eines Ereignisses, und auf der Startseite haben diese Storys ihre eigene Rubrik, «Meinungen im Vergleich». Ob ein Artikel ein Bericht ist, ein einordnender Beitrag oder etwas, das sich mit nichts vergleichen lässt, etwa ein Newsletter oder ein Rezept, entscheidet ein Sprachmodell für jeden neu geladenen Artikel anhand von Adresse, Titel, Vorspann und Anfang des Textes. Was sich mit nichts vergleichen lässt, erscheint nirgends. Die Markierung «Meinung» ist ein zweites Urteil über denselben Artikel; hat die ausführliche Analyse den ganzen Text gelesen, gilt ihr Urteil. Angezeigt wird sie nur bei einem einordnenden Beitrag, nie bei einem Bericht."
+        "Kommentare, Analysen, Interviews und Hintergrundstücke berichten über kein neues Ereignis. Neue Beiträge dieser Art hängen wir deshalb nie als Bericht an eine laufende Story an. Passen sie zu einem Ereignis, über das es eine Story gibt, erscheinen sie dort unter «Zum Thema», bei ihrer Redaktion und mit einer eigenen Einordnung. Ob ein Beitrag wirklich von diesem Ereignis oder seinem unmittelbaren Thema handelt und nicht bloss vom selben Themenfeld, prüft ein Sprachmodell. Nur dann erscheint er dort. Dasselbe gilt für einen Bericht, der laut diesem Urteil kein eigenes Ereignis meldet, sondern das Ereignis einer Story kommentiert, etwa ein Porträt oder eine Bilanz am Tag einer Rücktrittsankündigung. Auch er erscheint «Zum Thema» und nicht als eigene Story. Verlinkt wird, sobald die Story erschienen ist. Eine Story zeigt höchstens {commentaryPerStory} solche Beiträge, und ein Beitrag steht neben höchstens {commentaryStoriesPerArticle} Storys, nie neben zwei Storys zum selben Ereignis. Ist er erschienen, bevor über das Ereignis berichtet wurde, steht sein Datum dabei. Im Vergleichstext erscheinen diese Beiträge als Kommentare, getrennt von den Berichten.",
+        "Bleiben Beiträge übrig, die zu keinem Ereignis passen, bilden sie eine eigene Story, sobald mindestens {debateMinNewsrooms} Redaktionen innerhalb von {debateWindowDays} Tagen über dieselbe Frage geschrieben haben. Zwei genügen, wenn sie auf verschiedenen Seiten der gemessenen Skala stehen, denn genau dieser Gegensatz ist der Vergleich, den diese Rubrik zeigen soll. Dasselbe Thema genügt nicht. Ein Sprachmodell prüft, ob die Beiträge im selben konkreten Streit Stellung nehmen, zur selben Abstimmung, zum selben Entscheid oder zur selben Auseinandersetzung, und nicht bloss über dieselbe Partei oder dasselbe Land schreiben. Der Vergleichstext vergleicht dann Positionen und Argumente statt der Darstellung eines Ereignisses, und auf der Startseite haben diese Storys ihre eigene Rubrik, «Meinungen im Vergleich».",
+        "Ob ein Artikel ein Bericht ist, ein einordnender Beitrag oder etwas, das sich mit nichts vergleichen lässt, etwa ein Newsletter, ein Quiz oder ein Rezept, entscheidet ein Sprachmodell für jeden neu geladenen Artikel. Es liest dafür Adresse, Titel, Vorspann und, wo wir ihn lesen dürfen, den Anfang des Textes. Was sich mit nichts vergleichen lässt, erscheint nirgends. Die Markierung «Meinung» ist ein zweites Urteil über denselben Artikel. Hat die ausführliche Analyse für den Vergleichstext den ganzen Text gelesen, gilt ihr Urteil. Angezeigt wird «Meinung» nur bei einem einordnenden Beitrag, der eine Haltung vertritt, nie bei einem Bericht. Eine Kritik eines Films, eines Buchs oder eines Restaurants ist keine Meinung in diesem Sinn. Sie bewertet ein Werk und nimmt nicht Stellung zu einer öffentlichen Frage."
       ],
       "sport": "Sport lassen wir weg. Fussballtransfers passieren jede Schwelle mühelos und tragen zum Blick über die eigene Bubble nichts bei."
     },
     "text": {
       "title": "Vergleichstext und Prüfung",
       "p": [
-        "Erster Schritt: Ein KI-Modell liest jeden Artikel der Story einzeln, in seiner Originalsprache, und hält in fester Form fest, was darin steht. Kernaussagen, Rahmung, Ton, Wortwahl, Auslassungen, höchstens ein wörtliches Zitat, dazu die Schlagzeile in den beiden anderen Landessprachen.",
+        "Erster Schritt: Ein KI-Modell liest jeden Artikel der Story einzeln, in seiner Originalsprache, und hält in fester Form fest, was darin steht. Kernaussagen, Rahmung, Ton, Wortwahl, Auslassungen, höchstens ein wörtliches Zitat, dazu die Schlagzeile in den beiden anderen Landessprachen. Ein zweiter Durchgang hält fest, an welchen Stellen sich die Sichtweise des Artikels zeigt, etwa in der Wortwahl, in der Auswahl der Stimmen oder darin, wie sicher etwas behauptet wird.",
         "Zweiter Schritt: Ein weiteres KI-Modell erhält alle diese Notizen zusammen, unverändert in ihren Sprachen, dazu die Einstufungen der Titel. Daraus verfasst es den Vergleich dreimal: auf Deutsch, auf Französisch, auf Italienisch, jedes Mal aus demselben Material. Eine einzige Fassung zu schreiben und dann zu übersetzen, würde die Nuancen zerstören, um die es hier geht.",
-        "Der Text folgt einer festen Struktur. «Worum es geht» sammelt, was alle Quellen gemeinsam berichten. «Was auffällt» benennt die Unterschiede in Inhalt, Ton und dem, was ungesagt bleibt. Dann folgt ein kurzer Absatz pro Redaktion. «Was fehlt» nennt die Seite oder Region, von der nichts kam.",
+        "Der Text folgt einer festen Struktur. «Worum es geht» sammelt, was alle Quellen gemeinsam berichten. «Was auffällt» benennt die Unterschiede in Inhalt, Ton und dem, was ungesagt bleibt. «Was fehlt» nennt die Seite oder Region, von der nichts kam. Neben jedem Artikel steht zudem «Unsere Einordnung», zwei bis vier Sätze, die ein eigener Aufruf nur aus den Befunden zu diesem einen Artikel schreibt.",
         "Vor der Veröffentlichung durchläuft jede Fassung eine Reihe mechanischer Kontrollen. Jedes genannte Medium muss in der Story tatsächlich vertreten sein. Jedes Zitat muss wörtlich in den Notizen des zitierten Titels stehen, darf {quoteMaxWords} Wörter nicht überschreiten und nicht von einer Redaktion zur anderen wandern. Der Text muss in der verlangten Sprache stehen. Jede behauptete Lücke wird mit der tatsächlichen Abdeckung abgeglichen.",
         "Fällt eine Kontrolle durch, schreibt das Modell neu. Fällt sie erneut durch, wird der Text verworfen. In den letzten {guardrailDays} Tagen haben diese Kontrollen {guardrailChecked} Fassungen geprüft und {guardrailFailures} beanstandet.",
         "{review}",
-        "Gewinnt eine Story eine Redaktion dazu, entsteht eine neue Fassung, und der ganze oben beschriebene Prozess beginnt von Neuem."
+        "Kommt eine Redaktion oder eine Sprachregion dazu, die in der Story bisher fehlte, schreiben wir den Vergleich neu, und die neue Fassung durchläuft dieselben Kontrollen. Bis sie erscheint, bleibt die bisherige stehen. Damit eine wachsende Story nicht stündlich neu geschrieben wird, gilt eine Pause. In den ersten {resynthesisFirstDayHours} Stunden nach ihrem ersten Erscheinen wird eine Story höchstens alle {resynthesisCooldownFirstDayHours} Stunden neu geschrieben, danach höchstens alle {resynthesisCooldownHours} Stunden. Eine Neufassung wartet ausserdem die Stunden ab, in denen der Anbieter des Sprachmodells werktags den vollen Tarif verlangt. Die erste Fassung einer Story wartet auf keine dieser Pausen. Jede Fassung, auch die erste, wird erst geschrieben, wenn ein Durchgang zum Einsammeln neuer Artikel abgeschlossen ist, damit kein Text einen halb eingelesenen Stand beschreibt."
       ],
       "reviewHuman": "Anschliessend liest ein Mensch alle drei Fassungen und gibt sie frei oder weist sie zurück. Ohne diese Freigabe erscheint nichts.",
       "reviewTriage": "Anschliessend liest ein zweites Sprachmodell jede Fassung gegen die Notizen, die Befunde und die Liste der Redaktionen, die berichtet haben. Beanstandet es etwas, muss es den Satz wörtlich zitieren, um den es geht; eine Beanstandung ohne Satz zählt nicht. Die beanstandeten Sätze gehen zuerst zurück an das schreibende Modell, das nur diese Stellen überarbeitet, höchstens {revisionRounds} Mal. Erst was danach noch beanstandet bleibt, geht mit Begründung an einen Menschen. In den letzten {triageDays} Tagen gingen {triageApproved} Fassungen automatisch durch und {triageRaised} an einen Menschen, das sind {raiseRate} Prozent."
@@ -479,8 +482,9 @@
       "title": "Die Startseite",
       "p": [
         "Die Startseite zeigt höchstens {storyCap} Storys.",
-        "Eine Story kommt für die Startseite in Frage, solange über sie berichtet wird. Gezählt werden {maxAgeHours} Stunden ab dem Zeitpunkt, an dem zuletzt mindestens {minNewsrooms} verschiedene Redaktionen darüber geschrieben hatten. Greifen die Redaktionen ein Thema Tage später wieder auf – ein Abkommen wird erst angekündigt und dann unterzeichnet –, kehrt die Story zurück. Ein einzelner Nachzügler genügt dafür nicht. Auf der Kachel steht dann «aktualisiert vor …» statt des Alters des ersten Artikels.",
-        "Jede Story erscheint einmal, in der Rubrik, zu der sie gehört. Die blinden Flecken, die Einzelstimmen und die Meinungen im Vergleich behalten ihre Plätze, notfalls mit älteren Storys, denn ein blinder Fleck hört nach einer Woche nicht auf, einer zu sein. Personalisiert wird nichts. Die Seite ist tagsüber für alle gleich und wird täglich neu gemischt.",
+        "Eine Story kommt für die Startseite in Frage, solange über sie berichtet wird. Gezählt werden {maxAgeHours} Stunden ab dem Zeitpunkt, an dem zuletzt mindestens {minNewsrooms} verschiedene Redaktionen darüber geschrieben hatten. Ein einzelner Nachzügler verlängert diese Frist nicht. Liegt dieser Zeitpunkt nach dem ersten Artikel, steht auf der Kachel «aktualisiert vor …» statt des Alters des ersten Artikels.",
+        "Jede Story erscheint einmal, in der Rubrik, zu der sie gehört. Die Rubriken sind jeden Tag dieselben. Die blinden Flecken, die Einzelstimmen und die Meinungen im Vergleich behalten ihre Plätze, notfalls mit älteren Storys, denn ein blinder Fleck hört nach einer Woche nicht auf, einer zu sein.",
+        "Welche Storys auf die Seite kommen, hängt von drei Dingen ab: wie frisch die Berichterstattung ist, wie gut der beste berichtende Titel in den Qualitätsstudien abschneidet und wie viele Redaktionen berichtet haben. Damit nicht die Titel mit den meisten Artikeln die Seite füllen, wählen wir der Reihe nach aus Storys mit verschiedener politischer Abdeckung, also von links und rechts, nur von links, nur von rechts, nur aus der Mitte und so weiter. Storys, zu denen Einordnungen verlinkt sind («Zum Thema»), rücken innerhalb ihrer Rubrik etwas nach oben, und ihre Kachel zeigt, wie viele es sind. Ausgenommen sind «Zuletzt», wo allein die Zeit zählt, und die drei Rubriken nach Sprachregion, wo zählt, wie stark eine Region berichtet hat. Liegen Storys fast gleichauf, entscheidet ein kleiner Zufallswert, welche auf die Seite kommt. Er wechselt einmal am Tag, die Seite bleibt also über den Tag gleich. Personalisiert wird nichts, die Seite ist für alle gleich.",
         "Die kleine Karte neben den Storys zeigt, aus welchen Sprachregionen berichtet wurde. Hell bedeutet: keine Berichterstattung. Je dunkler, desto mehr Redaktionen der Region haben berichtet. Jeder Kanton ist der Sprache seiner Mehrheit zugeordnet."
       ]
     },
@@ -496,11 +500,11 @@
         "Bezahlschranken. Bei einem durchgehend kostenpflichtigen Titel liest die Analyse nur den Vorschautext. Das trifft ausgerechnet nzz.ch, einen der gemessenen Pole der Skala. Aus drei Zeilen Vorschau lässt sich die Rahmung eines Artikels bestenfalls erahnen. Dieses Problem lässt sich nur über eine Vereinbarung mit dem Verlag lösen.",
         "Linke Abdeckung. Gemessen links des Schnitts liegt ein einziger Titel: {leftTitles}. {editorialLeftCount} weitere ordnen wir selbst links ein, aber eine eigene Einordnung ist kein gemessener Gegenpol. Die linke Seite des Spektrums wird deshalb fast nur über Einzelstimmen sichtbar. Das ist der wichtigste Grund, weitere Titel aufzunehmen.",
         "{review}",
-        "Gruppierungsfehler. Wir messen nach, welche Artikel eigentlich in eine bestehende Story gehört hätten. Die Ausfälle betreffen überproportional die italienischsprachigen und die wöchentlichen Titel, also genau jene Stimmen, die eine Story von den übrigen unterscheiden würden.",
+        "Gruppierungsfehler. Wir messen nach, welche Artikel eigentlich in eine bestehende Story gehört hätten. Die Ausfälle betreffen überproportional die italienischsprachigen und die wöchentlichen Titel, also genau jene Stimmen, die eine Story von den übrigen unterscheiden würden. Der umgekehrte Fehler kommt ebenfalls vor. Manchmal wird ein Ereignis auf zwei Storys verteilt, etwa wenn ein später Bericht der älteren Story gar nie zur Prüfung vorgelegt wird. Bemerken wir das, legen wir die beiden von Hand zusammen.",
         "Veraltende Einstufungen. Die fög-Studie hat Berichterstattung von 2018 bis 2025 ausgewertet. Redaktionen wechseln Leitungen und Linien. Eine aktuellere Messung mit demselben Anspruch gibt es derzeit nicht."
       ],
       "reviewHuman": "Maschinelles Urteil. Die Freigabe hängt an einem Menschen, der jeden Text liest. Die Website erscheint also nur so schnell, wie eine Person lesen kann, und was erscheint, hängt an deren Aufmerksamkeit.",
-      "reviewTriage": "Maschinelles Urteil. Die mechanischen Kontrollen sind hart, aber die feineren Entscheidungen trifft ein Sprachmodell. Ein Mensch sieht nur, was das Modell ihm vorlegt – mit einer Ausnahme: Eine Story mit einem einzigen Artikel gibt immer ein Mensch frei."
+      "reviewTriage": "Maschinelles Urteil. Die mechanischen Kontrollen sind hart, aber die feineren Entscheidungen trifft ein Sprachmodell. Ein Mensch sieht nur, was das Modell ihm vorlegt. Die einzige Ausnahme ist eine Story mit einem einzigen Artikel, die immer ein Mensch freigibt."
     },
     "weiter": {
       "title": "Was als Nächstes kommt",
@@ -531,6 +535,8 @@
         "rerankThresholdValue": "{rerankThreshold}",
         "tracking": "Laufende Storys",
         "trackingValue": "Anschluss ab {attachThreshold}; offen bis {openDays} Tage nach dem letzten Bericht, höchstens {maxAgeDays} Tage",
+        "checks": "Prüfung durch Sprachmodell",
+        "checksValue": "{modelExtraction} prüft jede neue Gruppe und jeden Anschluss an eine laufende Story; was über ein Ereignis gesagt wird, gehört bis etwa {newsCycleHours} Std. danach dazu",
         "llm": "Sprachmodell",
         "llmValue": "{modelExtraction} für die Notizen, {modelSynthesis} für den Vergleichstext, {modelReview} für die Freigabe",
         "llmValueSame": "{modelSynthesis} für Notizen, Vergleichstext und Freigabe",
@@ -538,8 +544,8 @@
         "gateValue": "{minNewsrooms} Redaktionen, {oneSidedMinNewsrooms} bei einseitiger Abdeckung",
         "debates": "Meinungen im Vergleich",
         "debatesValue": "ab {debateMinNewsrooms} Redaktionen innerhalb von {debateWindowDays} Tagen, oder zwei auf verschiedenen gemessenen Seiten; Themennähe ab {debateTopicMin} und dieselbe Frage; offen bis {debateOpenDays} Tage nach dem letzten Beitrag, höchstens {debateMaxAgeDays} Tage",
-        "classifier": "Bericht oder Meinung",
-        "classifierValue": "{classifierModel}, aus Titel, Vorspann und den ersten {classifierLeadChars} Zeichen",
+        "classifier": "Art des Artikels, «Meinung»",
+        "classifierValue": "{classifierModel}, aus Titel, Vorspann und den ersten {classifierLeadChars} Zeichen, für die Art auch aus der Adresse",
         "cut": "Schnitt links/rechts",
         "cutValue": "±{leanCut} (fög-Skala)",
         "quote": "Zitatlänge",
@@ -558,10 +564,12 @@
         "relevanceReachValue": "bis {reachFull} Redaktionen",
         "sections": "Rubriken",
         "sectionsValue": "{sectionCount} feste Rubriken, mindestens {blindSpotFloor} Storys pro blindem Fleck",
-        "commentary": "Kommentare zu Storys",
-        "commentaryValue": "nur einordnende Beiträge; Themennähe ab {commentaryTopicMin}, höchstens {commentaryPerStory} pro Story und {commentaryStoriesPerArticle} Storys pro Beitrag, innerhalb von {commentaryWindowDays} Tagen um die Berichte",
+        "commentary": "Beiträge «Zum Thema»",
+        "commentaryValue": "einordnende Beiträge ab Themennähe {commentaryTopicMin} und Berichte, die das Sprachmodell als Kommentar einordnet; höchstens {commentaryPerStory} pro Story und {commentaryStoriesPerArticle} Storys pro Beitrag, innerhalb von {commentaryWindowDays} Tagen um die Berichte",
         "revision": "Überarbeitung vor der Vorlage",
-        "revisionValue": "höchstens {revisionRounds} Runden, nur die beanstandeten Sätze"
+        "revisionValue": "höchstens {revisionRounds} Runden, nur die beanstandeten Sätze",
+        "resynthesis": "Neufassung",
+        "resynthesisValue": "höchstens alle {resynthesisCooldownFirstDayHours} Std. in den ersten {resynthesisFirstDayHours} Std. nach dem ersten Erscheinen, danach höchstens alle {resynthesisCooldownHours} Std."
       }
     },
     "references": {
@@ -680,7 +688,7 @@
     },
     "eyebrow": "unbubble.ch · KI",
     "title": "Was hier eine Maschine schreibt",
-    "subtitle": "Ein Sprachmodell schreibt die Vergleichstexte, übersetzt Schlagzeilen und ordnet jeden Artikel ein. Diese Seite sagt, wo das geschieht, was es bringt, was es kostet und wo wir die Maschine draussen lassen.",
+    "subtitle": "Ein Sprachmodell schreibt die Vergleichstexte, übersetzt Schlagzeilen, ordnet jeden Artikel ein und prüft, welche Artikel zusammengehören. Diese Seite sagt, wo das geschieht, was es bringt, was es kostet und wo wir die Maschine draussen lassen.",
     "generatedAt": "Stand: {date}",
     "toc": "Inhalt",
     "abwaegung": {
@@ -706,13 +714,13 @@
       ],
       "rows": [
         {
-          "what": "Die Markierung «Meinung».",
-          "who": "Das Sprachmodell bekommt Redaktionsname, Titel, Vorspann und Textanfang eines einzelnen Artikels und entscheidet, ob dieser Artikel ein Bericht über ein Ereignis oder ein Meinungsbeitrag ist. Ein zweiter Aufruf mit denselben Angaben ordnet den Artikel als Bericht, als einordnenden Beitrag oder als nicht vergleichbar ein. Diese zweite Einordnung entscheidet, wohin ein Artikel gehört: Nur ein Bericht kann eine Story begründen, ein einordnender Beitrag erscheint neben einer Story oder in «Meinungen im Vergleich», und was sich mit nichts vergleichen lässt, erscheint nirgends. Die Markierung «Meinung» erscheint nur, wenn der zweite Aufruf den Artikel als einordnenden Beitrag sieht.",
+          "what": "Die Art eines Artikels und die Markierung «Meinung».",
+          "who": "Das Sprachmodell bekommt Redaktionsname, Internetadresse, Titel, Vorspann und, wo wir ihn lesen dürfen, den Textanfang eines einzelnen Artikels. Daraus ordnet es den Artikel einer von drei Arten zu. Ein Bericht meldet ein Ereignis. Ein einordnender Beitrag kommentiert, analysiert oder erklärt, etwa ein Kommentar, eine Analyse, ein Interview oder ein Hintergrundstück. Alles andere lässt sich mit nichts vergleichen, etwa ein Newsletter, ein Quiz oder ein Ratgeber. Diese Einordnung entscheidet, wohin ein Artikel gehört. Nur ein Bericht kann eine Story begründen, ein einordnender Beitrag erscheint «Zum Thema» neben einer Story oder in «Meinungen im Vergleich», und der Rest erscheint nirgends. Ein zweiter Aufruf mit Redaktionsname, Titel, Vorspann und Textanfang entscheidet, ob der Artikel eine Haltung vertritt. Eine Kritik eines Films, Buchs oder Restaurants zählt nicht dazu. Liest die Analyse für den Vergleichstext später den ganzen Artikel, gilt ihr Urteil. «Meinung» erscheint nur bei einem einordnenden Beitrag, der eine Haltung vertritt.",
           "group": "ingest"
         },
         {
           "what": "Welche Artikel zu einer Story gehören.",
-          "who": "Ein erstes Modell rechnet Titel, Vorschautext und Textanfang eines Artikels in eine Zahlenreihe um, mit der sich über Sprachgrenzen hinweg ähnliche Artikel finden lassen. Ein zweites bewertet je zwei Artikel als Paar und gibt eine Zahl dafür zurück, wie stark sie vom selben Ereignis handeln. Beide geben keinen Text aus, sie entscheiden, welche Artikel eine Story bilden.",
+          "who": "Ein erstes Modell rechnet Titel, Vorschautext und Textanfang eines Artikels in eine Zahlenreihe um, mit der sich über Sprachgrenzen hinweg ähnliche Artikel finden lassen. Ein zweites bewertet je zwei Artikel als Paar und gibt eine Zahl dafür zurück, wie stark sie vom selben Ereignis handeln. Diese beiden schlagen nur vor. Entscheiden muss danach das Sprachmodell, das Titel und Vorschautexte liest. Bevor eine neue Story entsteht, prüft es, ob alle Artikel der Gruppe vom selben Ereignis berichten, und trennt die übrigen ab. Bei einem neuen Bericht für eine laufende Story entscheidet es, ob er vom selben Ereignis berichtet, ein neues meldet, es kommentiert oder von etwas anderem handelt. Nur im ersten Fall kommt er dazu. Was es als Kommentar einordnet, erscheint «Zum Thema». Beginnt eine neue Story mit einem Bericht, den es als neues Ereignis zu einer früheren Story eingeordnet hat, verweist die Story-Seite auf diese als «Vorgeschichte». Bei Kommentaren ohne eigenes Ereignis prüft es, ob sie im selben Streit Stellung nehmen, bevor sie zusammen eine Story in «Meinungen im Vergleich» bilden. Keines dieser Modelle schreibt Text, der auf der Seite erscheint.",
           "group": "cluster"
         },
         {
@@ -906,7 +914,7 @@
         },
         "confirm_attachment": {
           "title": "Gehört der neue Artikel dazu",
-          "desc": "Prüft bei einem neuen Artikel, ob er vom selben Ereignis berichtet wie die Story, ein neues Ereignis meldet, es kommentiert oder von etwas anderem handelt. Nur Artikel zum selben Ereignis kommen dazu. Dieselbe Prüfung entscheidet, ob ein Kommentar oder eine Analyse neben einer Story erscheint."
+          "desc": "Prüft bei einem neuen Artikel, ob er vom selben Ereignis berichtet wie die Story, ein neues Ereignis meldet, es kommentiert oder von etwas anderem handelt. Nur Artikel zum selben Ereignis kommen dazu. Dasselbe Urteil entscheidet, was «Zum Thema» erscheint und welche frühere Story als «Vorgeschichte» einer neuen gilt."
         },
         "confirm_debate": {
           "title": "Streiten sie über dieselbe Frage",
@@ -958,9 +966,9 @@
       "title": "Was schiefgehen kann",
       "p": [
         "Der häufigste Fehler: Ein Vergleichstext behauptet etwas, das in keiner Quelle steht. Dagegen läuft eine Reihe automatischer Kontrollen. Jede genannte Redaktion muss unter den Quellen vorkommen. Jedes Zitat muss wörtlich in dem Artikel stehen, aus dem es stammen soll, und darf höchstens {quoteMaxWords} Wörter lang sein. Keine Aussage darf einer Redaktion eine politische Position zuschreiben, die nicht gemessen wurde. Scheitert ein Text daran, wird er neu geschrieben; scheitert er erneut, verwerfen wir ihn, und die Story erscheint ohne Vergleichstext. Was diese Kontrollen nicht erkennen, ist eine Formulierung, die plausibel klingt und sich trotzdem nicht belegen lässt.",
-        "Der Fehler, der uns am meisten beschäftigt, ist ein anderer. Bevor ein Text entsteht, entscheiden zwei Modelle, welche Artikel vom selben Ereignis handeln. Übersehen sie einen Artikel, fehlt eine Redaktion in der Story. Dann wird der Satz «Von links wurde nicht berichtet» zu einer Aussage über ein Schweigen, das es nie gab. Das Tückische daran: Der Satz selbst ist korrekt, er beschreibt nur ein falsches Bild.",
+        "Der Fehler, der uns am meisten beschäftigt, ist ein anderer. Bevor ein Text entsteht, entscheiden mehrere Modelle, welche Artikel vom selben Ereignis handeln. Zwei schlagen vor, ein Sprachmodell entscheidet. Übersehen sie einen Artikel, fehlt eine Redaktion in der Story. Dann wird der Satz «Von links wurde nicht berichtet» zu einer Aussage über ein Schweigen, das es nie gab. Das Tückische daran: Der Satz selbst ist korrekt, er beschreibt nur ein falsches Bild. Umgekehrt kann ein Ereignis auf zwei Storys verteilt werden. Bemerken wir das, legen wir sie von Hand zusammen.",
         "Dazu kommt, dass die Übersetzung den Ton verschieben kann. Eine Schlagzeile, die im Original zugespitzt ist, klingt auf Deutsch vielleicht sachlich, und umgekehrt. Wer den Unterschied zwischen zwei Redaktionen an unserer Übersetzung misst, misst zum Teil uns.",
-        "Die Markierung «Meinung» ist ein maschinelles Urteil, das aus Titel, Vorspann und Textanfang abgeleitet wird. Meistens stimmt es. Manchmal nicht."
+        "Auch die Art eines Artikels und die Markierung «Meinung» sind maschinelle Urteile, abgeleitet aus Titel, Vorspann und Textanfang. Meistens stimmen sie. Am unsichersten sind Beiträge, die sich an ein frisches Ereignis hängen, etwa eine Analyse am Abend einer Abstimmung. Sie kann als Bericht gelten statt als Einordnung, oder umgekehrt."
       ],
       "reviewHuman": "Jede Fassung wird vor der Veröffentlichung von einem Menschen gelesen und freigegeben oder zurückgewiesen. Die Seite erscheint deshalb langsamer, als sie könnte.",
       "reviewTriage": "Jede Fassung wird vor der Veröffentlichung von einem zweiten Sprachmodell gegen die Quellen geprüft, das nur auffällige Fälle einem Menschen vorlegt. Nicht jeder veröffentlichte Text ist also von einem Menschen gelesen worden."

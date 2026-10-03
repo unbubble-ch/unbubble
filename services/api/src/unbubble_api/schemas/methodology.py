@@ -115,6 +115,10 @@ class StoryTrackingParameters(DisplaySchema):
     open_days: int
     #: Days after its earliest article after which a story takes nothing more.
     max_age_days: int
+    #: Hours after an occurrence during which what someone says about it still
+    #: belongs to its story; later news is a story of its own, linked to this
+    #: one as its follow-up (decisions 0022, 0028).
+    news_cycle_hours: int
 
 
 class StoryGateParameters(DisplaySchema):

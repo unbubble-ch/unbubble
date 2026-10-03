@@ -89,6 +89,10 @@ const params = computed<Record<string, string | number>>(() => {
     attachThreshold: p?.tracking.attach_threshold?.toFixed(2) ?? dash,
     openDays: p?.tracking.open_days ?? dash,
     maxAgeDays: p?.tracking.max_age_days ?? dash,
+    newsCycleHours: p?.tracking.news_cycle_hours ?? dash,
+    resynthesisCooldownHours: p?.synthesis.resynthesis_cooldown_hours ?? dash,
+    resynthesisCooldownFirstDayHours: p?.synthesis.resynthesis_cooldown_first_day_hours ?? dash,
+    resynthesisFirstDayHours: p?.synthesis.resynthesis_first_day_hours ?? dash,
     debateMinNewsrooms: p?.debates.min_newsrooms ?? dash,
     debateWindowDays: p?.debates.window_days ?? dash,
     debateOpenDays: p?.debates.open_days ?? dash,
@@ -178,7 +182,7 @@ const techRows = computed(() => {
     && synthesis.model_extraction === synthesis.model_synthesis
     && synthesis.model_synthesis === synthesis.model_review
   )
-  return (['embedding', 'reranker', 'similarityThreshold', 'rerankThreshold', 'tracking', 'llm', 'gate', 'commentary', 'debates', 'classifier', 'revision', 'cut', 'quote',
+  return (['embedding', 'reranker', 'similarityThreshold', 'rerankThreshold', 'tracking', 'checks', 'llm', 'gate', 'commentary', 'debates', 'classifier', 'revision', 'resynthesis', 'cut', 'quote',
     'retention', 'teaser', 'crawler', 'frontpage', 'relevanceHalfLife', 'relevanceReach', 'sections'] as const)
     .map(key => ({
       key,

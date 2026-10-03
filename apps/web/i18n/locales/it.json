@@ -441,11 +441,11 @@
         },
         {
           "title": "Lettura",
-          "detail": "Se un articolo è liberamente accessibile, ne leggiamo il testo. Dietro un muro a pagamento, ci limitiamo al sommario. Un modello linguistico annota nel frattempo se si tratta di un resoconto o di un pezzo d'opinione."
+          "detail": "Se un articolo è liberamente accessibile, ne leggiamo il testo. Dietro un muro a pagamento, ci limitiamo al sommario. Un modello linguistico assegna ogni articolo a uno di tre generi: la cronaca di un evento, il contributo che lo inquadra (commento, analisi, intervista, approfondimento), oppure un contenuto che non si confronta con nulla, come una newsletter, un quiz o una guida pratica."
         },
         {
           "title": "Assegnazione",
-          "detail": "L'articolo appartiene a una storia già in corso? Il metro sono gli articoli con cui la storia è iniziata. Solo ciò che non corrisponde a nessuna passa al confronto."
+          "detail": "Una nuova cronaca appartiene a una storia già in corso? Il metro sono gli articoli con cui la storia è iniziata. Alla fine decide un modello linguistico: riferisce dello stesso evento o di uno nuovo? Ciò che non appartiene a nessuna storia passa al confronto."
         },
         {
           "title": "Confronto",
@@ -453,12 +453,12 @@
         },
         {
           "title": "Raggruppamento",
-          "detail": "Se almeno {minNewsrooms} redazioni indipendenti ne parlano, nasce una storia.",
+          "detail": "Un modello linguistico verifica che il gruppo trovato riguardi un solo evento e ne separa gli articoli che parlano d'altro. Se dopo questa verifica almeno {minNewsrooms} redazioni indipendenti ne parlano ancora, nasce una storia.",
           "note": "{storiesPublished} storie finora"
         },
         {
           "title": "Scrittura",
-          "detail": "Un terzo modello di IA legge ogni articolo singolarmente e ne ricava il confronto, una volta per ciascuna lingua nazionale."
+          "detail": "Un modello linguistico legge ogni articolo singolarmente e ne ricava il confronto, una volta per ciascuna lingua nazionale."
         },
         {
           "title": "Verifica",
@@ -466,7 +466,7 @@
         },
         {
           "title": "Pubblicazione",
-          "detail": "La prima pagina ne seleziona al massimo {storyCap} e le ricompone ogni giorno."
+          "detail": "La prima pagina distribuisce al massimo {storyCap} storie in rubriche fisse, uguali ogni giorno."
         }
       ]
     },
@@ -487,7 +487,7 @@
         "Per altre {editorialCount} redazioni non esistono valori misurati. In questi casi le collochiamo noi stessi, basandoci su elementi verificabili: per la RSI, sul fatto che il fög ha misurato al centro le redazioni sorelle SRF e RTS. Per P.S., sul fatto che si definisce «Die unabhängige linke Zürcher Zeitung» (il giornale zurighese di sinistra indipendente). Sull'asse, queste classificazioni sono disegnate come simboli vuoti, e nella citazione della fonte è indicato che provengono da noi.",
         "La valutazione della qualità in stelle proviene dal Medienqualitätsrating MQR-24 e, dove questo non copre una testata, dall'Annuario qualità dei media (Jahrbuch Qualität der Medien) del fög. I due studi misurano in modo diverso e non vengono mai combinati in un unico numero. Passando il cursore sulle stelle si vede il valore originale, la sua scala e la fonte."
       ],
-      "figureCaption": "Figura 2. La scala dello studio del fög, da −100 a +100. La testata selezionata appare scura tra le altre redazioni, più chiare – come su ogni pagina dei media. Un simbolo vuoto indica una classificazione stabilita da unbubble.",
+      "figureCaption": "Figura 2. La scala dello studio del fög, da −100 a +100. La testata selezionata appare scura tra le altre redazioni, più chiare, come su ogni pagina dei media. Un simbolo vuoto indica una classificazione stabilita da unbubble.",
       "chooseOutlet": "Evidenziare una testata sull'asse"
     },
     "ereignis": {
@@ -495,8 +495,9 @@
       "p": [
         "Qui lavorano in sequenza due modelli di IA specializzati. Il primo legge un articolo e ne ricava un vettore di {dimensions} numeri. Questo vettore rappresenta matematicamente il contenuto. Due articoli sullo stesso tema ottengono vettori simili, indipendentemente dal fatto che uno sia scritto in tedesco e l'altro in italiano.",
         "Ma vettori simili significano: tema simile, non necessariamente lo stesso evento. Due articoli su due apparizioni diverse della stessa personalità politica finiscono proprio vicini. Per questo interviene un secondo modello, specializzato nelle coppie. Legge una coppia di articoli nel suo insieme e restituisce un valore tra 0 e 1: si tratta dello stesso evento? Questo secondo modello riceve solo le coppie la cui somiglianza supera una prima soglia, perché questa verifica è costosa.",
-        "I gruppi molto grandi li suddividiamo ulteriormente lungo i loro legami più deboli. I gruppi che non si possono separare in modo pulito li scartiamo. Meglio due storie separate che una sola che mescola cose senza nesso.",
-        "Prima di formare nuovi gruppi, per ogni nuovo articolo verifichiamo anzitutto se appartiene a una storia già in corso. Il metro sono gli articoli con cui la storia è iniziata, non gli ultimi arrivati. Così una storia cresce con l'evento, ma non con tutto ciò che se ne scriverà dopo. Un articolo appartiene sempre a una sola storia. {openDays} giorni dopo l'ultimo nuovo articolo, al più tardi {maxAgeDays} giorni dopo il primo, una storia di attualità è chiusa. Una storia fatta di pezzi d'opinione resta aperta più a lungo, {debateOpenDays} giorni dopo l'ultimo contributo e al massimo {debateMaxAgeDays} giorni, perché i settimanali rispondono più lentamente. Ciò che esce più tardi sul tema diventa una storia a sé. Che due storie descrivano lo stesso evento non lo decide una macchina: si uniscono solo a mano, e il vecchio indirizzo porta poi alla storia rimasta.",
+        "I gruppi molto grandi li suddividiamo ulteriormente lungo i loro legami più deboli. I gruppi che non si possono separare in modo pulito li scartiamo. Meglio due storie separate che una sola che mescola cose senza nesso. Un gruppo può però riunire due eventi dello stesso tipo, per esempio due incendi in luoghi diversi, perché anche il secondo modello li prende spesso per uno solo. Per questo, prima che nasca una storia, un modello linguistico legge titoli e sommari del gruppo e lo suddivide per evento. Può separare articoli, mai aggiungerne. Ogni parte deve poi superare di nuovo la soglia per una storia.",
+        "Prima di formare nuovi gruppi, per ogni nuova cronaca verifichiamo anzitutto se appartiene a una storia già in corso. I due modelli propongono a questo scopo le storie che potrebbero corrispondere. Il metro sono gli articoli con cui la storia è iniziata, non gli ultimi arrivati. Poi un modello linguistico legge la nuova cronaca accanto a questi primi articoli e decide se riferisce dello stesso evento, ne annuncia uno nuovo, lo commenta o parla d'altro. Solo nel primo caso viene aggiunta. Vale una regola semplice. Ciò che qualcuno dice sull'evento entro circa {newsCycleHours} ore, per esempio una reazione, una smentita o una presa di posizione, appartiene alla storia. Ciò che qualcuno fa e che ha conseguenze proprie, per esempio una decisione, una votazione, un arresto o un ricorso, diventa una nuova storia. Lo stesso vale per tutto ciò che esce più tardi ed è una notizia in sé. Un articolo appartiene sempre a una sola storia. {openDays} giorni dopo l'ultimo nuovo articolo, al più tardi {maxAgeDays} giorni dopo il primo, una storia di attualità è chiusa. Una storia fatta di pezzi d'opinione resta aperta più a lungo, {debateOpenDays} giorni dopo l'ultimo contributo e al massimo {debateMaxAgeDays} giorni, perché i settimanali rispondono più lentamente.",
+        "Quando una nuova storia nasce da una precedente, le colleghiamo. Sulla pagina della storia, quella precedente compare sotto «Gli antefatti», le successive sotto «Come è proseguita». Il collegamento si basa sul giudizio del modello linguistico. Se ha classificato una delle prime cronache della nuova storia come nuovo evento rispetto a una storia in corso, quest'ultima vale come antefatto. Il collegamento viene fissato una volta e poi non cambia più. Che due storie descrivano lo stesso evento, invece, non lo decide una macchina. Si uniscono solo a mano, e il vecchio indirizzo porta poi alla storia rimasta.",
         "Quando una seconda testata riprende lo stesso testo quasi immutato, conta come un'unica voce. La sola somiglianza non ci basta: o i due indirizzi rimandano allo stesso numero di articolo dell'editore, oppure almeno la metà del testo è identica parola per parola. Allo stesso modo conta come un solo articolo una redazione che aggiorna il proprio pezzo con un nuovo titolo entro due giorni."
       ],
       "spaceCaption": "Figura 3. Una settimana di articoli. Ogni simbolo rappresenta {dimensions} numeri, proiettati su due assi.",
@@ -508,20 +509,22 @@
         "Una storia compare non appena almeno {minNewsrooms} redazioni indipendenti tra loro ne hanno parlato, cioè redazioni di editori diversi. Almeno un articolo deve riferire dell'evento stesso. Un commento, un'analisi o un'intervista contano anche loro, se un modello linguistico conferma che il contributo riguarda proprio quell'evento e non soltanto lo stesso tema. Dei contributi da soli non formano mai una storia. Su ogni storia compaiono entrambi i numeri: «X articoli, Y redazioni».",
         "Due eccezioni abbassano la soglia a {oneSidedMinNewsrooms} redazioni. Primo: tutta la copertura classificata si trova su un solo lato dello spettro. Un tema di cui scrivono solo testate classificate a destra è esattamente il punto cieco per cui unbubble esiste. Non appena ne parla anche il centro, torna a valere la soglia normale. Secondo: una storia è comparsa in una sola regione linguistica.",
         "Una cronaca che nessun altro ha ripreso può comparire come voce isolata. A condizione che provenga da una testata che raramente finisce in un gruppo, che abbia un legame di contenuto con l'attualità e che sia disponibile per intero. Si aggiungono due cautele: aspettiamo di aver visto per una settimana che cosa scrive altrimenti quella testata, e i notiziari che allineano più temi sotto un solo titolo sono esclusi. La WOZ esce una volta alla settimana. Se contasse solo chi ha compagnia, un settimanale non comparirebbe mai qui. I suoi commenti e saggi compaiono accanto alle storie a cui si riferiscono, o in «Opinioni a confronto».",
-        "Commenti, analisi, interviste e approfondimenti non riferiscono di alcun nuovo evento; per questo non aggiungiamo mai un nuovo contributo di questo tipo a una storia in corso come se fosse una cronaca. Se riguardano un evento che ha la sua storia, vi compaiono come contributo «Sul tema», presso la loro redazione e con una lettura propria. Un modello linguistico verifica che il contributo riguardi davvero quell'evento o il suo tema immediato, e non soltanto lo stesso ambito; altrimenti non vi compare. Lo stesso vale per una cronaca che, secondo questo giudizio, non riferisce un evento proprio, come un ritratto o un bilancio pubblicato il giorno di un annuncio di dimissioni: compare anch'essa «Sul tema» e non come una storia a sé. Un contributo del genere compare accanto ad al massimo {commentaryStoriesPerArticle} storie, e mai accanto a due storie sullo stesso evento. Se è uscito prima che l'evento venisse coperto, ne è indicata la data. I contributi che restano, che non corrispondono a nessun evento, formano una storia propria appena almeno {debateMinNewsrooms} redazioni hanno scritto sulla stessa domanda entro {debateWindowDays} giorni – oppure due, se si trovano su lati diversi della scala misurata, perché è proprio questo contrasto che la rubrica deve mostrare. Lo stesso tema non basta: un modello linguistico verifica che i contributi prendano posizione nella stessa controversia concreta, la stessa votazione, la stessa decisione o lo stesso conflitto, e non soltanto che parlino dello stesso partito o dello stesso paese. Il testo comparativo confronta allora posizioni e argomenti anziché la rappresentazione di un evento, e in prima pagina queste storie hanno una rubrica propria, «Opinioni a confronto». Se un articolo sia una cronaca, un contributo di analisi o un contenuto non confrontabile, come una newsletter o una ricetta, lo decide un modello linguistico per ogni articolo appena caricato in base a indirizzo, titolo, sommario e inizio del testo. Ciò che non si confronta con nulla non compare da nessuna parte. L'etichetta «Opinione» è un secondo giudizio sullo stesso articolo; se l'analisi approfondita ha letto l'intero testo, vale il suo giudizio. Compare solo su un testo di analisi, mai su una cronaca."
+        "Commenti, analisi, interviste e approfondimenti non riferiscono di alcun nuovo evento. Per questo non aggiungiamo mai un nuovo contributo di questo tipo a una storia in corso come se fosse una cronaca. Se riguardano un evento che ha la sua storia, vi compaiono sotto «Sul tema», presso la loro redazione e con una lettura propria. Un modello linguistico verifica che il contributo riguardi davvero quell'evento o il suo tema immediato, e non soltanto lo stesso ambito. Altrimenti non vi compare. Lo stesso vale per una cronaca che, secondo questo giudizio, non riferisce un evento proprio ma commenta quello di una storia, come un ritratto o un bilancio pubblicato il giorno di un annuncio di dimissioni. Compare anch'essa «Sul tema» e non come una storia a sé. Il collegamento appare non appena la storia è pubblicata. Una storia mostra al massimo {commentaryPerStory} contributi di questo tipo, e un contributo compare accanto ad al massimo {commentaryStoriesPerArticle} storie, mai accanto a due storie sullo stesso evento. Se è uscito prima che l'evento venisse coperto, ne è indicata la data. Nel testo comparativo questi contributi compaiono come commenti, separati dalle cronache.",
+        "I contributi che restano, che non corrispondono a nessun evento, formano una storia propria appena almeno {debateMinNewsrooms} redazioni hanno scritto sulla stessa domanda entro {debateWindowDays} giorni. Ne bastano due se si trovano su lati diversi della scala misurata, perché è proprio questo contrasto che la rubrica deve mostrare. Lo stesso tema non basta. Un modello linguistico verifica che i contributi prendano posizione nella stessa controversia concreta, la stessa votazione, la stessa decisione o lo stesso conflitto, e non soltanto che parlino dello stesso partito o dello stesso paese. Il testo comparativo confronta allora posizioni e argomenti anziché la rappresentazione di un evento, e in prima pagina queste storie hanno una rubrica propria, «Opinioni a confronto».",
+        "Se un articolo sia una cronaca, un contributo di analisi o un contenuto non confrontabile, come una newsletter, un quiz o una ricetta, lo decide un modello linguistico per ogni articolo appena caricato. Legge a questo scopo indirizzo, titolo, sommario e, dove possiamo leggerlo, l'inizio del testo. Ciò che non si confronta con nulla non compare da nessuna parte. L'etichetta «Opinione» è un secondo giudizio sullo stesso articolo. Se l'analisi approfondita per il testo comparativo ha letto l'intero testo, vale il suo giudizio. «Opinione» compare solo su un contributo di analisi che sostiene una posizione, mai su una cronaca. La recensione di un film, di un libro o di un ristorante non è un'opinione in questo senso. Valuta un'opera e non prende posizione su una questione pubblica."
       ],
       "sport": "Lasciamo fuori lo sport. I trasferimenti calcistici superano ogni soglia senza sforzo e non contribuiscono in nulla a guardare oltre la propria bolla."
     },
     "text": {
       "title": "Testo comparativo e verifica",
       "p": [
-        "Primo passo: un modello di IA legge ogni articolo della storia singolarmente, nella sua lingua originale, e annota in una forma fissa ciò che vi è scritto. Messaggi chiave, inquadramento, tono, scelta delle parole, omissioni, al massimo una citazione letterale, oltre al titolo tradotto nelle altre due lingue nazionali.",
+        "Primo passo: un modello di IA legge ogni articolo della storia singolarmente, nella sua lingua originale, e annota in una forma fissa ciò che vi è scritto. Messaggi chiave, inquadramento, tono, scelta delle parole, omissioni, al massimo una citazione letterale, oltre al titolo tradotto nelle altre due lingue nazionali. Un secondo passaggio annota i punti in cui si manifesta il punto di vista dell'articolo, per esempio nella scelta delle parole, delle voci citate o nel grado di certezza delle affermazioni.",
         "Secondo passo: un altro modello di IA riceve tutte queste note insieme, inalterate nelle loro lingue, oltre alle classificazioni delle testate. Da qui scrive il confronto tre volte: in tedesco, in francese, in italiano, ogni volta a partire dallo stesso materiale. Scrivere un'unica versione e poi tradurla distruggerebbe le sfumature di cui si tratta qui.",
-        "Il testo segue una struttura fissa. «Di cosa si tratta» raccoglie ciò che tutte le fonti riportano in comune. «Cosa salta all'occhio» indica le differenze di contenuto, di tono e ciò che resta taciuto. Segue poi un breve paragrafo per ogni redazione. «Cosa manca» indica lo schieramento o la regione da cui non è arrivato nulla.",
+        "Il testo segue una struttura fissa. «Di cosa si tratta» raccoglie ciò che tutte le fonti riportano in comune. «Cosa salta all'occhio» indica le differenze di contenuto, di tono e ciò che resta taciuto. «Cosa manca» indica lo schieramento o la regione da cui non è arrivato nulla. Accanto a ogni articolo compare inoltre «La nostra analisi», da due a quattro frasi che una chiamata a parte scrive solo dalle osservazioni su quell'unico articolo.",
         "Prima della pubblicazione, ogni versione passa attraverso una serie di controlli meccanici. Ogni testata citata deve essere effettivamente presente nella storia. Ogni citazione deve trovarsi parola per parola nelle note della testata citata, non superare {quoteMaxWords} parole e non spostarsi da una redazione all'altra. Il testo deve essere nella lingua richiesta. Ogni lacuna dichiarata viene confrontata con la copertura effettiva.",
         "Se un controllo fallisce, il modello riscrive. Se fallisce di nuovo, il testo viene scartato. Negli ultimi {guardrailDays} giorni questi controlli hanno esaminato {guardrailChecked} versioni e ne hanno respinte {guardrailFailures}.",
         "{review}",
-        "Se una storia guadagna una redazione in più, nasce una nuova versione, e l'intero processo descritto sopra ricomincia da capo."
+        "Se si aggiunge una redazione o una regione linguistica che finora mancava nella storia, riscriviamo il confronto, e la nuova versione passa attraverso gli stessi controlli. Finché non esce, resta online quella precedente. Perché una storia che cresce non venga riscritta ogni ora, vale una pausa. Nelle prime {resynthesisFirstDayHours} ore dopo la sua prima pubblicazione, una storia viene riscritta al massimo ogni {resynthesisCooldownFirstDayHours} ore, poi al massimo ogni {resynthesisCooldownHours} ore. Una nuova versione aspetta inoltre che finiscano le ore in cui, nei giorni feriali, il fornitore del modello linguistico applica la tariffa piena. La prima versione di una storia non aspetta nessuna di queste pause. Ogni versione, anche la prima, viene scritta solo quando è concluso un passaggio di raccolta dei nuovi articoli, perché nessun testo descriva uno stato caricato a metà."
       ],
       "reviewHuman": "Successivamente una persona legge tutte e tre le versioni e le approva o le respinge. Senza questa approvazione, nulla viene pubblicato.",
       "reviewTriage": "Successivamente un secondo modello linguistico rilegge ogni versione confrontandola con le note, con i rilievi e con l'elenco delle redazioni che ne hanno parlato. Se contesta qualcosa, deve citare parola per parola la frase in questione; un'obiezione senza frase non conta. Le frasi contestate tornano prima al modello che scrive, che rielabora solo quei passaggi, al massimo {revisionRounds} volte. Solo ciò che resta contestato dopo viene sottoposto, con motivazione, a una persona. Negli ultimi {triageDays} giorni {triageApproved} versioni sono passate automaticamente e {triageRaised} sono state sottoposte a una persona, pari al {raiseRate} per cento."
@@ -530,8 +533,9 @@
       "title": "La prima pagina",
       "p": [
         "La prima pagina mostra al massimo {storyCap} storie.",
-        "Una storia può comparire in prima pagina finché se ne parla. Si contano {maxAgeHours} ore dal momento in cui almeno {minNewsrooms} redazioni diverse ne hanno scritto per l'ultima volta. Se le redazioni riprendono un tema qualche giorno dopo – un accordo prima annunciato e poi firmato –, la storia torna in prima pagina. Un singolo articolo in ritardo non basta. Sulla scheda compare allora «aggiornato … fa» invece dell'età del primo articolo.",
-        "Ogni storia compare una volta, nella rubrica a cui appartiene. I punti ciechi, le voci isolate e le opinioni a confronto mantengono il loro posto, se necessario con storie più vecchie, perché un punto cieco non smette di esserlo dopo una settimana. Nulla è personalizzato. La pagina è uguale per tutti durante il giorno e viene rimescolata ogni giorno.",
+        "Una storia può comparire in prima pagina finché se ne parla. Si contano {maxAgeHours} ore dal momento in cui almeno {minNewsrooms} redazioni diverse ne hanno scritto per l'ultima volta. Un singolo articolo in ritardo non prolunga questo termine. Se quel momento è successivo al primo articolo, sulla scheda compare «aggiornato … fa» invece dell'età del primo articolo.",
+        "Ogni storia compare una volta, nella rubrica a cui appartiene. Le rubriche sono le stesse ogni giorno. I punti ciechi, le voci isolate e le opinioni a confronto mantengono il loro posto, se necessario con storie più vecchie, perché un punto cieco non smette di esserlo dopo una settimana.",
+        "Quali storie arrivano in pagina dipende da tre cose: quanto è fresca la copertura, come giudicano gli studi sulla qualità la migliore testata che ne ha scritto e quante redazioni ne hanno scritto. Perché non siano le testate con più articoli a riempire la pagina, attingiamo a turno a storie con una copertura politica diversa: da sinistra e da destra, solo da sinistra, solo da destra, solo dal centro e così via. Le storie a cui sono collegati contributi di analisi («Sul tema») salgono un po' nella loro rubrica, e la loro scheda mostra quanti sono. Fanno eccezione «Le ultime», dove conta solo l'ora, e le tre rubriche per regione linguistica, dove conta quanto una regione ha contribuito alla copertura. Quando alcune storie sono quasi alla pari, decide un piccolo valore casuale quale arriva in pagina. Cambia una volta al giorno, quindi la pagina resta la stessa durante la giornata. Nulla è personalizzato, la pagina è uguale per tutti.",
         "La piccola mappa accanto alle storie mostra da quali regioni linguistiche si è parlato. Chiaro significa: nessuna copertura. Più è scuro, più redazioni della regione ne hanno parlato. Ogni cantone è assegnato alla lingua della sua maggioranza."
       ]
     },
@@ -547,11 +551,11 @@
         "Muri a pagamento. Per una testata interamente a pagamento, l'analisi legge solo il sommario. Questo riguarda proprio nzz.ch, uno dei poli misurati della scala. Da tre righe di sommario si può al massimo intuire l'inquadramento di un articolo. Questo problema si può risolvere solo con un accordo con l'editore.",
         "Copertura a sinistra. Una sola testata misurata si trova a sinistra del taglio: {leftTitles}. Altre {editorialLeftCount} le classifichiamo noi stessi a sinistra, ma una nostra classificazione non è un contrappeso misurato. Il lato sinistro dello spettro diventa quindi visibile quasi solo attraverso voci isolate. Questo è il motivo principale per includere altre testate.",
         "{review}",
-        "Errori di raggruppamento. Verifichiamo a posteriori quali articoli avrebbero dovuto in realtà entrare in una storia esistente. Le mancate rilevazioni riguardano in modo sproporzionato le testate di lingua italiana e quelle settimanali, cioè proprio le voci che distinguerebbero una storia dalle altre.",
+        "Errori di raggruppamento. Verifichiamo a posteriori quali articoli avrebbero dovuto in realtà entrare in una storia esistente. Le mancate rilevazioni riguardano in modo sproporzionato le testate di lingua italiana e quelle settimanali, cioè proprio le voci che distinguerebbero una storia dalle altre. Esiste anche l'errore opposto. Capita che un evento finisca diviso su due storie, per esempio quando una cronaca tardiva non viene mai sottoposta alla verifica rispetto alla storia più vecchia. Quando ce ne accorgiamo, uniamo le due a mano.",
         "Classificazioni che invecchiano. Lo studio del fög ha analizzato la copertura dal 2018 al 2025. Le redazioni cambiano direzione e linea editoriale. Al momento non esiste una misurazione più recente con lo stesso rigore."
       ],
       "reviewHuman": "Giudizio automatizzato. L'approvazione dipende da una persona che legge ogni testo. Il sito procede quindi solo alla velocità con cui una persona riesce a leggere, e ciò che viene pubblicato dipende dalla sua attenzione.",
-      "reviewTriage": "Giudizio automatizzato. I controlli meccanici sono rigidi, ma le decisioni più sottili le prende un modello linguistico. Una persona vede solo ciò che il modello le sottopone – con un'eccezione: una storia con un solo articolo la approva sempre una persona."
+      "reviewTriage": "Giudizio automatizzato. I controlli meccanici sono rigidi, ma le decisioni più sottili le prende un modello linguistico. Una persona vede solo ciò che il modello le sottopone. L'unica eccezione è una storia con un solo articolo, che approva sempre una persona."
     },
     "weiter": {
       "title": "Che cosa viene dopo",
@@ -582,6 +586,8 @@
         "rerankThresholdValue": "{rerankThreshold}",
         "tracking": "Storie in corso",
         "trackingValue": "si aggiunge da {attachThreshold}; aperta fino a {openDays} giorni dopo l'ultimo articolo, al massimo {maxAgeDays} giorni",
+        "checks": "Verifica del modello linguistico",
+        "checksValue": "{modelExtraction} verifica ogni nuovo gruppo e ogni aggiunta a una storia in corso; ciò che si dice di un evento ne fa parte fino a circa {newsCycleHours} ore dopo",
         "llm": "Modello linguistico",
         "llmValue": "{modelExtraction} per le note, {modelSynthesis} per il testo comparativo, {modelReview} per l'approvazione",
         "llmValueSame": "{modelSynthesis} per note, testo comparativo e approvazione",
@@ -589,8 +595,8 @@
         "gateValue": "{minNewsrooms} redazioni, {oneSidedMinNewsrooms} in caso di copertura unilaterale",
         "debates": "Opinioni a confronto",
         "debatesValue": "da {debateMinNewsrooms} redazioni entro {debateWindowDays} giorni, oppure due su lati diversi della scala misurata; vicinanza tematica da {debateTopicMin} e stessa domanda; aperta fino a {debateOpenDays} giorni dopo l'ultimo contributo, al massimo {debateMaxAgeDays} giorni",
-        "classifier": "Resoconto o opinione",
-        "classifierValue": "{classifierModel}, da titolo, sommario e dai primi {classifierLeadChars} caratteri",
+        "classifier": "Genere dell'articolo, «Opinione»",
+        "classifierValue": "{classifierModel}, da titolo, sommario e dai primi {classifierLeadChars} caratteri, per il genere anche dall'indirizzo",
         "cut": "Taglio sinistra/destra",
         "cutValue": "±{leanCut} (scala fög)",
         "quote": "Lunghezza delle citazioni",
@@ -609,10 +615,12 @@
         "relevanceReachValue": "fino a {reachFull} redazioni",
         "sections": "Rubriche",
         "sectionsValue": "{sectionCount} rubriche fisse, almeno {blindSpotFloor} storie per punto cieco",
-        "commentary": "Commenti alle storie",
-        "commentaryValue": "solo contributi di analisi; vicinanza tematica da {commentaryTopicMin}, al massimo {commentaryPerStory} per storia e {commentaryStoriesPerArticle} storie per contributo, entro {commentaryWindowDays} giorni intorno agli articoli",
+        "commentary": "Contributi «Sul tema»",
+        "commentaryValue": "contributi di analisi da una vicinanza tematica di {commentaryTopicMin}, e cronache che il modello linguistico classifica come commento; al massimo {commentaryPerStory} per storia e {commentaryStoriesPerArticle} storie per contributo, entro {commentaryWindowDays} giorni intorno agli articoli",
         "revision": "Revisione prima della sottoposizione",
-        "revisionValue": "al massimo {revisionRounds} giri, solo le frasi contestate"
+        "revisionValue": "al massimo {revisionRounds} giri, solo le frasi contestate",
+        "resynthesis": "Nuova versione",
+        "resynthesisValue": "al massimo ogni {resynthesisCooldownFirstDayHours} ore nelle prime {resynthesisFirstDayHours} ore dopo la prima pubblicazione, poi al massimo ogni {resynthesisCooldownHours} ore"
       }
     },
     "references": {
@@ -680,7 +688,7 @@
     },
     "eyebrow": "unbubble.ch · IA",
     "title": "Che cosa scrive qui una macchina",
-    "subtitle": "Un modello linguistico scrive i testi di confronto, traduce i titoli e classifica ogni articolo. Questa pagina dice dove ciò avviene, che cosa porta, quanto costa e dove lasciamo la macchina fuori.",
+    "subtitle": "Un modello linguistico scrive i testi di confronto, traduce i titoli, classifica ogni articolo e verifica quali articoli vanno insieme. Questa pagina dice dove ciò avviene, che cosa porta, quanto costa e dove lasciamo la macchina fuori.",
     "generatedAt": "Aggiornato: {date}",
     "toc": "Indice",
     "abwaegung": {
@@ -706,13 +714,13 @@
       ],
       "rows": [
         {
-          "what": "L'etichetta «Opinione».",
-          "who": "Il modello linguistico riceve il nome della redazione, il titolo, l'occhiello e l'inizio del testo di un singolo articolo e decide se quell'articolo racconta un evento o sostiene una posizione. Una seconda chiamata, con gli stessi dati, classifica l'articolo come cronaca, come testo di analisi o come contenuto non confrontabile. Questa seconda classificazione decide dove va un articolo: solo una cronaca può fondare una storia, un testo di analisi appare accanto a una storia o in «Opinioni a confronto», e ciò che non si confronta con nulla non appare da nessuna parte. L'etichetta «Opinione» compare solo se la seconda chiamata classifica l'articolo come testo di analisi.",
+          "what": "Il genere di un articolo e l'etichetta «Opinione».",
+          "who": "Il modello linguistico riceve il nome della redazione, l'indirizzo, il titolo, l'occhiello e, dove possiamo leggerlo, l'inizio del testo di un singolo articolo. Ne ricava a quale di tre generi appartiene. Una cronaca riferisce di un evento. Un testo di analisi commenta, analizza o spiega, come un commento, un'analisi, un'intervista o un approfondimento. Il resto non si confronta con nulla, come una newsletter, un quiz o una guida pratica. Questa classificazione decide dove va un articolo. Solo una cronaca può fondare una storia, un testo di analisi appare «Sul tema» accanto a una storia o in «Opinioni a confronto», e il resto non appare da nessuna parte. Una seconda chiamata, con nome della redazione, titolo, occhiello e inizio del testo, decide se l'articolo sostiene una posizione. La recensione di un film, di un libro o di un ristorante non ne fa parte. Se l'analisi per il testo di confronto legge poi l'intero articolo, vale il suo giudizio. «Opinione» compare solo su un testo di analisi che sostiene una posizione.",
           "group": "ingest"
         },
         {
           "what": "Quali articoli appartengono a una storia.",
-          "who": "Un primo modello converte titolo, occhiello e inizio del testo di un articolo in una sequenza di numeri, con cui si trovano articoli simili oltre i confini linguistici. Un secondo valuta gli articoli a coppie e restituisce un numero che dice quanto riguardano lo stesso evento. Nessuno dei due produce testo, decidono quali articoli formano una storia.",
+          "who": "Un primo modello converte titolo, occhiello e inizio del testo di un articolo in una sequenza di numeri, con cui si trovano articoli simili oltre i confini linguistici. Un secondo valuta gli articoli a coppie e restituisce un numero che dice quanto riguardano lo stesso evento. Questi due si limitano a proporre. A decidere è poi il modello linguistico, che legge titoli e occhielli. Prima che nasca una storia, verifica che tutti gli articoli del gruppo riferiscano dello stesso evento e separa gli altri. Per una nuova cronaca destinata a una storia in corso, decide se riferisce dello stesso evento, ne annuncia uno nuovo, lo commenta o parla d'altro. Solo nel primo caso viene aggiunta. Ciò che classifica come commento compare «Sul tema». Quando una nuova storia inizia con una cronaca che ha classificato come nuovo evento rispetto a una storia precedente, la pagina della storia rimanda a quest'ultima sotto «Gli antefatti». Per i commenti senza un evento proprio, verifica che prendano posizione nella stessa controversia prima che formino insieme una storia in «Opinioni a confronto». Nessuno di questi modelli scrive testo che compare sul sito.",
           "group": "cluster"
         },
         {
@@ -906,7 +914,7 @@
         },
         "confirm_attachment": {
           "title": "Il nuovo articolo ne fa parte",
-          "desc": "Verifica se un nuovo articolo riferisce dello stesso evento della storia, annuncia un nuovo evento, lo commenta o tratta d'altro. Si aggiungono solo gli articoli sullo stesso evento. La stessa verifica decide se un commento o un'analisi compare accanto a una storia."
+          "desc": "Verifica se un nuovo articolo riferisce dello stesso evento della storia, annuncia un nuovo evento, lo commenta o tratta d'altro. Si aggiungono solo gli articoli sullo stesso evento. Lo stesso giudizio decide che cosa compare «Sul tema» e quale storia precedente figura tra «Gli antefatti» di una nuova."
         },
         "confirm_debate": {
           "title": "Discutono della stessa domanda",
@@ -958,9 +966,9 @@
       "title": "Che cosa può andare storto",
       "p": [
         "L'errore più frequente: un testo di confronto afferma qualcosa che non sta in nessuna fonte. Contro questo agisce una serie di controlli automatici. Ogni redazione nominata deve comparire tra le fonti. Ogni citazione deve trovarsi alla lettera nell'articolo da cui dovrebbe provenire e non può superare {quoteMaxWords} parole. Nessuna frase può attribuire a una redazione una posizione politica che non è stata misurata. Se un testo non supera questi controlli viene riscritto; se fallisce di nuovo lo scartiamo, e la storia esce senza testo di confronto. Quello che questi controlli non colgono è una formulazione che suona plausibile e non si può comunque documentare.",
-        "L'errore che ci preoccupa di più è un altro. Prima che nasca un testo, due modelli decidono quali articoli riguardano lo stesso evento. Se ne trascurano uno, manca una redazione nella storia. Allora la frase «da sinistra non se n'è parlato» diventa un'affermazione su un silenzio che non c'è mai stato. L'insidia: la frase in sé è corretta, descrive soltanto un quadro falso.",
+        "L'errore che ci preoccupa di più è un altro. Prima che nasca un testo, più modelli decidono quali articoli riguardano lo stesso evento. Due propongono, un modello linguistico decide. Se ne trascurano uno, manca una redazione nella storia. Allora la frase «da sinistra non se n'è parlato» diventa un'affermazione su un silenzio che non c'è mai stato. L'insidia: la frase in sé è corretta, descrive soltanto un quadro falso. Al contrario, un evento può finire diviso su due storie. Quando ce ne accorgiamo, le uniamo a mano.",
         "Si aggiunge che la traduzione può spostare il tono. Un titolo affilato nell'originale suonerà forse neutro in italiano, e viceversa. Chi misura la distanza fra due redazioni sulla nostra traduzione misura in parte noi.",
-        "L'etichetta «Opinione» è un giudizio automatico, dedotto da titolo, occhiello e inizio del testo. Il più delle volte è giusto. A volte no."
+        "Anche il genere di un articolo e l'etichetta «Opinione» sono giudizi automatici, dedotti da titolo, occhiello e inizio del testo. Il più delle volte sono giusti. I casi più incerti sono i contributi legati a un evento appena accaduto, come un'analisi la sera di una votazione. Può passare per una cronaca invece che per un testo di analisi, o viceversa."
       ],
       "reviewHuman": "Ogni versione viene letta da una persona prima della pubblicazione, che la approva o la respinge. Il sito esce perciò più lentamente di quanto potrebbe.",
       "reviewTriage": "Ogni versione viene controllata prima della pubblicazione da un secondo modello linguistico contro le fonti, che sottopone a una persona solo i casi segnalati. Non tutti i testi pubblicati sono quindi stati letti da una persona."

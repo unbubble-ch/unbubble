@@ -53,6 +53,7 @@ from unbubble_core.models import (
     StoryArticle,
     StoryCommentary,
 )
+from unbubble_core.occurrence import NEWS_CYCLE_HOURS
 from unbubble_core.rerank import Reranker
 from unbubble_core.sources import is_confirmed_commentary
 from unbubble_core.vectors import VectorStore
@@ -72,8 +73,9 @@ class CommentaryCheckFailedError(Exception):
 
 
 #: Two stories whose founding coverage began further apart than this are two
-#: occurrences by the membership rule of decision 0022.
-OCCURRENCE_HOURS = 48
+#: occurrences by the membership rule of decision 0022, the same bound the
+#: membership checks read in their prompts.
+OCCURRENCE_HOURS = NEWS_CYCLE_HOURS
 #: Founders per story read for "one occurrence?". Three bounds a pair of
 #: stories at nine scored pairs; they are the founding cluster, which is what
 #: defines the occurrence.

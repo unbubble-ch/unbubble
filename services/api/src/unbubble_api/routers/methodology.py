@@ -51,6 +51,7 @@ from unbubble_core.frontpage import (
 )
 from unbubble_core.methodology import latest_figures
 from unbubble_core.models import EmbeddingMapPoint, PairRelationshipSample
+from unbubble_core.occurrence import NEWS_CYCLE_HOURS
 
 router = APIRouter(prefix="/methodology", tags=["methodology"])
 
@@ -98,6 +99,7 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             attach_threshold=settings.story_attach_threshold,
             open_days=settings.story_open_days,
             max_age_days=settings.story_max_age_days,
+            news_cycle_hours=NEWS_CYCLE_HOURS,
         ),
         story_gate=StoryGateParameters(
             min_newsrooms=settings.story_gate_min_newsrooms,

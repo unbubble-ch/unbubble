@@ -3903,6 +3903,10 @@
             "title": "Max Age Days",
             "type": "integer"
           },
+          "news_cycle_hours": {
+            "title": "News Cycle Hours",
+            "type": "integer"
+          },
           "open_days": {
             "title": "Open Days",
             "type": "integer"
@@ -3911,7 +3915,8 @@
         "required": [
           "attach_threshold",
           "open_days",
-          "max_age_days"
+          "max_age_days",
+          "news_cycle_hours"
         ],
         "title": "StoryTrackingParameters",
         "type": "object"

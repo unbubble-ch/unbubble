@@ -3,6 +3,7 @@
 import pytest
 
 from unbubble_core.llm.prompts import load_prompt, render
+from unbubble_core.occurrence import NEWS_CYCLE_HOURS
 
 
 def test_prompts_load_with_a_stable_hash() -> None:
@@ -356,3 +357,14 @@ def test_every_writing_prompt_keeps_its_sections(name: str) -> None:
     for fields in ("`insight`", "`shared_facts`", "`blind_spots`"):
         if name in ("synthesis_alpha", "debate"):
             assert f"{fields}:" in text, f"{name}.md no longer describes {fields}"
+
+
+@pytest.mark.parametrize("name", ["confirm_event", "confirm_attachment"])
+def test_membership_checks_state_the_served_news_cycle(name: str) -> None:
+    """The Methodik page states the bound from the API; the model reads it here.
+
+    The two must not drift: a reader told "about 48 hours" while the model is
+    told something else would be reading a rule nobody applies.
+    """
+    template, _ = load_prompt(name)
+    assert f"about {NEWS_CYCLE_HOURS} hours" in template

@@ -2430,6 +2430,10 @@ export type StoryTrackingParameters = {
      */
     max_age_days: number;
     /**
+     * News Cycle Hours
+     */
+    news_cycle_hours: number;
+    /**
      * Open Days
      */
     open_days: number;
