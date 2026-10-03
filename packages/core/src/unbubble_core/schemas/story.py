@@ -272,7 +272,7 @@ class StorySummary(DisplaySchema):
     #: Taken from the first member article whose photograph can be credited,
     #: which is not always the first member: see ``unbubble_api.mappers``.
     preview_image: PreviewImage | None = None
-    #: How many pieces the story page lists under «Zum Thema»: commentary,
+    #: How many pieces the story page lists labelled «Einordnung»: commentary,
     #: analysis, interviews and the reports check B placed as commentary.
     #: Counted from the same list the page renders
     #: (`unbubble_api.queries.released_sources`), so the card's «3
@@ -373,7 +373,7 @@ class StoryCard(DisplaySchema):
     outlet_slugs: list[str] = []
     coverage: CardCoverage = CardCoverage()
     preview_image: PreviewImage | None = None
-    #: The pieces listed under «Zum Thema», as `StorySummary` counts them.
+    #: The pieces listed labelled «Einordnung», as `StorySummary` counts them.
     commentary_count: int = 0
 
 

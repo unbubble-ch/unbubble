@@ -137,7 +137,7 @@ def test_without_the_commentary_reports_the_perspectives_found_nothing(
     assert not any(by_kind(by_id[m] for m in c).reports for c in after)
 
 
-# --- where such a report goes: beside the story, under «Zum Thema» ---------------------
+# --- where such a report goes: beside the story, labelled «Einordnung»----------------
 
 
 def _linked_article(slug: str, kind: ArticleKind) -> SimpleNamespace:

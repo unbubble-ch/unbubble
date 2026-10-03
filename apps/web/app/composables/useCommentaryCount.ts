@@ -1,5 +1,5 @@
 /**
- * «3 Einordnungen»: how many pieces the story page lists under «Zum Thema».
+ * «3 Einordnungen»: how many pieces the story page labels «Einordnung».
  *
  * The pieces that argue, explain or ask about an event are what unbubble most
  * wants a reader to open, so a card says it has them. Plain text in the meta

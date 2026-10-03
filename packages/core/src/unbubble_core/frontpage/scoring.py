@@ -156,7 +156,7 @@ def commentary_lift(summary: RankableStory, settings: Settings) -> float:
     """The factor a story's fit is multiplied by to order its row, 1.0 for none.
 
     A story the story page lists commentary for (`commentary_count`, the
-    pieces under «Zum Thema») is the one unbubble most wants read: the
+    pieces labelled «Einordnung») is the one unbubble most wants read: the
     commentary, analysis and interviews are where newsrooms argue, which is
     the comparison the product exists for (owner, 2026-10-03).
 

@@ -877,7 +877,7 @@ class Settings(BaseSettings):
     frontpage_weight_quality: float = 0.7
     frontpage_weight_reach: float = 0.8
     #: How much higher a story ranks within its section when the story page
-    #: lists commentary under «Zum Thema»: its fit counts as `1 + this` times
+    #: lists commentary labelled «Einordnung»: its fit counts as `1 + this` times
     #: itself for the order of the row, never for which section it is in or
     #: whether it reaches the page (docs/decisions/0029). Zero switches the
     #: lift off.

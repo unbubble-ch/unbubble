@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * « · 3 Einordnungen» after a card's newsroom count: how many pieces the
- * story page lists under «Zum Thema» (`useCommentaryCount`). Renders nothing
+ * story page labels «Einordnung» (`useCommentaryCount`). Renders nothing
  * when there are none.
  *
  * Set in the body-text ink rather than the meta row's grey, so a story that

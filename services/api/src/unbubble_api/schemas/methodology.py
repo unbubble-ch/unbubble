@@ -182,7 +182,7 @@ class FrontpageParameters(DisplaySchema):
     weight_recency: float
     weight_quality: float
     weight_reach: float
-    #: Within a row, a story with commentary under «Zum Thema» counts its fit
+    #: Within a row, a story with commentary labelled «Einordnung» counts its fit
     #: `1 + commentary_lift` times, in `lifted_sections` only
     #: (docs/decisions/0029).
     commentary_lift: float

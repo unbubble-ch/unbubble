@@ -127,7 +127,7 @@ class SectionSpec:
     #: Whether the heading rests on a fög rating, so the UI can say how many
     #: rated newsrooms the claim covers instead of implying completeness.
     rated_claim: bool = False
-    #: Whether a story with commentary under «Zum Thema» moves up this row
+    #: Whether a story with commentary labelled «Einordnung» moves up this row
     #: (`scoring.commentary_lift`, docs/decisions/0029). Off where the row's
     #: order is what the row says. «Neueste» is newest first, and a lifted
     #: older story above a newer one would make the heading false. A region

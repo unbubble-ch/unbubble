@@ -649,7 +649,7 @@ def test_recency_follows_the_coverage_not_the_founding_article() -> None:
 
 
 def test_commentary_lifts_by_presence_not_by_count() -> None:
-    """One piece under «Zum Thema» earns the lift, and ten earn no more.
+    """One piece labelled «Einordnung» earns the lift, and ten earn no more.
 
     The count grows with the story's size, which `reach` already pays for.
     """

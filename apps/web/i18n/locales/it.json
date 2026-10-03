@@ -28,7 +28,7 @@
     "noVerdict": "unbubble non giudica chi abbia ragione. Descriviamo le differenze di racconto.",
     "opinion": "Opinione",
     "paywalled": "Articolo a pagamento",
-    "commentary": "Sul tema",
+    "commentary": "Approfondimento",
     "commentaryHint": "Non un resoconto dell'evento, ma un contributo sul tema: un commento, un'analisi, un'intervista o una spiegazione. Non conta nella copertura dell'evento.",
     "opinionOnTopicHint": "Un pezzo d'opinione: commento, editoriale o rubrica in cui la redazione sostiene una posizione.",
     "publishedBefore": "{date}, prima dei primi articoli",
@@ -39,10 +39,10 @@
     "languageRegions": "Regioni linguistiche",
     "howWeMeasure": "Cosa misura unbubble e cosa fa l'IA",
     "noCoverageHere": "Nessuna copertura in questa regione linguistica.",
-    "ourAssessment": "La nostra analisi",
+    "ourAssessment": "La nostra lettura",
     "limitedAssessment": "Base limitata",
-    "limitedAssessmentPreviewHint": "Questa analisi si basa solo sul titolo e sull’anteprima visibili al pubblico, non sull’articolo completo.",
-    "limitedAssessmentTruncatedHint": "Questa analisi si basa su una parte limitata dell’articolo recuperato.",
+    "limitedAssessmentPreviewHint": "Questa lettura si basa solo sul titolo e sull’anteprima visibili al pubblico, non sull’articolo completo.",
+    "limitedAssessmentTruncatedHint": "Questa lettura si basa su una parte limitata dell’articolo recuperato.",
     "insight": "Cosa salta all'occhio",
     "sortBy": "Ordinato per",
     "alsoPublishedAs": "Lo stesso testo pubblicato anche come",
@@ -58,7 +58,7 @@
     "read": "letto",
     "period": "Periodo",
     "firstReporter": "Prima a riferire",
-    "assessmentUnavailable": "Nessuna analisi",
+    "assessmentUnavailable": "Nessuna lettura",
     "assessmentUnavailableHint": "Questa versione non contiene un'analisi sufficientemente fondata per questo articolo.",
     "share": "Condividi",
     "linkCopied": "Link copiato",
@@ -509,7 +509,7 @@
         "Una storia compare non appena almeno {minNewsrooms} redazioni indipendenti tra loro ne hanno parlato, cioè redazioni di editori diversi. Almeno un articolo deve riferire dell'evento stesso. Un commento, un'analisi o un'intervista contano anche loro, se un modello linguistico conferma che il contributo riguarda proprio quell'evento e non soltanto lo stesso tema. Dei contributi da soli non formano mai una storia. Su ogni storia compaiono entrambi i numeri: «X articoli, Y redazioni».",
         "Due eccezioni abbassano la soglia a {oneSidedMinNewsrooms} redazioni. Primo: tutta la copertura classificata si trova su un solo lato dello spettro. Un tema di cui scrivono solo testate classificate a destra è esattamente il punto cieco per cui unbubble esiste. Non appena ne parla anche il centro, torna a valere la soglia normale. Secondo: una storia è comparsa in una sola regione linguistica.",
         "Una cronaca che nessun altro ha ripreso può comparire come voce isolata. A condizione che provenga da una testata che raramente finisce in un gruppo, che abbia un legame di contenuto con l'attualità e che sia disponibile per intero. Si aggiungono due cautele: aspettiamo di aver visto per una settimana che cosa scrive altrimenti quella testata, e i notiziari che allineano più temi sotto un solo titolo sono esclusi. La WOZ esce una volta alla settimana. Se contasse solo chi ha compagnia, un settimanale non comparirebbe mai qui. I suoi commenti e saggi compaiono accanto alle storie a cui si riferiscono, o in «Opinioni a confronto».",
-        "Commenti, analisi, interviste e approfondimenti non riferiscono di alcun nuovo evento. Per questo non aggiungiamo mai un nuovo contributo di questo tipo a una storia in corso come se fosse una cronaca. Se riguardano un evento che ha la sua storia, vi compaiono sotto «Sul tema», presso la loro redazione e con una lettura propria. Un modello linguistico verifica che il contributo riguardi davvero quell'evento o il suo tema immediato, e non soltanto lo stesso ambito. Altrimenti non vi compare. Lo stesso vale per una cronaca che, secondo questo giudizio, non riferisce un evento proprio ma commenta quello di una storia, come un ritratto o un bilancio pubblicato il giorno di un annuncio di dimissioni. Compare anch'essa «Sul tema» e non come una storia a sé. Il collegamento appare non appena la storia è pubblicata. Una storia mostra al massimo {commentaryPerStory} contributi di questo tipo, e un contributo compare accanto ad al massimo {commentaryStoriesPerArticle} storie, mai accanto a due storie sullo stesso evento. Se è uscito prima che l'evento venisse coperto, ne è indicata la data. Nel testo comparativo questi contributi compaiono come commenti, separati dalle cronache.",
+        "Commenti, analisi, interviste e approfondimenti non riferiscono di alcun nuovo evento. Per questo non aggiungiamo mai un nuovo contributo di questo tipo a una storia in corso come se fosse una cronaca. Se riguardano un evento che ha la sua storia, vi compaiono come «Approfondimento», presso la loro redazione e con una nostra lettura. Un modello linguistico verifica che il contributo riguardi davvero quell'evento o il suo tema immediato, e non soltanto lo stesso ambito. Altrimenti non vi compare. Lo stesso vale per una cronaca che, secondo questo giudizio, non riferisce un evento proprio ma commenta quello di una storia, come un ritratto o un bilancio pubblicato il giorno di un annuncio di dimissioni. Compare anch'essa come «Approfondimento» e non come una storia a sé. Il collegamento appare non appena la storia è pubblicata. Una storia mostra al massimo {commentaryPerStory} contributi di questo tipo, e un contributo compare accanto ad al massimo {commentaryStoriesPerArticle} storie, mai accanto a due storie sullo stesso evento. Se è uscito prima che l'evento venisse coperto, ne è indicata la data. Nel testo comparativo questi contributi compaiono come commenti, separati dalle cronache.",
         "I contributi che restano, che non corrispondono a nessun evento, formano una storia propria appena almeno {debateMinNewsrooms} redazioni hanno scritto sulla stessa domanda entro {debateWindowDays} giorni. Ne bastano due se si trovano su lati diversi della scala misurata, perché è proprio questo contrasto che la rubrica deve mostrare. Lo stesso tema non basta. Un modello linguistico verifica che i contributi prendano posizione nella stessa controversia concreta, la stessa votazione, la stessa decisione o lo stesso conflitto, e non soltanto che parlino dello stesso partito o dello stesso paese. Il testo comparativo confronta allora posizioni e argomenti anziché la rappresentazione di un evento, e in prima pagina queste storie hanno una rubrica propria, «Opinioni a confronto».",
         "Se un articolo sia una cronaca, un contributo di analisi o un contenuto non confrontabile, come una newsletter, un quiz o una ricetta, lo decide un modello linguistico per ogni articolo appena caricato. Legge a questo scopo indirizzo, titolo, sommario e, dove possiamo leggerlo, l'inizio del testo. Ciò che non si confronta con nulla non compare da nessuna parte. L'etichetta «Opinione» è un secondo giudizio sullo stesso articolo. Se l'analisi approfondita per il testo comparativo ha letto l'intero testo, vale il suo giudizio. «Opinione» compare solo su un contributo di analisi che sostiene una posizione, mai su una cronaca. La recensione di un film, di un libro o di un ristorante non è un'opinione in questo senso. Valuta un'opera e non prende posizione su una questione pubblica."
       ],
@@ -520,7 +520,7 @@
       "p": [
         "Primo passo: un modello di IA legge ogni articolo della storia singolarmente, nella sua lingua originale, e annota in una forma fissa ciò che vi è scritto. Messaggi chiave, inquadramento, tono, scelta delle parole, omissioni, al massimo una citazione letterale, oltre al titolo tradotto nelle altre due lingue nazionali. Un secondo passaggio annota i punti in cui si manifesta il punto di vista dell'articolo, per esempio nella scelta delle parole, delle voci citate o nel grado di certezza delle affermazioni.",
         "Secondo passo: un altro modello di IA riceve tutte queste note insieme, inalterate nelle loro lingue, oltre alle classificazioni delle testate. Da qui scrive il confronto tre volte: in tedesco, in francese, in italiano, ogni volta a partire dallo stesso materiale. Scrivere un'unica versione e poi tradurla distruggerebbe le sfumature di cui si tratta qui.",
-        "Il testo segue una struttura fissa. «Di cosa si tratta» raccoglie ciò che tutte le fonti riportano in comune. «Cosa salta all'occhio» indica le differenze di contenuto, di tono e ciò che resta taciuto. «Cosa manca» indica lo schieramento o la regione da cui non è arrivato nulla. Accanto a ogni articolo compare inoltre «La nostra analisi», da due a quattro frasi che una chiamata a parte scrive solo dalle osservazioni su quell'unico articolo.",
+        "Il testo segue una struttura fissa. «Di cosa si tratta» raccoglie ciò che tutte le fonti riportano in comune. «Cosa salta all'occhio» indica le differenze di contenuto, di tono e ciò che resta taciuto. «Cosa manca» indica lo schieramento o la regione da cui non è arrivato nulla. Accanto a ogni articolo compare inoltre «La nostra lettura», da due a quattro frasi che una chiamata a parte scrive solo dalle osservazioni su quell'unico articolo.",
         "Prima della pubblicazione, ogni versione passa attraverso una serie di controlli meccanici. Ogni testata citata deve essere effettivamente presente nella storia. Ogni citazione deve trovarsi parola per parola nelle note della testata citata, non superare {quoteMaxWords} parole e non spostarsi da una redazione all'altra. Il testo deve essere nella lingua richiesta. Ogni lacuna dichiarata viene confrontata con la copertura effettiva.",
         "Se un controllo fallisce, il modello riscrive. Se fallisce di nuovo, il testo viene scartato. Negli ultimi {guardrailDays} giorni questi controlli hanno esaminato {guardrailChecked} versioni e ne hanno respinte {guardrailFailures}.",
         "{review}",
@@ -535,7 +535,7 @@
         "La prima pagina mostra al massimo {storyCap} storie.",
         "Una storia può comparire in prima pagina finché se ne parla. Si contano {maxAgeHours} ore dal momento in cui almeno {minNewsrooms} redazioni diverse ne hanno scritto per l'ultima volta. Un singolo articolo in ritardo non prolunga questo termine. Se quel momento è successivo al primo articolo, sulla scheda compare «aggiornato … fa» invece dell'età del primo articolo.",
         "Ogni storia compare una volta, nella rubrica a cui appartiene. Le rubriche sono le stesse ogni giorno. I punti ciechi, le voci isolate e le opinioni a confronto mantengono il loro posto, se necessario con storie più vecchie, perché un punto cieco non smette di esserlo dopo una settimana.",
-        "Quali storie arrivano in pagina dipende da tre cose: quanto è fresca la copertura, come giudicano gli studi sulla qualità la migliore testata che ne ha scritto e quante redazioni ne hanno scritto. Perché non siano le testate con più articoli a riempire la pagina, attingiamo a turno a storie con una copertura politica diversa: da sinistra e da destra, solo da sinistra, solo da destra, solo dal centro e così via. Le storie a cui sono collegati contributi di analisi («Sul tema») salgono un po' nella loro rubrica, e la loro scheda mostra quanti sono. Fanno eccezione «Le ultime», dove conta solo l'ora, e le tre rubriche per regione linguistica, dove conta quanto una regione ha contribuito alla copertura. Quando alcune storie sono quasi alla pari, decide un piccolo valore casuale quale arriva in pagina. Cambia una volta al giorno, quindi la pagina resta la stessa durante la giornata. Nulla è personalizzato, la pagina è uguale per tutti.",
+        "Quali storie arrivano in pagina dipende da tre cose: quanto è fresca la copertura, come giudicano gli studi sulla qualità la migliore testata che ne ha scritto e quante redazioni ne hanno scritto. Perché non siano le testate con più articoli a riempire la pagina, attingiamo a turno a storie con una copertura politica diversa: da sinistra e da destra, solo da sinistra, solo da destra, solo dal centro e così via. Le storie a cui sono collegati approfondimenti salgono un po' nella loro rubrica, e la loro scheda mostra quanti sono. Fanno eccezione «Le ultime», dove conta solo l'ora, e le tre rubriche per regione linguistica, dove conta quanto una regione ha contribuito alla copertura. Quando alcune storie sono quasi alla pari, decide un piccolo valore casuale quale arriva in pagina. Cambia una volta al giorno, quindi la pagina resta la stessa durante la giornata. Nulla è personalizzato, la pagina è uguale per tutti.",
         "La piccola mappa accanto alle storie mostra da quali regioni linguistiche si è parlato. Chiaro significa: nessuna copertura. Più è scuro, più redazioni della regione ne hanno parlato. Ogni cantone è assegnato alla lingua della sua maggioranza."
       ]
     },
@@ -615,7 +615,7 @@
         "relevanceReachValue": "fino a {reachFull} redazioni",
         "sections": "Rubriche",
         "sectionsValue": "{sectionCount} rubriche fisse, almeno {blindSpotFloor} storie per punto cieco",
-        "commentary": "Contributi «Sul tema»",
+        "commentary": "Approfondimenti",
         "commentaryValue": "contributi di analisi da una vicinanza tematica di {commentaryTopicMin}, e cronache che il modello linguistico classifica come commento; al massimo {commentaryPerStory} per storia e {commentaryStoriesPerArticle} storie per contributo, entro {commentaryWindowDays} giorni intorno agli articoli",
         "revision": "Revisione prima della sottoposizione",
         "revisionValue": "al massimo {revisionRounds} giri, solo le frasi contestate",
@@ -684,7 +684,7 @@
     "mark": "IA",
     "markHint": {
       "text": "Questo testo è stato scritto da un modello linguistico. Sulla nostra pagina IA spieghiamo come.",
-      "assessment": "Questa analisi è stata scritta da un modello linguistico. Sulla nostra pagina IA spieghiamo come."
+      "assessment": "Questa lettura è stata scritta da un modello linguistico. Sulla nostra pagina IA spieghiamo come."
     },
     "eyebrow": "unbubble.ch · IA",
     "title": "Che cosa scrive qui una macchina",
@@ -715,12 +715,12 @@
       "rows": [
         {
           "what": "Il genere di un articolo e l'etichetta «Opinione».",
-          "who": "Il modello linguistico riceve il nome della redazione, l'indirizzo, il titolo, l'occhiello e, dove possiamo leggerlo, l'inizio del testo di un singolo articolo. Ne ricava a quale di tre generi appartiene. Una cronaca riferisce di un evento. Un testo di analisi commenta, analizza o spiega, come un commento, un'analisi, un'intervista o un approfondimento. Il resto non si confronta con nulla, come una newsletter, un quiz o una guida pratica. Questa classificazione decide dove va un articolo. Solo una cronaca può fondare una storia, un testo di analisi appare «Sul tema» accanto a una storia o in «Opinioni a confronto», e il resto non appare da nessuna parte. Una seconda chiamata, con nome della redazione, titolo, occhiello e inizio del testo, decide se l'articolo sostiene una posizione. La recensione di un film, di un libro o di un ristorante non ne fa parte. Se l'analisi per il testo di confronto legge poi l'intero articolo, vale il suo giudizio. «Opinione» compare solo su un testo di analisi che sostiene una posizione.",
+          "who": "Il modello linguistico riceve il nome della redazione, l'indirizzo, il titolo, l'occhiello e, dove possiamo leggerlo, l'inizio del testo di un singolo articolo. Ne ricava a quale di tre generi appartiene. Una cronaca riferisce di un evento. Un testo di analisi commenta, analizza o spiega, come un commento, un'analisi, un'intervista o un approfondimento. Il resto non si confronta con nulla, come una newsletter, un quiz o una guida pratica. Questa classificazione decide dove va un articolo. Solo una cronaca può fondare una storia, un testo di analisi appare come «Approfondimento» accanto a una storia o in «Opinioni a confronto», e il resto non appare da nessuna parte. Una seconda chiamata, con nome della redazione, titolo, occhiello e inizio del testo, decide se l'articolo sostiene una posizione. La recensione di un film, di un libro o di un ristorante non ne fa parte. Se l'analisi per il testo di confronto legge poi l'intero articolo, vale il suo giudizio. «Opinione» compare solo su un testo di analisi che sostiene una posizione.",
           "group": "ingest"
         },
         {
           "what": "Quali articoli appartengono a una storia.",
-          "who": "Un primo modello converte titolo, occhiello e inizio del testo di un articolo in una sequenza di numeri, con cui si trovano articoli simili oltre i confini linguistici. Un secondo valuta gli articoli a coppie e restituisce un numero che dice quanto riguardano lo stesso evento. Questi due si limitano a proporre. A decidere è poi il modello linguistico, che legge titoli e occhielli. Prima che nasca una storia, verifica che tutti gli articoli del gruppo riferiscano dello stesso evento e separa gli altri. Per una nuova cronaca destinata a una storia in corso, decide se riferisce dello stesso evento, ne annuncia uno nuovo, lo commenta o parla d'altro. Solo nel primo caso viene aggiunta. Ciò che classifica come commento compare «Sul tema». Quando una nuova storia inizia con una cronaca che ha classificato come nuovo evento rispetto a una storia precedente, la pagina della storia rimanda a quest'ultima sotto «Gli antefatti». Per i commenti senza un evento proprio, verifica che prendano posizione nella stessa controversia prima che formino insieme una storia in «Opinioni a confronto». Nessuno di questi modelli scrive testo che compare sul sito.",
+          "who": "Un primo modello converte titolo, occhiello e inizio del testo di un articolo in una sequenza di numeri, con cui si trovano articoli simili oltre i confini linguistici. Un secondo valuta gli articoli a coppie e restituisce un numero che dice quanto riguardano lo stesso evento. Questi due si limitano a proporre. A decidere è poi il modello linguistico, che legge titoli e occhielli. Prima che nasca una storia, verifica che tutti gli articoli del gruppo riferiscano dello stesso evento e separa gli altri. Per una nuova cronaca destinata a una storia in corso, decide se riferisce dello stesso evento, ne annuncia uno nuovo, lo commenta o parla d'altro. Solo nel primo caso viene aggiunta. Ciò che classifica come commento compare come «Approfondimento». Quando una nuova storia inizia con una cronaca che ha classificato come nuovo evento rispetto a una storia precedente, la pagina della storia rimanda a quest'ultima sotto «Gli antefatti». Per i commenti senza un evento proprio, verifica che prendano posizione nella stessa controversia prima che formino insieme una storia in «Opinioni a confronto». Nessuno di questi modelli scrive testo che compare sul sito.",
           "group": "cluster"
         },
         {
@@ -754,12 +754,12 @@
           "group": "write"
         },
         {
-          "what": "«La nostra analisi» accanto a ogni articolo.",
+          "what": "«La nostra lettura» accanto a ogni articolo.",
           "who": "Un primo modello linguistico riceve il testo di un singolo articolo e annota i passaggi in cui emerge il suo punto di vista. Un secondo riceve queste annotazioni, il titolo dell'articolo e i dati di proprietà della redazione, e ne scrive da due a quattro frasi. Gli altri articoli della storia non li riceve per questo.",
           "group": "write"
         },
         {
-          "what": "La citazione in «La nostra analisi».",
+          "what": "La citazione in «La nostra lettura».",
           "who": "Negli appunti di lettura di ogni articolo c'è una frase che il modello linguistico ha ripreso alla lettera dal testo, lunga al massimo {quoteMaxWords} parole e verificata dal programma contro quell'articolo. Nella versione attualmente online le analisi non usano questa frase, quindi non compare alcuna citazione. Singole parole di un articolo possono invece comparire tra virgolette, per esempio «schön» (bello), con la traduzione tra parentesi. Il programma verifica anche queste parole nel testo dell'articolo prima che compaiano.",
           "group": "write"
         },
@@ -914,7 +914,7 @@
         },
         "confirm_attachment": {
           "title": "Il nuovo articolo ne fa parte",
-          "desc": "Verifica se un nuovo articolo riferisce dello stesso evento della storia, annuncia un nuovo evento, lo commenta o tratta d'altro. Si aggiungono solo gli articoli sullo stesso evento. Lo stesso giudizio decide che cosa compare «Sul tema» e quale storia precedente figura tra «Gli antefatti» di una nuova."
+          "desc": "Verifica se un nuovo articolo riferisce dello stesso evento della storia, annuncia un nuovo evento, lo commenta o tratta d'altro. Si aggiungono solo gli articoli sullo stesso evento. Lo stesso giudizio decide che cosa compare come «Approfondimento» e quale storia precedente figura tra «Gli antefatti» di una nuova."
         },
         "confirm_debate": {
           "title": "Discutono della stessa domanda",

@@ -231,7 +231,7 @@ def assemble(
     )
 
     # Last, and only an order: within a row, a story whose page lists
-    # commentary under «Zum Thema» counts its fit `1 + frontpage_commentary_lift`
+    # commentary labelled «Einordnung» counts its fit `1 + frontpage_commentary_lift`
     # times. Which section it is in and whether it reached the page are
     # decided above and do not move (docs/decisions/0029).
     placed = lift(

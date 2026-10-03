@@ -5,7 +5,7 @@ import type { ResolvedCard } from '../../shared/domain/story'
 import StoryTile from '../../app/components/home/StoryTile.vue'
 
 /**
- * The «Zum Thema» count in a card's meta row: a plain count beside the
+ * The «Einordnung» count in a card's meta row: a plain count beside the
  * newsroom count when the story page lists any, and nothing when it lists
  * none, because «0 Einordnungen» on most cards would be noise.
  */
@@ -34,7 +34,7 @@ function card(over: Partial<ResolvedCard> = {}): ResolvedCard {
 }
 
 describe('StoryTile', () => {
-  it('names the pieces under «Zum Thema» beside the newsroom count', async () => {
+  it('names the pieces labelled «Einordnung» beside the newsroom count', async () => {
     const wrapper = await mountSuspended(StoryTile, { props: { story: card({ commentary_count: 3 }) } })
     expect(wrapper.text()).toContain('3 Redaktionen · 3 Einordnungen')
   })

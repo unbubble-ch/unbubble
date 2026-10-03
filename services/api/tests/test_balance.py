@@ -313,7 +313,7 @@ def _commented(*commentary: object) -> _Story:
 
 
 def test_the_card_counts_the_commentary_the_story_page_lists() -> None:
-    """«3 Einordnungen» on the card is the length of «Zum Thema» on the page.
+    """«3 Einordnungen» on the card is the number of pieces labelled «Einordnung» on the page.
 
     Both read `queries.released_sources`, so a perspective and a report check
     B placed as commentary count, and the reporting members do not: they are
@@ -336,7 +336,7 @@ def test_a_piece_reclassified_as_discard_leaves_the_page_and_the_count() -> None
     """The snapshot froze the link while the piece was a perspective.
 
     A kind read again later can make it a discard. Read through the same rule
-    as the snapshot, it drops from «Zum Thema», from the card's count and from
+    as the snapshot, it drops from the page, from the card's count and from
     the coverage picture at once, instead of waiting for the next release.
     """
     bundle = make_article(make_outlet("weltwoche", lean=60.0))
