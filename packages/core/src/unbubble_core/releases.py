@@ -190,7 +190,7 @@ def release_story(
     return release
 
 
-def published_stories() -> Select[tuple[Story]]:
+def published_stories() -> Select[Story]:
     """Stories whose last complete, immutable release readers may observe.
 
     The join is the guarantee, not the status filter: publication moves one

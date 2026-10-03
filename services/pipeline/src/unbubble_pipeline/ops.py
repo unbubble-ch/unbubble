@@ -154,8 +154,8 @@ def merge_candidates(min_shared_ratio: float = 0.5) -> int:
         ratio = n / min(len(members[older]), len(members[newer]))
         if ratio >= min_shared_ratio:
             rows.append((ratio, n, slugs[newer][0], slugs[older][0]))
-    for ratio, n, newer, older in sorted(rows, reverse=True):
-        print(f"  {ratio:4.0%}  {n:3d} shared   merge {newer} {older}")
+    for ratio, n, newer_slug, older_slug in sorted(rows, reverse=True):
+        print(f"  {ratio:4.0%}  {n:3d} shared   merge {newer_slug} {older_slug}")
     print(
         f"{len(rows)} pair(s) of live stories share at least {min_shared_ratio:.0%} of the smaller"
     )

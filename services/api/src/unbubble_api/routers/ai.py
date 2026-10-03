@@ -106,15 +106,22 @@ def get_ai_report(
     window_days: Annotated[int, Query(ge=1, le=365)] = DEFAULT_WINDOW_DAYS,
 ) -> AiReport:
     since = datetime.now(UTC) - timedelta(days=window_days)
-    calls, prompt_tokens, cached_tokens, completion_tokens, cost = db.execute(
+    calls, prompt_sum, cached_sum, completion_sum, cost_sum = db.execute(
         select(
             func.count(),
-            func.coalesce(func.sum(LlmCall.prompt_tokens), 0),
-            func.coalesce(func.sum(LlmCall.cached_prompt_tokens), 0),
-            func.coalesce(func.sum(LlmCall.completion_tokens), 0),
-            func.coalesce(func.sum(LlmCall.cost_usd), 0.0),
+            func.sum(LlmCall.prompt_tokens),
+            func.sum(LlmCall.cached_prompt_tokens),
+            func.sum(LlmCall.completion_tokens),
+            func.sum(LlmCall.cost_usd),
         ).where(LlmCall.created_at >= since)
     ).one()
+    # SUM over a window without a call is NULL. Turning that into zero here
+    # rather than in SQL keeps the nullability visible to the type checker,
+    # which cannot see that COALESCE(..., 0) is never NULL.
+    prompt_tokens = prompt_sum or 0
+    cached_tokens = cached_sum or 0
+    completion_tokens = completion_sum or 0
+    cost = cost_sum or 0.0
 
     outlets_active = db.scalar(
         select(func.count()).select_from(Outlet).where(Outlet.active.is_(True))
@@ -138,9 +145,9 @@ def get_ai_report(
     )
 
     estimate = footprint.estimate(
-        prompt_tokens=int(prompt_tokens),
-        cached_prompt_tokens=int(cached_tokens),
-        completion_tokens=int(completion_tokens),
+        prompt_tokens=prompt_tokens,
+        cached_prompt_tokens=cached_tokens,
+        completion_tokens=completion_tokens,
     )
 
     return AiReport(
@@ -153,15 +160,15 @@ def get_ai_report(
         models=_models(settings),
         usage=TokenUsage(
             window_days=window_days,
-            calls=int(calls),
-            prompt_tokens=int(prompt_tokens),
-            cached_prompt_tokens=int(cached_tokens),
-            completion_tokens=int(completion_tokens),
+            calls=calls,
+            prompt_tokens=prompt_tokens,
+            cached_prompt_tokens=cached_tokens,
+            completion_tokens=completion_tokens,
         ),
         cost=CostComparison(
-            paid_usd=round(float(cost), 2),
+            paid_usd=round(cost, 2),
             alternative_model=pricing.COMPARISON_MODEL,
-            alternative_chf=round(pricing.flat_cost(int(prompt_tokens), int(completion_tokens)), 2),
+            alternative_chf=round(pricing.flat_cost(prompt_tokens, completion_tokens), 2),
             alternative_input_rate_chf=pricing.COMPARISON_RATES_CHF[0],
             alternative_output_rate_chf=pricing.COMPARISON_RATES_CHF[1],
         ),

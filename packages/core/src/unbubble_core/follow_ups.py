@@ -166,7 +166,9 @@ def reported_at(session: Session, story_ids: Iterable[uuid.UUID]) -> dict[uuid.U
         )
     )
     for story_id, published in rows:
-        dates.setdefault(story_id, []).append(published)
+        # Never None after the filter above; the check narrows the column's type.
+        if published is not None:
+            dates.setdefault(story_id, []).append(published)
     return {story_id: sorted(found)[(len(found) - 1) // 2] for story_id, found in dates.items()}
 
 

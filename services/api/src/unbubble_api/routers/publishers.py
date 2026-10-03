@@ -77,7 +77,7 @@ def _detail(
     )
 
 
-def _loaded() -> Select[tuple[Owner]]:
+def _loaded() -> Select[Owner]:
     """The eager-load chain every publisher query needs.
 
     Owner -> newsrooms -> outlets -> ratings, in one statement: a profile page

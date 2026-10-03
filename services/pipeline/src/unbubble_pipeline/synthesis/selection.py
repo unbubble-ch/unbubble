@@ -76,7 +76,9 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
         .group_by(per_language.c.story_id)
         .having(func.max(per_language.c.attempts) >= MAX_REJECTED_ATTEMPTS)
     )
-    exhausted_ids = set(session.scalars(exhausted))
+    # Annotated because a subquery's columns are untyped, so mypy cannot infer
+    # the element type from the select.
+    exhausted_ids: set[uuid.UUID] = set(session.scalars(exhausted))
     delivered_ids = set(session.scalars(delivered))
     # At least two extracted outlets, *or* a story the gate deliberately promoted
     # on one newsroom. The two-outlet floor exists so a batch is not spent on

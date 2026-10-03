@@ -365,14 +365,16 @@ def _model_calls(session: Session, since: datetime) -> list[str]:
         .select_from(LlmCall)
         .where(LlmCall.created_at >= since, LlmCall.ok.is_(True), LlmCall.cost_usd.is_(None))
     )
+    # Both sums are NULL over a window without a call, and the cached one is
+    # NULL too when only providers that report no cache figure were called.
     cached, prompted = session.execute(
         select(
-            func.coalesce(func.sum(LlmCall.cached_prompt_tokens), 0),
-            func.coalesce(func.sum(LlmCall.prompt_tokens), 0),
+            func.sum(LlmCall.cached_prompt_tokens),
+            func.sum(LlmCall.prompt_tokens),
         ).where(LlmCall.created_at >= since, LlmCall.ok.is_(True))
     ).one()
     if prompted:
-        print(f"\n  prompt cache hits: {cached / prompted:.0%} of {prompted} prompt tokens")
+        print(f"\n  prompt cache hits: {(cached or 0) / prompted:.0%} of {prompted} prompt tokens")
     print(f"\n  spend in window: USD {total_cost:.2f}", end="")
     print(f"   (projected USD {total_cost * 30.4:.0f}/month)" if total_cost else "")
     if unpriced:

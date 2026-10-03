@@ -20,7 +20,9 @@ causes.
 from __future__ import annotations
 
 import sys
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import Float, cast, func, select
 from sqlalchemy.orm import Session
@@ -70,7 +72,9 @@ def _acceptance(session: Session, since: datetime) -> None:
 def _guardrails(session: Session, since: datetime) -> None:
     _rule("guardrail failures, ranked (what to fix next)")
     counts: dict[tuple[str, str], int] = {}
-    reports = session.scalars(
+    # Annotated because `Any` inside the JSON column's type makes mypy give up
+    # on choosing a `select()` overload, and the result would be inferred empty.
+    reports: Sequence[dict[str, Any] | None] = session.scalars(
         select(Synthesis.validation_report).where(
             Synthesis.created_at >= since, Synthesis.validation_report.isnot(None)
         )

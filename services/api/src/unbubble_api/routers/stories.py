@@ -152,7 +152,7 @@ def related_fields(db: DbSession, story_id: uuid.UUID, language: Language) -> di
     if not ids:
         return {}
     headlines = published_headlines(db, ids, language)
-    slugs = dict(db.execute(select(Story.id, Story.slug).where(Story.id.in_(ids))).tuples().all())
+    slugs = dict(db.execute(select(Story.id, Story.slug).where(Story.id.in_(ids))).all())
     dates = reported_at(db, ids)
 
     def named(story: uuid.UUID) -> RelatedStory | None:

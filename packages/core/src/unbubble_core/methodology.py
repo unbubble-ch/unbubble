@@ -18,6 +18,7 @@ never an article's text.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -185,16 +186,14 @@ def _corpus(db: Session, now: datetime) -> CorpusStats:
         .where(Article.fetched_at >= now - timedelta(hours=24))
     )
 
-    story_rows: dict[StoryStatus, int] = {}
-    for status, count in db.execute(select(Story.status, func.count()).group_by(Story.status)):
-        story_rows[status] = count
+    story_rows: dict[StoryStatus, int] = dict(
+        db.execute(select(Story.status, func.count()).group_by(Story.status)).all()
+    )
     served = db.scalar(select(func.count()).select_from(published_stories().subquery())) or 0
 
-    synthesis_rows: dict[SynthesisStatus, int] = {}
-    for status, count in db.execute(
-        select(Synthesis.status, func.count()).group_by(Synthesis.status)
-    ):
-        synthesis_rows[status] = count
+    synthesis_rows: dict[SynthesisStatus, int] = dict(
+        db.execute(select(Synthesis.status, func.count()).group_by(Synthesis.status)).all()
+    )
 
     return CorpusStats(
         outlets=SourceStats(
@@ -231,7 +230,9 @@ def compute_figures(
     now = now or datetime.now(UTC)
     since = now - timedelta(days=window_days)
 
-    reports = list(
+    # Annotated because `Any` inside the JSON column's type makes mypy give up
+    # on choosing a `select()` overload, and the result would be inferred empty.
+    reports: list[dict[str, Any] | None] = list(
         db.scalars(
             select(Synthesis.validation_report).where(
                 Synthesis.created_at >= since, Synthesis.validation_report.isnot(None)
@@ -249,7 +250,7 @@ def compute_figures(
         .where(SynthesisReview.reviewer.like("llm:%"), SynthesisReview.created_at >= since)
         .group_by(SynthesisReview.verdict)
     ).all()
-    triage = build_triage_stats([tuple(row) for row in triage_rows], window_days=window_days)
+    triage = build_triage_stats(list(triage_rows), window_days=window_days)
 
     cost_rows = db.execute(
         select(
@@ -264,7 +265,7 @@ def compute_figures(
         .group_by(LlmCall.purpose)
     ).all()
     cost = build_cost_stats(
-        [tuple(row) for row in cost_rows],
+        list(cost_rows),
         window_days=window_days,
         spend_today_usd=spend_today(db),
         daily_cap_usd=daily_cap_usd,

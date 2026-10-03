@@ -137,7 +137,7 @@ def find_links(session: Session, foundings: Iterable[Founding]) -> list[Link]:
                 Story.id.in_(earlier_ids), Story.status != StoryStatus.RETRACTED
             )
         )
-        created = dict(rows.tuples().all())
+        created = dict(rows.all())
     by_article: dict[uuid.UUID, list[Verdict]] = {}
     for verdict in verdicts:
         by_article.setdefault(verdict.article_id, []).append(verdict)

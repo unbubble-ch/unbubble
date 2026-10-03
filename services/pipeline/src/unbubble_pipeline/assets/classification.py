@@ -95,7 +95,7 @@ def kind_totals(session: Session) -> dict[ArticleKind | None, int]:
     `classify_kind` on its first production run after the stage-2 deploy,
     and with it every story founded in that run.
     """
-    rows = session.execute(select(Article.kind, func.count()).group_by(Article.kind)).tuples()
+    rows = session.execute(select(Article.kind, func.count()).group_by(Article.kind))
     return dict(rows.all())
 
 
