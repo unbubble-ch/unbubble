@@ -11,6 +11,12 @@ storage:
       db_name:
         env: DAGSTER_POSTGRES_DB
       port: 5432
+      # Dagster's run storage was written against psycopg2. SQLAlchemy 2.1
+      # resolves a bare `postgresql://` to psycopg 3, which binds parameters on
+      # the server, and Postgres rejects the bound `NOTIFY run_events, $1` that
+      # every run event issues: the daemon then launches nothing. Naming the
+      # driver keeps the storage on the one it was built for.
+      scheme: postgresql+psycopg2
 
 run_launcher:
   # Each run in its own container, launched by the daemon through the Docker
