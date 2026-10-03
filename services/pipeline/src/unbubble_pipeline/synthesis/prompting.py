@@ -19,13 +19,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
-from unbubble_core.enums import AnalysisScope, Language, RatingDimension
+from unbubble_core.enums import AnalysisScope, Language, RatingDimension, StoryKind
 from unbubble_core.llm.guardrails.terms import term_key
-from unbubble_core.llm.prompts import xml_element, xml_text
+from unbubble_core.llm.prompts import Xml, xml_element, xml_join
 from unbubble_core.models import Outlet, Story
-from unbubble_core.ratings import bucket_of
-from unbubble_core.sources import is_confirmed_commentary, newsrooms_by_language
-from unbubble_pipeline.synthesis.framing_inputs import profile_for, stable
+from unbubble_core.ratings import bucket_of, is_editorial
+from unbubble_core.sources import is_confirmed_commentary, mastheads_by_language
+from unbubble_pipeline.synthesis.framing_inputs import OWNER_KEYS, profile_for, stable
 
 log = structlog.get_logger(__name__)
 
@@ -64,6 +64,14 @@ BUCKET_LABELS = {
 REGION_LABELS = REGION_NAMES
 UNRATED_LABEL = "nicht eingestuft / non classé / non classificato"
 
+#: Who placed an outlet on its side, as the `basis` the prompts are told about.
+#: The difference is the one docs/product.md 1.3 turns on: a study measured
+#: one, unbubble classified the other, and a text that calls the second
+#: "measured" says in our voice what no study said.
+MEASURED = "measured"
+CLASSIFIED = "unbubble_classification"
+UNRATED = "unrated"
+
 
 def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[str, str]] | None:
     """The frozen input snapshot, plus per-outlet source text for validation.
@@ -91,7 +99,12 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
     # answer "how many newsrooms reported this event" and a commentary did not.
     # The entry carries `is_commentary` so the prompt can say so plainly rather
     # than presenting an argument as a report.
-    members = [(m.article, False) for m in story.story_articles]
+    #
+    # A debate holds opinion pieces and nothing else (docs/decisions/0012), so
+    # its members are argued positions, not reports of an event; calling them
+    # reports put «Der Bericht» on cards about commentaries.
+    debate = story.kind == StoryKind.DEBATE
+    members = [(m.article, debate) for m in story.story_articles]
     members += [
         (link.article, True) for link in story.commentary if is_confirmed_commentary(link.article)
     ]
@@ -117,12 +130,13 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
                     article.published_at.isoformat() if article.published_at else None
                 ),
                 "extraction": article.extraction,
-                "profile": profile_for(article.outlet, settings),
+                "profile": profile_for(article.outlet),
                 "ratings": [
                     {
                         "dimension": rating.dimension.value,
                         "value": rating.value,
                         "scale": rating.scale,
+                        "basis": CLASSIFIED if is_editorial(rating) else MEASURED,
                         "citation": rating.source_citation,
                     }
                     for rating in article.outlet.ratings
@@ -202,7 +216,7 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
     return {"story_slug": story.slug, "outlets": per_outlet}, quotable
 
 
-def render_extracts(snapshot: dict[str, Any]) -> str:
+def render_extracts(snapshot: dict[str, Any]) -> Xml:
     """Every article's block inside one `<sources>` element, numbered, grouped by newsroom.
 
     The index is for the model's bookkeeping only; the slug is what every
@@ -216,7 +230,7 @@ def render_extracts(snapshot: dict[str, Any]) -> str:
     unchanged, so every check keyed on a slug reads them as before, and a
     snapshot frozen by older code renders the same way for the reviewer.
     """
-    groups: list[str] = []
+    groups: list[Xml] = []
     index = 0
     for slug, entries in snapshot["outlets"].items():
         blocks = []
@@ -228,7 +242,7 @@ def render_extracts(snapshot: dict[str, Any]) -> str:
         groups.append(
             xml_element(
                 "newsroom",
-                "\n\n".join(blocks),
+                xml_join(blocks, "\n\n"),
                 name=first.get("newsroom") or first.get("outlet_name") or slug,
                 outlet=first.get("outlet_name") or slug,
                 slug=slug,
@@ -236,14 +250,59 @@ def render_extracts(snapshot: dict[str, Any]) -> str:
                 commentaries=commentaries,
             )
         )
-    return xml_element("sources", "\n\n".join(groups))
+    return xml_element("sources", xml_join(groups, "\n\n"))
 
 
-def _lines(tag: str, items: list[Any], child: str) -> str:
-    return xml_element(tag, "\n".join(xml_element(child, xml_text(item)) for item in items))
+def _lines(tag: str, items: list[Any], child: str) -> Xml:
+    return xml_element(tag, xml_join(xml_element(child, str(item)) for item in items))
 
 
-def extract_block(slug: str, entry: dict[str, Any], *, index: int | None = None) -> str:
+def position_basis(entry: dict[str, Any]) -> str:
+    """Who placed this outlet on its side: a study, unbubble, or nobody.
+
+    Read from the rating the snapshot froze. A snapshot frozen before the
+    basis was recorded still carries the value, and unbubble's own
+    classification is the rating without one (`ratings.is_editorial`).
+    """
+    ratings = entry.get("ratings") or []
+    if not ratings:
+        return UNRATED
+    rating = ratings[0]
+    if "basis" in rating:
+        return str(rating["basis"])
+    return CLASSIFIED if rating.get("value") is None else MEASURED
+
+
+def outlet_context(entry: dict[str, Any]) -> str:
+    """The newsroom's context as the writer reads it: name, position, ownership.
+
+    Only what the prompts describe. The profile used to be dumped whole, and
+    it carried every rating's citation with the operator's note on how the
+    rating was reached, and an English `measured_position` that called
+    unbubble's own classification a measurement. The position comes from the
+    same rating `<position>` is rendered from, so the two cannot disagree.
+    """
+    profile = entry.get("profile") or {}
+    basis = position_basis(entry)
+    ratings = entry.get("ratings") or []
+    study = ((ratings[0].get("citation") or {}).get("study")) if ratings else None
+    # `ownership` is the key snapshots frozen before this function used.
+    owner = profile.get("owner", profile.get("ownership"))
+    if isinstance(owner, dict) and "status" not in owner:
+        owner = {key: owner[key] for key in OWNER_KEYS if owner.get(key)}
+    else:
+        owner = None
+    context: dict[str, Any] = {
+        "outlet": entry.get("outlet_name") or profile.get("outlet"),
+        "position": entry.get("lean_bucket") if basis != UNRATED else None,
+        "position_basis": basis,
+        "position_source": study if basis == MEASURED else None,
+        "owner": owner or "not sourced",
+    }
+    return stable({key: value for key, value in context.items() if value is not None})
+
+
+def extract_block(slug: str, entry: dict[str, Any], *, index: int | None = None) -> Xml:
     """One article's `<source>` element, as the model sees it.
 
     What is ours and what is the newsroom's is carried by the markup, not by
@@ -266,41 +325,43 @@ def extract_block(slug: str, entry: dict[str, Any], *, index: int | None = None)
     # next to it. Nothing downstream needs the figure: the prose is supposed to
     # say "rechts eingestufte", never "+56", and the page carries the exact
     # value with its citation in the badge tooltip.
+    basis = position_basis(entry)
     if rated:
         label = BUCKET_LABELS.get(bucket or "", UNRATED_LABEL)
         # Spelled as a prohibition as well as a fact, because the failure was
         # never ignorance of the label -- it was a paragraph that grouped this
         # newsroom with the wrong side two hundred tokens later.
+        rule = f"Never place this newsroom on any side other than: {label}."
+        if basis == CLASSIFIED:
+            # No study measured this title, and the seeds' "study" for it is
+            # unbubble's own name. Shown as `study=`, it read to the model as a
+            # measurement.
+            rule += " No study measured it: never call this position measured."
         position = xml_element(
             "position",
-            xml_text(label),
-            study=citation.get("study", "fög"),
-            rule=f"Never place this newsroom on any side other than: {label}",
+            label,
+            basis=basis,
+            study=citation.get("study", "fög") if basis == MEASURED else None,
+            rule=rule,
         )
     else:
-        position = xml_element("position", UNRATED_LABEL, study="not measured by the study")
+        position = xml_element("position", UNRATED_LABEL, basis=UNRATED)
 
-    parts = [position, xml_element("headline", xml_text(entry["title"]))]
+    parts = [position, xml_element("headline", entry["title"])]
     # What the analysis could read. A teaser or truncated body bounds every
     # claim about what the article leaves out, and the prompts say so once
     # rather than in every block.
-    basis = extraction.get("input") or {}
-    parts.append(
-        xml_element(
-            "analysis_basis",
-            scope=basis.get("scope", "unknown"),
-            chars=basis.get("chars"),
-        )
-    )
-    parts.append(xml_element("frame", xml_text(extraction.get("frame") or "")))
-    parts.append(xml_element("tone", xml_text(extraction.get("tone") or "")))
+    read = extraction.get("input") or {}
+    parts.append(xml_element("analysis_basis", scope=read.get("scope", "unknown")))
+    parts.append(xml_element("frame", extraction.get("frame") or ""))
+    parts.append(xml_element("tone", extraction.get("tone") or ""))
     # Register and omissions are the evidence for two of the three axes the
     # insight has to cover -- how a newsroom argues, and what it leaves out.
     # Omitted entirely when Stage 1 has nothing, rather than rendered empty: an
     # empty `<omissions/>` reads to the model as a finding of "nothing
     # omitted", which is a different claim from "not analysed".
     if extraction.get("diction"):
-        parts.append(xml_element("diction", xml_text(extraction["diction"])))
+        parts.append(xml_element("diction", extraction["diction"]))
     parts.append(_lines("key_claims", extraction.get("key_claims") or [], "claim"))
     if extraction.get("omissions"):
         parts.append(_lines("omissions", extraction["omissions"], "omission"))
@@ -314,7 +375,7 @@ def extract_block(slug: str, entry: dict[str, Any], *, index: int | None = None)
         parts.append(
             xml_element(
                 "framing_observations",
-                xml_text(stable(observations(framing))),
+                stable(observations(framing)),
                 scope=scope,
                 limited="true" if limited else "false",
             )
@@ -322,16 +383,16 @@ def extract_block(slug: str, entry: dict[str, Any], *, index: int | None = None)
         if framing.get("terms"):
             parts.append(verbatim_terms(framing, entry["language"]))
     if entry.get("profile"):
-        parts.append(xml_element("outlet_context", xml_text(stable(entry["profile"]))))
+        parts.append(xml_element("outlet_context", outlet_context(entry)))
     quote = extraction.get("notable_quote")
     parts.append(
-        xml_element("quotable_sentence", xml_text(quote), language=entry["language"])
+        xml_element("quotable_sentence", quote, language=entry["language"])
         if quote
         else xml_element("quotable_sentence", available="false")
     )
     return xml_element(
         "source",
-        "\n".join(parts),
+        xml_join(parts),
         index=index,
         slug=slug,
         outlet=entry["outlet_name"],
@@ -351,7 +412,7 @@ def observations(framing: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in framing.items() if key != "terms"}
 
 
-def verbatim_terms(framing: dict[str, Any], language: str) -> str:
+def verbatim_terms(framing: dict[str, Any], language: str) -> Xml:
     """The article's verified terms, the only words a writer may put in quotation marks.
 
     Carries the article's language because the writer glosses a term only when
@@ -360,8 +421,8 @@ def verbatim_terms(framing: dict[str, Any], language: str) -> str:
     """
     return xml_element(
         "verbatim_terms",
-        "\n".join(
-            xml_element("term", xml_text(term["text"]), voice=term.get("voice"))
+        xml_join(
+            xml_element("term", term["text"], voice=term.get("voice"))
             for term in framing.get("terms") or []
         ),
         language=language,
@@ -449,7 +510,7 @@ def pieces_for_card(entries: list[dict[str, Any]], limit: int) -> list[dict[str,
     return [e for e in usable if any(e is c for c in chosen)]
 
 
-def coverage_breakdown(story: Story) -> tuple[str, set[str]]:
+def coverage_breakdown(story: Story) -> tuple[Xml, set[str]]:
     """A per-region newsroom breakdown, and which regions genuinely have one.
 
     Spelled out explicitly rather than left for the model to infer from the
@@ -473,29 +534,27 @@ def coverage_breakdown(story: Story) -> tuple[str, set[str]]:
     articles += [link.article for link in story.commentary if is_confirmed_commentary(link.article)]
     # One rule with the API's region map (`unbubble_core.sources`): a newsroom
     # counts in every language it published in, so a second masthead in
-    # another language cannot vanish behind the group's representative.
-    names = {a.outlet.newsroom_id: a.outlet.newsroom.name for a in articles}
-    by_region: dict[str, list[str]] = {code: [] for code in REGION_NAMES}
-    for code, newsroom_ids in newsrooms_by_language(articles).items():
-        by_region.setdefault(code, []).extend(names[n] for n in newsroom_ids if n in names)
+    # another language cannot vanish behind the group's representative. It is
+    # named by its mastheads, the names the text may write, and counted once.
+    by_region = mastheads_by_language(articles)
 
     lines = []
     for code, name in REGION_LABELS.items():
-        newsrooms = sorted(set(by_region.get(code, [])))
+        newsrooms = sorted(" / ".join(sorted(names)) for names in by_region.get(code, {}).values())
         lines.append(
             xml_element(
                 "region",
-                xml_text(", ".join(newsrooms)),
+                ", ".join(newsrooms),
                 code=code,
                 name=name,
                 newsrooms=len(newsrooms),
             )
         )
     covered = {code for code, newsrooms in by_region.items() if newsrooms}
-    return "\n".join(lines), covered
+    return xml_join(lines), covered
 
 
-def coverage_summary(story: Story) -> tuple[str, set[str]]:
+def coverage_summary(story: Story) -> tuple[Xml, set[str]]:
     """The coverage paragraph the prompt carries, and the regions it names.
 
     The instruction travels with the breakdown rather than living in the prompt
@@ -511,10 +570,12 @@ def coverage_summary(story: Story) -> tuple[str, set[str]]:
         articles=story.article_count,
         newsrooms=story.newsroom_count,
         syndication="collapsed",
+        # No quotation marks in here: an attribute escapes them, and the
+        # model was shown `newsrooms=&quot;0&quot;` as the condition to test.
         rule=(
-            'Call a language region a blind spot only when its region element has newsrooms="0". '
-            "For a region with one newsroom or more, write at most that its coverage is thin "
-            "or comes from one newsroom, never that it did not report."
+            "Call a language region a blind spot only when its region element has a "
+            "newsrooms count of 0. For a region with one newsroom or more, write at most that "
+            "its coverage is thin or comes from one newsroom, never that it did not report."
         ),
     )
     return summary, covered_languages

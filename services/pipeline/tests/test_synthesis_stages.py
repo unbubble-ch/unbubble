@@ -293,7 +293,8 @@ def test_coverage_breakdown_names_only_regions_with_a_newsroom() -> None:
     lines, covered = coverage_breakdown(fake)  # type: ignore[arg-type]
     assert covered == {"de", "fr"}
     assert regions(lines)["it"] == ("0", None)
-    assert regions(lines)["de"] == ("1", "srf")
+    # Named as the text may name them: by masthead, not by newsroom.
+    assert regions(lines)["de"] == ("1", "srf-news")
 
 
 def test_coverage_breakdown_collapses_syndication() -> None:
@@ -672,11 +673,14 @@ class TestPromptVersions:
                 load_prompt(policy.EVIDENCE_PROMPT)[1],
                 load_prompt(stage2.PERSPECTIVE_PROMPT)[1],
                 load_prompt(stage2.DEBATE_PROMPT)[1],
+                load_prompt(policy.SYNTHESIS_CORRECTION_PROMPT)[1],
+                load_prompt(policy.PERSPECTIVE_CORRECTION_PROMPT)[1],
                 stage2.INPUT_POLICY_VERSION,
             ]
         )
         assert synthesis.value == hashlib.sha256(material.encode()).hexdigest()[:32], (
-            "every Stage 2 prompt, in order: event, framing evidence, perspective, debate"
+            "every Stage 2 prompt, in order: event, framing evidence, perspective, debate, "
+            "and the two corrections"
         )
 
     def test_the_two_stages_are_separate_assets(self) -> None:

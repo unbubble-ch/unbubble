@@ -22,12 +22,17 @@ from unbubble_core.llm.guardrails.terms import (
     unverified_terms,
 )
 from unbubble_core.llm.guardrails.text import SENTENCE_END, normalise, word_count
-from unbubble_core.llm.prompts import xml_element, xml_text
 from unbubble_core.llm.schemas import ArticlePerspective, PerspectiveParagraph
 from unbubble_core.models import Story
 from unbubble_core.text import detect
 from unbubble_pipeline.synthesis.ledger import record
-from unbubble_pipeline.synthesis.policy import SYSTEM, PerspectiveRequest, PromptSet
+from unbubble_pipeline.synthesis.policy import (
+    PERSPECTIVE_CORRECTION_PROMPT,
+    SYSTEM,
+    PerspectiveRequest,
+    PromptSet,
+    correction_turns,
+)
 from unbubble_pipeline.synthesis.prompting import LANGUAGE_NAMES, pieces_for_card, terms_of
 
 log = structlog.get_logger(__name__)
@@ -162,7 +167,8 @@ def perspectives_for(
         # checks cover insight, shared facts and blind spots, and a perspective
         # arrives from its own call. One corrective retry, then the paragraph is
         # dropped -- a card in the wrong language is worse than no card.
-        prompt = request.user
+        #: The correction turn after a rejected answer: the answer, then what was wrong.
+        history: list[dict[str, str]] | None = None
         terms = {slug: terms_of(entries)}
         # Each term is glossed by its own piece's language: one newsroom's
         # pieces can be in two languages, and a French word is not German
@@ -181,7 +187,7 @@ def perspectives_for(
                 output, result = client.structured(
                     model=model,
                     system=SYSTEM,
-                    user=prompt,
+                    user=request.user,
                     schema=ArticlePerspective,
                     temperature=0.2,
                     max_tokens=PERSPECTIVE_MAX_OUTPUT_TOKENS,
@@ -193,6 +199,7 @@ def perspectives_for(
                     response_format=(
                         "json_object" if is_scaleway(settings.llm_api_base) else "json_schema"
                     ),
+                    history=history,
                 )
             except Exception as exc:  # noqa: BLE001  # handed back to the caller, which records it in llm_call
                 return slug, None, None, exc, request
@@ -214,10 +221,9 @@ def perspectives_for(
                     attempt=attempt,
                 )
                 failure = RuntimeError(f"perspective in {detected.value!r}, not {language.value!r}")
-                correction = (
-                    f"Your previous answer was written in {detected.value!r}, not in "
-                    f"{LANGUAGE_NAMES[language]}. Write `text` in {LANGUAGE_NAMES[language]}."
-                )
+                failures = [
+                    f"`text` is written in {detected.value!r}, not in {LANGUAGE_NAMES[language]}."
+                ]
             else:
                 problems = unverified_terms(output.text, terms)
                 if problems:
@@ -244,26 +250,15 @@ def perspectives_for(
                     return slug, output, result, None, request
                 if not problems:
                     # Only a translation is missing: worth one retry, never the card.
-                    correction = "\n".join(unglossed)
-                    prompt = f"{request.user}\n\n" + xml_element(
-                        "correction",
-                        "The automatic checks found a quoted word without its meaning:\n"
-                        f"{xml_text(correction)}\n"
-                        "Fix exactly this and change nothing else.",
-                    )
+                    history = correction_turns(output, PERSPECTIVE_CORRECTION_PROMPT, unglossed)
                     continue
                 log.warning(
                     "perspective.unverified_term", story=story.slug, outlet=slug, attempt=attempt
                 )
                 failure = RuntimeError(f"perspective quotes unverified wording: {problems[0]}")
                 quoted = (output, result)
-                correction = "\n".join(problems)
-            prompt = f"{request.user}\n\n" + xml_element(
-                "correction",
-                "The automatic checks rejected your previous answer:\n"
-                f"{xml_text(correction)}\n"
-                "Fix exactly this and change nothing else.",
-            )
+                failures = problems
+            history = correction_turns(output, PERSPECTIVE_CORRECTION_PROMPT, failures)
         # The retry left quotation marks the article cannot prove. Each one puts
         # attribution at risk in its own sentence, so those sentences go and
         # the rest of the card, which passed every other check, is kept. On a

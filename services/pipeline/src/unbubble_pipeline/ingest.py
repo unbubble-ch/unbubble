@@ -4,6 +4,7 @@ Kept out of the asset bodies so they can be unit tested without Dagster and
 without a network.
 """
 
+import html
 import re
 from calendar import timegm
 from dataclasses import dataclass
@@ -48,10 +49,17 @@ class FeedItem:
 
 
 def clean_text(raw: str | None, max_chars: int | None = None) -> str | None:
-    """Strip markup and collapse whitespace; optionally cap the length."""
+    """Strip markup, decode entities and collapse whitespace; optionally cap the length.
+
+    Feeds deliver summaries as HTML, and stripping the tags alone left the
+    entities: 480 stored teasers read «&nbsp;» or «&#8230;» where a space or an
+    ellipsis was meant, in front of readers and of every classifier and
+    membership check that reads a teaser. Decoded after the tags are gone, so
+    an escaped `&lt;b&gt;` the publisher meant as text stays text.
+    """
     if not raw:
         return None
-    text = _WS_RE.sub(" ", _TAG_RE.sub(" ", raw)).strip()
+    text = _WS_RE.sub(" ", html.unescape(_TAG_RE.sub(" ", raw))).strip()
     if not text:
         return None
     return text[:max_chars] if max_chars else text

@@ -30,6 +30,7 @@ __all__ = [
     "distinct_newsrooms",
     "group_sources",
     "is_confirmed_commentary",
+    "mastheads_by_language",
     "newsrooms_by_language",
     "tracked_newsrooms",
 ]
@@ -135,8 +136,14 @@ def distinct_newsrooms(articles: list[Article]) -> set[uuid.UUID]:
     return {group.newsroom_id for group in group_sources(articles)}
 
 
-def newsrooms_by_language(articles: list[Article]) -> dict[str, set[uuid.UUID]]:
-    """Which newsrooms published in which language region, over every piece.
+def mastheads_by_language(articles: list[Article]) -> dict[str, dict[uuid.UUID, list[str]]]:
+    """Per language region, each newsroom that published there and its mastheads' names.
+
+    The names are what a text may call the newsroom: «Tages-Anzeiger», not
+    the newsroom's own «Tamedia Redaktion». A writer shown the newsroom names
+    wrote them, and the check that holds it to the outlets it was given then
+    found none of them. The grouping is the newsroom's, as everywhere: two
+    mastheads of one newsroom in one region are one newsroom there.
 
     A newsroom counts in every language it published in, not only in the
     language of the article that happens to represent its group. Watson and
@@ -147,11 +154,26 @@ def newsrooms_by_language(articles: list[Article]) -> dict[str, set[uuid.UUID]]:
     masthead are left out, as everywhere else: a translation is coverage, a
     syndicated copy is not.
     """
-    by_language: dict[str, set[uuid.UUID]] = {}
+    by_language: dict[str, dict[uuid.UUID, list[str]]] = {}
     for group in group_sources(articles):
         for article in (group.article, *group.more):
-            by_language.setdefault(article.language.value, set()).add(group.newsroom_id)
+            names = by_language.setdefault(article.language.value, {}).setdefault(
+                group.newsroom_id, []
+            )
+            if article.outlet.name not in names:
+                names.append(article.outlet.name)
     return by_language
+
+
+def newsrooms_by_language(articles: list[Article]) -> dict[str, set[uuid.UUID]]:
+    """Which newsrooms published in which language region, over every piece.
+
+    `mastheads_by_language` without the names: the one rule for who counts
+    where, so the region map and the writer's coverage list cannot disagree.
+    """
+    return {
+        language: set(newsrooms) for language, newsrooms in mastheads_by_language(articles).items()
+    }
 
 
 def count_articles(articles: list[Article]) -> int:

@@ -33,7 +33,7 @@ from sqlalchemy.orm import Session
 from unbubble_core.config import Settings
 from unbubble_core.enums import StoryStatus, SynthesisStatus
 from unbubble_core.llm.client import LlmClient, LlmError, is_scaleway
-from unbubble_core.llm.prompts import load_prompt, render, xml_element, xml_text
+from unbubble_core.llm.prompts import Xml, load_prompt, render, xml_element, xml_join
 from unbubble_core.models import Story, Synthesis, SynthesisReview
 from unbubble_pipeline.synthesis.ledger import record
 from unbubble_pipeline.synthesis.prompting import coverage_breakdown, render_extracts
@@ -209,16 +209,33 @@ def already_triaged(drafts: dict[str, Synthesis]) -> bool:
     )
 
 
-def _extracts_block(snapshot: dict[str, Any]) -> str:
-    """The evidence exactly as the writer saw it.
+def _extracts_block(snapshot: dict[str, Any]) -> Xml:
+    """The evidence as the writer saw it, or a plain statement that it was not kept.
 
     The reviewer used to get its own rendering of the same snapshot, and the
     two drifted: the cards are written from the framing findings, and a
     reviewer shown only the key claims called them invented 2350 times in one
     week. One renderer for both means a reviewer can never be checking a text
     against evidence its writer was not given.
+
+    One renderer, but today's: the snapshot is frozen with the draft and its
+    rendering is not. A draft written before a change to `render_extracts`
+    and reviewed after it is checked against the same evidence in newer
+    markup, which can name an attribute the writer did not see. Storing the
+    rendered text beside every draft would close that, at the cost of a
+    second copy of the evidence per language; a change to what the renderer
+    shows is meant to re-version Stage 2 through `INPUT_POLICY_VERSION`
+    instead, which leaves only the drafts written in the hour before a deploy
+    reviewed in the new markup (docs/ARCHITECTURE.md 7.4).
+
+    A draft with no snapshot gets an explicit empty element. Rendering
+    nothing left the prompt promising `<sources>` that never came, and a
+    reviewer told to check every statement against sources it cannot see
+    flags every one of them.
     """
-    return render_extracts(snapshot) if snapshot.get("outlets") else ""
+    if not snapshot.get("outlets"):
+        return xml_element("sources", available="false")
+    return render_extracts(snapshot)
 
 
 def reviewed_text(draft: Synthesis) -> str:
@@ -239,16 +256,14 @@ def reviewed_text(draft: Synthesis) -> str:
     return text
 
 
-def _syntheses_block(drafts: dict[str, Synthesis]) -> str:
-    parts: list[str] = []
+def _syntheses_block(drafts: dict[str, Synthesis]) -> Xml:
+    parts: list[Xml] = []
     for code in LANGUAGES:
         draft = drafts.get(code)
         if draft is None:
             continue
-        parts.append(
-            xml_element("version", xml_text(reviewed_text(draft)), language=code, v=draft.version)
-        )
-    return "\n\n".join(parts)
+        parts.append(xml_element("version", reviewed_text(draft), language=code, v=draft.version))
+    return xml_join(parts, "\n\n")
 
 
 def build_input(story: Story, drafts: dict[str, Synthesis]) -> tuple[str, str]:
@@ -258,7 +273,7 @@ def build_input(story: Story, drafts: dict[str, Synthesis]) -> tuple[str, str]:
     coverage, _regions = coverage_breakdown(story)
     user = render(
         template,
-        headline=xml_text(any_draft.headline),
+        headline=any_draft.headline,
         coverage=coverage,
         extracts=_extracts_block(any_draft.input_snapshot),
         syntheses=_syntheses_block(drafts),

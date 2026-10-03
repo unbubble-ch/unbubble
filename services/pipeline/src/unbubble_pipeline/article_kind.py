@@ -18,7 +18,6 @@ mark readers see, which places nothing.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from urllib.parse import urlsplit
 
 import structlog
 from sqlalchemy import or_, select
@@ -27,30 +26,16 @@ from sqlalchemy.orm import Session, selectinload
 from unbubble_core.config import Settings
 from unbubble_core.enums import ArticleKind, FulltextStatus
 from unbubble_core.llm.client import LlmClient, LlmError
-from unbubble_core.llm.prompts import load_prompt, render, xml_text
+from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.llm.schemas import ArticleKindLabel
 from unbubble_core.models import Article, StoryCommentary
-from unbubble_pipeline.opinion import SYSTEM, lead_text
+from unbubble_pipeline.opinion import SYSTEM, article_data, url_path
 from unbubble_pipeline.synthesis.ledger import record
 
 log = structlog.get_logger(__name__)
 
 PROMPT = "classify_kind"
 PURPOSE = "classify_kind"
-#: Shown to the model where no opening could be read, so that an empty tag
-#: is not read as an article with no text.
-NO_OPENING = "(not available: the text is behind a paywall or could not be read)"
-
-
-def url_path(url: str) -> str:
-    """The address without scheme, host or query.
-
-    The section a newsroom files a piece under (``/meinung/``, ``/briefing/``,
-    ``/sport/sport-news/…-ticker``) is the cheapest evidence of its kind,
-    and for a paywalled article it is most of the evidence there is. The
-    host adds nothing the newsroom name does not say.
-    """
-    return urlsplit(url).path or "/"
 
 
 def pending_articles(session: Session, *, limit: int, window_days: int) -> list[Article]:
@@ -89,17 +74,7 @@ def prompt_for(article: Article, settings: Settings) -> str:
     """The filled prompt. The opening is read only from what the fetch stored,
     which for a paywalled article is nothing: no text is fetched here."""
     template, _version = load_prompt(PROMPT)
-    body = article.content.fulltext if article.content is not None else None
-    lead = lead_text(body, chars=settings.classify_lead_chars)
-    return render(
-        template,
-        outlet_name=xml_text(article.outlet.name),
-        article_language=article.language.value,
-        url_path=xml_text(url_path(article.url)),
-        title=xml_text(article.title),
-        teaser=xml_text(article.teaser or ""),
-        lead=xml_text(lead) if lead else NO_OPENING,
-    )
+    return render(template, article=article_data(article, settings, address=url_path(article.url)))
 
 
 def classify_one(session: Session, article: Article, client: LlmClient, settings: Settings) -> bool:

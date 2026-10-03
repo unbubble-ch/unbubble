@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict
 
 from unbubble_core.enums import Language
 from unbubble_core.llm.client import CallResult, LlmClient
-from unbubble_core.llm.prompts import load_prompt, render, xml_text
+from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.text import detect
 
 PROMPT = "translate_headline"
@@ -63,7 +63,7 @@ def translate_headline(
         template,
         target_language_name=LANGUAGE_NAMES[target],
         source_language=source.value,
-        title=xml_text(title),
+        title=title,
     )
     try:
         result, call = client.structured(

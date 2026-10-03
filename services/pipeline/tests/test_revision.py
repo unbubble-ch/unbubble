@@ -105,8 +105,10 @@ def _story() -> SimpleNamespace:
 
 
 class _Policy:
-    def synthesis_template(self, _kind: object) -> str:
-        return "{target_language} {target_language_name}\n{coverage_summary}\n{extracts}"
+    def synthesis_user(
+        self, _kind: object, language: Language, *, coverage: str, extracts: str
+    ) -> str:
+        return f"{language.value} Deutsch\n{coverage}\n{extracts}"
 
     def perspective_request(self, slug: str, entries: list[dict[str, Any]], language: Language):  # type: ignore[no-untyped-def]
         return PerspectiveRequest(user=f"card prompt for {slug}", scope=AnalysisScope.FULL_TEXT)
@@ -255,7 +257,7 @@ def test_an_unprovable_quotation_costs_its_sentence_not_the_insight() -> None:
         language=Language.DE,
         checks=checks,
         paragraphs=output.perspectives,
-        retry=lambda _errors: None,
+        retry=lambda _errors, _previous: None,
         story_slug="bundesrat",
     )
     assert result.output.insight == (

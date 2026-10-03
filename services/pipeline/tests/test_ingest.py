@@ -46,6 +46,14 @@ def test_clean_text_strips_markup_and_caps_length() -> None:
     assert clean_text(None) is None
 
 
+def test_clean_text_decodes_what_the_feed_escaped() -> None:
+    """Live WOZ and Le Courrier teasers, as they were stored before decoding."""
+    assert clean_text("Vergleich über 16,68&nbsp;Milliarden") == "Vergleich über 16,68 Milliarden"
+    assert clean_text("seine Version von&#8230; Der Beitrag") == "seine Version von… Der Beitrag"
+    # Escaped markup is the publisher's text, not a tag to strip.
+    assert clean_text("a &lt;b&gt; c") == "a <b> c"
+
+
 def test_parse_rss_extracts_items_and_skips_linkless_entries() -> None:
     items = parse_rss(RSS)
     assert len(items) == 2  # the entry without a link is dropped

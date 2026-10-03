@@ -54,6 +54,8 @@ one the next run will use, even if nothing has been generated with it yet.
 | `revise.md` | `synthesis/revision.py` | the user turn that continues the writer's conversation with the reviewer's quoted sentences; change those, nothing else |
 | `revise_perspective.md` | `synthesis/revision.py` | the same, for one perspective card in the conversation that wrote it |
 | `synthesis_alpha.md` | `synthesis/policy.py` | Stage 2, per story per language: headline, insight, shared facts, blind spots, claims; the newsroom cards come from `framing_perspective.md` |
+| `correct_synthesis.md` | `synthesis/guardrails.py` | the user turn after a comparison the automatic checks rejected, in the writer's conversation with its answer: the failures, and the outlets it may name |
+| `correct_perspective.md` | `synthesis/perspectives.py` | the same, for one newsroom's card: wrong language, an unproved quotation, a term without its meaning |
 | `debate.md` | `synthesis/policy.py` | Stage 2 for a debate story: positions and arguments compared, not framings of an event |
 | `framing_evidence.md` | `synthesis/framing.py` | evidence before interpretation, per article |
 | `framing_perspective.md` | `synthesis/policy.py` | one newsroom's card, written from the framing findings of all its pieces on the story and of no other newsroom |
@@ -83,10 +85,26 @@ Stage 2 evidence is one `<source>` per article inside `<sources>`, grouped in
 one `<newsroom>` per masthead that counts its reports and commentaries
 (`docs/decisions/0030`): our metadata (slug, outlet, region, kind) in
 attributes, the newsroom's words and Stage 1's paraphrase of them in child
-elements. `unbubble_core.llm.prompts.xml_text`
-escapes `<` in everything inserted, so an article cannot close the element it
-sits in. The writer and the reviewer read the same rendering
-(`prompting.render_extracts`). See `docs/decisions/0018`.
+elements. `render` and `xml_element` escape `<` in every value that is not
+markup we built (`Xml`, made only by `xml_element` and `xml_join`), so an
+article cannot close the element it sits in and no call site has to remember
+to escape. Each `<position>` says who placed the newsroom (`basis`: a study
+`measured` it, it is an `unbubble_classification`, or it is `unrated`), and
+the writing prompts say how each may be worded. The writer and the reviewer
+read the same rendering (`prompting.render_extracts`). See
+`docs/decisions/0018` and `0031`.
+
+## Rendered, compared, described
+
+`services/pipeline/tests/test_prompt_renders.py` renders every prompt through
+the code that fills it, from hostile third-party text, and compares it with
+`services/pipeline/tests/golden/prompts/<name>.txt`. It also fails when the
+code emits an element or attribute the prompt does not describe, or the
+prompt describes one the code never emits. After a deliberate change to a
+prompt or to the code that fills one, run `make golden-prompts` and read the
+diff: it is exactly what the model will read differently. A change to what
+Stage 2 is shown is a change to its evidence; decide whether it earns a
+re-synthesis by bumping `policy.INPUT_POLICY_VERSION`.
 
 ## Quoted words
 

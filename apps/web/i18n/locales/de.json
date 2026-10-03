@@ -919,6 +919,14 @@
           "title": "Streiten sie über dieselbe Frage",
           "desc": "Liest Titel und Vorschautexte von Kommentaren und Analysen zum selben Thema und behält für «Meinungen im Vergleich» nur jene, die im selben Streit Stellung nehmen, etwa zur selben Abstimmung oder zum selben Entscheid."
         },
+        "correct_perspective": {
+          "title": "Nachbesserung einer Lesart",
+          "desc": "Dasselbe für die Lesart einer einzelnen Redaktion, etwa wenn sie in der falschen Sprache geschrieben ist oder ein Wort in Anführungszeichen setzt, das im Artikel nicht vorkommt."
+        },
+        "correct_synthesis": {
+          "title": "Nachbesserung nach der automatischen Prüfung",
+          "desc": "Bevor jemand den Vergleichstext liest, prüft ein Programm zum Beispiel, ob jede genannte Redaktion wirklich unter den Quellen ist. Findet es einen Fehler, bekommt das Modell seinen Text mit den beanstandeten Stellen zurück und bessert genau diese nach."
+        },
         "debate": {
           "title": "Meinungen im Vergleich",
           "desc": "Dasselbe für eine Story aus Kommentaren, wo Positionen verglichen werden und keine Ereignisse."

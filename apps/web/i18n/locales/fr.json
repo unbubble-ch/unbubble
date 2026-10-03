@@ -919,6 +919,14 @@
           "title": "Débattent-ils de la même question",
           "desc": "Lit les titres et les chapeaux de commentaires et d'analyses sur un même thème, et ne garde pour « Opinions comparées » que ceux qui prennent position dans la même controverse, par exemple sur la même votation ou la même décision."
         },
+        "correct_perspective": {
+          "title": "Rectification d'une analyse",
+          "desc": "La même chose pour l'analyse d'une seule rédaction, par exemple quand elle est écrite dans la mauvaise langue ou met entre guillemets un mot qui ne figure pas dans l'article."
+        },
+        "correct_synthesis": {
+          "title": "Rectification après le contrôle automatique",
+          "desc": "Avant que quiconque lise le texte de comparaison, un programme vérifie par exemple que chaque rédaction citée figure bien parmi les sources. S'il trouve une erreur, le modèle reçoit son texte avec les passages en cause et corrige exactement ceux-là."
+        },
         "debate": {
           "title": "Comparaison d'opinions",
           "desc": "La même chose pour un sujet fait de commentaires, où la comparaison porte sur des positions."

@@ -183,6 +183,13 @@ test: ## Run the Python test suite
 
 # Split by toolchain like lint and types are, and for the same reason: the
 # Python jobs have no pnpm and the web job has no uv.
+# A prompt change shows up in review as the diff of what a model reads. Run
+# after a deliberate change to a prompt file or to the code that fills one,
+# and read the diff before committing it.
+.PHONY: golden-prompts
+golden-prompts: ## Rewrite the committed prompt renders after a deliberate change
+	UNBUBBLE_UPDATE_GOLDEN=1 uv run pytest -q services/pipeline/tests/test_prompt_renders.py
+
 .PHONY: test-web
 test-web: ## Run the frontend test suite
 	pnpm --filter @unbubble/web test

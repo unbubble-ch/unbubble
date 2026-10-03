@@ -57,6 +57,7 @@ def _article(
         id=uuid.uuid4(),
         title=title,
         teaser=teaser,
+        url="https://www.woz.ch/2640/meinung/die-neutralitaet/!ABC",
         language=Language.DE,
         is_opinion=is_opinion,
         outlet=SimpleNamespace(name="WOZ"),

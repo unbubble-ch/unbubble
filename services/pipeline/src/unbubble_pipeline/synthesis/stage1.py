@@ -20,7 +20,7 @@ from unbubble_core.enums import FulltextStatus, Language
 from unbubble_core.headlines import missing as missing_headlines
 from unbubble_core.headlines import usable as usable_headlines
 from unbubble_core.llm.client import LlmClient, LlmError
-from unbubble_core.llm.prompts import load_prompt, render, xml_text
+from unbubble_core.llm.prompts import load_prompt, render, xml_element, xml_join
 from unbubble_core.llm.schemas import ArticleExtraction
 from unbubble_core.llm.translate import translate_headline
 from unbubble_core.models import Article, ArticleContent, StoryArticle
@@ -204,17 +204,25 @@ def extract_one(session: Session, article: Article, client: LlmClient, settings:
         return False
     template, prompt_version = load_prompt(PROMPT)
     source = input_metadata(article)
+    # What we know about the article in attributes, the newsroom's own words
+    # in elements: the prompt tells the model the second is never an
+    # instruction, which is only true if nothing of ours sits among it.
     user = render(
         template,
-        outlet_name=xml_text(article.outlet.name),
-        article_language=article.language.value,
-        published_at=article.published_at.isoformat() if article.published_at else "unknown",
-        retrieval=(
-            f"scope {source['scope']}, truncated {str(source['truncated']).lower()}; "
-            "retrieval does not by itself establish that the text is complete"
+        article=xml_element(
+            "article",
+            xml_join(
+                [
+                    xml_element("title", article.title),
+                    xml_element("body", body_for(article, article.content)),
+                ]
+            ),
+            outlet=article.outlet.name,
+            language=article.language.value,
+            published=article.published_at.isoformat() if article.published_at else "unknown",
+            text_basis=source["scope"],
+            truncated=source["truncated"],
         ),
-        title=xml_text(article.title),
-        fulltext=xml_text(body_for(article, article.content)),
     )
     model = f"openai/{settings.model_extraction}"
     try:

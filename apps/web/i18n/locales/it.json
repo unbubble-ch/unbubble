@@ -919,6 +919,14 @@
           "title": "Discutono della stessa domanda",
           "desc": "Legge titoli e occhielli di commenti e analisi sullo stesso tema e tiene per «Opinioni a confronto» solo quelli che prendono posizione nella stessa controversia, per esempio sulla stessa votazione o sulla stessa decisione."
         },
+        "correct_perspective": {
+          "title": "Rettifica di un'analisi",
+          "desc": "Lo stesso per l'analisi di una singola redazione, per esempio quando è scritta nella lingua sbagliata o mette tra virgolette una parola che nell'articolo non compare."
+        },
+        "correct_synthesis": {
+          "title": "Rettifica dopo il controllo automatico",
+          "desc": "Prima che qualcuno legga il testo di confronto, un programma verifica per esempio che ogni redazione citata sia davvero tra le fonti. Se trova un errore, il modello riceve il suo testo con i punti contestati e corregge esattamente quelli."
+        },
         "debate": {
           "title": "Confronto di opinioni",
           "desc": "Lo stesso per una storia fatta di commenti, dove il confronto riguarda le posizioni."

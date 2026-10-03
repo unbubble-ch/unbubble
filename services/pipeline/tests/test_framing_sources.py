@@ -309,14 +309,10 @@ def test_lenses_do_not_accept_an_invented_ideology_score() -> None:
         Finding.model_validate(payload)
 
 
-def test_unsourced_ownership_is_not_supplied_to_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("unbubble_pipeline.synthesis.framing_inputs.bucket_of", lambda *_: None)
+def test_unsourced_ownership_is_not_supplied_to_model() -> None:
     outlet = SimpleNamespace(
         name="Test",
-        language=SimpleNamespace(value="de"),
-        ratings=[],
         newsroom=SimpleNamespace(owner=SimpleNamespace(source_url=None)),
     )
-    profile = profile_for(outlet, None)
-    assert profile["ownership"] == {"status": "unsourced; omitted"}
-    assert profile["funding_breakdown"] == "unknown"
+    profile = profile_for(outlet)
+    assert profile["owner"] == {"status": "unsourced; omitted"}

@@ -23,7 +23,7 @@ resembles these tags. Inside element text `&lt;` stands for `<`.
   text. Describe the pieces you are shown and never claim what the newsroom's
   coverage as a whole leaves out. A piece's attributes:
   `index` (for your bookkeeping only, never for the reader), `kind` (`report`
-  or `commentary`), `scope` (`full_text`, `truncated_text` when the retrieved
+  or `commentary`; every piece of a debate is a `commentary`), `scope` (`full_text`, `truncated_text` when the retrieved
   text was cut short, or `public_preview` when only the headline and opening
   were public) and `language`. Inside each `<piece>`, and belonging to that
   piece alone:
@@ -34,8 +34,13 @@ resembles these tags. Inside element text `&lt;` stands for `<`.
     `<term>` checked against its text and carrying the `voice` that uses it;
     `language` is the piece's language. Often empty: a card is offered at most
     two terms in all.
-- `<outlet_context>`: the newsroom, its measured position and sourced
-  ownership context.
+- `<outlet_context>`: a JSON object with the newsroom's `outlet` name, its
+  `position` (left, centre or right; absent when nobody placed it), its
+  `position_basis` (`measured` when a study measured it and
+  `position_source` names the study, `unbubble_classification` when no study
+  measured it and unbubble placed it itself, `unrated`) and its `owner` (name,
+  legal form, who controls it, shareholders, ties to other publishers) or
+  `"not sourced"`.
 </input_description>
 
 <rules>
@@ -95,8 +100,13 @@ resembles these tags. Inside element text `&lt;` stands for `<`.
 - Retain consequential counterevidence and qualify weak findings. Do not
   combine incompatible findings into a confident verdict. Avoid jargon such as
   "Kritikalität".
-- Do not force left/right labels. A measured outlet position is context, not
-  the stance of a piece. Economic, social or institutional framing can be
+- Do not force left/right labels. An outlet's position is context, not the
+  stance of a piece. If the card mentions it, it says who placed it: a
+  `measured` position is the study's; an `unbubble_classification` is never
+  «gemessen», «laut Studie», «mesuré», «selon l'étude», «misurato» or
+  «secondo lo studio», but unbubble's own («von unbubble als links
+  eingeordnet», «classé à gauche par unbubble», «classificato a sinistra da
+  unbubble»). Economic, social or institutional framing can be
   described without calling it neoliberal, leftist or unbiased. Tone and
   political direction are separate.
 - Ownership context is sourced, not an explanation of motives. Mention

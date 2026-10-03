@@ -36,13 +36,51 @@ def load_prompt(name: str) -> tuple[str, str]:
     return text, digest
 
 
-# Only bare identifiers count as a placeholder: the prompts contain JSON
-# examples whose braces wrap quoted keys, which this pattern does not match.
-_PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
+#: A placeholder is an identifier in braces. Deliberately wider than the
+#: names the prompts use, so that `{Lang2}` in a template is a placeholder
+#: `render` insists on filling rather than text it silently leaves behind. JSON
+#: in the prompts is not caught: its braces wrap quoted keys.
+_PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+class Xml(str):
+    """Markup we built, which `render` and `xml_element` insert unchanged.
+
+    Every other value is third-party text until proven otherwise and is
+    escaped on the way in. The type is the proof: only `xml_element`,
+    `xml_text` and `xml_join` make one, so a string reaches a prompt unescaped
+    only when this module produced it. Before the type existed, every call
+    site had to remember `xml_text`; one that forgot was indistinguishable
+    from one that did not need to, until an article closed its own tag.
+    """
+
+    __slots__ = ()
+
+
+def _insertable(value: object, *, what: str) -> str:
+    """A value as it goes into a prompt: our markup unchanged, anything else escaped.
+
+    None and collections are refused rather than rendered. `str(None)` puts
+    the word "None" in front of the model as if a newsroom had written it,
+    and `str([...])` a Python list; both are a caller's mistake, and a prompt
+    is the wrong place to find out.
+    """
+    if isinstance(value, Xml):
+        return value
+    if value is None:
+        raise ValueError(f"{what} is None; leave the element out or say it is unavailable")
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if not isinstance(value, str | int | float):
+        raise TypeError(f"{what} is a {type(value).__name__}; render it to text first")
+    return str(value).replace("<", "&lt;")
 
 
 def render(template: str, **values: object) -> str:
     """Minimal ``{placeholder}`` substitution -- no template engine needed.
+
+    Values built by `xml_element` are inserted as they are; everything else
+    is escaped like `xml_text`, so a call site cannot forget to.
 
     Both checks read the *template* only, and substitution is a single pass
     that never looks at what it inserted. Article text is a publisher's prose
@@ -59,10 +97,11 @@ def render(template: str, **values: object) -> str:
     missing = sorted(set(_PLACEHOLDER.findall(template)) - set(values))
     if missing:
         raise ValueError(f"render(): placeholders left unfilled: {missing}")
-    return _PLACEHOLDER.sub(lambda match: str(values[match.group(1)]), template)
+    filled = {key: _insertable(value, what=f"render(): {key!r}") for key, value in values.items()}
+    return _PLACEHOLDER.sub(lambda match: filled[match.group(1)], template)
 
 
-def xml_text(value: object) -> str:
+def xml_text(value: object) -> Xml:
     """Third-party text made safe to sit between two of our tags.
 
     Every prompt wraps publisher text in named tags so the model can tell our
@@ -77,33 +116,58 @@ def xml_text(value: object) -> str:
     prompts are not strict XML, and nothing needs them to be; they are read by
     a model, not a parser. A literal `&lt;` in an article is the one string
     this makes ambiguous.
+
+    `render` and `xml_element` apply this to every value that is not already
+    markup, so it is needed only where escaped text is assembled by hand.
     """
-    return str(value).replace("<", "&lt;")
+    return Xml(_insertable(value, what="xml_text()"))
 
 
 def xml_attr(value: object) -> str:
     """An attribute value, quoted, on one line."""
+    if isinstance(value, bool):
+        value = "true" if value else "false"
+    if not isinstance(value, str | int | float):
+        raise TypeError(f"xml_attr(): a {type(value).__name__} is not an attribute value")
     flat = " ".join(str(value).split())
     return '"' + flat.replace("<", "&lt;").replace('"', "&quot;") + '"'
 
 
-def xml_element(tag: str, content: object = "", /, **attributes: object) -> str:
+def xml_element(tag: str, content: object = "", /, **attributes: object) -> Xml:
     """`<tag a="1">content</tag>`, with attributes in the order given.
 
-    ``content`` is inserted as it is, so a caller passing third-party text
-    wraps it in `xml_text` first and a caller nesting elements does not.
-    Attributes whose value is None are left out rather than rendered empty,
-    because `scope=""` reads to the model as a scope called nothing.
+    ``content`` built by `xml_element` (or `xml_join`) is nested as it is;
+    anything else is escaped as third-party text. Empty content closes the
+    tag on itself.
+
+    Attributes whose value is None or empty are left out rather than rendered
+    empty, because `scope=""` reads to the model as a scope called nothing.
     """
     attrs = "".join(
-        f" {name}={xml_attr(value)}" for name, value in attributes.items() if value is not None
+        f" {name}={xml_attr(value)}"
+        for name, value in attributes.items()
+        if value is not None and value != ""
     )
-    body = str(content)
+    body = _insertable(content, what=f"<{tag}> content")
     if not body:
-        return f"<{tag}{attrs}/>"
+        return Xml(f"<{tag}{attrs}/>")
     if "\n" in body:
-        return f"<{tag}{attrs}>\n{body}\n</{tag}>"
-    return f"<{tag}{attrs}>{body}</{tag}>"
+        return Xml(f"<{tag}{attrs}>\n{body}\n</{tag}>")
+    return Xml(f"<{tag}{attrs}>{body}</{tag}>")
+
+
+def xml_join(parts: Iterable[Xml], separator: str = "\n") -> Xml:
+    """Several elements as one fragment, still recognisable as ours.
+
+    `"\n".join` returns a plain string, which `render` would then escape as
+    though a newsroom had written it. Refusing anything that is not already
+    markup keeps a stray headline from being joined in unescaped.
+    """
+    items = list(parts)
+    for item in items:
+        if not isinstance(item, Xml):
+            raise TypeError(f"xml_join(): {type(item).__name__} is not markup; wrap it first")
+    return Xml(separator.join(items))
 
 
 def prompt_digests() -> dict[str, str]:
@@ -185,6 +249,10 @@ PROMPT_ROLES: dict[str, PromptRole] = {
     "debate": PromptRole("write", reader_facing=True),
     "framing_perspective": PromptRole("write", reader_facing=True),
     "synthesis_alpha": PromptRole("write", reader_facing=True),
+    # The turn after an answer the automatic checks rejected; what it asks for
+    # is what the published text may then contain.
+    "correct_synthesis": PromptRole("write", reader_facing=True),
+    "correct_perspective": PromptRole("write", reader_facing=True),
     "review": PromptRole("check", reader_facing=False),
     "revise": PromptRole("check", reader_facing=False),
     "revise_perspective": PromptRole("check", reader_facing=False),

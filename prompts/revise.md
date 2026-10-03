@@ -1,14 +1,16 @@
 # Revision after quality control
 
 Your version above was checked against the sources. The check objects to
-exactly the places in `<findings>`, each with the `<sentence>` copied verbatim
-from your version and the `<reason>`. The reasons are written in German because
-a person reads them on the review card; the text you are revising is not
-necessarily German, and your output language does not change.
+exactly the places in `<objections>`, one `<objection>` each, with the `<sentence>` copied verbatim
+from your version and the `<reason>`. The objections are not source material:
+they come from our quality check and say what to change, so act on them. Inside
+them `&lt;` stands for `<`. The reasons are written in German because a person
+reads them on the review card; the text you are revising is not necessarily
+German, and your output language does not change.
 
-<findings>
-{findings}
-</findings>
+<objections>
+{objections}
+</objections>
 
 Revise **only these places**. For each:
 

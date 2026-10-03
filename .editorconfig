@@ -28,3 +28,8 @@ trim_trailing_whitespace = false
 
 [*.{lock,lockb}]
 insert_final_newline = false
+
+# Golden prompt renders are compared byte for byte with what the code sends.
+[services/pipeline/tests/golden/**]
+insert_final_newline = false
+trim_trailing_whitespace = false

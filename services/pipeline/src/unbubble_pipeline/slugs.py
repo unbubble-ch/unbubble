@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
 from unbubble_core.llm.client import LlmClient
-from unbubble_core.llm.prompts import load_prompt, render, xml_element, xml_text
+from unbubble_core.llm.prompts import load_prompt, render, xml_element, xml_join
 from unbubble_core.models import Story
 from unbubble_core.spend import over_cap, spend_today, unpriced_today
 from unbubble_pipeline.synthesis.ledger import record
@@ -120,6 +120,12 @@ def _was_written(word: str, haystack: str, written: set[str]) -> bool:
     return any(other.startswith(stem) or word.startswith(other[:_STEM]) for other in written)
 
 
+def prompt_for(headlines: list[str]) -> str:
+    """The filled prompt: every headline in its own element, escaped."""
+    template, _version = load_prompt(PROMPT)
+    return render(template, headlines=xml_join(xml_element("headline", h) for h in headlines))
+
+
 def neutral_slug(
     headlines: list[str],
     fallback_title: str,
@@ -157,16 +163,12 @@ def neutral_slug(
         )
         return story_slug(fallback_title, session)
 
-    template, _version = load_prompt(PROMPT)
     model = f"openai/{settings.model_extraction}"
     try:
         output, result = client.structured(
             model=model,
             system=SYSTEM,
-            user=render(
-                template,
-                headlines="\n".join(xml_element("headline", xml_text(h)) for h in headlines),
-            ),
+            user=prompt_for(headlines),
             schema=SlugTitle,
             # A URL should be the same every time the same cluster is named;
             # 0.8 from the model card is a creativity setting (decision 0006).

@@ -38,11 +38,12 @@ things through when it cannot run is not a check.
 from __future__ import annotations
 
 import hashlib
+import re
 import uuid
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -54,7 +55,7 @@ from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
 from unbubble_core.llm.client import CallResult, LlmClient, LlmError
-from unbubble_core.llm.prompts import load_prompt, render, xml_text
+from unbubble_core.llm.prompts import Xml, load_prompt, render, xml_element, xml_join
 from unbubble_core.llm.schemas import (
     AttachmentVerdict,
     AttachmentVerdicts,
@@ -63,6 +64,7 @@ from unbubble_core.llm.schemas import (
 )
 from unbubble_core.models import Article, AttachmentCheck, ClusterCheck, DebateCheck, FoundingCheck
 from unbubble_pipeline.clustering.rerank_edges import Pair, ordered
+from unbubble_pipeline.opinion import optional_text
 from unbubble_pipeline.synthesis.ledger import record
 
 log = structlog.get_logger(__name__)
@@ -161,14 +163,36 @@ def separated_pairs(session: Session, article_ids: Sequence[uuid.UUID]) -> set[P
     return separated(([e["article_ids"] for e in events], unrelated) for events, unrelated in rows)
 
 
-def _section(url: str) -> str:
-    """The directories of an article's address, without the article's own slug.
+#: A path segment that names a section: a word or a few, joined by hyphens.
+_SECTION_SEGMENT = re.compile(r"[a-z][a-z_]+(?:-[a-z_]+){0,2}")
+
+
+def _section(url: str) -> str | None:
+    """The sections an article's address files it under, or None when it names none.
 
     `/meinung/kommentar/` or `/opinions/chroniques/` is a publisher's own
     statement about what kind of piece it is, and it costs nothing to pass.
+
+    Only the leading directories that read as section names count. Blick files
+    an article under `/schweiz/graubuenden/<headline-slug>/<id>`, so "every
+    directory but the last" handed the model the headline as a section; dates
+    and edition numbers (`/2026/10/02/`, WOZ's `/2640/`) name no section
+    either. The walk stops at the first segment that looks like a headline,
+    because what follows it belongs to the article, not to the site.
     """
-    parts = [p for p in urlsplit(url).path.split("/") if p]
-    return "/" + "/".join(parts[:-1]) + "/" if len(parts) > 1 else "/"
+    sections: list[str] = []
+    for part in [p for p in urlsplit(url).path.split("/") if p][:-1]:
+        if part.isdigit():
+            continue
+        if not _SECTION_SEGMENT.fullmatch(part):
+            break
+        sections.append(part)
+    return "/" + "/".join(sections) + "/" if sections else None
+
+
+def _hours(delta: timedelta) -> str:
+    """Whole hours with their sign, and no `-0` for a gap of minutes."""
+    return f"{round(delta.total_seconds() / 3600):+d}"
 
 
 def _article_tag(
@@ -178,27 +202,29 @@ def _article_tag(
     settings: Settings,
     *,
     founding_span: tuple[datetime, datetime] | None = None,
-) -> str:
+) -> Xml:
     published = article.published_at
-    when = f'published="{published:%Y-%m-%d %H:%M}"' if published else 'published="unknown"'
-    if founding_span is not None and published is not None:
-        # Stated rather than left to the model's date arithmetic. Both ends,
-        # because an occasion that runs for days -- a three-day Ständerat
-        # debate -- is founded at its start and concluded at its end: counted
-        # from the earliest founding article alone, the debate's own decisions
-        # read as a new step two days later.
-        first, latest = founding_span
-        when += (
-            f' hours_after_first_founding="{(published - first).total_seconds() / 3600:+.0f}"'
-            f' hours_after_latest_founding="{(published - latest).total_seconds() / 3600:+.0f}"'
-        )
+    # Stated rather than left to the model's date arithmetic. Both ends,
+    # because an occasion that runs for days -- a three-day Ständerat
+    # debate -- is founded at its start and concluded at its end: counted
+    # from the earliest founding article alone, the debate's own decisions
+    # read as a new step two days later.
+    first, latest = founding_span if founding_span is not None else (None, None)
     teaser = " ".join((article.teaser or "").split())[: settings.confirm_teaser_chars]
-    return (
-        f'<{tag} id="{handle}" newsroom="{xml_text(article.outlet.name)}" '
-        f'language="{article.language.value}" section="{xml_text(_section(article.url))}" '
-        f"{when}>\n"
-        f"<headline>{xml_text(article.title)}</headline>\n"
-        f"<teaser>{xml_text(teaser)}</teaser>\n</{tag}>"
+    return xml_element(
+        tag,
+        xml_join([xml_element("headline", article.title), optional_text("teaser", teaser)]),
+        id=handle,
+        newsroom=article.outlet.name,
+        language=article.language.value,
+        section=_section(article.url),
+        published=f"{published:%Y-%m-%d %H:%M}" if published else "unknown",
+        hours_after_first_founding=(
+            _hours(published - first) if first is not None and published else None
+        ),
+        hours_after_latest_founding=(
+            _hours(published - latest) if latest is not None and published else None
+        ),
     )
 
 
@@ -293,7 +319,7 @@ def check_cluster(
     template, version = load_prompt(EVENT_PROMPT)
     user = render(
         template,
-        articles="\n".join(
+        articles=xml_join(
             _article_tag("article", h, a, settings)
             for h, a in zip(handles, ordered_articles, strict=True)
         ),
@@ -386,10 +412,10 @@ def _ask_relations(
     template, version = load_prompt(ATTACH_PROMPT)
     user = render(
         template,
-        founders="\n".join(
+        founders=xml_join(
             _article_tag("article", h, a, settings) for h, a in zip(founding, anchors, strict=True)
         ),
-        candidates="\n".join(
+        candidates=xml_join(
             _article_tag("candidate", h, a, settings, founding_span=founding_span)
             for h, a in zip(handles, candidates, strict=True)
         ),
@@ -601,7 +627,7 @@ def check_debate(
     template, version = load_prompt(DEBATE_PROMPT)
     user = render(
         template,
-        pieces="\n".join(
+        pieces=xml_join(
             _article_tag("piece", h, a, settings)
             for h, a in zip(handles, ordered_articles, strict=True)
         ),

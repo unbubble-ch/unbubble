@@ -273,7 +273,41 @@ def test_the_section_is_the_address_without_the_slug() -> None:
     nzz = "https://www.nzz.ch/meinung/kommentar/ein-text-ld.123"
     assert confirm._section(nzz) == "/meinung/kommentar/"
     assert confirm._section("https://www.letemps.ch/articles/un-titre") == "/articles/"
-    assert confirm._section("https://www.srf.ch/") == "/"
+    assert confirm._section("https://www.srf.ch/") is None
+
+
+@pytest.mark.parametrize(
+    ("url", "section"),
+    [
+        # Live addresses whose headline slug sits in a directory of its own.
+        (
+            "https://www.blick.ch/fr/suisse/guy-parmelin-quelles-sont-les-raisons-de-sa-demission/qtmgddd",
+            "/fr/suisse/",
+        ),
+        (
+            "https://www.blick.ch/schweiz/graubuenden/zizers-gr-schuelerin-auf-fussgaengerstreifen-angefahren/5y2sgt6",
+            "/schweiz/graubuenden/",
+        ),
+        ("https://www.woz.ch/2640/svp-in-der-krise/blocher-glaubt/!JQGGY3KQ63WC", None),
+        ("https://www.republik.ch/2026/10/02/zaehne", None),
+        ("https://www.tagesanzeiger.ch/svp-nachfolge-diese-kandidaten-258878699627", None),
+        (
+            "https://www.watson.ch/fr/suisse/conseil-federal/786501860-demission-de-parmelin",
+            "/fr/suisse/conseil-federal/",
+        ),
+    ],
+)
+def test_a_section_never_carries_the_headline(url: str, section: str | None) -> None:
+    """A headline slug passed as `section` reads to the model as the publisher's label."""
+    assert confirm._section(url) == section
+
+
+def test_hours_are_whole_and_never_negative_zero() -> None:
+    from datetime import timedelta
+
+    assert confirm._hours(timedelta(minutes=-18)) == "+0"
+    assert confirm._hours(timedelta(hours=-5, minutes=-40)) == "-6"
+    assert confirm._hours(timedelta(hours=26)) == "+26"
 
 
 def test_only_the_same_occurrence_attaches_and_a_failure_holds(

@@ -168,9 +168,11 @@ class _QuotingClient:
 
     def __init__(self) -> None:
         self.prompts: list[str] = []
+        self.histories: list[list[dict[str, str]] | None] = []
 
     def structured(self, **kwargs: Any) -> tuple[ArticlePerspective, CallResult]:
         self.prompts.append(kwargs["user"])
+        self.histories.append(kwargs.get("history"))
         if len(self.prompts) == 1:
             text = "Der Artikel nennt die Vorlage «unbezahlbar» und zitiert nur die Gegner."
         else:
@@ -203,7 +205,12 @@ def test_a_card_quoting_an_unverified_word_is_asked_again(fake_session, settings
         _Policy(),  # type: ignore[arg-type]
     )
     assert len(client.prompts) == 2
-    assert "«unbezahlbar»" in client.prompts[1] and "<correction>" in client.prompts[1]
+    # The same question, then the rejected card and what was wrong with it.
+    assert client.prompts[1] == client.prompts[0] and client.histories[0] is None
+    answer, correction = client.histories[1] or []
+    assert answer["role"] == "assistant" and "«unbezahlbar»" in answer["content"]
+    assert correction["role"] == "user" and "«unbezahlbar»" in correction["content"]
+    assert "<failure>" in correction["content"]
     assert [c.text for c in cards] == [
         "Der Artikel spricht von einer «Zumutung» (Zumutung) und zitiert nur die Gegner."
     ]

@@ -32,7 +32,7 @@ from sqlalchemy.orm import Session
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language
 from unbubble_core.llm.client import LlmClient, is_scaleway
-from unbubble_core.llm.prompts import load_prompt, render, xml_element, xml_text
+from unbubble_core.llm.prompts import Xml, load_prompt, render, xml_element, xml_join
 from unbubble_core.llm.schemas import ArticlePerspective, PerspectiveParagraph, StorySynthesis
 from unbubble_core.models import Story, Synthesis
 from unbubble_pipeline.synthesis import guardrails, persist, prompting
@@ -63,13 +63,15 @@ class Revised:
     kept: bool  # False when the revision overreached and was discarded
 
 
-def _findings(issues: list[Issue]) -> str:
-    return "\n".join(
+def _objections(issues: list[Issue]) -> Xml:
+    # Only grounded blocks are revised, and grounding needs a sentence; an
+    # issue without one still says what is wrong.
+    return xml_join(
         xml_element(
-            "finding",
-            xml_element("sentence", xml_text(issue.sentence))
-            + "\n"
-            + xml_element("reason", xml_text(issue.text)),
+            "objection",
+            xml_join(
+                [xml_element("sentence", issue.sentence or ""), xml_element("reason", issue.text)]
+            ),
         )
         for issue in issues
     )
@@ -181,7 +183,7 @@ def _revise_card(
         # predate the schema's current bounds, and the assistant turn should
         # be what the assistant said.
         {"role": "assistant", "content": json.dumps({"text": card.text, "quote": card.quote})},
-        {"role": "user", "content": render(template, findings=_findings(issues))},
+        {"role": "user", "content": render(template, objections=_objections(issues))},
     ]
     try:
         output, result = client.structured(
@@ -235,17 +237,13 @@ def _revise_body(
     """
     model = f"openai/{settings.model_synthesis}"
     coverage, _covered = prompting.coverage_summary(story)
-    user = render(
-        prompt_set().synthesis_template(story.kind),
-        target_language=language.value,
-        target_language_name=prompting.LANGUAGE_NAMES[language],
-        coverage_summary=coverage,
-        extracts=prompting.render_extracts(snapshot),
+    user = prompt_set().synthesis_user(
+        story.kind, language, coverage=coverage, extracts=prompting.render_extracts(snapshot)
     )
     template, _digest = load_prompt(REVISE_PROMPT)
     history = [
         {"role": "assistant", "content": output.model_dump_json()},
-        {"role": "user", "content": render(template, findings=_findings(issues))},
+        {"role": "user", "content": render(template, objections=_objections(issues))},
     ]
     try:
         revised, result = client.structured(

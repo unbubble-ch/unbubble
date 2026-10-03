@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 from unbubble_core.config import Settings
 from unbubble_core.enums import ALL_LANGUAGES, Language
 from unbubble_core.llm.client import LlmClient, LlmError
-from unbubble_core.llm.prompts import render
+from unbubble_core.llm.prompts import Xml
 from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
 from unbubble_core.models import Story
 from unbubble_pipeline.synthesis import guardrails, persist, prompting
@@ -125,8 +125,8 @@ def _synthesise_language(
     story: Story,
     language: Language,
     snapshot: dict[str, Any],
-    coverage: str,
-    extracts: str,
+    coverage: Xml,
+    extracts: Xml,
     checks: guardrails.Checks,
     prompts: PromptSet,
     prompt_version: str,
@@ -135,13 +135,7 @@ def _synthesise_language(
 ) -> dict[str, int]:
     """One language of one story, from the model call to the stored row."""
     model = f"openai/{settings.model_synthesis}"
-    user = render(
-        prompts.synthesis_template(story.kind),
-        target_language=language.value,
-        target_language_name=prompting.LANGUAGE_NAMES[language],
-        coverage_summary=coverage,
-        extracts=extracts,
-    )
+    user = prompts.synthesis_user(story.kind, language, coverage=coverage, extracts=extracts)
     output = _ask(
         session,
         story=story,
@@ -178,11 +172,12 @@ def _synthesise_language(
         language=language,
         checks=checks,
         paragraphs=paragraphs,
-        retry=lambda errors: guardrails.retry_with_errors(
+        retry=lambda errors, previous: guardrails.retry_with_errors(
             client=client,
             model=model,
             user=user,
             errors=errors,
+            previous=previous,
             covering=checks.covering,
             session=session,
             story=story,

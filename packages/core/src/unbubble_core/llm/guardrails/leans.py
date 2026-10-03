@@ -16,8 +16,10 @@ from unbubble_core.llm.guardrails.outlets import mentions_outlet
 from unbubble_core.llm.guardrails.text import SENTENCE_END, normalise
 from unbubble_core.llm.schemas import StorySynthesis
 
-#: The measurement idiom, per language. A lean word only counts as a *claim about
-#: a measurement* when a measuring participle governs it.
+#: The placement idiom, per language. A lean word only counts as a *claim about
+#: a position* when a placing participle governs it. "eingeordnet" is the
+#: German the prompts ask for when unbubble, not a study, placed a title, so a
+#: wrong side in that wording is caught like any other.
 #:
 #: Matching a bare "links" or "rechts" is not an option in German: "Menschenrechte",
 #: "Migrationsrecht", "Rechtsstaat" and "das Recht auf Abbruch" all occur in real
@@ -27,7 +29,8 @@ from unbubble_core.llm.schemas import StorySynthesis
 _LEAN_CLAIM: dict[Language, tuple[str, ...]] = {
     Language.DE: (
         r"(?:als\s+|der\s+)?(?P<side>links|rechts|mitte)\s*-?\s*"
-        r"(?:eingestuft\w*|gemessen\w*|positioniert\w*|verortet\w*|zugeordnet\w*)",
+        r"(?:eingestuft\w*|eingeordnet\w*|gemessen\w*|positioniert\w*|verortet\w*"
+        r"|zugeordnet\w*)",
     ),
     Language.FR: (
         r"(?:class[ée]\w*|mesur[ée]\w*|situ[ée]\w*|positionn[ée]\w*)"
@@ -124,8 +127,11 @@ def misstated_leans(
             # snapshots predate this field entirely.
             measured = leans.get(slug)
             if measured is not None and measured != claimed:
+                # Not "where fög measures it": the position may be unbubble's
+                # own classification, and this text is shown to the model on
+                # its retry, which would then repeat the claim.
                 offenders.append(
-                    f"calls {name!r} {hit.group('side')} where fög measures it {measured}"
+                    f"calls {name!r} {hit.group('side')} where its <position> is {measured}"
                 )
     return sorted(set(offenders))
 

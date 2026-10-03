@@ -7,8 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from unbubble_core.llm.guardrails.terms import MAX_TERM_WORDS
 from unbubble_core.llm.guardrails.text import normalise, word_count
-from unbubble_core.llm.prompts import xml_element, xml_text
-from unbubble_core.ratings import bucket_of
+from unbubble_core.llm.prompts import Xml, xml_element, xml_join
 
 
 class Finding(BaseModel):
@@ -118,41 +117,43 @@ def stable(value: Any) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, default=str)
 
 
-def render_source(title: str, paragraphs: list[str], *, scope: str) -> str:
+def render_source(title: str, paragraphs: list[str], *, scope: str) -> Xml:
     """The article as the framing analysis reads it: numbered paragraphs in tags.
 
     Numbered so findings and terms can cite a paragraph and be checked against
     it; in tags, escaped, so no sentence in the article can close the block and
     speak as the prompt.
     """
-    body = "\n".join(
-        xml_element("paragraph", xml_text(text), n=number)
-        for number, text in enumerate(paragraphs, 1)
+    body = xml_join(
+        xml_element("paragraph", text, n=number) for number, text in enumerate(paragraphs, 1)
     )
     return xml_element(
         "article",
-        xml_element("headline", xml_text(title), n=0) + "\n" + xml_element("body", body),
+        xml_join([xml_element("headline", title, n=0), xml_element("body", body)]),
         scope=scope,
     )
 
 
-def profile_for(outlet: Any, settings: Any) -> dict[str, Any]:
+def profile_for(outlet: Any) -> dict[str, Any]:
+    """What the snapshot keeps about an outlet beyond its rating: its owner.
+
+    The position is not repeated here; `prompting.outlet_context` reads it
+    from the rating the snapshot already holds, so the context and
+    `<position>` cannot disagree. Ownership is carried only when the record
+    has provenance. Funding shares are not in the schema; never derive them
+    from the paywall model.
+    """
     owner = outlet.newsroom.owner
-    # Only carry ownership details when this record has provenance. Funding
-    # shares are not in the schema; never derive them from the paywall model.
-    ownership = (
-        {
-            key: getattr(owner, key)
-            for key in ("name", "legal_form", "controlled_by", "shareholders", "ties", "source_url")
-        }
-        if owner.source_url
-        else {"status": "unsourced; omitted"}
-    )
     return {
         "outlet": outlet.name,
-        "language": outlet.language.value,
-        "measured_position": bucket_of(outlet, settings),
-        "rating_sources": [r.source_citation for r in outlet.ratings],
-        "ownership": ownership,
-        "funding_breakdown": "unknown",
+        "owner": (
+            {key: getattr(owner, key) for key in OWNER_KEYS}
+            if owner.source_url
+            else {"status": "unsourced; omitted"}
+        ),
     }
+
+
+#: Ownership as the seeds record it, without the provenance link: the prompts
+#: describe these keys and nothing else.
+OWNER_KEYS = ("name", "legal_form", "controlled_by", "shareholders", "ties")

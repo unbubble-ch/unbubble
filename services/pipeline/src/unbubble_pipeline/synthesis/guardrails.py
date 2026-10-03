@@ -23,7 +23,6 @@ from unbubble_core.enums import Language
 from unbubble_core.llm.client import LlmClient
 from unbubble_core.llm.guardrails.terms import INSIGHT_FAILURE, strip_unverified_terms
 from unbubble_core.llm.guardrails.text import SENTENCE_END
-from unbubble_core.llm.prompts import xml_element, xml_text
 from unbubble_core.llm.schemas import PerspectiveParagraph, StorySynthesis
 from unbubble_core.llm.validation import (
     ValidationReport,
@@ -34,13 +33,18 @@ from unbubble_core.llm.validation import (
 )
 from unbubble_core.models import Story
 from unbubble_pipeline.synthesis.ledger import record
-from unbubble_pipeline.synthesis.policy import system_prompt
+from unbubble_pipeline.synthesis.policy import (
+    SYNTHESIS_CORRECTION_PROMPT,
+    correction_turns,
+    system_prompt,
+)
 
 log = structlog.get_logger(__name__)
 
-#: Ask the model again with the failures spelled out, or None if it could not
-#: be reached. A failed retry leaves the first attempt's verdict standing.
-Retry = Callable[[list[str]], StorySynthesis | None]
+#: Ask the model again with its answer and the failures spelled out, or None if
+#: it could not be reached. A failed retry leaves the first attempt's verdict
+#: standing.
+Retry = Callable[[list[str], StorySynthesis], StorySynthesis | None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,7 +158,8 @@ def check_and_repair(
             result.report.errors
             + result.report.insight_errors
             + result.report.insight_warnings
-            + result.report.blind_spot_errors
+            + result.report.blind_spot_errors,
+            result.output,
         )
         if retried is not None:
             # Carry the paragraphs onto the retry before checking it.
@@ -343,14 +348,23 @@ def retry_with_errors(
     model: str,
     user: str,
     errors: list[str],
+    previous: StorySynthesis,
     covering: dict[str, str],
     session: Session,
     story: Story,
 ) -> StorySynthesis | None:
-    """Ask again, with the mechanical failures spelled out.
+    """Ask again in the same conversation, with the answer and its failures.
 
-    The covering newsrooms are listed again here, verbatim. Telling the model
-    only that it "names 0 of 8 covering newsrooms" left it to go back and find
+    The correction is a prompt file (`correct_synthesis.md`), versioned with
+    Stage 2 and published on `/ai` like every other instruction. It used to
+    be a string in this function that told the model to fix "your previous
+    answer" without sending it; the model then rewrote from scratch, and "fix
+    exactly these points" had nothing to be exact about. The answer goes in
+    as the assistant turn, the system prompt and the evidence stay a
+    recurring prefix for the provider's cache.
+
+    The covering outlets are listed again, verbatim. Telling the model only
+    that it "names 0 of 8 covering newsrooms" left it to go back and find
     them in a long extract block, and it kept returning the same nameless
     prose; handing it the exact strings it is allowed to use is what actually
     fixed it.
@@ -358,28 +372,22 @@ def retry_with_errors(
     Returns None on any provider trouble: a failed retry must leave the first
     attempt's verdict standing, never take the story down with it.
     """
-    complaint = "\n".join(xml_element("failure", xml_text(error)) for error in errors)
-    names = ", ".join(sorted(covering.values()))
-    retry_user = f"{user}\n\n" + xml_element(
-        "correction",
-        "The automatic checks rejected your previous answer for these reasons:\n"
-        f"{complaint}\n\n"
-        f"The newsrooms that covered this story are named exactly: {xml_text(names)}.\n"
-        "Use at least two of these names verbatim in `insight`. If the coverage "
-        "barely differs, name them and say that they agree: that is a valid finding "
-        "and needs no invented contrast. A word may stand in quotation marks only if "
-        "it is listed in that newsroom's <verbatim_terms>, in a sentence that names "
-        "the newsroom.\n\n"
-        "Fix exactly these points and leave everything else as the instructions "
-        "describe. Do not invent anything to satisfy a point.",
+    history = correction_turns(
+        previous,
+        SYNTHESIS_CORRECTION_PROMPT,
+        errors,
+        # The cards come from their own calls; the writer never wrote them.
+        leave_out=frozenset({"perspectives"}),
+        covering_outlets=", ".join(sorted(covering.values())),
     )
     try:
         retried, result = client.structured(
             model=model,
             system=system_prompt(story.kind),
-            user=retry_user,
+            user=user,
             schema=StorySynthesis,
             temperature=0.2,
+            history=history,
         )
     except Exception as exc:  # noqa: BLE001  # the first attempt stands; the failure is recorded in llm_call, not dropped
         record(

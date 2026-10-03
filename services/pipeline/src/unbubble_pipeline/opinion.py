@@ -18,6 +18,7 @@ Stage 1's judgement wins where both exist: it read the whole text.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from urllib.parse import urlsplit
 
 import structlog
 from sqlalchemy import select
@@ -26,7 +27,7 @@ from sqlalchemy.orm import Session, selectinload
 from unbubble_core.config import Settings
 from unbubble_core.enums import FulltextStatus
 from unbubble_core.llm.client import LlmClient, LlmError
-from unbubble_core.llm.prompts import load_prompt, render, xml_text
+from unbubble_core.llm.prompts import Xml, load_prompt, render, xml_element, xml_join
 from unbubble_core.llm.schemas import OpinionLabel
 from unbubble_core.models import Article
 from unbubble_pipeline.synthesis.ledger import record
@@ -59,6 +60,52 @@ def lead_text(body: str | None, *, chars: int) -> str:
     return head[: stop + 1] if stop > chars // 2 else head
 
 
+def url_path(url: str) -> str:
+    """The address without scheme, host or query.
+
+    The section a newsroom files a piece under (``/meinung/``, ``/briefing/``,
+    ``/sport/sport-news/…-ticker``) is the cheapest evidence of its kind,
+    and for a paywalled article it is most of the evidence there is. The
+    host adds nothing the newsroom name does not say.
+    """
+    return urlsplit(url).path or "/"
+
+
+def optional_text(tag: str, text: str | None) -> Xml:
+    """An element holding a newsroom's text, or saying plainly that there is none.
+
+    An empty `<opening></opening>` reads to the model as an article with no
+    text, which is a different claim from "we could not read it". Both
+    classifiers and the membership checks mark the absence the same way, so
+    the prompts can describe it once.
+    """
+    return xml_element(tag, text) if text else xml_element(tag, available="false")
+
+
+def article_data(article: Article, settings: Settings, *, address: str | None = None) -> Xml:
+    """What a classifier is shown of one article.
+
+    Our metadata -- the newsroom, the language, the address -- in attributes;
+    the newsroom's own words in elements. The opening is read only from what
+    the fetch stored, which for a paywalled article is nothing: no text is
+    fetched here.
+    """
+    body = article.content.fulltext if article.content is not None else None
+    return xml_element(
+        "article",
+        xml_join(
+            [
+                xml_element("headline", article.title),
+                optional_text("teaser", article.teaser),
+                optional_text("opening", lead_text(body, chars=settings.classify_lead_chars)),
+            ]
+        ),
+        newsroom=article.outlet.name,
+        language=article.language.value,
+        address=address,
+    )
+
+
 def pending_articles(session: Session, *, limit: int, window_days: int) -> list[Article]:
     """Unlabelled primaries with text, newest first.
 
@@ -85,6 +132,16 @@ def pending_articles(session: Session, *, limit: int, window_days: int) -> list[
     )
 
 
+def prompt_for(article: Article, settings: Settings) -> str:
+    """The filled prompt.
+
+    With the address, because a review often shows itself there first: a
+    culture or food section is evidence the prompt names.
+    """
+    template, _version = load_prompt(PROMPT)
+    return render(template, article=article_data(article, settings, address=url_path(article.url)))
+
+
 def classify_one(session: Session, article: Article, client: LlmClient, settings: Settings) -> bool:
     """Label one article; return whether a label was written.
 
@@ -95,16 +152,7 @@ def classify_one(session: Session, article: Article, client: LlmClient, settings
     """
     if article.is_opinion is not None:
         return False
-    template, _version = load_prompt(PROMPT)
-    body = article.content.fulltext if article.content is not None else None
-    user = render(
-        template,
-        outlet_name=xml_text(article.outlet.name),
-        article_language=article.language.value,
-        title=xml_text(article.title),
-        teaser=xml_text(article.teaser or ""),
-        lead=xml_text(lead_text(body, chars=settings.classify_lead_chars)),
-    )
+    user = prompt_for(article, settings)
     model = f"openai/{settings.model_extraction}"
     try:
         label, result = client.structured(
@@ -122,4 +170,14 @@ def classify_one(session: Session, article: Article, client: LlmClient, settings
     return True
 
 
-__all__ = ["PROMPT", "PURPOSE", "classify_one", "lead_text", "pending_articles"]
+__all__ = [
+    "PROMPT",
+    "PURPOSE",
+    "article_data",
+    "classify_one",
+    "lead_text",
+    "optional_text",
+    "pending_articles",
+    "prompt_for",
+    "url_path",
+]

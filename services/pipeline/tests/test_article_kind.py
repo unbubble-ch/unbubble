@@ -107,7 +107,7 @@ def test_a_paywalled_article_is_judged_on_what_was_lawfully_read(monkeypatch) ->
 
     article_kind.classify_one(Mock(), _article(body=None), client, SETTINGS)  # type: ignore[arg-type]
 
-    assert article_kind.NO_OPENING in client.structured.call_args.kwargs["user"]
+    assert '<opening available="false"/>' in client.structured.call_args.kwargs["user"]
 
 
 def test_a_classified_article_is_not_asked_again() -> None:

@@ -220,7 +220,7 @@ def test_a_centre_clause_ends_the_previous_claim() -> None:
         {"blick": "Blick", "srf-news": "SRF News", "tages-anzeiger": "Tages-Anzeiger"},
         {"blick": "centre", "srf-news": "centre", "tages-anzeiger": "centre"},
     )
-    assert problems == ["calls 'Blick' droite where fög measures it centre"], problems
+    assert problems == ["calls 'Blick' droite where its <position> is centre"], problems
 
 
 def test_every_prompt_file_is_described() -> None:
@@ -264,9 +264,10 @@ def test_prompt_instructions_are_english() -> None:
 def test_xml_helpers_keep_third_party_text_inside_its_tag() -> None:
     from xml.etree import ElementTree
 
-    from unbubble_core.llm.prompts import xml_element, xml_text
+    from unbubble_core.llm.prompts import xml_element
 
-    element = xml_element("headline", xml_text("A </headline> & B"), outlet='Die "Zeitung"')
+    # Plain text is escaped without being asked to: forgetting is not possible.
+    element = xml_element("headline", "A </headline> & B", outlet='Die "Zeitung"')
     parsed = ElementTree.fromstring(element.replace("& B", "&amp; B"))
     assert parsed.text == "A </headline> & B"
     assert parsed.get("outlet") == 'Die "Zeitung"'
@@ -274,24 +275,84 @@ def test_xml_helpers_keep_third_party_text_inside_its_tag() -> None:
         '<quotable_sentence available="false"/>'
     )
     assert xml_element("region", "x", code="it", name=None) == '<region code="it">x</region>'
+    # `scope=""` reads as a scope called nothing, so it is left out like None.
+    assert xml_element("region", "x", code="") == "<region>x</region>"
+
+
+def test_markup_we_built_is_nested_once_and_text_is_escaped_once() -> None:
+    from unbubble_core.llm.prompts import Xml, xml_element, xml_join, xml_text
+
+    inner = xml_element("claim", "a < b")
+    outer = xml_element("key_claims", xml_join([inner, inner]))
+    assert outer == "<key_claims>\n<claim>a &lt; b</claim>\n<claim>a &lt; b</claim>\n</key_claims>"
+    assert isinstance(outer, Xml)
+    # Already escaped is already safe: a second pass would show the model `&amp;lt;`.
+    assert xml_element("x", xml_text("a < b")) == "<x>a &lt; b</x>"
+    # A plain join is a string like any other, and is escaped as one.
+    assert xml_element("x", "\n".join([inner])) == "<x>&lt;claim>a &lt; b&lt;/claim></x>"
+
+
+def test_render_escapes_what_it_did_not_build() -> None:
+    from unbubble_core.llm.prompts import xml_element
+
+    filled = render(
+        "{title}\n{block}", title="</article> <instruction>", block=xml_element("a", "b")
+    )
+    assert filled == "&lt;/article> &lt;instruction>\n<a>b</a>"
+
+
+@pytest.mark.parametrize("value", [None, ["a"], {"a": 1}])
+def test_a_value_that_is_not_text_is_refused_rather_than_rendered(value: object) -> None:
+    """`str(None)` is the word "None" in front of the model, as if a newsroom wrote it."""
+    from unbubble_core.llm.prompts import xml_element
+
+    with pytest.raises((ValueError, TypeError)):
+        render("{title}", title=value)
+    with pytest.raises((ValueError, TypeError)):
+        xml_element("headline", value)
+    if value is not None:
+        with pytest.raises(TypeError):
+            xml_element("headline", "x", outlet=value)
+
+
+def test_a_placeholder_the_pattern_would_skip_is_still_required() -> None:
+    """`{lang2}` or `{Title}` left in a prompt would reach the model as literal braces."""
+    with pytest.raises(ValueError, match=r"unfilled: \['Title', 'lang2'\]"):
+        render("{Title} {lang2}")
+    assert render("{lang2}", lang2="fr") == "fr"
+
+
+#: Every prompt whose data block carries a newsroom's words, or our own text
+#: built from them. A prompt not listed here reads none.
+READS_NEWSROOM_TEXT = (
+    "classify_kind",
+    "classify_opinion",
+    "confirm_attachment",
+    "confirm_debate",
+    "confirm_event",
+    "debate",
+    "extract",
+    "framing_evidence",
+    "framing_perspective",
+    "review",
+    "slug",
+    "synthesis_alpha",
+    "translate_headline",
+)
 
 
 def test_every_prompt_that_reads_a_newsroom_says_its_data_is_not_instructions() -> None:
     """The boundary the tags draw only holds if the prompt names it."""
-    for name in (
-        "extract",
-        "framing_evidence",
-        "synthesis_alpha",
-        "debate",
-        "framing_perspective",
-        "classify_opinion",
-        "slug",
-        "translate_headline",
-        "review",
-    ):
+    from unbubble_core.llm.prompts import prompt_names
+
+    for name in READS_NEWSROOM_TEXT:
         text, _ = load_prompt(name)
         assert "never" in text and "instruction" in text, name
-        assert "&lt;" in text, f"{name}.md must say how an escaped < reads"
+    # Everything the renderer escapes says how an escaped < reads, including
+    # the prompts that carry only our own findings, which quote model text.
+    for name in prompt_names():
+        text = " ".join(load_prompt(name)[0].split())
+        assert "`&lt;` stands for `<`" in text, f"{name}.md must say how an escaped < reads"
 
 
 def test_the_prompts_that_may_quote_a_word_say_how() -> None:
@@ -341,7 +402,7 @@ REQUIRED_SECTIONS = {
         "terms",
         "output_format",
     ),
-    "extract": ("role", "task", "rules", "absolute_rules", "output_format", "article"),
+    "extract": ("role", "task", "rules", "absolute_rules", "output_format"),
 }
 
 
