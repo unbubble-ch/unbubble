@@ -54,6 +54,13 @@ def test_clean_text_decodes_what_the_feed_escaped() -> None:
     assert clean_text("a &lt;b&gt; c") == "a <b> c"
 
 
+def test_clean_text_decodes_a_summary_escaped_twice() -> None:
+    """A feed that escapes an already escaped summary delivers «&amp;nbsp;»."""
+    assert clean_text("50&amp;nbsp;km au sud") == "50 km au sud"
+    assert clean_text("a &amp;lt;b&amp;gt; c") == "a <b> c"
+    assert clean_text("<p>Procter &amp; Gamble, M&A</p>") == "Procter & Gamble, M&A"
+
+
 def test_parse_rss_extracts_items_and_skips_linkless_entries() -> None:
     items = parse_rss(RSS)
     assert len(items) == 2  # the entry without a link is dropped

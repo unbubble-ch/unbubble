@@ -4,7 +4,6 @@ Kept out of the asset bodies so they can be unit tested without Dagster and
 without a network.
 """
 
-import html
 import re
 from calendar import timegm
 from dataclasses import dataclass
@@ -20,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from unbubble_core.config import get_settings
 from unbubble_core.enums import FulltextStatus, Language
+from unbubble_core.markup import decode_entities
 from unbubble_core.models import Article, Feed
 
 log = structlog.get_logger(__name__)
@@ -55,11 +55,13 @@ def clean_text(raw: str | None, max_chars: int | None = None) -> str | None:
     entities: 480 stored teasers read «&nbsp;» or «&#8230;» where a space or an
     ellipsis was meant, in front of readers and of every classifier and
     membership check that reads a teaser. Decoded after the tags are gone, so
-    an escaped `&lt;b&gt;` the publisher meant as text stays text.
+    an escaped `&lt;b&gt;` the publisher meant as text stays text. Decoded
+    until stable, because some feeds escape an already escaped summary and
+    one pass leaves «&nbsp;» behind.
     """
     if not raw:
         return None
-    text = _WS_RE.sub(" ", html.unescape(_TAG_RE.sub(" ", raw))).strip()
+    text = _WS_RE.sub(" ", decode_entities(_TAG_RE.sub(" ", raw))).strip()
     if not text:
         return None
     return text[:max_chars] if max_chars else text
