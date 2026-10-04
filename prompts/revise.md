@@ -22,6 +22,11 @@ Revise **only these places**. For each:
   about the extracts you actually read for it, naming them.
 - A word may stay in «…» only if it is listed in that newsroom's
   `<verbatim_terms>`.
+- An objection marked «Automatische Prüfung» is about wording, not about
+  support: a judging word, an English word, a count of three or more pieces or
+  newsrooms (a pair is fine), or a doubled word. Rewrite the sentence so that
+  it says the same thing without that, and keep its claim, including any words
+  that say a newsroom's piece was only readable in part.
 
 Everything else stays verbatim as it was: the same sentences, the same order,
 the same fields. Invent nothing to save a passage. Return the complete JSON of

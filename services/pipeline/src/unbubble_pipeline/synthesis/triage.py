@@ -33,6 +33,7 @@ from sqlalchemy.orm import Session
 from unbubble_core.config import Settings
 from unbubble_core.enums import StoryStatus, SynthesisStatus
 from unbubble_core.llm.client import LlmClient, LlmError, is_scaleway
+from unbubble_core.llm.guardrails.voice import voice_slips
 from unbubble_core.llm.prompts import Xml, load_prompt, render, xml_element, xml_join
 from unbubble_core.models import Story, Synthesis, SynthesisReview
 from unbubble_pipeline.synthesis.ledger import record
@@ -169,6 +170,63 @@ class ReviewVerdict(BaseModel):
                 issues.append(issue)
             updated[code] = LanguageVerdict(issues=issues)
         return self.model_copy(update=updated)
+
+
+#: What a mechanical objection's text starts with, so a person reading the
+#: review card can tell the check's findings from the reviewer's.
+MECHANICAL_PREFIX = "Automatische Prüfung: "
+
+
+def mechanical_issues(draft: Synthesis) -> list[Issue]:
+    """Blocks the sentence check raises on a draft's insight and cards.
+
+    The writer is told not to write these and the reviewer not to let them
+    through, and both miss them (`guardrails.voice` says how often). A regex
+    sees them every time, so they are filed as blocks beside the reviewer's
+    and reach the same revision step: the writer rewrites the sentence in its
+    own conversation, and the next review runs this check again on the result.
+
+    Only the insight and the cards: they are what a reader reads as our
+    comparison, and the texts the check was measured on.
+    """
+    sections = draft.sections or {}
+    language = str(getattr(draft.language, "value", draft.language))
+    # Scope remarks only in cards: in the insight they bound a comparison
+    # (see `voice_slips`).
+    texts = [(sections.get("insight") or "", False)]
+    texts += [(p.get("text") or "", True) for p in sections.get("perspectives") or []]
+    return [
+        Issue(
+            severity="block",
+            text=f"{MECHANICAL_PREFIX}{slip.objection()}"[:400],
+            sentence=slip.sentence,
+        )
+        for text, is_card in texts
+        for slip in voice_slips(text, language, scope=is_card)
+    ]
+
+
+def with_mechanical(verdict: ReviewVerdict, drafts: Mapping[str, Synthesis]) -> ReviewVerdict:
+    """The verdict with the sentence check's blocks added after the reviewer's.
+
+    Added after grounding and past `MAX_ISSUES_PER_LANGUAGE`: each one quotes
+    its sentence exactly as the draft has it, and the cap exists to stop a
+    model filling a list, not to hide a finding a regex is certain of. A
+    sentence the reviewer already blocked is not objected to twice.
+    """
+    updated: dict[str, LanguageVerdict | None] = {}
+    for code in LANGUAGES:
+        draft = drafts.get(code)
+        found = mechanical_issues(draft) if draft is not None else []
+        if not found:
+            continue
+        current = getattr(verdict, code) or LanguageVerdict()
+        blocked = {_normalise(i.sentence or "") for i in current.issues if i.severity == "block"}
+        added = [i for i in found if _normalise(i.sentence or "") not in blocked]
+        # model_copy, not the constructor, which would cut the list back to
+        # the reviewer's cap.
+        updated[code] = current.model_copy(update={"issues": [*current.issues, *added]})
+    return verdict.model_copy(update=updated) if updated else verdict
 
 
 def _normalise(text: str) -> str:
@@ -400,6 +458,7 @@ def triage_story(
     record(session, purpose="review", model=model, subject_id=story.id, result=result)
 
     verdict = verdict.grounded({code: reviewed_text(draft) for code, draft in drafts.items()})
+    verdict = with_mechanical(verdict, drafts)
     blocking = verdict.blocking()
     decision = "approve" if verdict.approve else "raise"
     publish = alpha or (verdict.approve and settings.review_auto_publish and unattended)

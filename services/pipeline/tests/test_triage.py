@@ -165,6 +165,76 @@ def test_the_reviewer_reads_the_insight_and_may_quote_from_it() -> None:
     assert verdict.grounded({"de": draft.output_md}).approve, "the old haystack lost it"
 
 
+def _mechanical_draft(insight: str, *cards: str) -> SimpleNamespace:
+    return SimpleNamespace(
+        language="de",
+        sections={
+            "insight": insight,
+            "perspectives": [{"outlet_slug": f"o{i}", "text": t} for i, t in enumerate(cards)],
+        },
+    )
+
+
+def test_a_slip_the_reviewer_let_through_raises_the_story() -> None:
+    """The prompts forbid these and the reviewer approves them anyway; the
+    sentence check files them as blocks, so the revision step answers them."""
+    from unbubble_pipeline.synthesis.triage import MECHANICAL_PREFIX, with_mechanical
+
+    draft = _mechanical_draft(
+        "Die NZZ rückt die Delegation in den Mittelpunkt.",
+        "Drei Texte setzen andere Schwerpunkte. Der Ton bleibt nüchtern.",
+    )
+    verdict = with_mechanical(_v(de=[], fr=[], it=[]), {"de": draft})  # type: ignore[dict-item]
+    assert not verdict.approve
+    assert verdict.de is not None
+    (issue,) = verdict.de.issues
+    assert issue.severity == "block"
+    assert issue.text.startswith(MECHANICAL_PREFIX)
+    assert issue.sentence == "Drei Texte setzen andere Schwerpunkte."
+
+
+def test_a_sentence_the_reviewer_already_blocked_is_not_objected_to_twice() -> None:
+    from unbubble_pipeline.synthesis.triage import with_mechanical
+
+    sentence = "Blick Romandie bleibt in seinen Teasern knapp und alarmistisch."
+    reviewer = Issue(severity="block", text="Wertung in eigener Stimme.", sentence=sentence)
+    verdict = with_mechanical(_v(de=[reviewer]), {"de": _mechanical_draft(sentence)})  # type: ignore[dict-item]
+    assert verdict.de is not None and verdict.de.issues == [reviewer]
+
+
+def test_mechanical_blocks_are_not_cut_by_the_reviewers_cap() -> None:
+    """The cap stops a model filling a list; a regex finding is not that."""
+    from unbubble_pipeline.synthesis.triage import MAX_ISSUES_PER_LANGUAGE, with_mechanical
+
+    full = [Issue(severity="note", text=f"Punkt {i}") for i in range(MAX_ISSUES_PER_LANGUAGE)]
+    draft = _mechanical_draft("In allen vier Berichten fehlt die Stimme der Betroffenen.")
+    verdict = with_mechanical(_v(de=full), {"de": draft})  # type: ignore[dict-item]
+    assert verdict.de is not None
+    assert len(verdict.de.issues) == MAX_ISSUES_PER_LANGUAGE + 1
+    assert not verdict.approve
+
+
+def test_a_scope_remark_is_objected_to_in_a_card_but_not_in_the_insight() -> None:
+    from unbubble_pipeline.synthesis.triage import mechanical_issues
+
+    remark = "Die Vorschau nennt keine Quelle."
+    draft = _mechanical_draft(
+        f"Die NZZ bleibt knapp. {remark}", f"Der Bericht bleibt knapp. {remark}"
+    )
+    assert [i.sentence for i in mechanical_issues(draft)] == [remark]  # type: ignore[arg-type]
+    (only,) = mechanical_issues(_mechanical_draft("", remark))  # type: ignore[arg-type]
+    assert only.sentence == remark
+    assert mechanical_issues(_mechanical_draft(remark)) == []  # type: ignore[arg-type]
+
+
+def test_a_clean_draft_leaves_the_verdict_untouched() -> None:
+    from unbubble_pipeline.synthesis.triage import with_mechanical
+
+    verdict = _v(de=[], fr=[], it=[])
+    draft = _mechanical_draft("Die NZZ rückt die Delegation in den Mittelpunkt.")
+    assert with_mechanical(verdict, {"de": draft}) is verdict  # type: ignore[dict-item]
+
+
 def test_the_reviewer_sees_the_framing_findings_and_the_text_basis() -> None:
     """The cards are written from the framing findings; a reviewer shown only the
     key claims called them invented 2350 times in one week. The reviewer now
