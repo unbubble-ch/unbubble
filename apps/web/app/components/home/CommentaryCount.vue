@@ -13,6 +13,10 @@
  */
 const props = defineProps<{
   story: { commentary_count?: number | null }
+  /** On a tile with no newsroom count to follow, so no leading « · ». */
+  standalone?: boolean
+  /** On the ink band, where body-text ink would vanish: full strength of the band's own colour. */
+  onDark?: boolean
 }>()
 
 const label = useCommentaryCount(() => props.story)
@@ -20,6 +24,6 @@ const label = useCommentaryCount(() => props.story)
 
 <template>
   <template v-if="label">
-    {{ ' · ' }}<span class="text-default">{{ label }}</span>
+    {{ standalone ? '' : ' · ' }}<span :class="onDark ? 'text-current' : 'text-default'">{{ label }}</span>
   </template>
 </template>

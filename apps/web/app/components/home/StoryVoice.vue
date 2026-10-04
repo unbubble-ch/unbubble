@@ -37,7 +37,11 @@ const seen = computed(() => isStorySeen(props.story.slug))
         <span
           v-if="age"
           class="tabular-nums opacity-70"
-        >{{ age }}</span>
+        >{{ age }}</span><CommentaryCount
+          :story="story"
+          :standalone="!age"
+          on-dark
+        />
       </div>
     </div>
     <NuxtLink

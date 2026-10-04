@@ -7,7 +7,9 @@ import type { ResolvedCard } from '#shared/domain/story'
  * above the title -- no map, no per-region counts, no kicker; each was a
  * second heading in miniature (owner, 2026-09-02). The headline leads, and
  * the one instrument kept is the page's ordinary horizontal
- * links · Mitte · rechts tally.
+ * links · Mitte · rechts tally. The «Einordnungen» count is not a heading but
+ * the same signal every other card carries, so it follows the summary on a
+ * line of its own.
  */
 const props = defineProps<{ story: ResolvedCard }>()
 const localePath = useLocalePath()
@@ -34,6 +36,15 @@ const seen = computed(() => isStorySeen(props.story.slug))
         {{ story.summary }}
       </p>
     </NuxtLink>
+    <p
+      v-if="story.commentary_count"
+      class="-mt-1 text-note text-muted"
+    >
+      <CommentaryCount
+        :story="story"
+        standalone
+      />
+    </p>
     <LeanDots
       class="mt-auto pt-2"
       :outlets="story.outlets"
