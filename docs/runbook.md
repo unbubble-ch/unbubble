@@ -120,6 +120,19 @@ checks, cancels in-flight runs, migrates, recreates the stack, and verifies
 readiness. Plain `docker compose up -d` does not rebuild and must not be used
 for code changes.
 
+Its last step waits for Dagster to start a run created since activation
+([deployment.md](deployment.md#normal-release-path), step 6). When it fails
+with "Dagster starts no run", the site is serving but the pipeline is not
+running. The step's output already lists the recent runs, the daemon
+heartbeats with their errors, and the daemon's error lines. To look again:
+
+```
+make prod-logs SERVICE=dagster-daemon
+# on the VPS, the same check without submitting another run:
+docker compose exec -T dagster-webserver uv run --no-sync python -m unbubble_pipeline.ops \
+    await-launch --since <activation time, ISO 8601 UTC> --timeout 60
+```
+
 Roll back: `IMAGE_TAG=<previous sha> docker compose up -d`.
 
 ---

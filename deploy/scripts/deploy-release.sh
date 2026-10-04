@@ -132,6 +132,9 @@ echo "== seeding reference data"
 "${COMPOSE[@]}" run --rm dagster-code uv run --no-sync unbubble-seed
 
 echo "== activating"
+# Every run created from here on belongs to this release; the Dagster check at
+# the end asks only about those.
+ACTIVATED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 "${COMPOSE[@]}" up -d --remove-orphans
 
 echo "== waiting for readiness"
@@ -207,5 +210,27 @@ echo "== pruning superseded release images"
 prune_release_cache "${SHA}" "${PREVIOUS_TAG}"
 
 trap - EXIT
+
+echo "== waiting for Dagster to start a run"
+# Healthy containers do not mean a working pipeline. On 2026-10-03 a dependency
+# bump left the daemon unable to launch any run for four hours while every
+# check above passed. So the release submits one cheap run through the queue
+# and waits until a run created since activation has started
+# (unbubble_pipeline.launch_check says why that run and how long).
+#
+# Last, after the trap is cleared: the stack is migrated and serving, restarting
+# it would not make the daemon launch, and the cron and image pruning above
+# should not depend on Dagster. A failure here fails the workflow and leaves the
+# stack as it is for an operator to read.
+if ! "${COMPOSE[@]}" exec -T dagster-webserver \
+	uv run --no-sync python -m unbubble_pipeline.ops await-launch \
+	--since "${ACTIVATED_AT}" --probe; then
+	echo "-- dagster-daemon log since ${ACTIVATED_AT}, lines that report a problem" >&2
+	"${COMPOSE[@]}" logs --no-color --since "${ACTIVATED_AT}" dagster-daemon 2>&1 \
+		| grep -iE 'error|exception|traceback|fail' | tail -n 40 >&2 || true
+	echo "::error title=Dagster starts no run::Release ${SHA} is serving, but no Dagster run created since ${ACTIVATED_AT} started. Nothing is being ingested or written; see 'waiting for Dagster to start a run' in this log." >&2
+	exit 1
+fi
+
 "${COMPOSE[@]}" ps
 echo "deployed and verified ${SHA}"

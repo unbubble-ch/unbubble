@@ -10,6 +10,7 @@ step that orphans them (docs/ARCHITECTURE.md 5, Deployment).
     ops cancel-in-flight [--reason R]  cancel every QUEUED/STARTING/STARTED run
     ops fail-zombies [--idle-minutes N] fail STARTED runs with no event for N min
     ops backfill --limit N [--max-usd X]  launch synthesis_backfill through the queue
+    ops await-launch --since T [--probe]  exit 0 once a run created since T has started
     ops dedupe-articles [--outlet S] [--apply]  fold rows stored twice (dry run without --apply)
     ops link-follow-ups [--since T] [--apply]  link stories to the earlier story they follow
 
@@ -31,6 +32,7 @@ from typing import TYPE_CHECKING
 
 from dagster import DagsterInstance, DagsterRunStatus, RunsFilter
 
+from unbubble_pipeline import launch_check
 from unbubble_pipeline.run_queue import IN_FLIGHT
 
 if TYPE_CHECKING:
@@ -540,6 +542,15 @@ def main(argv: list[str] | None = None) -> int:
         help="stories founded at or after this time (ISO 8601, default: stage 2 going live)",
     )
     lf.add_argument("--apply", action="store_true")
+    al = sub.add_parser(
+        "await-launch", help="wait for a run created since T to start; the deploy's last check"
+    )
+    al.add_argument("--since", type=_utc, required=True, help="ISO 8601, e.g. the activation time")
+    al.add_argument(
+        "--probe", action="store_true", help=f"submit one {launch_check.PROBE_JOB} run first"
+    )
+    al.add_argument("--timeout", type=int, default=launch_check.DEFAULT_TIMEOUT_SECONDS)
+    al.add_argument("--interval", type=int, default=launch_check.DEFAULT_INTERVAL_SECONDS)
     args = parser.parse_args(argv)
     if args.cmd == "link-follow-ups":
         return link_follow_ups(since=args.since, apply=args.apply)
@@ -561,6 +572,14 @@ def main(argv: list[str] | None = None) -> int:
         return queue(instance)
     if args.cmd == "cancel-in-flight":
         return cancel_in_flight(instance, args.reason)
+    if args.cmd == "await-launch":
+        return launch_check.await_launch(
+            instance,
+            since=args.since,
+            probe=args.probe,
+            timeout_seconds=args.timeout,
+            interval_seconds=args.interval,
+        )
     return fail_zombies(instance, args.idle_minutes)
 
 

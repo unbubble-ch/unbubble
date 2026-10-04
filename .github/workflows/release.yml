@@ -79,7 +79,10 @@ jobs:
   deploy:
     needs: images
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # A release takes about ten minutes, and its last step may wait up to ten
+    # more for Dagster to start a run (deploy-release.sh). A job timeout would
+    # cut off the report that step prints when it fails.
+    timeout-minutes: 30
     environment: production
     permissions:
       contents: read

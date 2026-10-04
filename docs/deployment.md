@@ -46,6 +46,20 @@ Pushing to `main` starts `.github/workflows/release.yml`:
    workflow run, not a failed release. The only planned interruption is the
    short database quiesce/migration/restart window; slow provider checks no
    longer take the site offline.
+6. Last, it checks that Dagster still launches runs. Healthy containers do not
+   prove that: on 2026-10-03 the daemon launched nothing for four hours after
+   a release that passed every readiness check. The script submits one
+   `observe_prompts` run (two prompt files read, no model call) through the
+   run queue and waits, polling every 30 s for up to 10 minutes, until a run
+   created since activation has started (`ops await-launch`, rule in
+   `unbubble_pipeline/launch_check.py`). Waiting for the schedule instead would
+   take up to 30 minutes, since ingestion ticks only at :07 and :37. Runs the
+   release cancelled count for nothing. A schedule tick that failed since
+   activation, or a run that failed before it started, fails the check at
+   once. On failure the log shows the recent runs, each daemon's heartbeat and
+   errors, and the daemon log lines since activation that report a problem;
+   the workflow fails with a `::error::`. The stack stays up as it is, since
+   restarting it would not make the daemon launch.
 
 The deployment is fail-safe before migration: if backup, image pull, or the
 provider contract check fails, the previous image tag is restored. A successful
