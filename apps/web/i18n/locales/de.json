@@ -131,7 +131,9 @@
       "left": "L",
       "centre": "M",
       "right": "R"
-    }
+    },
+    "furthestLeft": "Am weitesten links",
+    "furthestRight": "Am weitesten rechts"
   },
   "outlets": {
     "title": "Unsere Quellen",
@@ -193,7 +195,8 @@
     "showAll": "Alle {n} anzeigen",
     "storyCount": "{n} Story | {n} Storys",
     "subjects": "Laufende Themen",
-    "subjectsHint": "Mehrere Storys zum selben Thema, die neuste zuerst."
+    "subjectsHint": "Mehrere Storys zum selben Thema, die neuste zuerst.",
+    "blindSpotNone": "Zurzeit keine solche Story."
   },
   "ownership": {
     "public_broadcaster": "Öffentlich-rechtlich",

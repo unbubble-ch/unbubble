@@ -131,7 +131,9 @@
       "left": "G",
       "centre": "C",
       "right": "D"
-    }
+    },
+    "furthestLeft": "Le plus à gauche",
+    "furthestRight": "Le plus à droite"
   },
   "outlets": {
     "title": "Nos sources",
@@ -193,7 +195,8 @@
     "showAll": "Afficher les {n}",
     "storyCount": "{n} sujet | {n} sujets",
     "subjects": "Dossiers en cours",
-    "subjectsHint": "Plusieurs sujets sur la même affaire, le plus récent en premier."
+    "subjectsHint": "Plusieurs sujets sur la même affaire, le plus récent en premier.",
+    "blindSpotNone": "Aucun sujet de ce type pour l'instant."
   },
   "ownership": {
     "public_broadcaster": "Service public",

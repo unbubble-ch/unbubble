@@ -11,8 +11,8 @@ import { getFrontPageQuery } from '~/client/@pinia/colada.gen'
  *
  * Five blocks, along the two axes of the product (design study 2026-08-28):
  * the broadly covered stories; the political blind spots; the language
- * borders; the stories only one newsroom carried; and the latest. Before
- * them, after the lead, a block per subject that keeps producing stories
+ * borders; the stories only one newsroom carried; and the latest. Under the
+ * broad stories, a band of the subjects that keep producing stories
  * (docs/decisions/0032). Which
  * stories reach the page and which section each lands in is the API's
  * decision (`frontpage.py`, docs/decisions/0009); this file only decides how
@@ -195,29 +195,52 @@ function regionCells(sections: Section[]) {
 }
 
 /**
- * The blind-spot pair shows the same number of stories on both sides -- the
- * smaller side's count, at least one. Two columns of different length read
- * as one side missing a story, and with the fold gone (nothing on the home
- * page hides behind a click) equal counts are what keeps the pair level.
+ * How many stories one side of the blind-spot pair shows. When both sides
+ * have stories, both show the smaller count: two columns of different length
+ * read as one side missing a story, and equal counts keep the pair level.
  * What falls over the shared count waits for another day's rotation.
+ *
+ * When one side has none, that is the finding, and each side shows its own.
+ * The old rule floored the shared count at one, so on 2026-10-05 both heads
+ * said «1 Story» while the right column was empty and the left one hid its
+ * second story.
  */
-function pairCount(sections: Section[]): number {
-  return Math.max(1, Math.min(...sections.map(s => s.stories?.length ?? 0)))
+function sideCount(sections: Section[], section: Section): number {
+  const lengths = sections.map(s => s.stories?.length ?? 0)
+  const own = section.stories?.length ?? 0
+  return lengths.every(n => n > 0) ? Math.min(...lengths) : own
 }
 
-/** The pair's cells, row-major, so both columns share every grid row. */
+/** Grid rows the pair takes: the longest side's shown count, at least one for the empty line. */
+function pairRows(sections: Section[]): number {
+  return Math.max(1, ...sections.map(s => sideCount(sections, s)))
+}
+
+/**
+ * The pair's cells, row-major, so both columns share every grid row. A side
+ * with fewer stories gets blank cells, so the grid never wraps a story into
+ * the other side's column; an empty side says so in its first cell.
+ */
 function pairCells(sections: Section[]) {
-  const rows = pairCount(sections)
+  const rows = pairRows(sections)
   const cells: {
     key: string
-    story: Section['stories'][number]
+    story: Section['stories'][number] | null
+    empty: boolean
     column: number
     last: boolean
   }[] = []
   for (let row = 0; row < rows; row++) {
     for (const [column, section] of sections.entries()) {
-      const story = section.stories?.[row]
-      if (story) cells.push({ key: `${section.key}-${row}`, story, column, last: row === rows - 1 })
+      const shown = sideCount(sections, section)
+      const story = row < shown ? section.stories?.[row] ?? null : null
+      cells.push({
+        key: `${section.key}-${row}`,
+        story,
+        empty: shown === 0 && row === 0,
+        column,
+        last: row === rows - 1
+      })
     }
   }
   return cells
@@ -352,10 +375,12 @@ useSectionsSeen('front-section-seen', root, page)
         />
       </section>
 
-      <!-- Subjects that keep producing stories, a dated row each
-           (docs/decisions/0032). Their stories appear here and in no row
-           below. -->
-      <SubjectBand :subjects="page.subjects" />
+      <!-- Subjects that keep producing stories go under «Breit berichtet»
+           (owner, 2026-10-05); here only on a day without that block. -->
+      <SubjectBand
+        v-if="!sectionRows.some(row => row.key === 'top')"
+        :subjects="page.subjects"
+      />
 
       <template
         v-for="row in sectionRows"
@@ -385,11 +410,17 @@ useSectionsSeen('front-section-seen', root, page)
               :key="`stack-${section.key}`"
             >
               <h3 class="border-b border-default pb-2 text-micro font-semibold uppercase tracking-[0.08em] text-muted">
-                {{ $t(`home.${sectionKey(section.key)}`) }}<span class="font-normal normal-case tracking-normal"> · {{ $t('home.storyCount', { n: pairCount(row.sections) }, pairCount(row.sections)) }}</span>
+                {{ $t(`home.${sectionKey(section.key)}`) }}<span class="font-normal normal-case tracking-normal"> · {{ $t('home.storyCount', { n: sideCount(row.sections, section) }, sideCount(row.sections, section)) }}</span>
               </h3>
+              <p
+                v-if="!sideCount(row.sections, section)"
+                class="py-6 text-note text-muted"
+              >
+                {{ $t('home.blindSpotNone') }}
+              </p>
               <div class="divide-y divide-default">
                 <LazyStoryTile
-                  v-for="story in (section.stories ?? []).slice(0, pairCount(row.sections))"
+                  v-for="story in (section.stories ?? []).slice(0, sideCount(row.sections, section))"
                   :key="story.id"
                   :hydrate-on-visible="BELOW_THE_LEAD"
                   :story="story"
@@ -404,7 +435,7 @@ useSectionsSeen('front-section-seen', root, page)
                n left and row n right share a grid row, so every hairline runs
                straight across both columns. Two independent columns could
                never align, because headlines and abstracts wrap differently.
-               Both carry the same number of stories (pairCount); no fold --
+               Both carry the same number of stories (sideCount); no fold --
                nothing on the home page hides behind a click, and what falls
                over the shared count waits for another day's rotation. -->
           <div class="hidden md:grid md:grid-cols-2">
@@ -414,7 +445,7 @@ useSectionsSeen('front-section-seen', root, page)
               class="border-b border-default pb-2 text-micro font-semibold uppercase tracking-[0.08em] text-muted"
               :class="index ? 'border-l pl-12' : 'pr-12'"
             >
-              {{ $t(`home.${sectionKey(section.key)}`) }}<span class="font-normal normal-case tracking-normal"> · {{ $t('home.storyCount', { n: pairCount(row.sections) }, pairCount(row.sections)) }}</span>
+              {{ $t(`home.${sectionKey(section.key)}`) }}<span class="font-normal normal-case tracking-normal"> · {{ $t('home.storyCount', { n: sideCount(row.sections, section) }, sideCount(row.sections, section)) }}</span>
             </h3>
             <template
               v-for="cell in pairCells(row.sections)"
@@ -428,12 +459,19 @@ useSectionsSeen('front-section-seen', root, page)
                 ]"
               >
                 <LazyStoryTile
+                  v-if="cell.story"
                   :hydrate-on-visible="BELOW_THE_LEAD"
                   :story="cell.story"
                   variant="row"
                   stacked
                   class="flex h-full flex-col justify-center"
                 />
+                <p
+                  v-else-if="cell.empty"
+                  class="text-note text-muted"
+                >
+                  {{ $t('home.blindSpotNone') }}
+                </p>
               </div>
             </template>
           </div>
@@ -548,6 +586,14 @@ useSectionsSeen('front-section-seen', root, page)
           :layout="LAYOUT[row.sections[0]!.key] ?? 'spread'"
           :image="IMAGES[row.sections[0]!.key] ?? false"
           :data-section="row.sections[0]!.key"
+        />
+
+        <!-- Subjects that keep producing stories, a dated row each
+             (docs/decisions/0032), directly under the broadly covered
+             stories. Their stories appear here and in no other row. -->
+        <SubjectBand
+          v-if="row.key === 'top'"
+          :subjects="page.subjects"
         />
       </template>
 

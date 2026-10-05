@@ -94,6 +94,16 @@ const read = computed(() => isArticleRead(article.value.id))
 
 /** The small uppercase tag every marker on the meta line wears; hover explains it. */
 const TAG = 'cursor-help border border-default px-1.5 text-micro uppercase tracking-[0.06em]'
+/**
+ * What kind of piece it is -- «Einordnung», «Meinung» -- in paper on ink, the
+ * site's mark for a rubric, so a piece that is not a plain report reads apart
+ * at a glance. Outlined like «Bezahlartikel» they were one tag among several
+ * (owner, 2026-10-05). The paywall stays outlined: it says how the piece can
+ * be read, not what it is. Not yellow: yellow means only that something is
+ * missing.
+ */
+const KIND_TAG
+  = 'cursor-help border border-ink-950 bg-ink-950 px-1.5 text-micro font-semibold uppercase tracking-[0.08em] text-paper'
 
 const more = computed(() => props.more ?? [])
 const commentaries = computed(() => props.commentaries ?? [])
@@ -158,7 +168,7 @@ const leadEarlier = computed(() => (props.commentary ? earlierDate(article.value
           v-if="commentary"
           :text="$t('story.commentaryHint')"
         >
-          <span :class="TAG">{{ $t('story.commentary') }}</span>
+          <span :class="KIND_TAG">{{ $t('story.commentary') }}</span>
         </UTooltip>
         <!-- «Meinung» is the opinion flag, beside the kind of placement: a
              piece on the subject may be an analysis or an interview, and
@@ -167,7 +177,7 @@ const leadEarlier = computed(() => (props.commentary ? earlierDate(article.value
           v-if="article.is_opinion"
           :text="commentary ? $t('story.opinionOnTopicHint') : $t('story.opinionHint')"
         >
-          <span :class="TAG">{{ $t('story.opinion') }}</span>
+          <span :class="KIND_TAG">{{ $t('story.opinion') }}</span>
         </UTooltip>
         <UTooltip
           v-if="article.paywalled"
@@ -275,13 +285,13 @@ const leadEarlier = computed(() => (props.commentary ? earlierDate(article.value
               v-if="commentaries.includes(item)"
               :text="$t('story.commentaryHint')"
             >
-              <span :class="TAG">{{ $t('story.commentary') }}</span>
+              <span :class="KIND_TAG">{{ $t('story.commentary') }}</span>
             </UTooltip>
             <UTooltip
               v-if="item.is_opinion"
               :text="commentaries.includes(item) ? $t('story.opinionOnTopicHint') : $t('story.opinionHint')"
             >
-              <span :class="TAG">{{ $t('story.opinion') }}</span>
+              <span :class="KIND_TAG">{{ $t('story.opinion') }}</span>
             </UTooltip>
             <UTooltip
               v-if="item.paywalled"

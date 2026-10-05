@@ -4,8 +4,9 @@ import type { ResolvedCard } from '#shared/domain/story'
 
 /**
  * A story whose covering newsrooms lie far apart, as an article row with the
- * distance beside it: the tally by side, and beneath it the two poles by name
- * -- the newsroom furthest left and the one furthest right.
+ * distance beside it: the tally by side, and beneath it the two ends by name
+ * -- the covering newsroom furthest left and the one furthest right, which
+ * says where they stand relative to each other, not which side either is on.
  *
  * Left-aligned like every other row on the page. The poles are named because
  * «Am weitesten auseinander» says nothing a reader can check otherwise. The
@@ -78,12 +79,27 @@ const seen = computed(() => isStorySeen(props.story.slug))
           compact
         />
       </div>
+      <!-- The two ends of this story's coverage, each whole on its own line
+           and on its own side, mirroring the dots above: left end left, right
+           end right. Side by side in 280 px both names were cut («WOZ Die
+           Wochenzeit…», «Blick RECH…»); with «am weitesten links» spelled out
+           they wrapped instead. And a bare «rechts» beside the right end read
+           as a classification: on 2026-10-05 it stood beside Blick, which fög
+           places in the centre. Screen readers and the tooltip say in words
+           what the arrows show. -->
       <p
         v-if="ends"
-        class="flex items-baseline justify-between gap-3 text-meta leading-snug text-muted"
+        class="flex flex-col gap-0.5 text-meta leading-snug text-muted"
       >
-        <span class="min-w-0 truncate"><span class="text-micro font-semibold uppercase tracking-[0.06em]">{{ $t('spectrum.left') }}</span> {{ ends.left.name }}</span>
-        <span class="min-w-0 truncate text-right">{{ ends.right.name }} <span class="text-micro font-semibold uppercase tracking-[0.06em]">{{ $t('spectrum.right') }}</span></span>
+        <span :title="$t('spectrum.furthestLeft')">
+          <span aria-hidden="true">← </span><span class="sr-only">{{ $t('spectrum.furthestLeft') }}: </span>{{ ends.left.name }}
+        </span>
+        <span
+          class="self-end text-right"
+          :title="$t('spectrum.furthestRight')"
+        >
+          <span class="sr-only">{{ $t('spectrum.furthestRight') }}: </span>{{ ends.right.name }}<span aria-hidden="true"> →</span>
+        </span>
       </p>
     </div>
   </article>

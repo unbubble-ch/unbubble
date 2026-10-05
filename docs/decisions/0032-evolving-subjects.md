@@ -1,5 +1,9 @@
 # 0032 — A subject that keeps producing stories gets one block on the front page
 
+> **Status note, 2026-10-05 (evening):** the band moved from directly after
+> the lead to directly under «Breit berichtet», at the owner's request after
+> seeing it live. Everything else below stands.
+
 Date: 2026-10-05
 Status: accepted. The owner chose every reader-facing point below on
 2026-10-05. Supersedes the front-page clause of

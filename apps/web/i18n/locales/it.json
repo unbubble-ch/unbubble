@@ -131,7 +131,9 @@
       "left": "S",
       "centre": "C",
       "right": "D"
-    }
+    },
+    "furthestLeft": "Più a sinistra",
+    "furthestRight": "Più a destra"
   },
   "outlets": {
     "title": "Le nostre fonti",
@@ -193,7 +195,8 @@
     "showAll": "Mostra tutte le {n}",
     "storyCount": "{n} storia | {n} storie",
     "subjects": "Temi in corso",
-    "subjectsHint": "Più storie sullo stesso tema, la più recente in cima."
+    "subjectsHint": "Più storie sullo stesso tema, la più recente in cima.",
+    "blindSpotNone": "Al momento nessuna storia di questo tipo."
   },
   "ownership": {
     "public_broadcaster": "Servizio pubblico",
