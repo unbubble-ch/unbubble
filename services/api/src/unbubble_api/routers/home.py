@@ -30,10 +30,16 @@ from sqlalchemy.orm import Session
 from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_api.mappers import card_outlets, story_card, story_summary
-from unbubble_api.queries import published_headlines, published_stories, release_loads
-from unbubble_api.schemas import HomePage, Section
+from unbubble_api.queries import (
+    published_headlines,
+    published_stories,
+    release_loads,
+    subjects_of,
+)
+from unbubble_api.schemas import HomePage, Section, Subject, SubjectEntry
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language
+from unbubble_core.follow_ups import reported_at
 from unbubble_core.frontpage import (
     BALANCE_CLASSES,
     FRONTPAGE_STORY_CAP,
@@ -53,6 +59,7 @@ from unbubble_core.frontpage import (
     relevance,
     select,
     spec_of,
+    subject_blocks,
     unplaced,
 )
 from unbubble_core.models import Story
@@ -77,6 +84,7 @@ class Assembled:
     summaries: list[StorySummary]
     pool: list[StorySummary]
     lead: StorySummary | None
+    subjects: list[Subject]
     sections: list[Section]
     counts: dict[str, int]
 
@@ -84,7 +92,12 @@ class Assembled:
         """The stories the page renders, lead first, in page order."""
         by_id = {summary.id: summary for summary in self.summaries}
         lead = [self.lead] if self.lead is not None else []
-        return lead + [by_id[card.id] for section in self.sections for card in section.stories]
+        blocks = [by_id[e.story.id] for subject in self.subjects for e in subject.entries]
+        return (
+            lead
+            + blocks
+            + [by_id[card.id] for section in self.sections for card in section.stories]
+        )
 
 
 def assemble(
@@ -204,7 +217,38 @@ def assemble(
     ]
     preferred = fresh or ranked
     lead = preferred[0] if preferred else None
-    rest = [summary for summary in ranked if lead is None or summary.id != lead.id]
+
+    # Subjects that keep producing stories render as one block after the lead
+    # (docs/decisions/0032). Formed from the stories that already reached the
+    # page, so which stories show is the balanced selection's alone; a
+    # block only changes where they show.
+    subject_of, labels = subjects_of(db, [summary.id for summary in ranked], language)
+    reported = reported_at(db, list(subject_of))
+    blocks = subject_blocks(
+        [summary.id for summary in ranked],
+        subject_of,
+        reported,
+        exclude=lead.id if lead is not None else None,
+    )
+    by_any_id = {summary.id: summary for summary in ranked}
+    subjects = [
+        Subject(
+            id=block.thread_id,
+            label=labels[block.thread_id],
+            entries=[
+                SubjectEntry(story=story_card(by_any_id[s]), reported_at=reported.get(s))
+                for s in block.story_ids
+            ],
+            total=len(block.absorbed),
+        )
+        for block in blocks
+    ]
+    absorbed = {s for block in blocks for s in block.absorbed}
+    rest = [
+        summary
+        for summary in ranked
+        if (lead is None or summary.id != lead.id) and summary.id not in absorbed
+    ]
 
     # Step two: where each story goes. Fit scores per section, then an even
     # distribution that keeps stories in sections they score well for.
@@ -286,7 +330,14 @@ def assemble(
     if withheld:
         log.info("frontpage.balance_withheld", available=available, shown=counts, withheld=withheld)
 
-    return Assembled(summaries=summaries, pool=pool, lead=lead, sections=sections, counts=counts)
+    return Assembled(
+        summaries=summaries,
+        pool=pool,
+        lead=lead,
+        subjects=subjects,
+        sections=sections,
+        counts=counts,
+    )
 
 
 @router.get("", summary="Front page")
@@ -303,6 +354,7 @@ def get_front_page(
         return HomePage()
     return HomePage(
         lead=story_card(built.lead) if built.lead is not None else None,
+        subjects=built.subjects,
         sections=built.sections,
         balance=built.counts,
         outlets=card_outlets(built.shown()),

@@ -6,8 +6,8 @@ import type { RelatedStory, StoryDetail } from '~/client'
  * The earlier story this one is a new step of, and the later ones that are new
  * steps of it (docs/decisions/0028).
  *
- * Only on the story page: on the front page every story stays its own card, by
- * the owner's choice of 2026-10-03. A row is a headline and a date and nothing
+ * On the story page. The front page groups the same stories differently, as
+ * one dated row per subject (`SubjectBand`, docs/decisions/0032). A row is a headline and a date and nothing
  * else, the serif headline at reading size and the date at the right edge as
  * everywhere on the site, because it is a pointer to another page and must not
  * read as a second set of articles. The articles stay the page's main call to

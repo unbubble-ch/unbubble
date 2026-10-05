@@ -86,6 +86,12 @@ from unbubble_core.frontpage.selection import (
     fresh_pool,
     select,
 )
+from unbubble_core.frontpage.threads import (
+    MAX_BLOCK_STORIES,
+    MAX_SUBJECT_BLOCKS,
+    SubjectBlock,
+    subject_blocks,
+)
 
 # Re-exported rather than left to its own module because the blind-spot fit and
 # the API's card badge are the two callers of the same predicate, and this is
@@ -97,6 +103,8 @@ __all__ = [
     "FACETS",
     "FRONTPAGE_STORY_CAP",
     "LIFTED_SECTIONS",
+    "MAX_BLOCK_STORIES",
+    "MAX_SUBJECT_BLOCKS",
     "MIN_RATED_FOR_LEAN_CLAIM",
     "PAGE_BLOCKS",
     "QUALITY_SCALE_MAX",
@@ -109,6 +117,7 @@ __all__ = [
     "Placement",
     "Section",
     "SectionSpec",
+    "SubjectBlock",
     "active_at",
     "active_sections",
     "admits",
@@ -130,5 +139,6 @@ __all__ = [
     "relevance",
     "select",
     "spec_of",
+    "subject_blocks",
     "unplaced",
 ]

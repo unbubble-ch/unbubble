@@ -1,5 +1,10 @@
 # 0028 — A story names the story it follows, and the stories that follow it
 
+> **Status note, 2026-10-05:** the front-page clause below ("The front page
+> is unchanged") is superseded by [0032](0032-evolving-subjects.md): stories
+> of one subject now render as one block after the lead. The story page is
+> as this record describes.
+
 Date: 2026-10-03
 Status: accepted. The owner chose the reader-facing form on 2026-10-03; the
 mechanism below is built on branch `related-stories`.

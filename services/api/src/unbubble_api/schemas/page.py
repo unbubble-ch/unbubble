@@ -6,13 +6,15 @@ two were not, and a contributor could only find out by grepping. A response
 shape is part of the contract whether or not it is shared.
 """
 
+import uuid
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel
 
 from unbubble_core.schemas import CardOutlet, DisplaySchema, StoryCard
 
-__all__ = ["Health", "HomePage", "Section"]
+__all__ = ["Health", "HomePage", "Section", "Subject", "SubjectEntry"]
 
 
 class Section(DisplaySchema):
@@ -34,6 +36,29 @@ class Section(DisplaySchema):
     layout: Literal["carousel", "list"] = "carousel"
 
 
+class SubjectEntry(DisplaySchema):
+    """One story of a subject block, with the date that places it in the chronology."""
+
+    story: StoryCard
+    #: When its occurrence was reported: the middle of the publication times of
+    #: the reports in its first release (docs/decisions/0028). Not
+    #: `first_published_at`, which a back-issue joining the story moves earlier.
+    reported_at: datetime | None = None
+
+
+class Subject(DisplaySchema):
+    """A subject that keeps producing stories, rendered as one block (docs/decisions/0032)."""
+
+    id: uuid.UUID
+    #: The subject's name in the reader's language, written from that
+    #: language's headlines and never rewritten.
+    label: str
+    #: Newest first. The page's stories of this subject, at most six.
+    entries: list[SubjectEntry] = []
+    #: How many of the page's stories belong to the subject, before the cap.
+    total: int = 0
+
+
 class HomePage(DisplaySchema):
     """The front page as a uniform list, not a fixed set of named slots.
 
@@ -48,6 +73,9 @@ class HomePage(DisplaySchema):
     #: The single most relevant story, rendered as the hero and excluded from
     #: every section below so it is never shown twice.
     lead: StoryCard | None = None
+    #: Subjects that keep producing stories, rendered directly after the lead.
+    #: Their stories appear here and in no section below.
+    subjects: list[Subject] = []
     sections: list[Section] = []
     #: Every outlet a card on this page names (`StoryCard.outlet_slugs`), once.
     #: Served beside the cards rather than inside each: the same outlets recur

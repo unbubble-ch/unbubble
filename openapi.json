@@ -1457,6 +1457,14 @@
             },
             "title": "Sections",
             "type": "array"
+          },
+          "subjects": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Subject"
+            },
+            "title": "Subjects",
+            "type": "array"
           }
         },
         "title": "HomePage",
@@ -3940,6 +3948,66 @@
           "news_cycle_hours"
         ],
         "title": "StoryTrackingParameters",
+        "type": "object"
+      },
+      "Subject": {
+        "additionalProperties": false,
+        "description": "A subject that keeps producing stories, rendered as one block (docs/decisions/0032).",
+        "properties": {
+          "entries": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SubjectEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "Subject",
+        "type": "object"
+      },
+      "SubjectEntry": {
+        "additionalProperties": false,
+        "description": "One story of a subject block, with the date that places it in the chronology.",
+        "properties": {
+          "reported_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported At"
+          },
+          "story": {
+            "$ref": "#/components/schemas/StoryCard"
+          }
+        },
+        "required": [
+          "story"
+        ],
+        "title": "SubjectEntry",
         "type": "object"
       },
       "SynthesisClaim": {

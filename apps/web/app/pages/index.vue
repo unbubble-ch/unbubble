@@ -11,7 +11,9 @@ import { getFrontPageQuery } from '~/client/@pinia/colada.gen'
  *
  * Five blocks, along the two axes of the product (design study 2026-08-28):
  * the broadly covered stories; the political blind spots; the language
- * borders; the stories only one newsroom carried; and the latest. Which
+ * borders; the stories only one newsroom carried; and the latest. Before
+ * them, after the lead, a block per subject that keeps producing stories
+ * (docs/decisions/0032). Which
  * stories reach the page and which section each lands in is the API's
  * decision (`frontpage.py`, docs/decisions/0009); this file only decides how
  * the sections are grouped, ordered and drawn.
@@ -349,6 +351,11 @@ useSectionsSeen('front-section-seen', root, page)
           priority
         />
       </section>
+
+      <!-- Subjects that keep producing stories, a dated row each
+           (docs/decisions/0032). Their stories appear here and in no row
+           below. -->
+      <SubjectBand :subjects="page.subjects" />
 
       <template
         v-for="row in sectionRows"

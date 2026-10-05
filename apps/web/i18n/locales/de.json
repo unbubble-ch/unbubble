@@ -191,7 +191,9 @@
     "languageBorders": "Sprachgrenzen",
     "languageBordersHint": "Was in einer Sprachregion am stärksten berichtet wird, nebeneinander.",
     "showAll": "Alle {n} anzeigen",
-    "storyCount": "{n} Story | {n} Storys"
+    "storyCount": "{n} Story | {n} Storys",
+    "subjects": "Laufende Themen",
+    "subjectsHint": "Mehrere Storys zum selben Thema, die neuste zuerst."
   },
   "ownership": {
     "public_broadcaster": "Öffentlich-rechtlich",
@@ -728,6 +730,11 @@
           "group": "cluster"
         },
         {
+          "what": "Der Name eines laufenden Themas.",
+          "who": "Gehören mehrere Storys zum selben Thema, etwa ein Rücktritt und die Suche nach einer Nachfolge, stehen sie auf der Startseite zusammen unter einem Namen. Welche Storys zusammengehören könnten, folgt aus Prüfungen, die beim Gruppieren der Artikel ohnehin gespeichert werden. Jede solche Verbindung bestätigt ein Sprachmodell einmal anhand der Schlagzeilen beider Storys: Es fragt, ob die spätere Story aus der früheren folgt oder dieselbe Sache weiterführt, und nicht bloss dasselbe Land oder Gebiet betrifft. Das Sprachmodell bekommt nur die deutschen Schlagzeilen dieser Storys und schreibt daraus einen Namen aus zwei bis vier Wörtern. Für Französisch und Italienisch geschieht dasselbe mit den Schlagzeilen dieser Sprache. Grossgeschriebene Wörter und Zahlen muss es aus den Schlagzeilen übernehmen, und der Name wird einmal geschrieben und danach nicht mehr geändert.",
+          "group": "cluster"
+        },
+        {
           "what": "Die Notizen zu einem Artikel.",
           "who": "Das Sprachmodell bekommt Titel und Text eines einzelnen Artikels und schreibt daraus Notizen: Kernaussagen, Blickwinkel, Ton, Wortwahl, mögliche Auslassungen und einen zitierfähigen Satz. Liegt der Artikel hinter einer Bezahlschranke, bekommt es den Vorschautext und sonst nichts. Diese Notizen erscheinen nirgends auf der Seite, aber alles Weitere arbeitet mit ihnen, und den Artikeltext sieht danach kein Modell mehr.",
           "group": "read"
@@ -919,6 +926,10 @@
           "title": "Streiten sie über dieselbe Frage",
           "desc": "Liest Titel und Vorschautexte von Kommentaren und Analysen zum selben Thema und behält für «Meinungen im Vergleich» nur jene, die im selben Streit Stellung nehmen, etwa zur selben Abstimmung oder zum selben Entscheid."
         },
+        "confirm_subject": {
+          "title": "Gehören zwei Storys zu einem Thema?",
+          "desc": "Prüft für zwei Storys, die eine automatische Verbindung zusammenführen will, ob die spätere aus der früheren folgt oder dieselbe Sache weiterführt. Nur dann stehen sie auf der Startseite unter einem gemeinsamen Thema."
+        },
         "correct_perspective": {
           "title": "Nachbesserung einer Lesart",
           "desc": "Dasselbe für die Lesart einer einzelnen Redaktion, etwa wenn sie in der falschen Sprache geschrieben ist oder ein Wort in Anführungszeichen setzt, das im Artikel nicht vorkommt."
@@ -958,6 +969,10 @@
         "slug": {
           "title": "Internetadresse einer Story",
           "desc": "Benennt das Ereignis in wenigen Wörtern. Daraus entsteht die dauerhafte Adresse der Story."
+        },
+        "thread_label": {
+          "title": "Name eines laufenden Themas",
+          "desc": "Benennt in wenigen Wörtern das Thema, zu dem mehrere Storys gehören. Der Name steht auf der Startseite über diesen Storys und wird nur einmal geschrieben, in jeder Sprache aus den Titeln dieser Sprache."
         },
         "synthesis_alpha": {
           "title": "Vergleichstext",

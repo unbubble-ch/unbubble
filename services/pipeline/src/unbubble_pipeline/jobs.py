@@ -37,6 +37,7 @@ from unbubble_pipeline.assets import (
     story_gate,
     syndication_detect,
     synthesize,
+    thread_stories,
     translate_headlines,
     triage_syntheses,
 )
@@ -70,6 +71,7 @@ INGEST_ASSETS = AssetSelection.assets(
     story_gate,
     link_commentary,
     discover_debates,
+    thread_stories,
 )
 SYNTHESIS_ASSETS = AssetSelection.assets(
     extract_article, translate_headlines, synthesize, triage_syntheses
@@ -84,7 +86,8 @@ ingest_job = define_asset_job(
     name="ingest",
     selection=INGEST_ASSETS,
     description=(
-        "RSS/sitemaps -> full text -> opinion label -> embed -> cluster -> gate -> debates."
+        "RSS/sitemaps -> full text -> opinion label -> embed -> cluster -> gate -> debates"
+        " -> threads."
     ),
     tags={QUEUE_TAG: INGEST_QUEUE},
 )

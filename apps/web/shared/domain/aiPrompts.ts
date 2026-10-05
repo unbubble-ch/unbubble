@@ -20,6 +20,7 @@ export const ROW_PROMPTS: readonly (readonly string[])[] = [
   // check of docs/decisions/0023 decides which perspectives form a debate.
   ['confirm_event', 'confirm_attachment', 'confirm_debate'],
   ['slug'], // Die Internetadresse einer Story
+  ['confirm_subject', 'thread_label'], // Laufende Themen: welche Storys zusammengehören, und ihr Name (docs/decisions/0032)
   ['extract', 'framing_evidence'], // Die Notizen zu einem Artikel
   ['extract'], // Der Vorschautext unter einer Schlagzeile
   ['translate_headline'], // Die Schlagzeile eines Artikels in Ihrer Sprache

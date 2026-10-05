@@ -191,7 +191,9 @@
     "languageBorders": "Confini linguistici",
     "languageBordersHint": "Ciò che è più coperto in ciascuna regione linguistica, affiancato.",
     "showAll": "Mostra tutte le {n}",
-    "storyCount": "{n} storia | {n} storie"
+    "storyCount": "{n} storia | {n} storie",
+    "subjects": "Temi in corso",
+    "subjectsHint": "Più storie sullo stesso tema, la più recente in cima."
   },
   "ownership": {
     "public_broadcaster": "Servizio pubblico",
@@ -728,6 +730,11 @@
           "group": "cluster"
         },
         {
+          "what": "Il nome di un tema in corso.",
+          "who": "Quando più storie riguardano lo stesso tema, per esempio delle dimissioni e poi la ricerca di un successore, in prima pagina compaiono insieme sotto un unico nome. Quali storie potrebbero andare insieme lo si ricava da verifiche già registrate quando gli articoli vengono raggruppati. Un modello linguistico conferma ogni collegamento una volta, a partire dai titoli delle due storie: verifica che la seconda derivi dalla prima o prosegua la stessa vicenda, e non riguardi soltanto lo stesso paese o lo stesso ambito. Il modello linguistico riceve solo i titoli italiani di queste storie e ne ricava un nome di due-quattro parole. Per il tedesco e il francese fa lo stesso con i titoli di quella lingua. Le parole con la maiuscola e i numeri devono venire dai titoli, e il nome è scritto una sola volta e poi non cambia più.",
+          "group": "cluster"
+        },
+        {
           "what": "Gli appunti di lettura di un articolo.",
           "who": "Il modello linguistico riceve titolo e testo di un singolo articolo e ne scrive gli appunti: affermazioni centrali, angolatura, tono, scelta delle parole, possibili omissioni e una frase citabile. Se l'articolo sta dietro un muro di pagamento, riceve l'occhiello e nient'altro. Questi appunti non compaiono da nessuna parte sul sito, ma tutto il resto lavora con essi, e dopo questo passaggio nessun modello vede più il testo dell'articolo.",
           "group": "read"
@@ -919,6 +926,10 @@
           "title": "Discutono della stessa domanda",
           "desc": "Legge titoli e occhielli di commenti e analisi sullo stesso tema e tiene per «Opinioni a confronto» solo quelli che prendono posizione nella stessa controversia, per esempio sulla stessa votazione o sulla stessa decisione."
         },
+        "confirm_subject": {
+          "title": "Due storie appartengono allo stesso tema?",
+          "desc": "Verifica, per due storie che un collegamento automatico vuole riunire, se la seconda deriva dalla prima o prosegue la stessa vicenda. Solo allora in prima pagina compaiono insieme sotto un unico tema."
+        },
         "correct_perspective": {
           "title": "Rettifica di un'analisi",
           "desc": "Lo stesso per l'analisi di una singola redazione, per esempio quando è scritta nella lingua sbagliata o mette tra virgolette una parola che nell'articolo non compare."
@@ -958,6 +969,10 @@
         "slug": {
           "title": "Indirizzo internet di una storia",
           "desc": "Nomina l'evento in poche parole. Da lì nasce l'indirizzo permanente della storia."
+        },
+        "thread_label": {
+          "title": "Nome di un tema in corso",
+          "desc": "Nomina in poche parole il tema a cui appartengono più storie. Il nome compare in prima pagina sopra queste storie ed è scritto una sola volta, in ogni lingua a partire dai titoli di quella lingua."
         },
         "synthesis_alpha": {
           "title": "Testo di confronto",

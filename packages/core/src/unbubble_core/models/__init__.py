@@ -17,6 +17,9 @@ from unbubble_core.models.clustering import (
     StoryMerge,
     StoryRelease,
     StoryReleaseSource,
+    StoryThread,
+    StoryThreadMember,
+    SubjectCheck,
 )
 from unbubble_core.models.content import Article, ArticleContent
 from unbubble_core.models.exports import (
@@ -58,6 +61,9 @@ __all__ = [
     "StoryMerge",
     "StoryRelease",
     "StoryReleaseSource",
+    "StoryThread",
+    "StoryThreadMember",
+    "SubjectCheck",
     "Synthesis",
     "SynthesisReview",
     "TimestampMixin",

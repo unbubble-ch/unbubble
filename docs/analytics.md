@@ -27,7 +27,7 @@ if either loses it.
 Section keys are the `data-section` attributes in `pages/index.vue` and
 `pages/story/[slug].vue`. On the front page they are the API's section keys
 (`top`, `unique_perspective`, `opinions`, `latest`, …) plus `lead`,
-`blind-spots`, `all_three_languages`, `language-borders` and `balance`. On a
+`blind-spots`, `all_three_languages`, `language-borders`, `subjects` (the band of evolving subjects, decision 0032) and `balance`. On a
 story page they are `instrument`, `shared-facts`, `insight`, `blind-spots`,
 `sources`, `related` (only when the story follows or is followed by another)
 and `end`.

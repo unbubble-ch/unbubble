@@ -191,7 +191,9 @@
     "languageBorders": "Frontières linguistiques",
     "languageBordersHint": "Ce qui est le plus couvert dans chaque région linguistique, côte à côte.",
     "showAll": "Afficher les {n}",
-    "storyCount": "{n} sujet | {n} sujets"
+    "storyCount": "{n} sujet | {n} sujets",
+    "subjects": "Dossiers en cours",
+    "subjectsHint": "Plusieurs sujets sur la même affaire, le plus récent en premier."
   },
   "ownership": {
     "public_broadcaster": "Service public",
@@ -728,6 +730,11 @@
           "group": "cluster"
         },
         {
+          "what": "Le nom d'un dossier en cours.",
+          "who": "Quand plusieurs sujets relèvent de la même affaire, par exemple une démission puis la recherche d'un successeur, ils figurent ensemble en page d'accueil sous un même nom. Quels sujets pourraient aller ensemble découle de vérifications déjà enregistrées lors du regroupement des articles. Un modèle de langue confirme chacun de ces liens une fois, à partir des titres des deux sujets: il vérifie que le second découle du premier ou poursuit la même affaire, et ne concerne pas seulement le même pays ou le même domaine. Le modèle de langue reçoit seulement les titres français de ces sujets et en tire un nom de deux à quatre mots. Pour l'allemand et l'italien, il fait de même avec les titres de chaque langue. Les mots à majuscule et les chiffres doivent venir des titres, et le nom est écrit une seule fois, puis plus jamais modifié.",
+          "group": "cluster"
+        },
+        {
           "what": "Les notes de lecture d'un article.",
           "who": "Le modèle de langage reçoit le titre et le texte d'un seul article et en écrit des notes : les affirmations centrales, l'angle, le ton, le choix des mots, les omissions possibles et une phrase citable. Si l'article est derrière un mur payant, il reçoit le chapeau et rien d'autre. Ces notes n'apparaissent nulle part sur le site, mais tout le reste travaille avec elles, et aucun modèle ne voit le texte de l'article après cette étape.",
           "group": "read"
@@ -919,6 +926,10 @@
           "title": "Débattent-ils de la même question",
           "desc": "Lit les titres et les chapeaux de commentaires et d'analyses sur un même thème, et ne garde pour « Opinions comparées » que ceux qui prennent position dans la même controverse, par exemple sur la même votation ou la même décision."
         },
+        "confirm_subject": {
+          "title": "Deux sujets relèvent-ils de la même affaire?",
+          "desc": "Vérifie, pour deux sujets qu'un lien automatique veut réunir, si le second découle du premier ou poursuit la même affaire. Ce n'est qu'à cette condition qu'ils figurent ensemble en page d'accueil sous un même dossier."
+        },
         "correct_perspective": {
           "title": "Rectification d'une analyse",
           "desc": "La même chose pour l'analyse d'une seule rédaction, par exemple quand elle est écrite dans la mauvaise langue ou met entre guillemets un mot qui ne figure pas dans l'article."
@@ -958,6 +969,10 @@
         "slug": {
           "title": "Adresse internet d'un sujet",
           "desc": "Nomme l'événement en quelques mots. L'adresse permanente du sujet en découle."
+        },
+        "thread_label": {
+          "title": "Nom d'un dossier en cours",
+          "desc": "Nomme en quelques mots l'affaire à laquelle appartiennent plusieurs sujets. Le nom figure en page d'accueil au-dessus de ces sujets. Il est écrit une seule fois, dans chaque langue à partir des titres de cette langue."
         },
         "synthesis_alpha": {
           "title": "Texte de comparaison",

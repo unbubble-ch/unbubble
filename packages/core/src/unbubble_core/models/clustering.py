@@ -532,6 +532,84 @@ class StoryFollowUp(Base):
     )
 
 
+class StoryThread(Base):
+    """One subject that keeps producing stories, shown as one block on the front page.
+
+    Check B makes every new step of a subject its own story (docs/decisions/
+    0027, 0028), so the Parmelin resignation, the SVP's search for a successor
+    and each candidate's withdrawal are separate stories. A thread is the
+    subject they share, grown from evidence already stored: follow-up links,
+    and founders that check B placed on a member (docs/decisions/0032).
+
+    Additive metadata, like a follow-up link: no story's members, slug, URL or
+    releases change because of it (rule 7). A thread only grows, and two that
+    a new link connects become one, the older keeping its id and its name.
+    """
+
+    __tablename__ = "story_thread"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    #: ``{"de": ..., "fr": ..., "it": ...}``, each written from that language's
+    #: headlines (rule 5). Written once, when the thread first has two
+    #: published members, and never rewritten. A thread without all three is
+    #: not shown (rule 8).
+    label: Mapped[dict[str, str] | None] = mapped_column(JSONB)
+    labelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: The older thread this one was joined into when a link connected them.
+    merged_into_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("story_thread.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class StoryThreadMember(Base):
+    """A story's subject. At most one per story, which is the primary key."""
+
+    __tablename__ = "story_thread_member"
+    __table_args__ = (Index("ix_story_thread_member_thread", "thread_id"),)
+
+    story_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("story.id", ondelete="CASCADE"), primary_key=True
+    )
+    thread_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("story_thread.id", ondelete="CASCADE"), nullable=False
+    )
+    #: Which evidence put the story here: ``follow_up`` or ``placement``.
+    via: Mapped[str] = mapped_column(String(20), nullable=False)
+    added_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class SubjectCheck(Base):
+    """Whether a link between two stories makes them one running subject.
+
+    Asked once per pair of standing stories, earlier first, and stored with
+    its reason. A follow-up link or a placement only proposes; check B's
+    `new_event` reads "follows from" generously, and on 2026-10-05 it joined a
+    mine explosion in the Korean demilitarised zone to a North Korean missile
+    test two days later (docs/decisions/0032).
+    """
+
+    __tablename__ = "subject_check"
+
+    earlier_story_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("story.id", ondelete="CASCADE"), primary_key=True
+    )
+    later_story_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("story.id", ondelete="CASCADE"), primary_key=True
+    )
+    same_subject: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    model: Mapped[str] = mapped_column(String(120))
+    prompt_version: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
 class StoryMerge(Base):
     """Log table: "these two stories are actually one". Append-only."""
 
@@ -554,4 +632,7 @@ __all__ = [
     "StoryArticle",
     "StoryFollowUp",
     "StoryMerge",
+    "StoryThread",
+    "StoryThreadMember",
+    "SubjectCheck",
 ]

@@ -10,6 +10,7 @@ from unbubble_pipeline.assets.clustering import (
     link_commentary,
     story_gate,
     syndication_detect,
+    thread_stories,
 )
 from unbubble_pipeline.assets.ingestion import (
     fetch_fulltext,
@@ -44,6 +45,7 @@ ALL_ASSETS: list[AssetsDefinition | SourceAsset] = [
     link_commentary,
     story_gate,
     discover_debates,
+    thread_stories,
     extract_article,
     translate_headlines,
     synthesize,
@@ -75,6 +77,7 @@ __all__ = [
     "syndication_detect",
     "synthesis_prompt",
     "synthesize",
+    "thread_stories",
     "translate_headlines",
     "triage_syntheses",
 ]

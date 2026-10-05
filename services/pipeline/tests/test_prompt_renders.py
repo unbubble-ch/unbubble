@@ -47,7 +47,7 @@ from unbubble_core.enums import (
     StoryKind,
 )
 from unbubble_core.llm.client import LlmError
-from unbubble_core.llm.prompts import load_prompt, prompt_names
+from unbubble_core.llm.prompts import load_prompt, prompt_names, xml_element, xml_join
 from unbubble_core.llm.schemas import ArticlePerspective, PerspectiveParagraph, StorySynthesis
 from unbubble_core.llm.translate import translate_headline
 from unbubble_core.models import (
@@ -63,7 +63,7 @@ from unbubble_core.models import (
     Synthesis,
 )
 from unbubble_pipeline import article_kind, opinion, slugs
-from unbubble_pipeline.clustering import confirm
+from unbubble_pipeline.clustering import confirm, threads
 from unbubble_pipeline.synthesis import framing, guardrails, prompting, revision, stage1, triage
 from unbubble_pipeline.synthesis.policy import (
     PERSPECTIVE_CORRECTION_PROMPT,
@@ -334,6 +334,21 @@ def _slug(w: World) -> str:
     return slugs.prompt_for([a.title for a in w.articles.values()])
 
 
+def _confirm_subject(w: World) -> str:
+    titles = [a.title for a in w.articles.values()]
+    half = len(titles) // 2
+    return threads.subject_prompt(
+        xml_join(xml_element("headline", t, date="2026-10-02") for t in titles[:half]),
+        xml_join(xml_element("headline", t, date="2026-10-04") for t in titles[half:]),
+    )
+
+
+def _thread_label(w: World) -> str:
+    # Headlines are unbubble's own, but written from newsroom text, so the
+    # hostile string reaches them too.
+    return threads.prompt_for([a.title for a in w.articles.values()], Language.IT)
+
+
 def _translate_headline(w: World) -> str:
     return _captured(
         lambda c: translate_headline(
@@ -437,9 +452,11 @@ RENDERS: dict[str, Callable[[World], str]] = {
     "confirm_event": _confirm_event,
     "confirm_attachment": _confirm_attachment,
     "confirm_debate": _confirm_debate,
+    "confirm_subject": _confirm_subject,
     "extract": _extract,
     "framing_evidence": _framing_evidence,
     "slug": _slug,
+    "thread_label": _thread_label,
     "translate_headline": _translate_headline,
     "synthesis_alpha": lambda w: _synthesis(w, w.story, Language.DE),
     "debate": lambda w: _synthesis(w, w.debate, Language.FR),

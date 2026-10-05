@@ -56,7 +56,7 @@ from unbubble_api.schemas.methodology import (
     SynthesisStats,
     TriageStats,
 )
-from unbubble_api.schemas.page import Health, HomePage, Section
+from unbubble_api.schemas.page import Health, HomePage, Section, Subject, SubjectEntry
 from unbubble_api.schemas.statistics import (
     FunnelStep,
     OutletClicks,
@@ -114,6 +114,8 @@ __all__ = [
     "StoryGateParameters",
     "StoryStats",
     "StoryTrackingParameters",
+    "Subject",
+    "SubjectEntry",
     "SynthesisParameters",
     "SynthesisStats",
     "TokenUsage",

@@ -245,6 +245,10 @@ PROMPT_ROLES: dict[str, PromptRole] = {
     "extract": PromptRole("read", reader_facing=True),
     "framing_evidence": PromptRole("read", reader_facing=False),
     "slug": PromptRole("name", reader_facing=True),
+    "thread_label": PromptRole("name", reader_facing=True),
+    # Which stories share a subject on the front page (docs/decisions/0032);
+    # the verdict and its reason are an audit log.
+    "confirm_subject": PromptRole("check", reader_facing=False),
     "translate_headline": PromptRole("translate", reader_facing=True),
     "debate": PromptRole("write", reader_facing=True),
     "framing_perspective": PromptRole("write", reader_facing=True),

@@ -1,4 +1,4 @@
-import type { CardOutlet, HomePage, Section, StoryCard, StorySource, SynthesisRead } from '~/client'
+import type { CardOutlet, HomePage, Section, StoryCard, StorySource, Subject, SubjectEntry, SynthesisRead } from '~/client'
 
 type Article = NonNullable<StorySource['article']>
 
@@ -92,8 +92,11 @@ export function rowNeedsPlaceholder(stories: readonly Pick<StoryCard, 'preview_i
  */
 export type ResolvedCard = StoryCard & { outlets: CardOutlet[] }
 export type ResolvedSection = Omit<Section, 'stories'> & { stories: ResolvedCard[] }
-export interface ResolvedHomePage extends Omit<HomePage, 'lead' | 'sections'> {
+export type ResolvedSubjectEntry = Omit<SubjectEntry, 'story'> & { story: ResolvedCard }
+export type ResolvedSubject = Omit<Subject, 'entries'> & { entries: ResolvedSubjectEntry[] }
+export interface ResolvedHomePage extends Omit<HomePage, 'lead' | 'sections' | 'subjects'> {
   lead: ResolvedCard | null
+  subjects: ResolvedSubject[]
   sections: ResolvedSection[]
 }
 
@@ -116,6 +119,10 @@ export function resolveHomePage(page: HomePage): ResolvedHomePage {
   return {
     ...page,
     lead: page.lead ? resolve(page.lead) : null,
+    subjects: (page.subjects ?? []).map(subject => ({
+      ...subject,
+      entries: (subject.entries ?? []).map(entry => ({ ...entry, story: resolve(entry.story) }))
+    })),
     sections: (page.sections ?? []).map(section => ({
       ...section,
       stories: (section.stories ?? []).map(resolve)

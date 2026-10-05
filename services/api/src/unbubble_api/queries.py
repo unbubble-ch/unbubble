@@ -28,6 +28,8 @@ from unbubble_core.models import (
     Story,
     StoryRelease,
     StoryReleaseSource,
+    StoryThread,
+    StoryThreadMember,
     Synthesis,
 )
 
@@ -45,6 +47,7 @@ __all__ = [
     "release",
     "release_loads",
     "released_sources",
+    "subjects_of",
 ]
 
 
@@ -171,3 +174,36 @@ def published_headlines(
     for story_id, headline, sections, _version in rows:
         best.setdefault(story_id, (headline, (sections or {}).get("shared_facts")))
     return best
+
+
+def subjects_of(
+    db: Session, story_ids: list[uuid.UUID], language: Language
+) -> tuple[dict[uuid.UUID, uuid.UUID], dict[uuid.UUID, str]]:
+    """Each story's named subject, and each subject's name in ``language``.
+
+    Only a subject named in all three languages counts (rule 8): a block
+    whose heading exists in German alone would be shown to German readers
+    and missing for the others, which is the half-finished page rule 8 rules
+    out. A subject joined into an older one is read as that one, because its
+    members moved with it.
+    """
+    if not story_ids:
+        return {}, {}
+    rows = db.execute(
+        select(StoryThreadMember.story_id, StoryThread.id, StoryThread.label)
+        .join(StoryThread, StoryThread.id == StoryThreadMember.thread_id)
+        .where(
+            StoryThreadMember.story_id.in_(story_ids),
+            StoryThread.merged_into_id.is_(None),
+            StoryThread.label.is_not(None),
+        )
+    ).all()
+    subject_of: dict[uuid.UUID, uuid.UUID] = {}
+    labels: dict[uuid.UUID, str] = {}
+    for story_id, thread_id, label in rows:
+        names: dict[str, str] = label or {}
+        if not all(names.get(lang.value) for lang in Language):
+            continue
+        subject_of[story_id] = thread_id
+        labels[thread_id] = names[language.value]
+    return subject_of, labels

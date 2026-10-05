@@ -97,6 +97,7 @@ from unbubble_pipeline.clustering.syndication import (
     near_duplicate_edges,
     update_chain_edges,
 )
+from unbubble_pipeline.clustering.threads import grow, label_threads
 from unbubble_pipeline.clustering.tracking import (
     TRACKABLE,
     assign,
@@ -1496,6 +1497,54 @@ def discover_debates(
     )
 
 
+@asset(group_name=GROUP, compute_kind="postgres", deps=[discover_debates], retry_policy=RETRY)
+def thread_stories(
+    context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
+) -> Output[int]:
+    """Group stories into the subjects they share, and name each subject once.
+
+    Last in the lane because it reads what the others wrote: the follow-up
+    links `story_gate` records, and the check B verdicts on the founders of
+    new events and new debates (docs/decisions/0032). Each new link is
+    confirmed once by the subject check before it joins two stories; a name
+    costs three calls, one per language, once per subject.
+    """
+    settings = get_settings()
+    client = llm.client()
+    with db.session() as session:
+        grown = grow(session, client, settings)
+        named = label_threads(session, client, settings)
+    if grown["subject_checks"] and grown["subject_checks_failed"] == grown["subject_checks"]:
+        raise Failure(
+            f"thread_stories: all {grown['subject_checks']} subject checks failed; "
+            "no link could join a subject"
+        )
+    if named.calls and named.failed == named.calls:
+        # The subjects are grouped and stay grouped; only their blocks wait.
+        # Green would hide that no block can appear until the provider answers.
+        raise Failure(f"thread_stories: all {named.calls} naming calls failed")
+    context.log.info(
+        "threads: %d created, %d joined, %d members added, %d named",
+        grown["threads_created"],
+        grown["threads_joined"],
+        grown["thread_members_added"],
+        named.named,
+    )
+    return Output(
+        grown["thread_members_added"],
+        metadata={
+            **grown,
+            "threads_named": named.named,
+            "naming_calls": named.calls,
+            "naming_calls_failed": named.failed,
+            # A name the checks refused leaves its subject unshown; counted
+            # so a prompt that names badly is visible before readers miss it.
+            "names_refused": named.refused,
+            "naming_skipped_for_spend": named.skipped_for_spend,
+        },
+    )
+
+
 __all__ = [
     "cluster_stories",
     "discover_debates",
@@ -1503,4 +1552,5 @@ __all__ = [
     "link_commentary",
     "story_gate",
     "syndication_detect",
+    "thread_stories",
 ]

@@ -1025,6 +1025,10 @@ export type HomePage = {
      * Sections
      */
     sections?: Array<Section>;
+    /**
+     * Subjects
+     */
+    subjects?: Array<Subject>;
 };
 
 /**
@@ -2446,6 +2450,43 @@ export type StoryTrackingParameters = {
      * Open Days
      */
     open_days: number;
+};
+
+/**
+ * Subject
+ *
+ * A subject that keeps producing stories, rendered as one block (docs/decisions/0032).
+ */
+export type Subject = {
+    /**
+     * Entries
+     */
+    entries?: Array<SubjectEntry>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Total
+     */
+    total?: number;
+};
+
+/**
+ * SubjectEntry
+ *
+ * One story of a subject block, with the date that places it in the chronology.
+ */
+export type SubjectEntry = {
+    /**
+     * Reported At
+     */
+    reported_at?: string | null;
+    story: StoryCard;
 };
 
 /**
