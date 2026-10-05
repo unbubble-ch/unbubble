@@ -33,11 +33,11 @@ So: no rhetorical questions, no verdicts, no colour. Say what happened.
 <examples>
 <example>
 Headlines about a fire in Thusis, variously framed →
-{"title": "Grossbrand in Thusis zerstoert Restaurant und Wohnungen"}
+{"title": "Grossbrand in Thusis zerstoert Restaurant und Wohnungen", "names": ["Thusis"]}
 </example>
 <example>
 Headlines arguing about a poll on the neutrality initiative →
-{"title": "SRG-Umfrage zur Neutralitaetsinitiative"}
+{"title": "SRG-Umfrage zur Neutralitaetsinitiative", "names": ["SRG"]}
 </example>
 </examples>
 
@@ -46,10 +46,13 @@ question, not a description of an event.
 
 ## Output
 
-Return JSON only, no prose, no code fences:
+Return JSON only, no prose, no code fences. `names` lists every person,
+place and organisation the title refers to, spelled exactly as the headlines
+spell them, even where the title uses the German form («Genève» for «Genf»).
+Leave it empty when the title names none.
 
 ```json
-{"title": "..."}
+{"title": "...", "names": ["..."]}
 ```
 
 ## The headlines

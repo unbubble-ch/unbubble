@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
+from unbubble_core.enums import Language
 from unbubble_core.llm.client import LlmClient
 from unbubble_core.models import Article
 from unbubble_pipeline.slugs import neutral_slug
@@ -81,7 +82,10 @@ def name_story(
     failure, because a story must still get a URL when the model is down, and
     the URL is permanent either way.
     """
-    lead = lead_article(articles, vectors)
+    # The fallback is a headline, so it is a German one where a German
+    # newsroom reported: the URL should not be a lottery of languages.
+    german = [a for a in articles if a.language == Language.DE]
+    lead = lead_article(german or articles, vectors)
     return neutral_slug(
         [article.title for article in articles],
         lead.title,

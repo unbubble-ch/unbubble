@@ -50,6 +50,21 @@ class SlugTitle(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str
+    #: The people, places and organisations the title refers to, spelled as
+    #: the headlines spell them. Only these and the title's numbers are checked
+    #: against the headlines (`slug_problems`).
+    names: list[str] = []
+
+
+#: Words that only French or Italian writes on their own («des» and «per» are
+#: German too, «Rücktritt des Bundesrats», «per Ende Jahr»). A German title has
+#: none of them once its names are taken out; a title that has one came back
+#: in the headlines' language, which 21 of 339 did in the week to 2026-10-05.
+ROMANCE = re.compile(
+    r"\b(?:le|la|les|de|du|au|aux|une|et|pour|sur|dans|avec|il|lo|gli|di|del|della|dei|delle"
+    r"|con|uno|una|nel|nella|sul|sulla)\b",
+    re.IGNORECASE,
+)
 
 
 def _fold(text: str) -> str:
@@ -73,10 +88,13 @@ def invented_words(title: str, headlines: list[str]) -> list[str]:
     event will supply a plausible place or figure, and a wrong proper noun in a
     URL cannot be corrected later without breaking the link (docs/ARCHITECTURE.md 6).
 
-    Scoped to capitalised words and numbers, not every word. German capitalises
-    all nouns, so this covers the places, people and organisations that matter
-    while leaving verbs and adjectives alone -- the model has to be free to write
-    "zerstoert" without it appearing in a headline first.
+    Scoped to capitalised words and numbers, not every word. That scope is
+    right for a name and wrong for a German noun: on the week to 2026-10-05 it
+    flagged «Kritik», «Prozent», «Schweiz» and «Vertrauen» as invented in 77 of
+    339 titles and sent each of those stories to a headline slug, often French
+    or Italian. `slug_problems` therefore checks the names the model declares
+    and the numbers, and this stays for the subject names, whose words must
+    come from the headlines' own language.
 
     Matching is by containment rather than equality, because German compounds:
     "Brand" is legitimate when a newsroom wrote "Grossbrand", and demanding an
@@ -95,6 +113,35 @@ def invented_words(title: str, headlines: list[str]) -> list[str]:
         if folded and not _was_written(folded, haystack, written):
             flagged.append(folded)
     return flagged
+
+
+def slug_problems(output: "SlugTitle", headlines: list[str]) -> list[str]:
+    """Why a proposed slug title cannot be used, empty when it can.
+
+    Names are checked as the model declares them, spelled as the headlines
+    spell them, so a German noun or a translated place («Genf» for «Genève»)
+    is not mistaken for an invented name. Every number in the title must
+    appear in a headline. A title in French or Italian is sent back once.
+    """
+    problems: list[str] = []
+    haystack = " ".join(_fold(headline) for headline in headlines)
+    written = set(haystack.split())
+    for name in output.names:
+        for word in _fold(name).split():
+            if len(word) > 2 and not _was_written(word, haystack, written):
+                problems.append(f"the name {name!r} appears in no headline")
+                break
+    for number in re.findall(r"\d+", output.title):
+        if number not in written and number not in haystack:
+            problems.append(f"the number {number} appears in no headline")
+    without_names = output.title
+    for name in output.names:
+        without_names = without_names.replace(name, " ")
+    if ROMANCE.search(without_names):
+        problems.append("the title is not in German; write it in German")
+    if not slugify(output.title) or slugify(output.title) == "story":
+        problems.append("the title is empty")
+    return problems
 
 
 #: How much of a word must match before two German forms count as the same one.
@@ -164,29 +211,37 @@ def neutral_slug(
         return story_slug(fallback_title, session)
 
     model = f"openai/{settings.model_extraction}"
-    try:
-        output, result = client.structured(
-            model=model,
-            system=SYSTEM,
-            user=prompt_for(headlines),
-            schema=SlugTitle,
-            # A URL should be the same every time the same cluster is named;
-            # 0.8 from the model card is a creativity setting (decision 0006).
-            temperature=0.0,
-        )
-    except Exception as exc:  # noqa: BLE001  # falls back to a headline slug; recorded in llm_call so health sees it
-        record(session, purpose="slug", model=model, subject_id=None, error=str(exc))
-        log.warning("slug.model_failed", error=str(exc)[:160])
-        return story_slug(fallback_title, session)
-    record(session, purpose="slug", model=model, subject_id=None, result=result)
-
-    invented = invented_words(output.title, headlines)
-    if invented:
-        log.warning("slug.invented_words", title=output.title, words=invented)
-        return story_slug(fallback_title, session)
-    if not slugify(output.title) or slugify(output.title) == "story":
-        return story_slug(fallback_title, session)
-    return story_slug(output.title, session)
+    history: list[dict[str, str]] = []
+    for _attempt in range(2):
+        try:
+            output, result = client.structured(
+                model=model,
+                system=SYSTEM,
+                user=prompt_for(headlines),
+                schema=SlugTitle,
+                # A URL should be the same every time the same cluster is named;
+                # 0.8 from the model card is a creativity setting (decision 0006).
+                temperature=0.0,
+                history=history or None,
+            )
+        except Exception as exc:  # noqa: BLE001  # falls back to a headline slug; recorded in llm_call so health sees it
+            record(session, purpose="slug", model=model, subject_id=None, error=str(exc))
+            log.warning("slug.model_failed", error=str(exc)[:160])
+            return story_slug(fallback_title, session)
+        record(session, purpose="slug", model=model, subject_id=None, result=result)
+        problems = slug_problems(output, headlines)
+        if not problems:
+            return story_slug(output.title, session)
+        log.info("slug.refused", title=output.title, problems=problems)
+        # One more attempt, told why: on the week to 2026-10-05 a title in the
+        # headlines' language was the second most common reason for a
+        # fallback, and the subject names showed a told model corrects it.
+        history = [
+            {"role": "assistant", "content": output.model_dump_json()},
+            {"role": "user", "content": "That title cannot be used: " + "; ".join(problems)},
+        ]
+    log.warning("slug.fell_back", title=output.title, problems=problems)
+    return story_slug(fallback_title, session)
 
 
 def story_slug(title: str, session: Session) -> str:

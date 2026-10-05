@@ -2,6 +2,8 @@
 
 from typing import ClassVar
 
+import pytest
+
 from unbubble_core.config import Settings
 from unbubble_core.llm.client import CallResult
 from unbubble_pipeline.slugs import SlugTitle, invented_words, neutral_slug, slugify
@@ -125,3 +127,50 @@ def test_slug_falls_back_without_calling_model_after_spend_cap(fake_session) -> 
     assert slug == "fallback-title"
     assert not client.called
     assert not session.added
+
+
+def test_a_german_noun_absent_from_french_headlines_is_not_an_invented_name() -> None:
+    from unbubble_pipeline.slugs import slug_problems
+
+    headlines = ["Marine Le Pen maintient «totalement sa confiance» à Bardella"]
+    title = SlugTitle(
+        title="Marine Le Pen behaelt Vertrauen in Bardella", names=["Marine Le Pen", "Bardella"]
+    )
+
+    assert slug_problems(title, headlines) == []
+
+
+def test_a_declared_name_no_headline_wrote_is_refused() -> None:
+    from unbubble_pipeline.slugs import slug_problems
+
+    problems = slug_problems(
+        SlugTitle(title="Grossbrand in Chur", names=["Chur"]), ["Grossbrand in Thusis"]
+    )
+
+    assert problems and "Chur" in problems[0]
+
+
+def test_a_number_no_headline_wrote_is_refused() -> None:
+    from unbubble_pipeline.slugs import slug_problems
+
+    assert slug_problems(SlugTitle(title="41 Tote in Thusis"), ["Brand in Thusis"])
+
+
+@pytest.mark.parametrize(
+    "title", ["Copilote du vol Flydubai endoctrine", "Gruppo Corriere rafforza la redazione"]
+)
+def test_a_title_in_the_headlines_language_is_sent_back(title: str) -> None:
+    from unbubble_pipeline.slugs import slug_problems
+
+    assert any("German" in p for p in slug_problems(SlugTitle(title=title), [title]))
+
+
+def test_german_des_and_per_and_a_declared_romance_name_are_german_enough() -> None:
+    from unbubble_pipeline.slugs import slug_problems
+
+    title = SlugTitle(
+        title="Ruecktritt des Bundesrats per Ende Jahr in Yverdon-les-Bains",
+        names=["Yverdon-les-Bains"],
+    )
+
+    assert slug_problems(title, ["Rücktritt per Ende Jahr", "Yverdon-les-Bains"]) == []
