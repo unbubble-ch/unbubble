@@ -18,6 +18,7 @@ from unbubble_core.llm.guardrails import regions, text
 from unbubble_core.llm.guardrails.leans import misstated_leans
 from unbubble_core.llm.guardrails.outlets import names_outlet
 from unbubble_core.llm.guardrails.report import ValidationReport
+from unbubble_core.llm.guardrails.steps import headline_problems
 from unbubble_core.llm.guardrails.terms import INSIGHT_FAILURE, unglossed_terms, unverified_terms
 from unbubble_core.llm.schemas import StorySynthesis, repeated_sentences
 from unbubble_core.text import detect
@@ -118,6 +119,7 @@ def validate_synthesis(
     quote_max_words: int = 25,
     quotable_terms: Mapping[str, Iterable[str]] | None = None,
     term_languages: Mapping[str, str] | None = None,
+    earlier_headlines: Iterable[str] = (),
 ) -> ValidationReport:
     """Check a Stage 2 output against its own inputs.
 
@@ -141,6 +143,10 @@ def validate_synthesis(
     in the insight is a failure.
     """
     report = ValidationReport()
+
+    # A follow-up names its own step, not the first one again (steps.py).
+    for problem in headline_problems(synthesis.headline, earlier_headlines):
+        report.warn_headline(problem)
 
     # The Perspektiven section is the product. A synthesis without it is an
     # abstract and a blind-spot line, which is the thing a reader could already

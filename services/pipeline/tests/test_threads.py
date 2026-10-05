@@ -408,3 +408,28 @@ def test_a_refused_name_in_one_language_leaves_the_subject_unnamed(
 
     thread = session.get(StoryThread, _ours(session, first)[first.id])
     assert outcome.refused >= 1 and thread is not None and thread.label is None
+
+
+def test_a_follow_up_is_written_beside_its_subject_s_earlier_headlines(
+    session: Session, settings: Any
+) -> None:
+    from unbubble_pipeline.synthesis import prompting
+
+    first, _step = _named_pair(session, settings)
+    later = _story(session, NOW + timedelta(days=1), [_article(session)])
+    session.add(
+        StoryThreadMember(
+            story_id=later.id, thread_id=_ours(session, first)[first.id], via="follow_up"
+        )
+    )
+    session.flush()
+
+    steps = prompting.earlier_steps(later)
+
+    assert [s["headline"] for s in steps["fr"]] == [
+        "Après la démission de Mustermann, l'UDC cherche un successeur",
+        "Le conseiller fédéral Guy Mustermann démissionne",
+    ], "newest first, each language from its own headlines"
+    assert prompting.earlier_steps(first) == {}, "the first step has nothing before it"
+    rendered = prompting.render_earlier_steps({"earlier_steps": steps}, Language.IT)
+    assert rendered.count("<step") == 2 and "démission" not in rendered

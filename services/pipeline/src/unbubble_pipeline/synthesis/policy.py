@@ -153,7 +153,13 @@ class PromptSet:
         return load_prompt(EVENT_PROMPT)[0]
 
     def synthesis_user(
-        self, kind: StoryKind, language: Language, *, coverage: Xml, extracts: Xml
+        self,
+        kind: StoryKind,
+        language: Language,
+        *,
+        coverage: Xml,
+        extracts: Xml,
+        earlier: Xml,
     ) -> str:
         """The main call's prompt for one language: the template, the coverage, the evidence.
 
@@ -167,6 +173,7 @@ class PromptSet:
             target_language_name=LANGUAGE_NAMES[language],
             coverage_summary=coverage,
             extracts=extracts,
+            earlier_steps=earlier,
         )
 
     def perspective_request(

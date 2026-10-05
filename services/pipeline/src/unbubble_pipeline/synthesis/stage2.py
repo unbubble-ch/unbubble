@@ -85,6 +85,7 @@ def synthesise_story(
         quote_max_words=settings.quote_max_words,
         terms=prompting.quotable_terms(snapshot),
         term_languages=prompting.term_languages(snapshot),
+        earlier=prompting.earlier_headlines(snapshot),
     )
     counts = {
         "published": 0,
@@ -135,7 +136,13 @@ def _synthesise_language(
 ) -> dict[str, int]:
     """One language of one story, from the model call to the stored row."""
     model = f"openai/{settings.model_synthesis}"
-    user = prompts.synthesis_user(story.kind, language, coverage=coverage, extracts=extracts)
+    user = prompts.synthesis_user(
+        story.kind,
+        language,
+        coverage=coverage,
+        extracts=extracts,
+        earlier=prompting.render_earlier_steps(snapshot, language),
+    )
     output = _ask(
         session,
         story=story,

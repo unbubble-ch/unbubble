@@ -363,11 +363,21 @@ def _translate_headline(w: World) -> str:
 
 def _synthesis(w: World, story: Story, language: Language) -> str:
     coverage, _covered = prompting.coverage_summary(story)
+    snapshot = _snapshot(w, story)
+    # Our own headlines, but written from newsroom text, so the hostile
+    # string reaches them too.
+    snapshot["earlier_steps"] = {
+        language.value: [
+            {"headline": f"Bundesrat legt Plan B vor {w.hostile}", "reported_at": "2026-09-28"},
+            {"headline": "Kantone reagieren auf Plan B", "reported_at": None},
+        ]
+    }
     return PromptSet().synthesis_user(
         story.kind,
         language,
         coverage=coverage,
-        extracts=prompting.render_extracts(_snapshot(w, story)),
+        extracts=prompting.render_extracts(snapshot),
+        earlier=prompting.render_earlier_steps(snapshot, language),
     )
 
 

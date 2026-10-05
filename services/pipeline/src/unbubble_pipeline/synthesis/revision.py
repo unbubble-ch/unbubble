@@ -238,7 +238,11 @@ def _revise_body(
     model = f"openai/{settings.model_synthesis}"
     coverage, _covered = prompting.coverage_summary(story)
     user = prompt_set().synthesis_user(
-        story.kind, language, coverage=coverage, extracts=prompting.render_extracts(snapshot)
+        story.kind,
+        language,
+        coverage=coverage,
+        extracts=prompting.render_extracts(snapshot),
+        earlier=prompting.render_earlier_steps(snapshot, language),
     )
     template, _digest = load_prompt(REVISE_PROMPT)
     history = [
@@ -387,6 +391,7 @@ def revise_story(
         quote_max_words=settings.quote_max_words,
         terms=prompting.quotable_terms(snapshot),
         term_languages=prompting.term_languages(snapshot),
+        earlier=prompting.earlier_headlines(snapshot),
     )
     results: list[Revised] = []
     for code, issues in blocks.items():

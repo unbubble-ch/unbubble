@@ -15,7 +15,13 @@ from dataclasses import dataclass, field
 #: hard error vetoes the document, the others clear one field. Shared between
 #: the pipeline's quality report and the methodology page's live guardrail
 #: table, so the two can never quietly disagree about what a "failure" is.
-BUCKETS = ("errors", "insight_errors", "insight_warnings", "blind_spot_errors")
+BUCKETS = (
+    "errors",
+    "insight_errors",
+    "insight_warnings",
+    "headline_warnings",
+    "blind_spot_errors",
+)
 
 #: Quoted literals (outlet slugs, language codes) are what make otherwise-
 #: identical guardrail messages look like hundreds of one-offs.
@@ -68,6 +74,10 @@ class ValidationReport:
     errors: list[str] = field(default_factory=list)
     insight_errors: list[str] = field(default_factory=list)
     insight_warnings: list[str] = field(default_factory=list)
+    #: A follow-up's headline that repeats an earlier step or names no step
+    #: (`guardrails.steps`). Like an insight warning: one more attempt, then
+    #: publish what came back and leave the shortfall on the record.
+    headline_warnings: list[str] = field(default_factory=list)
     blind_spot_errors: list[str] = field(default_factory=list)
     quote_errors: list[str] = field(default_factory=list)
 
@@ -80,6 +90,9 @@ class ValidationReport:
 
     def warn_insight(self, message: str) -> None:
         self.insight_warnings.append(message)
+
+    def warn_headline(self, message: str) -> None:
+        self.headline_warnings.append(message)
 
     def fail_blind_spots(self, message: str) -> None:
         self.blind_spot_errors.append(message)
@@ -131,6 +144,7 @@ class ValidationReport:
             not self.ok
             or bool(self.insight_errors)
             or bool(self.insight_warnings)
+            or bool(self.headline_warnings)
             or bool(self.blind_spot_errors)
         )
 
@@ -139,6 +153,7 @@ class ValidationReport:
             len(self.errors)
             + len(self.insight_errors)
             + len(self.insight_warnings)
+            + len(self.headline_warnings)
             + len(self.blind_spot_errors)
             + len(self.quote_errors)
         )
@@ -149,6 +164,7 @@ class ValidationReport:
             "errors": list(self.errors),
             "insight_errors": list(self.insight_errors),
             "insight_warnings": list(self.insight_warnings),
+            "headline_warnings": list(self.headline_warnings),
             "blind_spot_errors": list(self.blind_spot_errors),
             "quote_errors": list(self.quote_errors),
         }

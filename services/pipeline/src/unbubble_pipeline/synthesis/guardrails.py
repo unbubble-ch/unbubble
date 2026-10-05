@@ -66,6 +66,9 @@ class Checks:
     terms: dict[str, list[str]] = field(default_factory=dict)
     #: A term's `term_key` -> its article's language (`prompting.term_languages`).
     term_languages: dict[str, str] = field(default_factory=dict)
+    #: Language code -> the subject's earlier headlines in it
+    #: (`prompting.earlier_headlines`), which a follow-up's must not repeat.
+    earlier: dict[str, list[str]] = field(default_factory=dict)
 
     def run(self, candidate: StorySynthesis, language: Language) -> ValidationReport:
         return validate_synthesis(
@@ -79,6 +82,7 @@ class Checks:
             quote_max_words=self.quote_max_words,
             quotable_terms=self.terms,
             term_languages=self.term_languages,
+            earlier_headlines=self.earlier.get(language.value, []),
         )
 
 
@@ -158,6 +162,7 @@ def check_and_repair(
             result.report.errors
             + result.report.insight_errors
             + result.report.insight_warnings
+            + result.report.headline_warnings
             + result.report.blind_spot_errors,
             result.output,
         )

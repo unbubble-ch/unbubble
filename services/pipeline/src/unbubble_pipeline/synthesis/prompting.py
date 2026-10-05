@@ -16,13 +16,21 @@ from typing import Any
 
 import structlog
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from unbubble_core.config import Settings
-from unbubble_core.enums import AnalysisScope, Language, RatingDimension, StoryKind
+from unbubble_core.enums import (
+    AnalysisScope,
+    Language,
+    RatingDimension,
+    StoryKind,
+    StoryStatus,
+    SynthesisStatus,
+)
+from unbubble_core.follow_ups import reported_at
 from unbubble_core.llm.guardrails.terms import term_key
 from unbubble_core.llm.prompts import Xml, xml_element, xml_join
-from unbubble_core.models import Outlet, Story
+from unbubble_core.models import Outlet, Story, StoryThreadMember, Synthesis
 from unbubble_core.ratings import bucket_of, is_editorial
 from unbubble_core.sources import is_confirmed_commentary, mastheads_by_language
 from unbubble_pipeline.synthesis.framing_inputs import OWNER_KEYS, profile_for, stable
@@ -213,7 +221,99 @@ def build_input(story: Story, settings: Settings) -> tuple[dict[str, Any], dict[
         ]
         quotable[slug] = " \n ".join(quotes)
 
-    return {"story_slug": story.slug, "outlets": per_outlet}, quotable
+    snapshot: dict[str, Any] = {"story_slug": story.slug, "outlets": per_outlet}
+    steps = earlier_steps(story)
+    if steps:
+        snapshot["earlier_steps"] = steps
+    return snapshot, quotable
+
+
+#: Earlier stories of the subject the writer is shown, newest first. The
+#: newest steps are the ones a new headline is read beside on the page.
+MAX_EARLIER_STEPS = 4
+
+
+def earlier_steps(story: Story) -> dict[str, list[dict[str, str | None]]]:
+    """The published headlines of the subject's earlier stories, per language.
+
+    Every article on a later step recaps the first one, so a writer naming
+    the story from its articles named the first step again: on 2026-10-05 the
+    story of the Flydubai co-pilot having planned the attack was headed
+    «Angriff im Cockpit eines Flydubai-Flugs nach Tel Aviv», like the attack
+    itself two days before, and the subject block showed them side by side.
+    Shown the earlier headlines, the writer can name what is new
+    (docs/decisions/0032).
+
+    Each language gets its own published headlines (rule 5). Empty for a
+    story in no subject, or the first of one.
+    """
+    session = object_session(story)
+    if session is None:
+        return {}
+    thread = session.scalar(
+        select(StoryThreadMember.thread_id).where(StoryThreadMember.story_id == story.id)
+    )
+    if thread is None:
+        return {}
+    earlier = list(
+        session.scalars(
+            select(Story.id)
+            .join(StoryThreadMember, StoryThreadMember.story_id == Story.id)
+            .where(
+                StoryThreadMember.thread_id == thread,
+                Story.id != story.id,
+                Story.status == StoryStatus.PUBLISHED,
+                Story.created_at < story.created_at,
+            )
+            .order_by(Story.created_at.desc())
+            .limit(MAX_EARLIER_STEPS)
+        )
+    )
+    if not earlier:
+        return {}
+    dates = reported_at(session, earlier)
+    headlines: dict[tuple[Any, str], str] = {
+        (story_id, language.value): headline
+        for story_id, language, headline in session.execute(
+            select(Synthesis.story_id, Synthesis.language, Synthesis.headline)
+            .join(Story, Story.id == Synthesis.story_id)
+            .where(
+                Synthesis.story_id.in_(earlier),
+                Synthesis.status == SynthesisStatus.PUBLISHED,
+                Synthesis.release_id == Story.published_release_id,
+            )
+        )
+    }
+    steps: dict[str, list[dict[str, str | None]]] = {}
+    for language in Language:
+        listed = [
+            {
+                "headline": headlines[(story_id, language.value)],
+                "reported_at": dates[story_id].date().isoformat() if story_id in dates else None,
+            }
+            for story_id in earlier
+            if (story_id, language.value) in headlines
+        ]
+        if listed:
+            steps[language.value] = listed
+    return steps
+
+
+def earlier_headlines(snapshot: dict[str, Any]) -> dict[str, list[str]]:
+    """Language code -> the earlier steps' headlines, for the headline check."""
+    return {
+        language: [step["headline"] for step in steps]
+        for language, steps in (snapshot.get("earlier_steps") or {}).items()
+    }
+
+
+def render_earlier_steps(snapshot: dict[str, Any], language: Language) -> Xml:
+    """`<earlier_steps>` in the writer's language, empty when there are none."""
+    steps = (snapshot.get("earlier_steps") or {}).get(language.value, [])
+    return xml_element(
+        "earlier_steps",
+        xml_join(xml_element("step", s["headline"], date=s.get("reported_at")) for s in steps),
+    )
 
 
 def render_extracts(snapshot: dict[str, Any]) -> Xml:

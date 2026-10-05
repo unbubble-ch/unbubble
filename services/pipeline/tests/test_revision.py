@@ -106,7 +106,7 @@ def _story() -> SimpleNamespace:
 
 class _Policy:
     def synthesis_user(
-        self, _kind: object, language: Language, *, coverage: str, extracts: str
+        self, _kind: object, language: Language, *, coverage: str, extracts: str, earlier: str
     ) -> str:
         return f"{language.value} Deutsch\n{coverage}\n{extracts}"
 
