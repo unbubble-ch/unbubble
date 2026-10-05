@@ -26,10 +26,16 @@ const dateFormat = computed(() =>
 const date = (related: RelatedStory) =>
   related.reported_at ? dateFormat.value.format(new Date(related.reported_at)) : ''
 
+/**
+ * Fixed sides, like previous and next: what came before always on the left,
+ * what came after always on the right, even when the other side is empty. A
+ * lone «Wie es weiterging» used to slide into the left column, where a reader
+ * expects the past (owner, 2026-10-05).
+ */
 const blocks = computed(() =>
   [
-    { key: 'before', title: t('story.before'), items: props.story.follows ? [props.story.follows] : [] },
-    { key: 'after', title: t('story.after'), items: props.story.followed_by ?? [] }
+    { key: 'before', title: t('story.before'), items: props.story.follows ? [props.story.follows] : [], column: 'md:col-start-1' },
+    { key: 'after', title: t('story.after'), items: props.story.followed_by ?? [], column: 'md:col-start-2' }
   ].filter(block => block.items.length)
 )
 </script>
@@ -42,7 +48,8 @@ const blocks = computed(() =>
     <div
       v-for="block in blocks"
       :key="block.key"
-      class="section-bar pt-3"
+      class="section-bar pt-3 md:row-start-1"
+      :class="block.column"
     >
       <h2 class="section-tag mb-3">
         {{ block.title }}

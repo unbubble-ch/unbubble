@@ -18,7 +18,14 @@ from sqlalchemy.orm import Session
 
 from unbubble_core.db import get_engine
 from unbubble_core.enums import ArticleKind, FulltextStatus, Language, StoryStatus
-from unbubble_core.follow_ups import StoryState, keeper, related_stories, reported_at, resolve
+from unbubble_core.follow_ups import (
+    StoryState,
+    keeper,
+    neighbours,
+    related_stories,
+    reported_at,
+    resolve,
+)
 from unbubble_core.models import (
     Article,
     AttachmentCheck,
@@ -28,6 +35,8 @@ from unbubble_core.models import (
     StoryFollowUp,
     StoryRelease,
     StoryReleaseSource,
+    StoryThread,
+    StoryThreadMember,
 )
 from unbubble_core.seed import load_seeds
 from unbubble_pipeline.clustering.follow_ups import (
@@ -368,3 +377,44 @@ def test_a_named_story_is_dated_by_its_first_release_not_by_a_stray(session: Ses
     session.flush()
 
     assert reported_at(session, [story.id]) == {story.id: NOW}
+
+
+def test_a_story_s_neighbours_are_the_steps_just_around_it() -> None:
+    first, mid, me, next_, last = (_id() for _ in range(5))
+    when = {s: NOW + timedelta(hours=i) for i, s in enumerate((first, mid, me, next_, last))}
+
+    related = neighbours(me, when, limit=3)
+
+    assert related.before == mid
+    assert related.after == (next_, last)
+
+
+def test_a_middle_step_of_a_subject_names_what_came_after_without_a_link_to_it(
+    session: Session,
+) -> None:
+    # The Parmelin case: the later step was founded against the first story,
+    # not against the middle one, so no follow-up link joins middle and later.
+    outlet = _outlet(session)
+    first = _story(session, NOW - timedelta(days=2), _report(session, outlet))
+    middle = _story(session, NOW - timedelta(days=1), _report(session, outlet))
+    later = _story(session, NOW, _report(session, outlet))
+    for story in (first, middle, later):
+        _publish(session, story)
+    session.add(
+        StoryFollowUp(
+            later_story_id=middle.id, earlier_story_id=first.id, founders_on_earlier=1, founders=1
+        )
+    )
+    thread = StoryThread(label={"de": "Thema", "fr": "Sujet", "it": "Tema"})
+    session.add(thread)
+    session.flush()
+    session.add_all(
+        StoryThreadMember(story_id=s.id, thread_id=thread.id, via="follow_up")
+        for s in (first, middle, later)
+    )
+    session.flush()
+
+    related = related_stories(session, middle.id)
+
+    assert related.before == first.id
+    assert related.after == (later.id,)

@@ -17,6 +17,10 @@ public (docs/decisions/0028):
 
 At most `MAX_FOLLOW_UPS` later stories are named, the newest ones, because the
 list is a pointer to where the subject went and not an archive of it.
+
+A story that belongs to a subject (docs/decisions/0032) takes its neighbours
+from the subject instead, in the order the front page's row shows them, so
+the two never tell different chronologies.
 """
 
 from __future__ import annotations
@@ -36,6 +40,8 @@ from unbubble_core.models import (
     StoryFollowUp,
     StoryRelease,
     StoryReleaseSource,
+    StoryThread,
+    StoryThreadMember,
 )
 from unbubble_core.releases import published_stories
 
@@ -172,6 +178,60 @@ def reported_at(session: Session, story_ids: Iterable[uuid.UUID]) -> dict[uuid.U
     return {story_id: sorted(found)[(len(found) - 1) // 2] for story_id, found in dates.items()}
 
 
+def neighbours(
+    me: uuid.UUID, when: Mapping[uuid.UUID, datetime], *, limit: int = MAX_FOLLOW_UPS
+) -> Related:
+    """The story just before ``me`` and the newest after it, by ``when``. Pure."""
+    mine = when[me]
+    order = sorted((t, str(s), s) for s, t in when.items() if s != me)
+    before = [s for t, _, s in order if t < mine]
+    after = [s for t, _, s in order if t > mine]
+    return Related(
+        before=before[-1] if before else None,
+        after=tuple(after[-limit:]) if limit > 0 else (),
+    )
+
+
+def subject_neighbours(
+    session: Session, story_id: uuid.UUID, group: set[uuid.UUID]
+) -> Related | None:
+    """The page's neighbours in its subject, or None when it belongs to none.
+
+    The front page shows a subject's stories in one dated row (docs/decisions/
+    0032), and the story page has to tell the same chronology. Read from
+    follow-up links alone, it did not: «Eine Frau? Ein Romand?…» sat between
+    two steps of the Parmelin row and named a predecessor but no follow-up,
+    because the later steps were founded against the resignation, not against
+    it. Steps are ordered by when they were reported, as in the row, and only
+    published ones are named.
+    """
+    thread = session.scalar(
+        select(StoryThreadMember.thread_id)
+        .join(StoryThread, StoryThread.id == StoryThreadMember.thread_id)
+        .where(StoryThreadMember.story_id.in_(group), StoryThread.merged_into_id.is_(None))
+        .limit(1)
+    )
+    if thread is None:
+        return None
+    members = set(
+        session.scalars(
+            select(StoryThreadMember.story_id).where(StoryThreadMember.thread_id == thread)
+        )
+    )
+    states = _states(session, members | {story_id})
+    standing = {k for m in members if (k := keeper(m, states)) is not None} - group
+    shown = set(
+        session.scalars(
+            published_stories().where(Story.id.in_(standing)).with_only_columns(Story.id)
+        )
+    )
+    reported = reported_at(session, shown | {story_id})
+    when = {s: reported.get(s) or states[s].created_at for s in shown | {story_id} if s in states}
+    if story_id not in when:
+        return Related()
+    return neighbours(story_id, when)
+
+
 def related_stories(session: Session, story_id: uuid.UUID) -> Related:
     """What the page of ``story_id`` names before and after it."""
     # The stories this one stands for: itself and everything merged into it,
@@ -190,6 +250,9 @@ def related_stories(session: Session, story_id: uuid.UUID) -> Related:
         if not frontier:
             break
         group |= frontier
+    in_subject = subject_neighbours(session, story_id, group)
+    if in_subject is not None:
+        return in_subject
     links = list(
         session.scalars(
             select(StoryFollowUp).where(
@@ -222,7 +285,9 @@ __all__ = [
     "Related",
     "StoryState",
     "keeper",
+    "neighbours",
     "related_stories",
     "reported_at",
     "resolve",
+    "subject_neighbours",
 ]
