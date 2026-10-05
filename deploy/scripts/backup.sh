@@ -25,6 +25,15 @@ RETAIN_DAYS="${UNBUBBLE_BACKUP_RETAIN_DAYS:-14}"
 	echo "UNBUBBLE_BACKUP_RETAIN_DAYS must be a positive integer, got '${RETAIN_DAYS}'" >&2
 	exit 1
 }
+# Local sets are staging copies of what is already verified offsite, so they
+# are bounded by count rather than by age: every deploy takes a pre-migration
+# backup, and a day with ten deploys left ten 1.2 GB sets on a 77 GB disk.
+# A 14-day window over that filled it to 8 % free on 2026-10-05.
+LOCAL_KEEP="${UNBUBBLE_BACKUP_LOCAL_KEEP:-3}"
+[[ "${LOCAL_KEEP}" =~ ^[1-9][0-9]*$ ]] || {
+	echo "UNBUBBLE_BACKUP_LOCAL_KEEP must be a positive integer, got '${LOCAL_KEEP}'" >&2
+	exit 1
+}
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 SET_DIR="${BACKUP_DIR}/${STAMP}"
 COMPOSE=(docker compose --project-directory "${REPO_DIR}" -f "${REPO_DIR}/docker-compose.yml")
@@ -103,8 +112,10 @@ rclone rmdirs "${REMOTE}" --leave-root 2>/dev/null || true
 # only after a verified upload; if the VPS is down, no new backup is produced
 # and no remote data is deleted.
 SIZE="$(du -sh "${SET_DIR}" | cut -f1)"
-find "${BACKUP_DIR}" -mindepth 2 -maxdepth 2 -type f -mtime "+${RETAIN_DAYS}" -delete
-find "${BACKUP_DIR}" -mindepth 1 -maxdepth 1 -type d -name '20????????T??????Z' -empty -delete
+# Stamps sort chronologically, so the newest LOCAL_KEEP names survive.
+find "${BACKUP_DIR}" -mindepth 1 -maxdepth 1 -type d -name '????????T??????Z' -printf '%f\n' |
+	sort -r | tail -n "+$((LOCAL_KEEP + 1))" |
+	while read -r old_set; do rm -rf -- "${BACKUP_DIR:?}/${old_set}"; done
 
 # Last, so the marker the staleness alarm reads cannot outlive a failed prune.
 touch "${BACKUP_DIR}/latest-success"

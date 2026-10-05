@@ -242,7 +242,11 @@ site's own CSP now shows up the next morning instead of weeks later.
 Backups are written to the Infomaniak S3-compatible bucket `unbubble-db` via
 rclone crypt. Each set contains application, Dagster, and Umami PostgreSQL
 dumps plus `SHA256SUMS`. Upload is verified before retention pruning; the cron
-keeps the configured retention window (currently 14 days). The encryption
+keeps the configured retention window offsite (currently 14 days) and only the
+newest `UNBUBBLE_BACKUP_LOCAL_KEEP` sets (default 3) on the VPS, because each
+deploy adds a ~1.2 GB pre-migration set and a day-based local window once
+filled the disk. Older sets are fetched from the remote with `rclone copy`, as
+`make restore-drill` does. The encryption
 password is required for restore and must be kept separately from the VPS.
 
 Restore is deliberately an explicit runbook operation. Use
