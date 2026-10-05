@@ -51,6 +51,7 @@ from unbubble_pipeline.clustering.commentary import (
     Occurrences,
     accepts_new_candidates,
     published_stories,
+    reports_with_a_place,
 )
 from unbubble_pipeline.clustering.commentary import link_commentary as link_story_commentary
 from unbubble_pipeline.clustering.confirm import (
@@ -630,7 +631,9 @@ def cluster_stories(
         # clustering any of those could found a second story about the
         # occurrence an open story already covers. A report linked as
         # commentary has its place too, and keeps it once its story closes
-        # and tracking stops proposing it (docs/decisions/0027).
+        # and tracking stops proposing it (docs/decisions/0027), and so does
+        # one check B placed on a story in an earlier run, whether or not
+        # tracking proposed it again in this one.
         linked_reports = {
             row[0]
             for row in session.execute(
@@ -640,6 +643,8 @@ def cluster_stories(
                 .distinct()
             )
         }
+        placed = reports_with_a_place(session)
+        tracking["placed_kept_from_discovery"] = len((placed & placeable) - held - in_a_story)
         by_id = {
             a_id: a
             for a_id, a in primaries.items()
@@ -647,6 +652,7 @@ def cluster_stories(
             and a_id not in in_a_story
             and a_id not in held
             and a_id not in linked_reports
+            and a_id not in placed
         }
         pool_vectors = {a_id: vectors[a_id] for a_id in by_id if a_id in vectors}
         context.log.info(

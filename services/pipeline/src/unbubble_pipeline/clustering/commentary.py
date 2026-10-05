@@ -57,7 +57,7 @@ from unbubble_core.occurrence import NEWS_CYCLE_HOURS
 from unbubble_core.rerank import Reranker
 from unbubble_core.sources import is_confirmed_commentary
 from unbubble_core.vectors import VectorStore
-from unbubble_pipeline.clustering.confirm import COMMENTARY_PURPOSE, check_attachments
+from unbubble_pipeline.clustering.confirm import COMMENTARY_PURPOSE, MEMBER, check_attachments
 from unbubble_pipeline.clustering.embedding import embeddable_text
 from unbubble_pipeline.clustering.rerank_edges import ordered, score_directed, score_pairs
 from unbubble_pipeline.clustering.tracking import cluster_attaches, founding_ids
@@ -211,6 +211,39 @@ def placed_reports(session: Session, story_id: uuid.UUID) -> list[Article]:
                 Article.kind == ArticleKind.REPORT,
                 Article.id.notin_(select(StoryArticle.article_id)),
             )
+        )
+    )
+
+
+def reports_with_a_place(session: Session) -> set[uuid.UUID]:
+    """Reports check B has placed on a story that still stands, outside every story.
+
+    A verdict of `commentary` says the report has no occurrence of its own;
+    `same_event` says its occurrence is that story's. Either way it must not
+    found a second story, and discovery reads this set rather than tracking's
+    per-run hold, because tracking holds only what it proposes again. On a
+    story that grows past its founding coverage the proposals stop: on
+    2026-10-03 a photo gallery called commentary on the 84-member Parmelin
+    story at 17:44 was no longer proposed eleven hours later, and founded a
+    second resignation story beside seven retrospectives. Over the 199 event
+    stories founded from 2026-10-01 to 2026-10-05, this set removes every
+    founding report of 6 of the 16 that operators later merged as duplicates.
+    It takes one founding report from one other story, which had seven.
+
+    A retracted story is no place. A merged one stands for its keeper.
+    """
+    return set(
+        session.scalars(
+            select(AttachmentCheck.article_id)
+            .join(Article, Article.id == AttachmentCheck.article_id)
+            .join(Story, Story.id == AttachmentCheck.story_id)
+            .where(
+                AttachmentCheck.relation.in_((COMMENTARY, MEMBER)),
+                Article.kind == ArticleKind.REPORT,
+                Story.status != StoryStatus.RETRACTED,
+                Article.id.notin_(select(StoryArticle.article_id)),
+            )
+            .distinct()
         )
     )
 
@@ -662,5 +695,6 @@ __all__ = [
     "link_commentary",
     "placed_reports",
     "published_stories",
+    "reports_with_a_place",
     "with_placed_reports",
 ]
