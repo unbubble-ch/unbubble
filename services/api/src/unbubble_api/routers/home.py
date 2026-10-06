@@ -18,6 +18,7 @@ Italian-language title. So the region and ownership sections are always sound,
 and the political ones say how many newsrooms they rest on.
 """
 
+import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -218,19 +219,25 @@ def assemble(
     preferred = fresh or ranked
     lead = preferred[0] if preferred else None
 
-    # Subjects that keep producing stories render as one block after the lead
-    # (docs/decisions/0032). Formed from the stories that already reached the
-    # page, so which stories show is the balanced selection's alone; a
-    # block only changes where they show.
-    subject_of, labels = subjects_of(db, [summary.id for summary in ranked], language)
-    reported = reported_at(db, list(subject_of))
+    # Subjects that keep producing stories render as one row of a band
+    # (docs/decisions/0032). A subject is anchored on any of its steps that
+    # reached the page above, and its row shows the subject's latest steps,
+    # those that did not win a place of their own included (0034): a
+    # subject's steps were competing against each other for the same slots.
+    subject_of, labels = subjects_of(db, [summary.id for summary in summaries], language)
+    members: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for story_id, thread_id in subject_of.items():
+        members.setdefault(thread_id, []).append(story_id)
+    anchored = {subject_of[s.id] for s in ranked if s.id in subject_of}
+    reported = reported_at(db, [s for thread in anchored for s in members.get(thread, [])])
     blocks = subject_blocks(
         [summary.id for summary in ranked],
         subject_of,
+        members,
         reported,
         exclude=lead.id if lead is not None else None,
     )
-    by_any_id = {summary.id: summary for summary in ranked}
+    by_any_id = {summary.id: summary for summary in summaries}
     subjects = [
         Subject(
             id=block.thread_id,
@@ -239,7 +246,7 @@ def assemble(
                 SubjectEntry(story=story_card(by_any_id[s]), reported_at=reported.get(s))
                 for s in block.story_ids
             ],
-            total=len(block.absorbed),
+            total=block.total,
         )
         for block in blocks
     ]
@@ -314,8 +321,13 @@ def assemble(
         for key, rows in ((name, placed.get(name, [])) for name in active)
     ]
 
+    # What the page shows, by whose coverage it is: the selected pool and the
+    # earlier steps a subject row brought onto the page with it (0034), or the
+    # balance printed on the page would leave out stories it shows.
+    pooled_ids = {summary.id for summary in pool}
+    brought = [by_any_id[s] for block in blocks for s in block.story_ids if s not in pooled_ids]
     counts: dict[str, int] = dict.fromkeys(BALANCE_CLASSES, 0)
-    for summary in pool:
+    for summary in [*pool, *brought]:
         counts[balance_class(summary)] += 1
 
     # What was available before the symmetric cap, so an operator can tell "we

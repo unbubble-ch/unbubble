@@ -1,4 +1,4 @@
-"""A subject with two or more stories on the page becomes one block (docs/decisions/0032)."""
+"""A subject on the page gets a row of its latest steps (docs/decisions/0032, 0034)."""
 
 from __future__ import annotations
 
@@ -7,65 +7,96 @@ from datetime import UTC, datetime, timedelta
 
 from unbubble_core.frontpage import subject_blocks
 
-DAY = datetime(2026, 10, 5, tzinfo=UTC)
+DAY = datetime(2026, 10, 6, tzinfo=UTC)
 
 
 def _ids(n: int) -> list[uuid.UUID]:
     return [uuid.uuid4() for _ in range(n)]
 
 
-def test_two_stories_of_one_subject_form_a_block_newest_first() -> None:
-    older, newer, alone = _ids(3)
+def _subject(*stories: uuid.UUID) -> tuple[uuid.UUID, dict[uuid.UUID, uuid.UUID]]:
     thread = uuid.uuid4()
-    reported = {older: DAY - timedelta(days=3), newer: DAY}
-
-    blocks = subject_blocks([older, alone, newer], {older: thread, newer: thread}, reported)
-
-    assert [(b.thread_id, b.story_ids) for b in blocks] == [(thread, (newer, older))]
+    return thread, dict.fromkeys(stories, thread)
 
 
-def test_one_story_of_a_subject_stays_a_card() -> None:
-    story = uuid.uuid4()
+def test_one_step_on_the_page_brings_the_subject_s_earlier_steps_with_it() -> None:
+    # The Parmelin case of 2026-10-06: six steps in the pool, one on the page.
+    newest, *earlier = _ids(4)
+    thread, subject_of = _subject(newest, *earlier)
+    reported = {s: DAY - timedelta(days=i) for i, s in enumerate([newest, *earlier])}
 
-    assert subject_blocks([story], {story: uuid.uuid4()}, {}) == []
+    (block,) = subject_blocks([newest], subject_of, {thread: [newest, *earlier]}, reported)
+
+    assert block.story_ids == (newest, *earlier), "newest first, earlier steps included"
+    assert block.absorbed == frozenset({newest}), "only what was on the page leaves a section"
+    assert block.total == 4
 
 
-def test_the_lead_is_never_in_a_block_on_its_own_page() -> None:
-    lead, step = _ids(2)
-    thread = uuid.uuid4()
+def test_a_subject_with_nothing_on_the_page_gets_no_row() -> None:
+    elsewhere, other = _ids(2)
+    thread, subject_of = _subject(elsewhere, other)
 
-    blocks = subject_blocks([lead, step], {lead: thread, step: thread}, {}, exclude=lead)
+    assert subject_blocks([], subject_of, {thread: [elsewhere, other]}, {}) == []
 
-    assert blocks == [], "without the lead one story is left, and one story is a card"
+
+def test_a_subject_of_one_story_stays_a_card() -> None:
+    alone = uuid.uuid4()
+    thread, subject_of = _subject(alone)
+
+    assert subject_blocks([alone], subject_of, {thread: [alone]}, {}) == []
+
+
+def test_the_lead_neither_anchors_a_row_nor_appears_in_one() -> None:
+    lead, step, other = _ids(3)
+    thread, subject_of = _subject(lead, step, other)
+    members = {thread: [lead, step, other]}
+
+    assert subject_blocks([lead], subject_of, members, {}, exclude=lead) == []
+    (block,) = subject_blocks([lead, step], subject_of, members, {}, exclude=lead)
+    assert lead not in block.story_ids and block.total == 2
 
 
 def test_subjects_rank_by_their_most_relevant_story_and_are_capped() -> None:
-    stories = _ids(8)
+    anchors = _ids(4)
     threads = _ids(4)
-    subject_of = {s: threads[i // 2] for i, s in enumerate(stories)}
+    subject_of: dict[uuid.UUID, uuid.UUID] = {}
+    members: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for anchor, thread in zip(anchors, threads, strict=True):
+        earlier = uuid.uuid4()
+        subject_of |= {anchor: thread, earlier: thread}
+        members[thread] = [anchor, earlier]
 
-    blocks = subject_blocks(list(reversed(stories)), subject_of, {}, limit=3)
+    blocks = subject_blocks(list(reversed(anchors)), subject_of, members, {}, limit=3)
 
-    assert [b.thread_id for b in blocks] == [threads[3], threads[2], threads[1]]
+    assert [b.thread_id for b in blocks] == list(reversed(threads))[:3]
 
 
-def test_stories_past_the_cap_leave_the_sections_all_the_same() -> None:
-    stories = _ids(6)
-    thread = uuid.uuid4()
+def test_a_row_holds_at_most_its_cap_of_the_newest_steps() -> None:
+    stories = _ids(8)
+    thread, subject_of = _subject(*stories)
     reported = {s: DAY - timedelta(hours=i) for i, s in enumerate(stories)}
 
-    (block,) = subject_blocks(stories, dict.fromkeys(stories, thread), reported, per_block=4)
+    (block,) = subject_blocks(stories[:1], subject_of, {thread: stories}, reported, per_block=6)
 
-    assert block.story_ids == tuple(stories[:4])
-    assert block.absorbed == frozenset(stories), "the rest would show the subject twice"
+    assert block.story_ids == tuple(stories[:6]) and block.total == 8
+
+
+def test_every_on_page_step_leaves_the_sections_even_past_the_cap() -> None:
+    stories = _ids(8)
+    thread, subject_of = _subject(*stories)
+    reported = {s: DAY - timedelta(hours=i) for i, s in enumerate(stories)}
+
+    (block,) = subject_blocks(stories, subject_of, {thread: stories}, reported, per_block=6)
+
+    assert block.absorbed == frozenset(stories), "the two past the cap would show twice"
 
 
 def test_a_story_without_a_date_sorts_last() -> None:
     dated, undated = _ids(2)
-    thread = uuid.uuid4()
+    thread, subject_of = _subject(dated, undated)
 
     (block,) = subject_blocks(
-        [undated, dated], {dated: thread, undated: thread}, {dated: DAY - timedelta(days=9)}
+        [undated], subject_of, {thread: [undated, dated]}, {dated: DAY - timedelta(days=9)}
     )
 
     assert block.story_ids == (dated, undated)

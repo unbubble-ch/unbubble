@@ -1,5 +1,9 @@
 # 0032 — A subject that keeps producing stories gets one block on the front page
 
+> **Status note, 2026-10-06:** a row is no longer formed only from stories
+> that reached the page on their own. Any step on the page anchors its
+> subject and brings its latest steps with it ([0034](0034-subjects-anchored-on-a-step.md)).
+>
 > **Status note, 2026-10-05 (evening):** the band moved from directly after
 > the lead to directly under «Breit berichtet», at the owner's request after
 > seeing it live. Everything else below stands.
