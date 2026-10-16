@@ -64,9 +64,8 @@ from unbubble_core.llm.schemas import (
     EventPartition,
 )
 from unbubble_core.models import Article, AttachmentCheck, ClusterCheck, DebateCheck, FoundingCheck
-from unbubble_core.topics import is_sport_url
 from unbubble_pipeline import jev_decisions
-from unbubble_pipeline.clustering.gate import is_sport
+from unbubble_pipeline.clustering.gate import sport_may_join
 from unbubble_pipeline.clustering.rerank_edges import Pair, ordered
 from unbubble_pipeline.opinion import optional_text
 from unbubble_pipeline.synthesis.ledger import record
@@ -805,14 +804,13 @@ def filter_attachments(
     for article_id, story_id in chosen.items():
         by_story[story_id].append(article_id)
     for story_id, article_ids in by_story.items():
-        if not is_sport((a.url for a in anchors_of[story_id]), settings):
-            # Sport is the one topic the product leaves out (gate.is_sport). A
-            # story founded on news about a match -- a protest in the stands --
-            # would otherwise take in every match report, which a model reads
-            # as the same occasion, and become the sport story the gate refused.
-            sport = [a for a in article_ids if is_sport_url(articles[a].url)]
-            if sport:
-                outcome.relations["sport_kept_out"] += len(sport)
+        # Sport is the one topic the product leaves out (gate.sport_may_join).
+        founder_urls = [a.url for a in anchors_of[story_id]]
+        sport = [
+            a for a in article_ids if not sport_may_join([articles[a].url], founder_urls, settings)
+        ]
+        if sport:
+            outcome.relations["sport_kept_out"] += len(sport)
             article_ids = [a for a in article_ids if a not in sport]
             if not article_ids:
                 continue

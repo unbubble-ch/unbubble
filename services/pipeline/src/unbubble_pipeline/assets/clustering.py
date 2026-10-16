@@ -79,7 +79,13 @@ from unbubble_pipeline.clustering.follow_ups import (
     founding_reports,
     write_links,
 )
-from unbubble_pipeline.clustering.gate import by_kind, decide, founding_members, is_sport
+from unbubble_pipeline.clustering.gate import (
+    by_kind,
+    decide,
+    founding_members,
+    is_sport,
+    sport_may_join,
+)
 from unbubble_pipeline.clustering.naming import name_story
 from unbubble_pipeline.clustering.rerank_edges import load_cached, ordered, score_pairs
 from unbubble_pipeline.clustering.retrieval import candidate_pairs, decide_edges
@@ -994,7 +1000,12 @@ def story_gate(
                     (
                         (story, members)
                         for story, members, founders in minted
-                        if cluster_attaches(
+                        # A sport fragment does not ride into a news story
+                        # minted beside it; it meets the sport filter below.
+                        if sport_may_join(
+                            (a.url for a in articles), (m.url for m in members), settings
+                        )
+                        and cluster_attaches(
                             member_ids,
                             founders,
                             scores,

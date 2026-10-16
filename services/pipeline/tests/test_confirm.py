@@ -496,3 +496,13 @@ def test_a_match_report_never_reaches_a_story_founded_on_news(
     assert asked == [[protest.id]], "the match report is not even asked about"
     assert out.kept == {protest.id: story}
     assert out.relations["sport_kept_out"] == 1
+
+
+def test_a_sport_fragment_joins_only_a_story_founded_as_sport() -> None:
+    from unbubble_pipeline.clustering.gate import sport_may_join
+
+    news = ["https://www.rts.ch/info/regions/a", "https://lecourrier.ch/2026/10/13/b"]
+    sport = ["https://www.blick.ch/sport/fussball/c", "https://www.srf.ch/sport/fussball/d"]
+    assert not sport_may_join(sport, news, SETTINGS)
+    assert sport_may_join(sport, sport, SETTINGS), "a story founded as sport predates the rule"
+    assert sport_may_join(news, news, SETTINGS)

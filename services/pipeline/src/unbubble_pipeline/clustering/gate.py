@@ -236,6 +236,24 @@ def is_sport(urls: Iterable[str], settings: Settings) -> bool:
     return settings.topic_filter_sport and sport_share(urls) >= settings.sport_share_threshold
 
 
+def sport_may_join(
+    candidate_urls: Iterable[str], founder_urls: Iterable[str], settings: Settings
+) -> bool:
+    """Whether articles may join a story without carrying sport past `is_sport`.
+
+    The gate asks `is_sport` only of a cluster about to become a story. A story
+    founded on news about a match -- a protest in the stands -- then took in
+    the match reports twice on 2026-10-16: by tracking, which a model reads as
+    the same occasion, and as a fragment joining the story minted in the same
+    run. So whatever joins a story is held to the same share: sport joins only
+    a story that is itself sport by its founders, which the gate never mints
+    and which therefore only exists from before the rule.
+    """
+    if not settings.topic_filter_sport or not is_sport(candidate_urls, settings):
+        return True
+    return is_sport(founder_urls, settings)
+
+
 __all__ = [
     "FOUNDING_RELATIONS",
     "GateReason",
@@ -245,4 +263,5 @@ __all__ = [
     "decide",
     "founding_members",
     "is_sport",
+    "sport_may_join",
 ]
