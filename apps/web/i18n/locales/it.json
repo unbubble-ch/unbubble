@@ -494,18 +494,31 @@
       "figureCaption": "Figura 2. La scala dello studio del fög, da −100 a +100. La testata selezionata appare scura tra le altre redazioni, più chiare, come su ogni pagina dei media. Un simbolo vuoto indica una classificazione stabilita da unbubble.",
       "chooseOutlet": "Evidenziare una testata sull'asse"
     },
+    "checker": {
+      "llm": {
+        "a": "un modello linguistico",
+        "A": "Un modello linguistico",
+        "of": "del modello linguistico"
+      },
+      "jev": {
+        "a": "un modello decisionale",
+        "A": "Un modello decisionale",
+        "of": "del modello decisionale"
+      }
+    },
     "ereignis": {
       "title": "Riconoscere lo stesso evento",
       "p": [
         "Qui lavorano in sequenza due modelli di IA specializzati. Il primo legge un articolo e ne ricava un vettore di {dimensions} numeri. Questo vettore rappresenta matematicamente il contenuto. Due articoli sullo stesso tema ottengono vettori simili, indipendentemente dal fatto che uno sia scritto in tedesco e l'altro in italiano.",
         "Ma vettori simili significano: tema simile, non necessariamente lo stesso evento. Due articoli su due apparizioni diverse della stessa personalità politica finiscono proprio vicini. Per questo interviene un secondo modello, specializzato nelle coppie. Legge una coppia di articoli nel suo insieme e restituisce un valore tra 0 e 1: si tratta dello stesso evento? Questo secondo modello riceve solo le coppie la cui somiglianza supera una prima soglia, perché questa verifica è costosa.",
-        "I gruppi molto grandi li suddividiamo ulteriormente lungo i loro legami più deboli. I gruppi che non si possono separare in modo pulito li scartiamo. Meglio due storie separate che una sola che mescola cose senza nesso. Un gruppo può però riunire due eventi dello stesso tipo, per esempio due incendi in luoghi diversi, perché anche il secondo modello li prende spesso per uno solo. Per questo, prima che nasca una storia, un modello linguistico legge titoli e sommari del gruppo e lo suddivide per evento. Può separare articoli, mai aggiungerne. Ogni parte deve poi superare di nuovo la soglia per una storia.",
-        "Prima di formare nuovi gruppi, per ogni nuova cronaca verifichiamo anzitutto se appartiene a una storia già in corso. I due modelli propongono a questo scopo le storie che potrebbero corrispondere. Il metro sono gli articoli con cui la storia è iniziata, non gli ultimi arrivati. Poi un modello linguistico legge la nuova cronaca accanto a questi primi articoli e decide se riferisce dello stesso evento, ne annuncia uno nuovo, lo commenta o parla d'altro. Solo nel primo caso viene aggiunta. Vale una regola semplice. Ciò che qualcuno dice sull'evento entro circa {newsCycleHours} ore, per esempio una reazione, una smentita o una presa di posizione, appartiene alla storia. Ciò che qualcuno fa e che ha conseguenze proprie, per esempio una decisione, una votazione, un arresto o un ricorso, diventa una nuova storia. Lo stesso vale per tutto ciò che esce più tardi ed è una notizia in sé. Un articolo appartiene sempre a una sola storia. {openDays} giorni dopo l'ultimo nuovo articolo, al più tardi {maxAgeDays} giorni dopo il primo, una storia di attualità è chiusa. Una storia fatta di pezzi d'opinione resta aperta più a lungo, {debateOpenDays} giorni dopo l'ultimo contributo e al massimo {debateMaxAgeDays} giorni, perché i settimanali rispondono più lentamente.",
-        "Quando una nuova storia nasce da una precedente, le colleghiamo. Sulla pagina della storia, quella precedente compare sotto «Gli antefatti», le successive sotto «Come è proseguita». Il collegamento si basa sul giudizio del modello linguistico. Se ha classificato una delle prime cronache della nuova storia come nuovo evento rispetto a una storia in corso, quest'ultima vale come antefatto. Il collegamento viene fissato una volta e poi non cambia più. Che due storie descrivano lo stesso evento, invece, non lo decide una macchina. Si uniscono solo a mano, e il vecchio indirizzo porta poi alla storia rimasta.",
+        "I gruppi molto grandi li suddividiamo ulteriormente lungo i loro legami più deboli. I gruppi che non si possono separare in modo pulito li scartiamo. Meglio due storie separate che una sola che mescola cose senza nesso. Un gruppo può però riunire due eventi dello stesso tipo, per esempio due incendi in luoghi diversi, perché anche il secondo modello li prende spesso per uno solo. Per questo, prima che nasca una storia, {checker} legge titoli e sommari del gruppo e lo suddivide per evento. Può separare articoli, mai aggiungerne. Ogni parte deve poi superare di nuovo la soglia per una storia.",
+        "Prima di formare nuovi gruppi, per ogni nuova cronaca verifichiamo anzitutto se appartiene a una storia già in corso. I due modelli propongono a questo scopo le storie che potrebbero corrispondere. Il metro sono gli articoli con cui la storia è iniziata, non gli ultimi arrivati. Poi {checker} legge la nuova cronaca accanto a questi primi articoli e decide se riferisce dello stesso evento, ne annuncia uno nuovo, lo commenta o parla d'altro. Solo nel primo caso viene aggiunta. Vale una regola semplice. Ciò che qualcuno dice sull'evento entro circa {newsCycleHours} ore, per esempio una reazione, una smentita o una presa di posizione, appartiene alla storia. Ciò che qualcuno fa e che ha conseguenze proprie, per esempio una decisione, una votazione, un arresto o un ricorso, diventa una nuova storia. Lo stesso vale per tutto ciò che esce più tardi ed è una notizia in sé. Un articolo appartiene sempre a una sola storia. {openDays} giorni dopo l'ultimo nuovo articolo, al più tardi {maxAgeDays} giorni dopo il primo, una storia di attualità è chiusa. Una storia fatta di pezzi d'opinione resta aperta più a lungo, {debateOpenDays} giorni dopo l'ultimo contributo e al massimo {debateMaxAgeDays} giorni, perché i settimanali rispondono più lentamente.",
+        "Quando una nuova storia nasce da una precedente, le colleghiamo. Sulla pagina della storia, quella precedente compare sotto «Gli antefatti», le successive sotto «Come è proseguita». Il collegamento si basa sul giudizio {checkerOf}. Se ha classificato una delle prime cronache della nuova storia come nuovo evento rispetto a una storia in corso, quest'ultima vale come antefatto. Il collegamento viene fissato una volta e poi non cambia più. Che due storie descrivano lo stesso evento, invece, non lo decide una macchina. Si uniscono solo a mano, e il vecchio indirizzo porta poi alla storia rimasta.",
         "Quando una seconda testata riprende lo stesso testo quasi immutato, conta come un'unica voce. La sola somiglianza non ci basta: o i due indirizzi rimandano allo stesso numero di articolo dell'editore, oppure almeno la metà del testo è identica parola per parola. Allo stesso modo conta come un solo articolo una redazione che aggiorna il proprio pezzo con un nuovo titolo entro due giorni."
       ],
       "spaceCaption": "Figura 3. Una settimana di articoli. Ogni simbolo rappresenta {dimensions} numeri, proiettati su due assi.",
-      "pairsCaption": "Figura 4. Coppie di articoli di una settimana. In orizzontale la loro somiglianza, in verticale il valore del secondo modello. Le linee tratteggiate sono le soglie con cui il sistema lavora realmente."
+      "pairsCaption": "Figura 4. Coppie di articoli di una settimana. In orizzontale la loro somiglianza, in verticale il valore del secondo modello. Le linee tratteggiate sono le soglie con cui il sistema lavora realmente.",
+      "jevNote": "Queste verifiche, il genere di ogni articolo e la marcatura «Opinione» sono affidati a un modello decisionale, {decisionModel}. Non scrive alcun testo. Riceve titoli, sommari e distanze di tempo tra gli articoli e una domanda fissa, per esempio se due articoli riferiscono dello stesso evento, e indica una probabilità per ogni risposta possibile. Che cosa ne segue lo decidono le soglie qui sotto. Se non è abbastanza sicuro del genere di un articolo, chiediamo a {modelExtraction}. Tutte le domande sono riportate per intero sulla nostra pagina dedicata all’IA."
     },
     "story": {
       "title": "Soglie per le storie",
@@ -588,10 +601,13 @@
         "similarityThresholdValue": "{cosineThreshold}",
         "rerankThreshold": "Soglia del reranker",
         "rerankThresholdValue": "{rerankThreshold}",
+        "rerankerJev": "Confronto a coppie",
+        "rerankThresholdJev": "Soglia del confronto a coppie",
+        "classifierValueJev": "{decisionModel}, da titolo, sommario e dai primi {classifierLeadChars} caratteri, per il genere anche dall’indirizzo; se sul genere è meno sicuro di {kindMinConfidence}, decide {modelExtraction}",
         "tracking": "Storie in corso",
         "trackingValue": "si aggiunge da {attachThreshold}; aperta fino a {openDays} giorni dopo l'ultimo articolo, al massimo {maxAgeDays} giorni",
         "checks": "Verifica del modello linguistico",
-        "checksValue": "{modelExtraction} verifica ogni nuovo gruppo e ogni aggiunta a una storia in corso; ciò che si dice di un evento ne fa parte fino a circa {newsCycleHours} ore dopo",
+        "checksValue": "{checksModel} verifica ogni nuovo gruppo e ogni aggiunta a una storia in corso; ciò che si dice di un evento ne fa parte fino a circa {newsCycleHours} ore dopo",
         "llm": "Modello linguistico",
         "llmValue": "{modelExtraction} per le note, {modelSynthesis} per il testo comparativo, {modelReview} per l'approvazione",
         "llmValueSame": "{modelSynthesis} per note, testo comparativo e approvazione",
@@ -693,6 +709,7 @@
     "eyebrow": "unbubble.ch · IA",
     "title": "Che cosa scrive qui una macchina",
     "subtitle": "Un modello linguistico scrive i testi di confronto, traduce i titoli, classifica ogni articolo e verifica quali articoli vanno insieme. Questa pagina dice dove ciò avviene, che cosa porta, quanto costa e dove lasciamo la macchina fuori.",
+    "subtitleDecisions": "Un modello linguistico scrive i testi di confronto e traduce i titoli. Un modello decisionale, che non scrive alcun testo, classifica ogni articolo e verifica quali articoli vanno insieme. Questa pagina dice dove ciò avviene, che cosa porta, quanto costa e dove lasciamo la macchina fuori.",
     "generatedAt": "Aggiornato: {date}",
     "toc": "Indice",
     "abwaegung": {
@@ -855,7 +872,8 @@
         "synthesis": "Scrivere il testo di confronto",
         "review": "Controllare le versioni",
         "embedding": "Trovare articoli simili",
-        "reranker": "Confermare lo stesso evento"
+        "reranker": "Confermare lo stesso evento",
+        "decisions": "Classificare e assegnare gli articoli"
       },
       "aliasNote": "Prima viene il modello che risponde. Dietro di esso l'identificatore che inviamo all'interfaccia. DeepSeek serve questo identificatore con la versione più recente, e noi lo usiamo perché è così che l'interfaccia lo documenta."
     },
@@ -924,6 +942,10 @@
         "confirm_attachment": {
           "title": "Il nuovo articolo ne fa parte",
           "desc": "Verifica se un nuovo articolo riferisce dello stesso evento della storia, annuncia un nuovo evento, lo commenta o tratta d'altro. Si aggiungono solo gli articoli sullo stesso evento. Lo stesso giudizio decide che cosa compare come «Approfondimento» e quale storia precedente figura tra «Gli antefatti» di una nuova."
+        },
+        "jev_questions": {
+          "title": "Domande al modello decisionale",
+          "desc": "Quando a decidere quali articoli vanno insieme è un modello decisionale anziché un modello linguistico, gli poniamo queste domande: se due articoli riferiscono dello stesso evento, come si colloca un nuovo articolo rispetto a una storia, di che tipo di articolo si tratta, se sostiene un'opinione e se due storie appartengono allo stesso tema. Il modello non scrive alcun testo. Indica una probabilità per ogni risposta, e soglie fisse decidono che cosa ne segue."
         },
         "confirm_debate": {
           "title": "Discutono della stessa domanda",

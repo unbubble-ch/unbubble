@@ -443,18 +443,31 @@
       "figureCaption": "Abbildung 2. Die Achse der fög-Studie von −100 bis +100. Der gewählte Titel steht dunkel zwischen den übrigen, blassen Redaktionen, genauso wie auf jeder Medienseite. Ein hohles Zeichen bezeichnet eine Einordnung von unbubble.",
       "chooseOutlet": "Titel auf der Achse hervorheben"
     },
+    "checker": {
+      "llm": {
+        "a": "ein Sprachmodell",
+        "A": "Ein Sprachmodell",
+        "of": "des Sprachmodells"
+      },
+      "jev": {
+        "a": "ein Entscheidungsmodell",
+        "A": "Ein Entscheidungsmodell",
+        "of": "des Entscheidungsmodells"
+      }
+    },
     "ereignis": {
       "title": "Dasselbe Ereignis erkennen",
       "p": [
         "Zwei spezialisierte KI-Modelle arbeiten hier hintereinander. Das erste liest einen Artikel und gibt einen Vektor mit {dimensions} Zahlen zurück. Dieser Vektor bildet den Inhalt mathematisch ab. Zwei Artikel zum selben Thema erhalten ähnliche Vektoren, egal ob der eine auf Deutsch und der andere auf Italienisch verfasst ist.",
         "Ähnliche Vektoren heissen aber: ähnliches Thema, nicht zwingend dasselbe Ereignis. Zwei Berichte über zwei verschiedene Auftritte derselben Politikerin landen direkt nebeneinander. Deshalb folgt ein zweites, auf Paare spezialisiertes Modell. Es liest ein Artikelpaar im Ganzen und gibt einen Wert zwischen 0 und 1 zurück: Handelt es sich um dasselbe Ereignis? Dieses zweite Modell bekommt nur Paare vorgelegt, deren Ähnlichkeit über einer ersten Schwelle liegt, weil diese Prüfung aufwendig ist.",
-        "Sehr grosse Gruppen teilen wir entlang ihrer schwächsten Verbindungen weiter auf. Gruppen, die sich nicht sauber trennen lassen, verwerfen wir. Lieber zwei getrennte Storys als eine, die Zusammenhangloses vermischt. Trotzdem kann eine Gruppe zwei gleichartige Ereignisse vermischen, etwa zwei Brände an verschiedenen Orten, denn auch das zweite Modell hält sie oft für eines. Deshalb liest ein Sprachmodell vor dem Anlegen einer Story Titel und Vorschautexte der Gruppe und teilt sie nach Ereignissen auf. Es darf Artikel abtrennen, aber keine hinzufügen. Jeder Teil muss danach die Schwelle für eine Story erneut erreichen.",
-        "Bevor wir neue Gruppen bilden, prüfen wir für jeden neuen Bericht zuerst, ob er zu einer Story gehört, die bereits läuft. Die beiden Modelle schlagen dafür passende Storys vor. Massstab sind die Berichte, mit denen die Story begonnen hat, nicht die zuletzt dazugekommenen. Danach liest ein Sprachmodell den neuen Bericht neben diesen ersten Berichten und entscheidet, ob er vom selben Ereignis berichtet, ein neues meldet, es kommentiert oder von etwas anderem handelt. Nur im ersten Fall kommt er dazu. Dabei gilt eine einfache Regel. Was jemand innerhalb von etwa {newsCycleHours} Stunden über das Ereignis sagt, etwa eine Reaktion, ein Dementi oder eine Stellungnahme, gehört zur Story. Was jemand tut und was eigene Folgen hat, etwa ein Entscheid, eine Abstimmung, eine Verhaftung oder eine Klage, wird eine neue Story. Ebenso alles, was später erscheint und für sich eine Nachricht ist. Ein Artikel gehört immer nur zu einer Story. {openDays} Tage nach dem letzten neuen Bericht, spätestens {maxAgeDays} Tage nach dem ersten, ist eine Ereignis-Story abgeschlossen. Eine Story aus Meinungsbeiträgen bleibt länger offen, {debateOpenDays} Tage nach dem letzten Beitrag und höchstens {debateMaxAgeDays} Tage, weil Wochenzeitungen langsamer antworten.",
-        "Geht eine neue Story aus einer früheren hervor, verbinden wir die beiden. Auf der Story-Seite steht die frühere unter «Vorgeschichte», die späteren stehen unter «Wie es weiterging». Grundlage ist das Urteil des Sprachmodells. Hat es einen der ersten Berichte der neuen Story als neues Ereignis zu einer laufenden Story eingeordnet, gilt diese als Vorgeschichte. Die Verbindung wird einmal festgehalten und danach nicht mehr geändert. Ob zwei Storys dasselbe Ereignis beschreiben, entscheidet dagegen keine Maschine. Zusammengelegt wird nur von Hand, und die alte Adresse führt dann zur verbleibenden Story.",
+        "Sehr grosse Gruppen teilen wir entlang ihrer schwächsten Verbindungen weiter auf. Gruppen, die sich nicht sauber trennen lassen, verwerfen wir. Lieber zwei getrennte Storys als eine, die Zusammenhangloses vermischt. Trotzdem kann eine Gruppe zwei gleichartige Ereignisse vermischen, etwa zwei Brände an verschiedenen Orten, denn auch das zweite Modell hält sie oft für eines. Deshalb liest {checker} vor dem Anlegen einer Story Titel und Vorschautexte der Gruppe und teilt sie nach Ereignissen auf. Es darf Artikel abtrennen, aber keine hinzufügen. Jeder Teil muss danach die Schwelle für eine Story erneut erreichen.",
+        "Bevor wir neue Gruppen bilden, prüfen wir für jeden neuen Bericht zuerst, ob er zu einer Story gehört, die bereits läuft. Die beiden Modelle schlagen dafür passende Storys vor. Massstab sind die Berichte, mit denen die Story begonnen hat, nicht die zuletzt dazugekommenen. Danach liest {checker} den neuen Bericht neben diesen ersten Berichten und entscheidet, ob er vom selben Ereignis berichtet, ein neues meldet, es kommentiert oder von etwas anderem handelt. Nur im ersten Fall kommt er dazu. Dabei gilt eine einfache Regel. Was jemand innerhalb von etwa {newsCycleHours} Stunden über das Ereignis sagt, etwa eine Reaktion, ein Dementi oder eine Stellungnahme, gehört zur Story. Was jemand tut und was eigene Folgen hat, etwa ein Entscheid, eine Abstimmung, eine Verhaftung oder eine Klage, wird eine neue Story. Ebenso alles, was später erscheint und für sich eine Nachricht ist. Ein Artikel gehört immer nur zu einer Story. {openDays} Tage nach dem letzten neuen Bericht, spätestens {maxAgeDays} Tage nach dem ersten, ist eine Ereignis-Story abgeschlossen. Eine Story aus Meinungsbeiträgen bleibt länger offen, {debateOpenDays} Tage nach dem letzten Beitrag und höchstens {debateMaxAgeDays} Tage, weil Wochenzeitungen langsamer antworten.",
+        "Geht eine neue Story aus einer früheren hervor, verbinden wir die beiden. Auf der Story-Seite steht die frühere unter «Vorgeschichte», die späteren stehen unter «Wie es weiterging». Grundlage ist das Urteil {checkerOf}. Hat es einen der ersten Berichte der neuen Story als neues Ereignis zu einer laufenden Story eingeordnet, gilt diese als Vorgeschichte. Die Verbindung wird einmal festgehalten und danach nicht mehr geändert. Ob zwei Storys dasselbe Ereignis beschreiben, entscheidet dagegen keine Maschine. Zusammengelegt wird nur von Hand, und die alte Adresse führt dann zur verbleibenden Story.",
         "Wenn ein zweiter Titel denselben Text fast unverändert übernimmt, zählt das als eine Stimme. Ähnlichkeit allein genügt uns dafür nicht: Entweder verweisen beide Adressen auf dieselbe Artikelnummer des Verlags, oder mindestens die Hälfte des Textes ist wortgleich. Ebenso zählt es als ein Artikel, wenn eine Redaktion ihren eigenen Bericht innerhalb von zwei Tagen unter neuem Titel aktualisiert."
       ],
       "spaceCaption": "Abbildung 3. Eine Woche Artikel. Jedes Zeichen steht für {dimensions} Zahlen, gezeichnet auf zwei Achsen.",
-      "pairsCaption": "Abbildung 4. Artikelpaare aus einer Woche. Waagrecht ihre Ähnlichkeit, senkrecht der Wert des zweiten Modells. Die gestrichelten Linien sind die Schwellen, mit denen das System tatsächlich arbeitet."
+      "pairsCaption": "Abbildung 4. Artikelpaare aus einer Woche. Waagrecht ihre Ähnlichkeit, senkrecht der Wert des zweiten Modells. Die gestrichelten Linien sind die Schwellen, mit denen das System tatsächlich arbeitet.",
+      "jevNote": "Diese Prüfungen, die Art jedes Artikels und die Markierung «Meinung» übernimmt ein Entscheidungsmodell, {decisionModel}. Es schreibt keinen Text. Es bekommt die Titel, Vorspänne und Zeitabstände der Artikel und eine feste Frage, etwa ob zwei Artikel vom selben Ereignis berichten, und gibt zu jeder möglichen Antwort eine Wahrscheinlichkeit an. Was daraus folgt, entscheiden die Schwellen unten. Ist es sich bei der Art eines Artikels nicht sicher genug, fragen wir {modelExtraction}. Alle Fragen stehen im Wortlaut auf unserer KI-Seite."
     },
     "story": {
       "title": "Schwellen für Storys",
@@ -537,10 +550,13 @@
         "similarityThresholdValue": "{cosineThreshold}",
         "rerankThreshold": "Reranker-Schwelle",
         "rerankThresholdValue": "{rerankThreshold}",
+        "rerankerJev": "Paarvergleich",
+        "rerankThresholdJev": "Schwelle Paarvergleich",
+        "classifierValueJev": "{decisionModel}, aus Titel, Vorspann und den ersten {classifierLeadChars} Zeichen, für die Art auch aus der Adresse; ist es sich bei der Art unsicherer als {kindMinConfidence}, entscheidet {modelExtraction}",
         "tracking": "Laufende Storys",
         "trackingValue": "Anschluss ab {attachThreshold}; offen bis {openDays} Tage nach dem letzten Bericht, höchstens {maxAgeDays} Tage",
         "checks": "Prüfung durch Sprachmodell",
-        "checksValue": "{modelExtraction} prüft jede neue Gruppe und jeden Anschluss an eine laufende Story; was über ein Ereignis gesagt wird, gehört bis etwa {newsCycleHours} Std. danach dazu",
+        "checksValue": "{checksModel} prüft jede neue Gruppe und jeden Anschluss an eine laufende Story; was über ein Ereignis gesagt wird, gehört bis etwa {newsCycleHours} Std. danach dazu",
         "llm": "Sprachmodell",
         "llmValue": "{modelExtraction} für die Notizen, {modelSynthesis} für den Vergleichstext, {modelReview} für die Freigabe",
         "llmValueSame": "{modelSynthesis} für Notizen, Vergleichstext und Freigabe",
@@ -693,6 +709,7 @@
     "eyebrow": "unbubble.ch · KI",
     "title": "Was hier eine Maschine schreibt",
     "subtitle": "Ein Sprachmodell schreibt die Vergleichstexte, übersetzt Schlagzeilen, ordnet jeden Artikel ein und prüft, welche Artikel zusammengehören. Diese Seite sagt, wo das geschieht, was es bringt, was es kostet und wo wir die Maschine draussen lassen.",
+    "subtitleDecisions": "Ein Sprachmodell schreibt die Vergleichstexte und übersetzt Schlagzeilen. Ein Entscheidungsmodell, das keinen Text schreibt, ordnet jeden Artikel ein und prüft, welche Artikel zusammengehören. Diese Seite sagt, wo das geschieht, was es bringt, was es kostet und wo wir die Maschine draussen lassen.",
     "generatedAt": "Stand: {date}",
     "toc": "Inhalt",
     "abwaegung": {
@@ -855,7 +872,8 @@
         "synthesis": "Vergleichstext schreiben",
         "review": "Fassungen prüfen",
         "embedding": "Ähnliche Artikel finden",
-        "reranker": "Dasselbe Ereignis bestätigen"
+        "reranker": "Dasselbe Ereignis bestätigen",
+        "decisions": "Artikel einordnen und zuordnen"
       },
       "aliasNote": "Zuerst steht das Modell, das antwortet. Dahinter die Kennung, die wir an die Schnittstelle schicken. DeepSeek bedient diese Kennung mit der neueren Fassung, und wir verwenden sie, weil die Schnittstelle sie so dokumentiert."
     },
@@ -924,6 +942,10 @@
         "confirm_attachment": {
           "title": "Gehört der neue Artikel dazu",
           "desc": "Prüft bei einem neuen Artikel, ob er vom selben Ereignis berichtet wie die Story, ein neues Ereignis meldet, es kommentiert oder von etwas anderem handelt. Nur Artikel zum selben Ereignis kommen dazu. Dasselbe Urteil entscheidet, was als «Einordnung» erscheint und welche frühere Story als «Vorgeschichte» einer neuen gilt."
+        },
+        "jev_questions": {
+          "title": "Fragen an das Entscheidungsmodell",
+          "desc": "Wenn ein Entscheidungsmodell statt eines Sprachmodells entscheidet, welche Artikel zusammengehören, stellen wir ihm diese Fragen: ob zwei Artikel vom selben Ereignis berichten, wie ein neuer Artikel zu einer Story steht, welche Art von Artikel vorliegt, ob er eine Meinung vertritt und ob zwei Storys zum selben Thema gehören. Das Modell schreibt keinen Text. Es gibt zu jeder Antwort eine Wahrscheinlichkeit an, und feste Schwellen entscheiden, was daraus folgt."
         },
         "confirm_debate": {
           "title": "Streiten sie über dieselbe Frage",

@@ -37,6 +37,7 @@ from sqlalchemy.orm import Session, aliased
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language, StoryStatus, SynthesisStatus
 from unbubble_core.follow_ups import StoryState, keeper
+from unbubble_core.jev import JevError
 from unbubble_core.llm.client import LlmClient
 from unbubble_core.llm.prompts import Xml, load_prompt, render, xml_element, xml_join
 from unbubble_core.llm.translate import LANGUAGE_NAMES
@@ -52,6 +53,7 @@ from unbubble_core.models import (
     Synthesis,
 )
 from unbubble_core.spend import over_cap, spend_today, unpriced_today
+from unbubble_pipeline import jev_decisions
 from unbubble_pipeline.clustering.commentary import COMMENTARY
 from unbubble_pipeline.clustering.confirm import MEMBER
 from unbubble_pipeline.slugs import invented_words
@@ -326,6 +328,41 @@ def confirm_edges(
             stats["subject_checks_skipped"] += 1
             continue
         stats["subject_checks"] += 1
+        if jev_decisions.enabled(settings):
+            jev = jev_decisions.client(settings)
+            try:
+                same, p, answer = jev_decisions.same_subject(
+                    jev, settings, str(headlines[earlier]), str(headlines[later])
+                )
+            except JevError as exc:
+                record(
+                    session,
+                    purpose=SUBJECT_PROMPT,
+                    model=jev.model,
+                    subject_id=later,
+                    error=str(exc),
+                )
+                stats["subject_checks_failed"] += 1
+                continue
+            record(
+                session,
+                purpose=SUBJECT_PROMPT,
+                model=jev.model,
+                subject_id=later,
+                result=answer.result,
+            )
+            session.add(
+                SubjectCheck(
+                    earlier_story_id=earlier,
+                    later_story_id=later,
+                    same_subject=same,
+                    reason=f"jev: same subject, probability {p:.2f}",
+                    model=jev.model,
+                    prompt_version=f"jev-threshold-{settings.jev_subject_threshold}",
+                )
+            )
+            verdicts[(earlier, later)] = same
+            continue
         try:
             output, result = client.structured(
                 model=model,

@@ -209,9 +209,18 @@ const reviewSentence = computed(() =>
   t(report.value?.human_approves_every_text ? 'ai.fehler.reviewHuman' : 'ai.fehler.reviewTriage')
 )
 
+/**
+ * With a decision model answering the closed checks (docs/decisions/0035) the
+ * language model no longer decides which articles belong together, and the
+ * opening sentence says so. Read off the model list, which comes from Settings.
+ */
+const subtitle = computed(() =>
+  t(report.value?.models?.some(m => m.job === 'decisions') ? 'ai.subtitleDecisions' : 'ai.subtitle')
+)
+
 useSeoMeta({
   title: () => t('ai.title'),
-  description: () => t('ai.subtitle')
+  description: () => subtitle.value
 })
 </script>
 
@@ -233,7 +242,7 @@ useSeoMeta({
             {{ $t('ai.title') }}
           </h1>
           <p class="prose-serif max-w-2xl text-lg text-muted">
-            {{ $t('ai.subtitle') }}
+            {{ subtitle }}
           </p>
           <p
             v-if="generatedAt"

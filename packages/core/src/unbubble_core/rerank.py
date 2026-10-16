@@ -12,13 +12,15 @@ payload and response field names differ.
 
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 import structlog
 
 from unbubble_core.config import Settings, get_settings
+from unbubble_core.jev import SAME, JevAnswer, JevClient, JevError, question, same_occurrence
 
 log = structlog.get_logger(__name__)
 
@@ -36,6 +38,13 @@ def _pace_hosted(min_interval: float) -> None:
         if wait > 0:
             time.sleep(wait)
         _last_hosted_call_at = time.monotonic()
+
+
+#: What a score answers. ``same_event`` is the symmetric clustering question;
+#: ``about`` is the commentary linker's directed one, an opinion piece read
+#: against the reports of a story. A cross-encoder answers both with one
+#: relevance score; Jev is asked each in its own words.
+Relation = Literal["same_event", "about"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,10 +69,30 @@ class Reranker:
         self._request_count = 0
         self._document_count = 0
         self._total_tokens = 0
+        self._cost_usd = 0.0
+        self._count_lock = threading.Lock()
+        self._jev = JevClient(self.settings) if self._is_jev else None
+
+    @property
+    def _is_jev(self) -> bool:
+        return self.settings.reranker_api_format == "jev"
 
     @property
     def model(self) -> str:
-        return self.settings.model_reranker
+        """The cache key of every stored score, so a Jev score never reads as a
+        cross-encoder's: the two scales share no thresholds."""
+        return self.settings.pair_score_model
+
+    @property
+    def parallel(self) -> int:
+        """How many scoring calls a caller may run abreast: one for a paced
+        cross-encoder, several for Jev."""
+        return self.settings.jev_concurrency if self._is_jev else 1
+
+    @property
+    def cost_usd(self) -> float:
+        """Provider-reported spend, where the provider reports one (Jev does)."""
+        return self._cost_usd
 
     @property
     def total_tokens(self) -> int:
@@ -95,7 +124,9 @@ class Reranker:
     #: Doing it here means no caller can forget.
     BATCH = 128
 
-    def score(self, query: str, candidates: list[str]) -> list[RerankResult]:
+    def score(
+        self, query: str, candidates: list[str], relation: Relation = "same_event"
+    ) -> list[RerankResult]:
         """Score one article against many candidates.
 
         One logical call, several HTTP requests when the candidate list is long.
@@ -104,6 +135,8 @@ class Reranker:
         """
         if not candidates:
             return []
+        if self._is_jev:
+            return self._score_jev(query, candidates, relation)
         results: list[RerankResult] = []
         for start in range(0, len(candidates), self.BATCH):
             chunk = candidates[start : start + self.BATCH]
@@ -113,6 +146,49 @@ class Reranker:
                     RerankResult(index=start + int(item["index"]), score=float(item["score"]))
                 )
         return results
+
+    def _score_jev(
+        self, query: str, candidates: list[str], relation: Relation
+    ) -> list[RerankResult]:
+        """Each candidate is its own yes/no question against a state holding the
+        query once. Chunks run in parallel; any failed chunk fails the call, as
+        a short answer from the cross-encoder does."""
+        size = max(1, self.settings.jev_pair_batch)
+        chunks = [
+            (start, candidates[start : start + size]) for start in range(0, len(candidates), size)
+        ]
+
+        def ask_for(name: str) -> dict[str, Any]:
+            if relation == "same_event":
+                return same_occurrence("anchor", name)
+            return question("about", c=name)
+
+        def score(answer: JevAnswer, name: str) -> float:
+            return answer.probability(name, SAME) if relation == "same_event" else answer.noul(name)
+
+        def ask(chunk: tuple[int, list[str]]) -> list[RerankResult]:
+            start, texts = chunk
+            assert self._jev is not None
+            state = {"anchor": query, "candidates": {f"c{i}": t for i, t in enumerate(texts)}}
+            questions = {f"c{i}": ask_for(f"candidates.c{i}") for i in range(len(texts))}
+            try:
+                answer = self._jev.ask(state, questions)
+            except JevError as exc:
+                raise RerankerUnavailableError(str(exc)) from exc
+            with self._count_lock:
+                self._request_count += 1
+                self._document_count += len(texts)
+                self._total_tokens += answer.result.prompt_tokens or 0
+                self._cost_usd += answer.result.cost_usd or 0.0
+            return [
+                RerankResult(index=start + i, score=score(answer, f"c{i}"))
+                for i in range(len(texts))
+            ]
+
+        if len(chunks) == 1:
+            return ask(chunks[0])
+        with ThreadPoolExecutor(max_workers=self.settings.jev_concurrency) as pool:
+            return [r for part in pool.map(ask, chunks) for r in part]
 
     @property
     def _hosted(self) -> bool:
@@ -272,6 +348,8 @@ class Reranker:
 
     def health(self) -> bool:
         try:
+            if self._is_jev:
+                return len(self.score("health", ["health"])) == 1
             if self._hosted:
                 # Hosted Cohere APIs do not expose TEI's /health route. A tiny
                 # real request verifies DNS, auth, product id and model access.

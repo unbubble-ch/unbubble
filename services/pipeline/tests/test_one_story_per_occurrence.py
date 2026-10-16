@@ -46,7 +46,9 @@ NOW = datetime(2026, 10, 2, 9, 47, tzinfo=UTC)
 
 
 def _article(title: str, kind: ArticleKind) -> SimpleNamespace:
-    return SimpleNamespace(id=uuid.uuid4(), title=title, kind=kind)
+    return SimpleNamespace(
+        id=uuid.uuid4(), title=title, kind=kind, url="https://news.example/schweiz/a"
+    )
 
 
 # --- the duplicate: a report called commentary must not found -------------------------

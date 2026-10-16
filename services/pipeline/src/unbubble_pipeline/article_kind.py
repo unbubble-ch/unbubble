@@ -25,10 +25,12 @@ from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings
 from unbubble_core.enums import ArticleKind, FulltextStatus
+from unbubble_core.jev import JevError
 from unbubble_core.llm.client import LlmClient, LlmError
 from unbubble_core.llm.prompts import load_prompt, render
 from unbubble_core.llm.schemas import ArticleKindLabel
 from unbubble_core.models import Article, StoryCommentary
+from unbubble_pipeline import jev_decisions
 from unbubble_pipeline.opinion import SYSTEM, article_data, url_path
 from unbubble_pipeline.synthesis.ledger import record
 
@@ -85,6 +87,8 @@ def classify_one(session: Session, article: Article, client: LlmClient, settings
     """
     if article.kind is not None:
         return False
+    if jev_decisions.enabled(settings) and _classify_one_jev(session, article, settings):
+        return True
     user = prompt_for(article, settings)
     model = f"openai/{settings.model_extraction}"
     try:
@@ -101,6 +105,28 @@ def classify_one(session: Session, article: Article, client: LlmClient, settings
     record(session, purpose=PURPOSE, model=model, subject_id=article.id, result=result)
     article.kind = ArticleKind(label.kind)
     article.kind_reason = label.reason
+    return True
+
+
+def _classify_one_jev(session: Session, article: Article, settings: Settings) -> bool:
+    """Write Jev's kind when it is confident; return whether it was written.
+
+    Not written when Jev failed or answered below `jev_kind_min_confidence`:
+    the caller then asks the extraction model, so an uncertain kind never
+    decides what may found a story.
+    """
+    jev = jev_decisions.client(settings)
+    try:
+        kind, confidence, answer = jev_decisions.classify_kind(jev, article, settings)
+    except JevError as exc:
+        record(session, purpose=PURPOSE, model=jev.model, subject_id=article.id, error=str(exc))
+        log.warning("classify_kind.provider_error", article=str(article.id), error=str(exc)[:200])
+        return False
+    record(session, purpose=PURPOSE, model=jev.model, subject_id=article.id, result=answer.result)
+    if confidence < settings.jev_kind_min_confidence:
+        return False
+    article.kind = ArticleKind(kind)
+    article.kind_reason = f"jev: {kind}, confidence {confidence:.2f}"
     return True
 
 

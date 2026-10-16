@@ -75,7 +75,9 @@ def test_final_scores_are_checkpointed_before_a_later_provider_failure(  # type:
     session = fake_session()
 
     class FailsSecondBatch(fake_reranker):  # type: ignore[misc,valid-type]
-        def score(self, query: str, candidates: list[str]) -> list[RerankResult]:
+        def score(
+            self, query: str, candidates: list[str], relation: str = "same_event"
+        ) -> list[RerankResult]:
             if self.calls:
                 raise RuntimeError("provider outage")
             return super().score(query, candidates)
@@ -238,3 +240,37 @@ class TestGrouping:
         assert {q for q, _ in scorer.calls[1:]} == {f"anchor {a.int}" for a in anchors}
         assert all(docs == ["article"] for _, docs in scorer.calls[1:])
         assert set(scores.values()) == {0.1}
+
+
+def test_a_priced_scorer_writes_its_spend_to_the_ledger(monkeypatch, fake_reranker) -> None:  # type: ignore[no-untyped-def]
+    """The spend cap and the /ai costs read `llm_call` only."""
+    import uuid as _uuid
+    from unittest.mock import Mock
+
+    from unbubble_core.models import LlmCall
+    from unbubble_pipeline.clustering import rerank_edges as re_
+
+    class Priced(fake_reranker):  # type: ignore[misc,valid-type]
+        def score(self, query: str, candidates: list[str], relation: str = "same_event"):  # type: ignore[no-untyped-def]
+            self.cost_usd += 0.001 * len(candidates)
+            self.total_tokens += 100 * len(candidates)
+            return super().score(query, candidates, relation)
+
+    monkeypatch.setattr(re_, "load_cached", lambda *a, **k: {})
+    monkeypatch.setattr(re_, "store", lambda *a, **k: None)
+    a, b, c = (_uuid.uuid4() for _ in range(3))
+    texts = dict.fromkeys((a, b, c), "t")
+    session = Mock()
+    priced = Priced(0.1)
+    priced.cost_usd = 0.0
+    re_.score_pairs(session, {re_.ordered(a, b), re_.ordered(a, c)}, texts, priced)
+    rows = [
+        call.args[0] for call in session.add.call_args_list if isinstance(call.args[0], LlmCall)
+    ]
+    assert len(rows) == 1
+    assert rows[0].purpose == "pair_score"
+    assert rows[0].cost_usd == pytest.approx(0.002)
+
+    free = Mock()
+    re_.score_pairs(free, {re_.ordered(a, b)}, texts, fake_reranker(0.1))
+    assert not free.add.called, "an unpriced scorer writes nothing"

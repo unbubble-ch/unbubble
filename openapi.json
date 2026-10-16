@@ -567,13 +567,44 @@
             "title": "Blob Threshold",
             "type": "number"
           },
+          "decision_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Model"
+          },
           "distance_cut": {
             "title": "Distance Cut",
             "type": "number"
           },
+          "kind_min_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind Min Confidence"
+          },
           "max_cluster_size": {
             "title": "Max Cluster Size",
             "type": "integer"
+          },
+          "pair_scorer": {
+            "default": "cross_encoder",
+            "enum": [
+              "cross_encoder",
+              "decision_model"
+            ],
+            "title": "Pair Scorer",
+            "type": "string"
           },
           "rerank_batch": {
             "title": "Rerank Batch",

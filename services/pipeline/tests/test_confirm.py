@@ -467,3 +467,32 @@ def test_a_debate_answer_against_the_rules_is_refused() -> None:
     assert "more than once: ['p1']" in joined
     assert "missing: ['p2']" in joined
     assert "fewer than two" in joined
+
+
+def test_a_match_report_never_reaches_a_story_founded_on_news(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The protest in the stands founds a news story; the match reports would
+    otherwise attach to it and carry sport past the gate (2026-10-15 replay)."""
+    story = uuid.uuid4()
+    founders = [_article(t, url=f"https://www.rts.ch/info/regions/{t}") for t in ("P1", "P2", "P3")]
+    match = _article("M", url="https://www.blick.ch/sport/fussball/nati-schlaegt-israel")
+    protest = _article("P4", url="https://www.srf.ch/news/schweiz/protest-in-sion")
+    asked: list[list[uuid.UUID]] = []
+
+    def fake(session: Any, client: Any, settings: Any, *, candidates: Any, **_: Any) -> Any:
+        asked.append([c.id for c in candidates])
+        return {c.id: "same_event" for c in candidates}
+
+    monkeypatch.setattr(confirm, "check_attachments", fake)
+    out = confirm.filter_attachments(
+        Mock(),
+        Mock(),
+        SETTINGS,
+        {match.id: story, protest.id: story},
+        anchors_of={story: founders},  # type: ignore[dict-item]
+        articles={x.id: x for x in (match, protest)},  # type: ignore[misc]
+    )
+    assert asked == [[protest.id]], "the match report is not even asked about"
+    assert out.kept == {protest.id: story}
+    assert out.relations["sport_kept_out"] == 1

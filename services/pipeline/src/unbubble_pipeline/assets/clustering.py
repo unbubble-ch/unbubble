@@ -989,7 +989,7 @@ def story_gate(
                     for _, _, founders in minted
                     for founder in founders
                 }
-                scores = load_cached(session, pairs, settings.model_reranker)
+                scores = load_cached(session, pairs, settings.pair_score_model)
                 joined = next(
                     (
                         (story, members)

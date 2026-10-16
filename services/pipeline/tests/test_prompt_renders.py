@@ -47,7 +47,7 @@ from unbubble_core.enums import (
     StoryKind,
 )
 from unbubble_core.llm.client import LlmError
-from unbubble_core.llm.prompts import load_prompt, prompt_names, xml_element, xml_join
+from unbubble_core.llm.prompts import load_prompt, template_names, xml_element, xml_join
 from unbubble_core.llm.schemas import ArticlePerspective, PerspectiveParagraph, StorySynthesis
 from unbubble_core.llm.translate import translate_headline
 from unbubble_core.models import (
@@ -519,7 +519,7 @@ def renders() -> dict[str, str]:
 
 
 def test_every_prompt_has_a_render() -> None:
-    assert sorted(RENDERS) == prompt_names(), "add the new prompt's builder to RENDERS"
+    assert sorted(RENDERS) == template_names(), "add the new prompt's builder to RENDERS"
 
 
 @pytest.mark.parametrize("name", sorted(RENDERS))

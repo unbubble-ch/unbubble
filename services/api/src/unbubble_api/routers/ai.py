@@ -62,7 +62,13 @@ def _models(settings: Settings) -> list[ModelUse]:
         # opposite of what an unset value means here.
         ("review", settings.model_review or settings.model_synthesis),
         ("embedding", settings.model_embedding),
-        ("reranker", settings.model_reranker),
+        (
+            "reranker",
+            settings.jev_model
+            if settings.reranker_api_format == "jev"
+            else settings.model_reranker,
+        ),
+        ("decisions", settings.jev_model if settings.decisions_backend == "jev" else None),
     )
     return [
         ModelUse(job=job, model=str(model), served_as=pricing.served_as(str(model)))

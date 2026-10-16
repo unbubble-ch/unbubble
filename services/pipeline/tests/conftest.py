@@ -182,6 +182,8 @@ class FakeReranker:
     """
 
     model = "fake-reranker"
+    parallel = 1
+    cost_usd = 0.0
 
     def __init__(
         self,
@@ -204,7 +206,9 @@ class FakeReranker:
     def documents(self) -> int:
         return sum(len(docs) for _, docs in self.calls)
 
-    def score(self, query: str, candidates: list[str]) -> list[RerankResult]:
+    def score(
+        self, query: str, candidates: list[str], relation: str = "same_event"
+    ) -> list[RerankResult]:
         self.calls.append((query, candidates))
         return [
             RerankResult(

@@ -18,7 +18,7 @@ export const ROW_PROMPTS: readonly (readonly string[])[] = [
   // Welche Artikel zu einer Story gehören: an embedding model and a reranker
   // propose, the two checks of docs/decisions/0022 confirm, and the question
   // check of docs/decisions/0023 decides which perspectives form a debate.
-  ['confirm_event', 'confirm_attachment', 'confirm_debate'],
+  ['confirm_event', 'confirm_attachment', 'confirm_debate', 'jev_questions'],
   ['slug'], // Die Internetadresse einer Story
   ['confirm_subject', 'thread_label'], // Laufende Themen: welche Storys zusammengehören, und ihr Name (docs/decisions/0032)
   ['extract', 'framing_evidence'], // Die Notizen zu einem Artikel

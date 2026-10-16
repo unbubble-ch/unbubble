@@ -70,7 +70,57 @@ class Settings(BaseSettings):
     #: The base excludes the final ``/rerank`` path for both supported APIs.
     reranker_api_base: str = "http://localhost:8081"
     reranker_api_key: SecretStr | None = None
-    reranker_api_format: Literal["tei", "cohere_v2"] = "tei"
+    reranker_api_format: Literal["tei", "cohere_v2", "jev"] = "tei"
+    #: Who answers the closed questions of the pipeline: whether an article is
+    #: opinion, which kind it is, how a candidate relates to a story, which
+    #: articles of a cluster report one occurrence, whether two stories share a
+    #: subject. ``llm`` asks the extraction model with the prompts in
+    #: `prompts/`; ``jev`` asks a TypeSafe decision model, which answers typed
+    #: questions with probabilities and writes no text. Pair scoring follows
+    #: ``reranker_api_format`` instead, so the two can be measured apart.
+    decisions_backend: Literal["llm", "jev"] = "llm"
+    #: OpenRouter's decisions endpoint, which serves TypeSafe's Jev models.
+    jev_api_base: str = "https://openrouter.ai/api/alpha"
+    jev_api_key: SecretStr | None = None
+    #: A versioned id, never an alias: Jev's probabilities move between
+    #: releases, and every threshold read against them was tuned on one.
+    jev_model: str = "typesafe/jev-1.14"
+    #: Candidates per Jev request when it scores pairs. Each is its own
+    #: question against one shared state, so the anchor is paid once; the
+    #: cap exists because the model's accuracy falls as the state fills with
+    #: material a given question does not need (its vendor's own guidance).
+    jev_pair_batch: int = 16
+    #: Parallel Jev requests per scoring call. Jev answers in about 0.25 s and
+    #: is limited per organisation, not per minute like the hosted reranker.
+    jev_concurrency: int = 8
+    #: Probability above which Jev's answer counts as yes for the opinion mark
+    #: and the subject check. Starting points, retuned on the labelled sets.
+    jev_opinion_threshold: float = 0.5
+    #: Below this confidence Jev's article kind is not used and the extraction
+    #: model is asked instead. On the 260 labelled articles (2026-10-15) Jev
+    #: agreed with the labels on 89 %, and on 97 % (182 of 187) where its
+    #: confidence was at least 0.8, which covered 72 % of them. Kind decides
+    #: what may found a story, so the uncertain quarter goes to the model that
+    #: agreed on 93 %.
+    jev_kind_min_confidence: float = 0.8
+    jev_subject_threshold: float = 0.5
+    #: Average-linkage cut, on distance one minus Jev's same-occurrence
+    #: probability, at which a discovery cluster (or a debate group) splits.
+    #: On the 100 labelled discovery clusters (2026-10-15) 0.9 separated 28 of
+    #: 38 mixed clusters and split 1 of 62 genuine ones; 0.8 separated 31 and
+    #: split 2.
+    jev_partition_cut: float = 0.6
+    #: The pair-score thresholds on Jev's scale, the probability that two
+    #: articles report one occurrence. With `reranker_api_format = "jev"` they
+    #: replace `rerank_threshold`, `cluster_distance_cut`,
+    #: `story_attach_threshold` and `commentary_event_min`, which stay the
+    #: cross-encoder's: switching the backend back must not leave the
+    #: cross-encoder reading Jev's numbers. Chosen on the replays of
+    #: docs/evaluations/2026-10-16-jev-decisions.md.
+    jev_rerank_threshold: float = 0.3
+    jev_cluster_distance_cut: float = 0.85
+    jev_story_attach_threshold: float = 0.3
+    jev_commentary_event_min: float = 0.2
     llm_api_key: SecretStr | None = Field(
         default=None,
         validation_alias=AliasChoices("UNBUBBLE_LLM_API_KEY", "OPENAI_API_KEY"),
@@ -357,6 +407,17 @@ class Settings(BaseSettings):
     telegram_quiet_until_hour: int = 8
     #: Which local time the quiet hours mean. Swiss product, Swiss reviewer.
     telegram_timezone: str = "Europe/Zurich"
+
+    @property
+    def pair_score_model(self) -> str:
+        """The model every cached pair score is stored under: Jev's id when Jev
+        scores pairs, else the cross-encoder's. The two scales share no
+        thresholds, so a score must never be read back under the other name."""
+        if self.reranker_api_format != "jev":
+            return self.model_reranker
+        from unbubble_core.jev import same_occurrence_version
+
+        return f"{self.jev_model}:{same_occurrence_version()}"
 
     @property
     def telegram_chat_allowlist(self) -> frozenset[int]:
@@ -1003,6 +1064,13 @@ class Settings(BaseSettings):
                     "no sentry_dsn outside local; set UNBUBBLE_SENTRY_DSN or "
                     "UNBUBBLE_ALLOW_MISSING_SENTRY=true to run unreported on purpose"
                 )
+        if self.reranker_api_format == "jev":
+            # One switch moves every threshold read against a pair score to
+            # the scale that produced it (see `jev_rerank_threshold`).
+            self.rerank_threshold = self.jev_rerank_threshold
+            self.cluster_distance_cut = self.jev_cluster_distance_cut
+            self.story_attach_threshold = self.jev_story_attach_threshold
+            self.commentary_event_min = self.jev_commentary_event_min
         if self.llm_fallback_api_base is not None and self.llm_fallback_api_key is None:
             raise ValueError("llm_fallback_api_base is set without llm_fallback_api_key")
         if self.telegram_bot_token is not None and not self.telegram_chat_allowlist:

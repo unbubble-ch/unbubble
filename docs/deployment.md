@@ -22,6 +22,9 @@ Inference is intentionally split across providers:
 - DeepSeek supplies V4.1 Flash through its official OpenAI-compatible API.
 - OVHcloud supplies BGE-M3 through its `/api/text2vec` endpoint.
 - Infomaniak supplies the Cohere-compatible reranker.
+- OpenRouter supplies TypeSafe's Jev decision model when
+  `UNBUBBLE_RERANKER_API_FORMAT=jev` or `UNBUBBLE_DECISIONS_BACKEND=jev`
+  (`UNBUBBLE_JEV_API_KEY`; [decision 0035](decisions/0035-decision-model-for-placement.md)).
 
 Provider credentials are runtime secrets and are never stored in GitHub or in
 the repository. The VPS reads them from `/opt/unbubble/.env` (mode `600`).

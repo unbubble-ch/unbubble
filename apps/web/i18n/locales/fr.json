@@ -494,18 +494,31 @@
       "figureCaption": "Illustration 2. L'échelle de l'étude du fög, de −100 à +100. Le titre sélectionné apparaît en foncé parmi les autres rédactions, plus pâles, comme sur chaque page média. Un signe creux indique un positionnement établi par unbubble.",
       "chooseOutlet": "Mettre en évidence un titre sur l'échelle"
     },
+    "checker": {
+      "llm": {
+        "a": "un modèle de langage",
+        "A": "Un modèle de langage",
+        "of": "du modèle de langage"
+      },
+      "jev": {
+        "a": "un modèle de décision",
+        "A": "Un modèle de décision",
+        "of": "du modèle de décision"
+      }
+    },
     "ereignis": {
       "title": "Reconnaître le même événement",
       "p": [
         "Deux modèles d'IA spécialisés travaillent ici l'un après l'autre. Le premier lit un article et en tire un vecteur de {dimensions} nombres. Ce vecteur représente mathématiquement le contenu. Deux articles sur le même sujet reçoivent des vecteurs semblables, que l'un soit rédigé en allemand et l'autre en italien.",
         "Mais des vecteurs semblables signifient : sujet semblable, pas forcément même événement. Deux comptes rendus sur deux apparitions différentes de la même personnalité politique se retrouvent juste côte à côte. C'est pourquoi intervient un second modèle, spécialisé dans les paires. Il lit une paire d'articles dans son ensemble et retourne une valeur entre 0 et 1 : s'agit-il du même événement ? Ce second modèle ne reçoit que les paires dont la similarité dépasse un premier seuil, car cette vérification est coûteuse.",
-        "Les groupes très volumineux, nous les divisons encore le long de leurs liens les plus faibles. Les groupes qui ne peuvent pas être séparés proprement, nous les écartons. Mieux vaut deux sujets distincts qu'un seul qui mélange des éléments sans rapport. Un groupe peut pourtant réunir deux événements du même genre, deux incendies en des lieux différents par exemple, car le second modèle les prend souvent pour un seul. C'est pourquoi, avant qu'un sujet soit créé, un modèle de langage lit les titres et les chapeaux du groupe et le répartit par événement. Il peut en détacher des articles, jamais en ajouter. Chaque partie doit ensuite franchir à nouveau le seuil d'un sujet.",
-        "Avant de former de nouveaux groupes, nous vérifions d'abord, pour chaque nouveau compte rendu, s'il appartient à un sujet déjà en cours. Les deux modèles proposent pour cela les sujets qui pourraient convenir. La référence, ce sont les articles par lesquels le sujet a commencé, pas les derniers arrivés. Un modèle de langage lit ensuite le nouveau compte rendu à côté de ces premiers articles et décide s'il rend compte du même événement, en annonce un nouveau, le commente ou traite d'autre chose. Il n'est ajouté que dans le premier cas. Une règle simple s'applique. Ce que quelqu'un dit de l'événement dans les {newsCycleHours} heures environ, par exemple une réaction, un démenti ou une prise de position, appartient au sujet. Ce que quelqu'un fait et qui a ses propres conséquences, par exemple une décision, un vote, une arrestation ou une plainte, devient un nouveau sujet. De même pour tout ce qui paraît plus tard et constitue une nouvelle en soi. Un article n'appartient jamais qu'à un seul sujet. {openDays} jours après le dernier nouvel article, et au plus tard {maxAgeDays} jours après le premier, un sujet d'actualité est clos. Un sujet fait d'articles d'opinion reste ouvert plus longtemps, {debateOpenDays} jours après la dernière contribution et {debateMaxAgeDays} jours au plus, parce que les hebdomadaires répondent plus lentement.",
-        "Quand un nouveau sujet découle d'un sujet antérieur, nous relions les deux. Sur la page du sujet, l'antérieur figure sous « Ce qui a précédé », les suivants sous « La suite ». Le lien repose sur le jugement du modèle de langage. S'il a classé l'un des premiers comptes rendus du nouveau sujet comme nouvel événement par rapport à un sujet en cours, c'est ce dernier qui a précédé. Le lien est établi une fois pour toutes. En revanche, aucune machine ne décide que deux sujets décrivent le même événement. La fusion se fait uniquement à la main, et l'ancienne adresse mène alors au sujet conservé.",
+        "Les groupes très volumineux, nous les divisons encore le long de leurs liens les plus faibles. Les groupes qui ne peuvent pas être séparés proprement, nous les écartons. Mieux vaut deux sujets distincts qu'un seul qui mélange des éléments sans rapport. Un groupe peut pourtant réunir deux événements du même genre, deux incendies en des lieux différents par exemple, car le second modèle les prend souvent pour un seul. C'est pourquoi, avant qu'un sujet soit créé, {checker} lit les titres et les chapeaux du groupe et le répartit par événement. Il peut en détacher des articles, jamais en ajouter. Chaque partie doit ensuite franchir à nouveau le seuil d'un sujet.",
+        "Avant de former de nouveaux groupes, nous vérifions d'abord, pour chaque nouveau compte rendu, s'il appartient à un sujet déjà en cours. Les deux modèles proposent pour cela les sujets qui pourraient convenir. La référence, ce sont les articles par lesquels le sujet a commencé, pas les derniers arrivés. {Checker} lit ensuite le nouveau compte rendu à côté de ces premiers articles et décide s'il rend compte du même événement, en annonce un nouveau, le commente ou traite d'autre chose. Il n'est ajouté que dans le premier cas. Une règle simple s'applique. Ce que quelqu'un dit de l'événement dans les {newsCycleHours} heures environ, par exemple une réaction, un démenti ou une prise de position, appartient au sujet. Ce que quelqu'un fait et qui a ses propres conséquences, par exemple une décision, un vote, une arrestation ou une plainte, devient un nouveau sujet. De même pour tout ce qui paraît plus tard et constitue une nouvelle en soi. Un article n'appartient jamais qu'à un seul sujet. {openDays} jours après le dernier nouvel article, et au plus tard {maxAgeDays} jours après le premier, un sujet d'actualité est clos. Un sujet fait d'articles d'opinion reste ouvert plus longtemps, {debateOpenDays} jours après la dernière contribution et {debateMaxAgeDays} jours au plus, parce que les hebdomadaires répondent plus lentement.",
+        "Quand un nouveau sujet découle d'un sujet antérieur, nous relions les deux. Sur la page du sujet, l'antérieur figure sous « Ce qui a précédé », les suivants sous « La suite ». Le lien repose sur le jugement {checkerOf}. S'il a classé l'un des premiers comptes rendus du nouveau sujet comme nouvel événement par rapport à un sujet en cours, c'est ce dernier qui a précédé. Le lien est établi une fois pour toutes. En revanche, aucune machine ne décide que deux sujets décrivent le même événement. La fusion se fait uniquement à la main, et l'ancienne adresse mène alors au sujet conservé.",
         "Quand un second titre reprend le même texte presque sans le modifier, cela ne compte que pour une seule voix. La ressemblance seule ne nous suffit pas : soit les deux adresses renvoient au même numéro d'article de l'éditeur, soit au moins la moitié du texte est identique mot pour mot. De même, une rédaction qui actualise son propre article sous un nouveau titre en moins de deux jours ne compte que pour un article."
       ],
       "spaceCaption": "Illustration 3. Une semaine d'articles. Chaque signe représente {dimensions} nombres, projetés sur deux axes.",
-      "pairsCaption": "Illustration 4. Paires d'articles issues d'une semaine. En horizontal, leur similarité ; en vertical, la valeur du second modèle. Les lignes pointillées sont les seuils avec lesquels le système travaille réellement."
+      "pairsCaption": "Illustration 4. Paires d'articles issues d'une semaine. En horizontal, leur similarité ; en vertical, la valeur du second modèle. Les lignes pointillées sont les seuils avec lesquels le système travaille réellement.",
+      "jevNote": "Ces vérifications, le genre de chaque article et la mention « Opinion » sont confiés à un modèle de décision, {decisionModel}. Il n’écrit aucun texte. Il reçoit les titres, les chapeaux et les écarts de temps entre les articles ainsi qu’une question fixe, par exemple si deux articles rendent compte du même événement, et donne une probabilité pour chaque réponse possible. Ce qui en découle, ce sont les seuils ci-dessous qui le décident. S’il n’est pas assez sûr du genre d’un article, nous interrogeons {modelExtraction}. Toutes les questions figurent mot pour mot sur notre page consacrée à l’IA."
     },
     "story": {
       "title": "Seuils pour les sujets",
@@ -588,10 +601,13 @@
         "similarityThresholdValue": "{cosineThreshold}",
         "rerankThreshold": "Seuil du reranker",
         "rerankThresholdValue": "{rerankThreshold}",
+        "rerankerJev": "Comparaison par paires",
+        "rerankThresholdJev": "Seuil de la comparaison par paires",
+        "classifierValueJev": "{decisionModel}, à partir du titre, du chapeau et des {classifierLeadChars} premiers caractères, et de l’adresse pour le genre ; si son assurance sur le genre est inférieure à {kindMinConfidence}, {modelExtraction} décide",
         "tracking": "Sujets en cours",
         "trackingValue": "rattachement dès {attachThreshold} ; ouvert jusqu'à {openDays} jours après le dernier article, {maxAgeDays} jours au plus",
         "checks": "Vérification par modèle de langage",
-        "checksValue": "{modelExtraction} vérifie chaque nouveau groupe et chaque rattachement à un sujet en cours ; ce qui est dit d'un événement en fait partie jusqu'à {newsCycleHours} h environ après",
+        "checksValue": "{checksModel} vérifie chaque nouveau groupe et chaque rattachement à un sujet en cours ; ce qui est dit d'un événement en fait partie jusqu'à {newsCycleHours} h environ après",
         "llm": "Modèle de langue",
         "llmValue": "{modelExtraction} pour les notes, {modelSynthesis} pour le texte comparatif, {modelReview} pour la validation",
         "llmValueSame": "{modelSynthesis} pour les notes, le texte comparatif et la validation",
@@ -693,6 +709,7 @@
     "eyebrow": "unbubble.ch · IA",
     "title": "Ce qu'une machine écrit ici",
     "subtitle": "Un modèle de langage rédige les textes de comparaison, traduit les titres, classe chaque article et vérifie quels articles vont ensemble. Cette page dit où cela se produit, ce que cela apporte, ce que cela coûte et où nous laissons la machine dehors.",
+    "subtitleDecisions": "Un modèle de langage rédige les textes de comparaison et traduit les titres. Un modèle de décision, qui n’écrit aucun texte, classe chaque article et vérifie quels articles vont ensemble. Cette page dit où cela se produit, ce que cela apporte, ce que cela coûte et où nous laissons la machine dehors.",
     "generatedAt": "État au {date}",
     "toc": "Sommaire",
     "abwaegung": {
@@ -855,7 +872,8 @@
         "synthesis": "Écrire le texte de comparaison",
         "review": "Contrôler les versions",
         "embedding": "Trouver les articles proches",
-        "reranker": "Confirmer le même événement"
+        "reranker": "Confirmer le même événement",
+        "decisions": "Classer et rattacher les articles"
       },
       "aliasNote": "Le modèle qui répond vient en premier. Derrière lui, l'identifiant que nous envoyons à l'interface. DeepSeek sert cet identifiant avec la version plus récente, et nous l'utilisons parce que c'est ainsi que l'interface le documente."
     },
@@ -924,6 +942,10 @@
         "confirm_attachment": {
           "title": "Le nouvel article en fait-il partie",
           "desc": "Vérifie si un nouvel article rend compte du même événement que le sujet, annonce un nouvel événement, le commente ou traite d'autre chose. Seuls les articles sur le même événement sont ajoutés. Le même jugement décide ce qui paraît comme « Éclairage » et quel sujet antérieur figure sous « Ce qui a précédé » d'un nouveau."
+        },
+        "jev_questions": {
+          "title": "Questions posées au modèle de décision",
+          "desc": "Lorsqu'un modèle de décision, plutôt qu'un modèle de langage, décide quels articles vont ensemble, nous lui posons ces questions : deux articles rendent-ils compte du même événement, comment un nouvel article se situe-t-il par rapport à un sujet, de quel genre d'article s'agit-il, défend-il une opinion, deux sujets relèvent-ils du même thème. Le modèle n'écrit aucun texte. Il donne une probabilité pour chaque réponse, et des seuils fixes décident de la suite."
         },
         "confirm_debate": {
           "title": "Débattent-ils de la même question",

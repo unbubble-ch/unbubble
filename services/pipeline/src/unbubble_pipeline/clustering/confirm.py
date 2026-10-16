@@ -54,6 +54,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from unbubble_core.config import Settings
+from unbubble_core.jev import JevError
 from unbubble_core.llm.client import CallResult, LlmClient, LlmError
 from unbubble_core.llm.prompts import Xml, load_prompt, render, xml_element, xml_join
 from unbubble_core.llm.schemas import (
@@ -63,6 +64,9 @@ from unbubble_core.llm.schemas import (
     EventPartition,
 )
 from unbubble_core.models import Article, AttachmentCheck, ClusterCheck, DebateCheck, FoundingCheck
+from unbubble_core.topics import is_sport_url
+from unbubble_pipeline import jev_decisions
+from unbubble_pipeline.clustering.gate import is_sport
 from unbubble_pipeline.clustering.rerank_edges import Pair, ordered
 from unbubble_pipeline.opinion import optional_text
 from unbubble_pipeline.synthesis.ledger import record
@@ -315,6 +319,8 @@ def check_cluster(
             unrelated=tuple(uuid.UUID(a) for a in stored.unrelated),
         )
     ordered_articles = sorted(articles, key=lambda a: (a.published_at is None, a.published_at))
+    if jev_decisions.enabled(settings):
+        return _check_cluster_jev(session, settings, ordered_articles)
     handles = handles_for(ordered_articles, "a")
     template, version = load_prompt(EVENT_PROMPT)
     user = render(
@@ -354,6 +360,30 @@ def check_cluster(
         return None
     partition = to_partition(answer, handles)
     _store_partition(session, partition, [e.label for e in answer.events], model, version)
+    return partition
+
+
+#: Stored as the prompt version of a Jev verdict: the questions live in
+#: `jev_decisions`, and the cut that groups pairs is part of the answer.
+def _jev_version(settings: Settings) -> str:
+    return f"jev-cut-{settings.jev_partition_cut}"
+
+
+def _check_cluster_jev(
+    session: Session, settings: Settings, articles: Sequence[Article]
+) -> Partition | None:
+    jev = jev_decisions.client(settings)
+    subject = articles[0].id
+    try:
+        groups, unrelated, answer = jev_decisions.partition(jev, settings, articles)
+    except JevError as exc:
+        record(session, purpose=EVENT_PROMPT, model=jev.model, subject_id=subject, error=str(exc))
+        log.warning("confirm.provider_error", check="cluster", error=str(exc)[:200])
+        return None
+    record(session, purpose=EVENT_PROMPT, model=jev.model, subject_id=subject, result=answer.result)
+    partition = Partition(groups=tuple(groups), unrelated=tuple(unrelated))
+    labels = [f"occurrence {i}" for i in range(1, len(groups) + 1)]
+    _store_partition(session, partition, labels, jev.model, _jev_version(settings))
     return partition
 
 
@@ -405,6 +435,15 @@ def _ask_relations(
     None if the provider failed or answered against the rules twice; every
     call is in ``llm_call`` under ``purpose``.
     """
+    if jev_decisions.enabled(settings):
+        return _ask_relations_jev(
+            session,
+            settings,
+            purpose=purpose,
+            subject=subject,
+            anchors=anchors,
+            candidates=candidates,
+        )
     dated = [a.published_at for a in anchors if a.published_at is not None]
     founding_span = (min(dated), max(dated)) if dated else None
     founding = handles_for(anchors, "f")
@@ -448,6 +487,30 @@ def _ask_relations(
         )
         return None
     return {handles[v.article_id]: v for v in answer.verdicts}, model, version
+
+
+def _ask_relations_jev(
+    session: Session,
+    settings: Settings,
+    *,
+    purpose: str,
+    subject: uuid.UUID,
+    anchors: Sequence[Article],
+    candidates: Sequence[Article],
+) -> tuple[dict[uuid.UUID, AttachmentVerdict], str, str] | None:
+    jev = jev_decisions.client(settings)
+    try:
+        found, answer = jev_decisions.relations(jev, settings, anchors, candidates)
+    except JevError as exc:
+        record(session, purpose=purpose, model=jev.model, subject_id=subject, error=str(exc))
+        log.warning("confirm.provider_error", check=purpose, error=str(exc)[:200])
+        return None
+    record(session, purpose=purpose, model=jev.model, subject_id=subject, result=answer.result)
+    verdicts = {
+        article_id: AttachmentVerdict(article_id=str(article_id), relation=relation, reason=reason)
+        for article_id, (relation, reason) in found.items()
+    }
+    return verdicts, jev.model, _jev_version(settings)
 
 
 def check_attachments(
@@ -623,6 +686,8 @@ def check_debate(
             unrelated=tuple(uuid.UUID(a) for a in stored.unrelated),
         )
     ordered_articles = sorted(articles, key=lambda a: (a.published_at is None, a.published_at))
+    if jev_decisions.enabled(settings):
+        return _check_debate_jev(session, settings, ordered_articles)
     handles = handles_for(ordered_articles, "p")
     template, version = load_prompt(DEBATE_PROMPT)
     user = render(
@@ -679,6 +744,46 @@ def check_debate(
     return found
 
 
+def _check_debate_jev(
+    session: Session, settings: Settings, articles: Sequence[Article]
+) -> Questions | None:
+    jev = jev_decisions.client(settings)
+    subject = articles[0].id
+    try:
+        groups, unrelated, answer = jev_decisions.partition(jev, settings, articles, debate=True)
+    except JevError as exc:
+        record(session, purpose=DEBATE_PROMPT, model=jev.model, subject_id=subject, error=str(exc))
+        log.warning("confirm.provider_error", check="debate", error=str(exc)[:200])
+        return None
+    record(
+        session, purpose=DEBATE_PROMPT, model=jev.model, subject_id=subject, result=answer.result
+    )
+    # Jev writes no text, so a question is named by its position; the label
+    # is stored for the audit trail and shown to no reader.
+    found = Questions(
+        groups=tuple(groups),
+        questions=tuple(f"question {i}" for i in range(1, len(groups) + 1)),
+        unrelated=tuple(unrelated),
+    )
+    ids = [a.id for a in articles]
+    session.execute(
+        insert(DebateCheck)
+        .values(
+            member_key=member_key(ids),
+            member_ids=ids,
+            questions=[
+                {"question": q, "article_ids": [str(a) for a in group]}
+                for q, group in zip(found.questions, found.groups, strict=True)
+            ],
+            unrelated=[str(a) for a in found.unrelated],
+            model=jev.model,
+            prompt_version=_jev_version(settings),
+        )
+        .on_conflict_do_nothing()
+    )
+    return found
+
+
 def filter_attachments(
     session: Session,
     client: LlmClient,
@@ -700,6 +805,17 @@ def filter_attachments(
     for article_id, story_id in chosen.items():
         by_story[story_id].append(article_id)
     for story_id, article_ids in by_story.items():
+        if not is_sport((a.url for a in anchors_of[story_id]), settings):
+            # Sport is the one topic the product leaves out (gate.is_sport). A
+            # story founded on news about a match -- a protest in the stands --
+            # would otherwise take in every match report, which a model reads
+            # as the same occasion, and become the sport story the gate refused.
+            sport = [a for a in article_ids if is_sport_url(articles[a].url)]
+            if sport:
+                outcome.relations["sport_kept_out"] += len(sport)
+            article_ids = [a for a in article_ids if a not in sport]
+            if not article_ids:
+                continue
         outcome.calls += 1
         relations = check_attachments(
             session,

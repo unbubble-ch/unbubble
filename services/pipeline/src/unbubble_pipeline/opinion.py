@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from unbubble_core.config import Settings
 from unbubble_core.enums import FulltextStatus
+from unbubble_core.jev import JevError
 from unbubble_core.llm.client import LlmClient, LlmError
 from unbubble_core.llm.prompts import Xml, load_prompt, render, xml_element, xml_join
 from unbubble_core.llm.schemas import OpinionLabel
@@ -152,6 +153,11 @@ def classify_one(session: Session, article: Article, client: LlmClient, settings
     """
     if article.is_opinion is not None:
         return False
+    # Imported here: jev_decisions reads this module's text helpers.
+    from unbubble_pipeline import jev_decisions
+
+    if jev_decisions.enabled(settings):
+        return _classify_one_jev(session, article, settings)
     user = prompt_for(article, settings)
     model = f"openai/{settings.model_extraction}"
     try:
@@ -167,6 +173,21 @@ def classify_one(session: Session, article: Article, client: LlmClient, settings
         return False
     record(session, purpose=PURPOSE, model=model, subject_id=article.id, result=result)
     article.is_opinion = label.is_opinion
+    return True
+
+
+def _classify_one_jev(session: Session, article: Article, settings: Settings) -> bool:
+    from unbubble_pipeline import jev_decisions
+
+    jev = jev_decisions.client(settings)
+    try:
+        is_opinion, answer = jev_decisions.classify_opinion(jev, article, settings)
+    except JevError as exc:
+        record(session, purpose=PURPOSE, model=jev.model, subject_id=article.id, error=str(exc))
+        log.warning("classify.provider_error", article=str(article.id), error=str(exc)[:200])
+        return False
+    record(session, purpose=PURPOSE, model=jev.model, subject_id=article.id, result=answer.result)
+    article.is_opinion = is_opinion
     return True
 
 

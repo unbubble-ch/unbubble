@@ -6,19 +6,64 @@ changes, which is what keeps an hourly run proportional to newly arrived
 articles rather than to the size of the window.
 """
 
+import time
 import uuid
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping
+from concurrent.futures import ThreadPoolExecutor
 
 import structlog
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from unbubble_core.llm.client import CallResult
 from unbubble_core.models import DirectedScore, PairScore
-from unbubble_core.rerank import Reranker
+from unbubble_core.rerank import Relation, Reranker
 
 log = structlog.get_logger(__name__)
+
+#: The ledger purposes pair scoring is recorded under, when its provider
+#: reports a price (Jev does; the hosted cross-encoder does not).
+PAIR_PURPOSE = "pair_score"
+DIRECTED_PURPOSE = "pair_score_directed"
+
+
+def _ledger(
+    session: Session,
+    reranker: Reranker,
+    purpose: str,
+    *,
+    tokens_before: int,
+    cost_before: float,
+    started: float,
+) -> None:
+    """One `llm_call` row for the scoring this call paid for.
+
+    The daily spend cap and the `/ai` cost figures read `llm_call` only, so a
+    priced scorer that never wrote there would be spending outside both.
+    """
+    spent = reranker.cost_usd - cost_before
+    if spent <= 0:
+        return
+    # Imported here: the ledger lives with the synthesis code, which imports
+    # clustering helpers itself.
+    from unbubble_pipeline.synthesis.ledger import record
+
+    record(
+        session,
+        purpose=purpose,
+        model=reranker.model,
+        subject_id=None,
+        result=CallResult(
+            model=reranker.model,
+            prompt_tokens=reranker.total_tokens - tokens_before,
+            completion_tokens=0,
+            cost_usd=spent,
+            latency_ms=int((time.monotonic() - started) * 1000),
+        ),
+    )
+
 
 Pair = tuple[uuid.UUID, uuid.UUID]
 #: (query article, document article) -- the direction is the point, see `score_directed`.
@@ -153,6 +198,7 @@ def _scored_batches(
     reranker: Reranker,
     batch: int,
     key: Callable[[uuid.UUID, uuid.UUID], Pair] = ordered,
+    relation: Relation = "same_event",
 ) -> Iterator[list[tuple[Pair, float]]]:
     """Yield the results of one model call at a time, keyed by ``key``.
 
@@ -167,15 +213,28 @@ def _scored_batches(
     Both scoring directions have this same shape, and keeping it in one place is
     what lets the reverse pass be read as "the same calls, the other way round".
     """
-    for query_id, candidate_ids in by_query.items():
-        query_text = texts.get(query_id)
-        if query_text is None:
-            continue
-        usable = [c for c in candidate_ids if c in texts]
-        for start in range(0, len(usable), batch):
-            chunk = usable[start : start + batch]
-            results = reranker.score(query_text, [texts[c] for c in chunk])
-            yield [(key(query_id, chunk[r.index]), r.score) for r in results]
+    jobs = [
+        (query_id, usable[start : start + batch])
+        for query_id, candidate_ids in by_query.items()
+        if query_id in texts
+        for usable in [[c for c in candidate_ids if c in texts]]
+        for start in range(0, len(usable), batch)
+    ]
+
+    def run(job: tuple[uuid.UUID, list[uuid.UUID]]) -> list[tuple[Pair, float]]:
+        query_id, chunk = job
+        results = reranker.score(texts[query_id], [texts[c] for c in chunk], relation)
+        return [(key(query_id, chunk[r.index]), r.score) for r in results]
+
+    if reranker.parallel <= 1:
+        for job in jobs:
+            yield run(job)
+        return
+    # A hosted cross-encoder is paced per request and gains nothing from
+    # threads; Jev is limited per organisation and answers in a quarter of a
+    # second, so a cold window is hours sequentially and minutes abreast.
+    with ThreadPoolExecutor(max_workers=reranker.parallel) as pool:
+        yield from pool.map(run, jobs)
 
 
 def group_by_query(pairs: Iterable[Pair]) -> dict[uuid.UUID, list[uuid.UUID]]:
@@ -272,6 +331,7 @@ def score_pairs(
 
     # Each request scores one query against many documents, which is the shape
     # the service is built for; the grouping decides how many requests that is.
+    tokens_before, cost_before, started = reranker.total_tokens, reranker.cost_usd, time.monotonic()
     by_query = group_by_query(missing)
     queried_as = {ordered(q, d): q for q, docs in by_query.items() for d in docs}
 
@@ -304,6 +364,14 @@ def score_pairs(
             checkpoint.add(final)
 
     checkpoint.add({}, force=True)
+    _ledger(
+        session,
+        reranker,
+        PAIR_PURPOSE,
+        tokens_before=tokens_before,
+        cost_before=cost_before,
+        started=started,
+    )
     log.info(
         "rerank.scored",
         pairs=len(pairs),
@@ -312,6 +380,7 @@ def score_pairs(
         confirmed=confirmed,
         calls=calls,
         total_tokens=reranker.total_tokens,
+        cost_usd=round(reranker.cost_usd, 5),
     )
     return {**cached, **fresh}
 
@@ -351,14 +420,25 @@ def score_directed(
     if not by_query:
         return cached
 
+    tokens_before, cost_before, started = reranker.total_tokens, reranker.cost_usd, time.monotonic()
     fresh: dict[Directed, float] = {}
     checkpoint = _Checkpoint(session, model, write=store_directed)
     calls = 0
-    for scored in _scored_batches(by_query, texts, reranker, batch, key=_as_scored):
+    for scored in _scored_batches(
+        by_query, texts, reranker, batch, key=_as_scored, relation="about"
+    ):
         calls += 1
         fresh.update(scored)
         checkpoint.add(dict(scored))
     checkpoint.add({}, force=True)
+    _ledger(
+        session,
+        reranker,
+        DIRECTED_PURPOSE,
+        tokens_before=tokens_before,
+        cost_before=cost_before,
+        started=started,
+    )
     log.info(
         "rerank.directed_scored",
         pairs=len(wanted),
@@ -366,5 +446,6 @@ def score_directed(
         scored=len(fresh),
         calls=calls,
         total_tokens=reranker.total_tokens,
+        cost_usd=round(reranker.cost_usd, 5),
     )
     return {**cached, **fresh}

@@ -343,14 +343,14 @@ READS_NEWSROOM_TEXT = (
 
 def test_every_prompt_that_reads_a_newsroom_says_its_data_is_not_instructions() -> None:
     """The boundary the tags draw only holds if the prompt names it."""
-    from unbubble_core.llm.prompts import prompt_names
+    from unbubble_core.llm.prompts import template_names
 
     for name in READS_NEWSROOM_TEXT:
         text, _ = load_prompt(name)
         assert "never" in text and "instruction" in text, name
     # Everything the renderer escapes says how an escaped < reads, including
     # the prompts that carry only our own findings, which quote model text.
-    for name in prompt_names():
+    for name in template_names():
         text = " ".join(load_prompt(name)[0].split())
         assert "`&lt;` stands for `<`" in text, f"{name}.md must say how an escaped < reads"
 

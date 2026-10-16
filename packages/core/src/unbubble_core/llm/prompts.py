@@ -242,6 +242,10 @@ PROMPT_ROLES: dict[str, PromptRole] = {
     "confirm_event": PromptRole("read", reader_facing=False),
     "confirm_attachment": PromptRole("read", reader_facing=False),
     "confirm_debate": PromptRole("read", reader_facing=False),
+    # The closed questions a decision model answers instead of the prompts
+    # above when `decisions_backend = jev`: placement only, no text a reader
+    # sees.
+    "jev_questions": PromptRole("read", reader_facing=False),
     "extract": PromptRole("read", reader_facing=True),
     "framing_evidence": PromptRole("read", reader_facing=False),
     "slug": PromptRole("name", reader_facing=True),
@@ -261,6 +265,18 @@ PROMPT_ROLES: dict[str, PromptRole] = {
     "revise": PromptRole("check", reader_facing=False),
     "revise_perspective": PromptRole("check", reader_facing=False),
 }
+
+
+#: Prompt files that are data for a decision model rather than templates for a
+#: language model: they are read as structured questions, never rendered with
+#: article text, so the template rules (escaping, placeholders, a golden
+#: render) do not apply to them. They are published on `/ai` like the rest.
+QUESTION_FILES = frozenset({"jev_questions"})
+
+
+def template_names() -> list[str]:
+    """The prompt files that are language-model templates."""
+    return [name for name in prompt_names() if name not in QUESTION_FILES]
 
 
 def prompt_names() -> list[str]:

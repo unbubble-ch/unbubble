@@ -68,6 +68,9 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
     A pure function of `Settings`, deliberately: it is what makes "the ±15 cut
     is unbubble's decision, read here" a checkable sentence rather than a claim.
     """
+    jev_pairs = settings.reranker_api_format == "jev"
+    jev_checks = settings.decisions_backend == "jev"
+    pair_model = settings.jev_model if jev_pairs else settings.model_reranker
     return MethodologyParameters(
         ingestion=IngestionParameters(
             crawl_delay_seconds=settings.crawl_delay_seconds,
@@ -88,12 +91,15 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
         clustering=ClusteringParameters(
             blob_threshold=settings.cluster_blob_threshold,
             similarity_threshold=settings.cluster_similarity_threshold,
-            reranker_model=settings.model_reranker,
+            reranker_model=pair_model,
             rerank_threshold=settings.rerank_threshold,
             rerank_batch=settings.rerank_batch,
             distance_cut=settings.cluster_distance_cut,
             max_cluster_size=settings.cluster_max_size,
             syndication_similarity_threshold=settings.syndication_similarity_threshold,
+            pair_scorer="decision_model" if jev_pairs else "cross_encoder",
+            decision_model=settings.jev_model if jev_checks else None,
+            kind_min_confidence=settings.jev_kind_min_confidence if jev_checks else None,
         ),
         tracking=StoryTrackingParameters(
             attach_threshold=settings.story_attach_threshold,
@@ -114,7 +120,7 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             open_days=settings.debate_open_days,
             max_age_days=settings.debate_max_age_days,
             topic_min=settings.debate_topic_min,
-            classifier_model=settings.model_extraction,
+            classifier_model=settings.jev_model if jev_checks else settings.model_extraction,
             classifier_lead_chars=settings.classify_lead_chars,
         ),
         singletons=SingletonParameters(

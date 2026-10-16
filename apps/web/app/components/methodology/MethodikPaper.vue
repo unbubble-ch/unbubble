@@ -67,6 +67,15 @@ const sampleFormatter = computed(() => swissDateFormat(locale.value, { dateStyle
 const generatedAt = computed(() => (data.value ? dateFormatter.value.format(new Date(data.value.generated_at)) : null))
 
 /**
+ * Whether the closed checks and the pair scores come from a decision model
+ * (docs/decisions/0035) or from the language model and the cross-encoder. Read
+ * from the running configuration, like every other value on this page.
+ */
+const decisionModel = computed(() => data.value?.parameters.clustering.decision_model ?? null)
+const checkerKind = computed(() => (decisionModel.value ? 'jev' : 'llm'))
+const jevPairs = computed(() => data.value?.parameters.clustering.pair_scorer === 'decision_model')
+
+/**
  * Every value any paragraph or caption might interpolate, in one object.
  * `rt()` and `t()` ignore what a string does not reference, so a single bundle
  * costs nothing and saves the template from knowing which section needs which
@@ -112,7 +121,16 @@ const params = computed<Record<string, string | number>>(() => {
     reachFull: fp?.reach_full_at ?? dash,
     leadMaxAgeHours: fp ? Math.round(fp.lead_max_age_hours) : dash,
     blindSpotFloor: fp?.blind_spot_floor ?? dash,
-    sectionCount: fp?.section_count ?? dash
+    sectionCount: fp?.section_count ?? dash,
+    decisionModel: p?.clustering.decision_model ?? dash,
+    kindMinConfidence: p?.clustering.kind_min_confidence?.toFixed(1) ?? dash,
+    checksModel: p?.clustering.decision_model ?? p?.synthesis.model_extraction ?? dash,
+    // Who reads a group, a new report beside a story, and whose verdict links
+    // two stories: one phrase per language with its article, so a paragraph
+    // reads right whichever model is configured.
+    checker: t(`paper.checker.${checkerKind.value}.a`),
+    Checker: t(`paper.checker.${checkerKind.value}.A`),
+    checkerOf: t(`paper.checker.${checkerKind.value}.of`)
   }
 })
 
@@ -184,11 +202,17 @@ const techRows = computed(() => {
   )
   return (['embedding', 'reranker', 'similarityThreshold', 'rerankThreshold', 'tracking', 'checks', 'llm', 'gate', 'commentary', 'debates', 'classifier', 'revision', 'resynthesis', 'cut', 'quote',
     'retention', 'teaser', 'crawler', 'frontpage', 'relevanceHalfLife', 'relevanceReach', 'sections'] as const)
-    .map(key => ({
-      key,
-      label: t(`paper.technik.rows.${key}`),
-      value: t(`paper.technik.rows.${key}${key === 'llm' && allSameModel ? 'ValueSame' : 'Value'}`, params.value)
-    }))
+    .map((key) => {
+      const pairRow = key === 'reranker' || key === 'rerankThreshold'
+      let suffix = 'Value'
+      if (key === 'llm' && allSameModel) suffix = 'ValueSame'
+      if (key === 'classifier' && decisionModel.value) suffix = 'ValueJev'
+      return {
+        key,
+        label: t(`paper.technik.rows.${key}${pairRow && jevPairs.value ? 'Jev' : ''}`),
+        value: t(`paper.technik.rows.${key}${suffix}`, params.value)
+      }
+    })
 })
 </script>
 
@@ -344,6 +368,13 @@ const techRows = computed(() => {
             />
           </PaperFigure>
         </template>
+
+        <p
+          v-if="decisionModel"
+          class="leading-relaxed text-default"
+        >
+          {{ t('paper.ereignis.jevNote', params) }}
+        </p>
       </section>
 
       <!-- Schwellen für Storys -->

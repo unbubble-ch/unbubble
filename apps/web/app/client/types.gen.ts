@@ -363,13 +363,25 @@ export type ClusteringParameters = {
      */
     blob_threshold: number;
     /**
+     * Decision Model
+     */
+    decision_model?: string | null;
+    /**
      * Distance Cut
      */
     distance_cut: number;
     /**
+     * Kind Min Confidence
+     */
+    kind_min_confidence?: number | null;
+    /**
      * Max Cluster Size
      */
     max_cluster_size: number;
+    /**
+     * Pair Scorer
+     */
+    pair_scorer?: 'cross_encoder' | 'decision_model';
     /**
      * Rerank Batch
      */

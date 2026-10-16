@@ -23,6 +23,7 @@ what a story looks like or whether it is shown at all.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from unbubble_core.schemas.common import DisplaySchema
 from unbubble_core.schemas.methodology import (
@@ -103,6 +104,15 @@ class ClusteringParameters(DisplaySchema):
     distance_cut: float
     max_cluster_size: int
     syndication_similarity_threshold: float
+    #: Who scores pairs: a cross-encoder, or a decision model answering a
+    #: typed question (decision 0035). The thresholds above are on its scale.
+    pair_scorer: Literal["cross_encoder", "decision_model"] = "cross_encoder"
+    #: The decision model that answers the closed checks (kind, opinion,
+    #: membership, subject), or None when the language model answers them.
+    decision_model: str | None = None
+    #: Below this confidence the article kind is asked of the language model
+    #: instead; None when no decision model is in use.
+    kind_min_confidence: float | None = None
 
 
 class StoryTrackingParameters(DisplaySchema):

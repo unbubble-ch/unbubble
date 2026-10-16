@@ -60,7 +60,7 @@ class ClusterParams:
             distance_cut=settings.cluster_distance_cut,
             max_size=settings.cluster_max_size,
             rerank_threshold=settings.rerank_threshold,
-            reranker_model=settings.model_reranker,
+            reranker_model=settings.pair_score_model,
             one_sided_min_newsrooms=settings.story_gate_one_sided_min_newsrooms,
         )
 

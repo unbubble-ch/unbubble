@@ -176,12 +176,17 @@ def export_pair_relationships(window_start: datetime, store: VectorStore | None 
     story (docs/ARCHITECTURE.md 4.4) visible in the exported sample rather than diluted
     out of it.
     """
-    store = store or VectorStore(get_settings())
+    settings = get_settings()
+    store = store or VectorStore(settings)
     with session_scope() as session:
+        # Only the scorer in use: the figure draws its thresholds, and a score
+        # from another model on another scale would sit on the wrong side of
+        # them for the week its rows outlive a switch (decision 0035).
         rows = list(
             session.execute(
                 select(PairScore.article_a_id, PairScore.article_b_id, PairScore.score).where(
-                    PairScore.created_at >= window_start
+                    PairScore.created_at >= window_start,
+                    PairScore.model == settings.pair_score_model,
                 )
             )
         )
