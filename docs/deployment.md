@@ -256,6 +256,26 @@ Restore is deliberately an explicit runbook operation. Use
 `deploy/scripts/restore.sh` only during a planned incident, after stopping the
 writers and confirming the target backup timestamp.
 
+## SSH login alert
+
+`deploy/scripts/ssh-login-alert.sh` runs from the deploy user's crontab every
+five minutes (installed by the release) and messages the Telegram chats the
+health alerter uses. It lives on the host, not in a container, because the SSH
+journal and `authorized_keys` are the host's and a compromised container must
+not be able to silence it. It reports two things:
+
+- a key in `authorized_keys` that the previous run did not know, and
+- a human key logging in from an address it has not used before.
+
+The first run records what already exists and sends nothing. Logins by the
+`github-actions` deploy key are not reported, since GitHub's runners use a new
+address every release; that key is therefore watched only for being replaced,
+not for being used. After a deliberate key rotation run
+`deploy/scripts/ssh-login-alert.sh --reset` on the host. Errors, including a
+refused Telegram message, go to `backups/ssh-login-alert.log`; a refused message
+is retried on the next run because the journal cursor only advances after the
+message went out.
+
 ## First-response checklist
 
 ```sh

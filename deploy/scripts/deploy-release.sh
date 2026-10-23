@@ -205,6 +205,7 @@ if ! "${COMPOSE[@]}" exec -T -e WARM_HOST="${SITE_DOMAIN}" web \
 fi
 
 ./deploy/scripts/install-backup-cron.sh
+./deploy/scripts/install-ssh-alert-cron.sh
 
 echo "== pruning superseded release images"
 prune_release_cache "${SHA}" "${PREVIOUS_TAG}"
