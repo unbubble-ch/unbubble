@@ -177,7 +177,7 @@ or stores the password once, so length costs nobody anything:
 
 ```sh
 openssl rand -base64 24          # the new password; give it to readers, not to git
-docker run --rm -it caddy:2.11.3-alpine \
+docker run --rm -it caddy:2.11.7-alpine \
   caddy hash-password --algorithm bcrypt --bcrypt-cost 10
 ```
 
