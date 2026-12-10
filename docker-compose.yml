@@ -473,6 +473,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      # Its first check asks the API whether it is ready. Started beside the
+      # API, as every release does, it asks before the API is listening and
+      # reports an outage that is only a start.
+      api:
+        condition: service_healthy
     deploy:
       resources:
         limits:
