@@ -14,7 +14,7 @@ load -- that is `queries`.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 from unbubble_api.coverage import describe
 from unbubble_api.queries import release, released_sources
@@ -47,10 +47,12 @@ __all__ = [
     "card_outlet",
     "card_outlets",
     "fallback_title",
+    "heading",
     "outlet_fields",
     "outlet_read",
     "story_card",
     "story_commentary",
+    "story_facts",
     "story_source",
     "story_summary",
     "synthesis_read",
@@ -171,6 +173,19 @@ def _article_preview(article: Article, settings: Settings) -> PreviewImage | Non
     )
 
 
+def heading(
+    published: tuple[str, str | None] | None, fallback: Callable[[], str]
+) -> tuple[str, str | None]:
+    """A story's title and abstract from its published synthesis.
+
+    `fallback` is only called when there is no headline, because finding one
+    raises on a story with no member to borrow it from, and a story that has
+    its own headline never needs to ask.
+    """
+    headline, abstract = published if published else (None, None)
+    return headline or fallback(), trim(abstract)
+
+
 def story_summary(
     story: Story,
     published: tuple[str, str | None] | None,
@@ -179,7 +194,25 @@ def story_summary(
     tracked: Mapping[str, int],
 ) -> StorySummary:
     """One feed card, and the base every story detail is built on."""
-    headline, abstract = published if published else (None, None)
+    title, abstract = heading(published, lambda: fallback_title(story, language))
+    return story_facts(story, settings, tracked, title=title, summary=abstract)
+
+
+def story_facts(
+    story: Story,
+    settings: Settings,
+    tracked: Mapping[str, int],
+    *,
+    title: str,
+    summary: str | None,
+) -> StorySummary:
+    """Everything a summary says that is the same in every language.
+
+    Apart from `story_summary` so the front page can derive this once per story
+    and add the reader's headline to the few it shows (`unbubble_api.corpus`):
+    coverage, counts and dates are what ranking reads, and they cost a story's
+    whole release to derive.
+    """
     # Commentary is a perspective, so it belongs in the coverage picture.
     #
     # It used to be excluded here, and the page contradicted itself in front of
@@ -214,8 +247,8 @@ def story_summary(
         slug=story.slug,
         status=story.status,
         kind=story.kind,
-        title=headline or fallback_title(story, language),
-        summary=trim(abstract),
+        title=title,
+        summary=summary,
         # Derived at read time from the members, not the denormalised columns:
         # a stale 0 beside a populated source list is the contradiction
         # `unbubble_core.sources` exists to end. Members only, on purpose -- this

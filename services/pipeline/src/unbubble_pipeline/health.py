@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import httpx
 from sqlalchemy import Float, cast, create_engine, func, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
@@ -224,6 +225,38 @@ def _backup(now: datetime) -> list[str]:
     print(f"\nbackup: last verified upload {age_hours:.1f}h ago")
     if age > timedelta(hours=settings.backup_max_age_hours):
         return [f"last verified off-site backup is {age_hours:.1f}h old"]
+    return []
+
+
+#: How long the API may take to say it is ready. Readiness is one `SELECT 1`
+#: and answers in well under a second; ten is a process that is not serving.
+API_READY_TIMEOUT_SECONDS = 10.0
+
+
+def _api() -> list[str]:
+    """Whether the API answers its own readiness probe.
+
+    Everything else here reads the pipeline's ledgers, and all of it stayed
+    green on 2026-12-10 while the API sat at its memory limit and answered
+    nothing for hours: the pipeline was publishing, the scheduler was running,
+    and the site hung. Docker had marked the container unhealthy, which tells
+    nobody.
+    """
+    url = get_settings().api_ready_url
+    if url is None:
+        print("\napi: readiness monitoring not configured")
+        return []
+    try:
+        response = httpx.get(url, timeout=API_READY_TIMEOUT_SECONDS)
+    except httpx.TimeoutException:
+        print(f"\napi: no answer from {url} in {API_READY_TIMEOUT_SECONDS:.0f}s")
+        return [f"API did not answer {url} within {API_READY_TIMEOUT_SECONDS:.0f}s"]
+    except httpx.HTTPError as exc:
+        print(f"\napi: {url} unreachable: {exc!r}")
+        return [f"API unreachable at {url}: {type(exc).__name__}"]
+    print(f"\napi: {url} answered {response.status_code}")
+    if response.status_code != httpx.codes.OK:
+        return [f"API not ready: {url} answered {response.status_code}"]
     return []
 
 
@@ -472,6 +505,7 @@ def check() -> Report:
     problems.extend(_scheduler(now))
     problems.extend(_disk())
     problems.extend(_backup(now))
+    problems.extend(_api())
 
     with session_scope() as session:
         problems.extend(_staleness(session, now))

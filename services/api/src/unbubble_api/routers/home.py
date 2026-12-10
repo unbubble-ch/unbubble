@@ -28,15 +28,11 @@ import structlog
 from fastapi import APIRouter, Query
 from sqlalchemy.orm import Session
 
+from unbubble_api.corpus import published_corpus
 from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
-from unbubble_api.mappers import card_outlets, story_card, story_summary
-from unbubble_api.queries import (
-    published_headlines,
-    published_stories,
-    release_loads,
-    subjects_of,
-)
+from unbubble_api.mappers import card_outlets, story_card
+from unbubble_api.queries import subjects_of
 from unbubble_api.schemas import HomePage, Section, Subject, SubjectEntry
 from unbubble_core.config import Settings
 from unbubble_core.enums import Language
@@ -63,7 +59,6 @@ from unbubble_core.frontpage import (
     subject_blocks,
     unplaced,
 )
-from unbubble_core.models import Story
 from unbubble_core.schemas import StorySummary
 
 log = structlog.get_logger(__name__)
@@ -82,22 +77,23 @@ class Assembled:
     three places (docs/project-status.md 9, Phase 4).
     """
 
-    summaries: list[StorySummary]
     pool: list[StorySummary]
     lead: StorySummary | None
     subjects: list[Subject]
     sections: list[Section]
     counts: dict[str, int]
+    #: Every story the page renders, with its headline in the reader's
+    #: language. The ranking above ran on summaries without one.
+    rendered: dict[uuid.UUID, StorySummary]
 
     def shown(self) -> list[StorySummary]:
         """The stories the page renders, lead first, in page order."""
-        by_id = {summary.id: summary for summary in self.summaries}
         lead = [self.lead] if self.lead is not None else []
-        blocks = [by_id[e.story.id] for subject in self.subjects for e in subject.entries]
+        blocks = [self.rendered[e.story.id] for subject in self.subjects for e in subject.entries]
         return (
             lead
             + blocks
-            + [by_id[card.id] for section in self.sections for card in section.stories]
+            + [self.rendered[card.id] for section in self.sections for card in section.stories]
         )
 
 
@@ -107,29 +103,24 @@ def assemble(
     settings: Settings,
     cap: int,
     *,
-    stories: list[Story] | None = None,
     tracked: Mapping[str, int] | None = None,
 ) -> Assembled | None:
     """Select, rank and place every published story. None when there are none.
 
-    `stories` and `tracked` let a caller that has already loaded the corpus hand
-    it over. The balance dashboard is the case that matters: it reads every
-    published story for its own per-article analysis and then asks for the page,
-    so without this it loaded the whole corpus, with its release snapshot and
-    outlet graph, twice per request.
-    """
-    if stories is None:
-        stories = list(db.scalars(published_stories().options(*release_loads())))
-    if not stories:
-        return None
+    Every published story competes, whatever its age, so the summaries come
+    from `unbubble_api.corpus`, which keeps them between requests. They carry
+    no headline: ranking reads coverage and dates, and the headline is fetched
+    below for the stories that reached the page.
 
-    headlines = published_headlines(db, [story.id for story in stories], language)
+    `tracked` lets a caller that has already counted the tracked newsrooms hand
+    the count over.
+    """
     if tracked is None:
         tracked = tracked_newsrooms(db)
-    summaries = [
-        story_summary(story, headlines.get(story.id), language, settings, tracked)
-        for story in stories
-    ]
+    corpus = published_corpus(db, settings, tracked)
+    if not corpus:
+        return None
+    summaries = corpus.summaries
 
     now = datetime.now(UTC)
 
@@ -238,18 +229,6 @@ def assemble(
         exclude=lead.id if lead is not None else None,
     )
     by_any_id = {summary.id: summary for summary in summaries}
-    subjects = [
-        Subject(
-            id=block.thread_id,
-            label=labels[block.thread_id],
-            entries=[
-                SubjectEntry(story=story_card(by_any_id[s]), reported_at=reported.get(s))
-                for s in block.story_ids
-            ],
-            total=block.total,
-        )
-        for block in blocks
-    ]
     absorbed = {s for block in blocks for s in block.absorbed}
     rest = [
         summary
@@ -259,7 +238,6 @@ def assemble(
 
     # Step two: where each story goes. Fit scores per section, then an even
     # distribution that keeps stories in sections they score well for.
-    by_id = {summary.id: summary for summary in rest}
     matrix = {summary.id: candidate_fits[summary.id] for summary in rest}
     freshness = {summary.id: -relevance(summary, now=now, settings=settings) for summary in rest}
     placed = distribute(
@@ -299,26 +277,48 @@ def assemble(
         # scoring gap stays invisible.
         log.warning("frontpage.unplaced", count=len(stranded))
 
-    def section_cap(key: str) -> int:
-        return capacities[key]
+    seated = {key: placed.get(key, [])[: capacities[key]] for key in active}
 
+    # Headlines last, and only for what the page renders: a few dozen stories
+    # out of every published one.
+    rendered = corpus.headed(
+        db,
+        [
+            *([lead.id] if lead is not None else []),
+            *(s for block in blocks for s in block.story_ids),
+            *(row.story_id for rows in seated.values() for row in rows),
+        ],
+        language,
+    )
+    subjects = [
+        Subject(
+            id=block.thread_id,
+            label=labels[block.thread_id],
+            entries=[
+                SubjectEntry(story=story_card(rendered[s]), reported_at=reported.get(s))
+                for s in block.story_ids
+            ],
+            total=block.total,
+        )
+        for block in blocks
+    ]
     sections = [
         Section(
             key=key,
-            stories=[story_card(by_id[row.story_id]) for row in rows[: section_cap(key)]],
-            total=len(rows),
+            stories=[story_card(rendered[row.story_id]) for row in seated[key]],
+            total=len(placed.get(key, [])),
             layout=spec_of(key).layout,
             rated_newsrooms=(
                 sum(
                     1
-                    for summary in (by_id[row.story_id] for row in rows[: section_cap(key)])
-                    if summary.coverage.lean_spread is not None
+                    for row in seated[key]
+                    if rendered[row.story_id].coverage.lean_spread is not None
                 )
                 if spec_of(key).rated_claim
                 else None
             ),
         )
-        for key, rows in ((name, placed.get(name, [])) for name in active)
+        for key in active
     ]
 
     # What the page shows, by whose coverage it is: the selected pool and the
@@ -343,12 +343,12 @@ def assemble(
         log.info("frontpage.balance_withheld", available=available, shown=counts, withheld=withheld)
 
     return Assembled(
-        summaries=summaries,
         pool=pool,
-        lead=lead,
+        lead=rendered[lead.id] if lead is not None else None,
         subjects=subjects,
         sections=sections,
         counts=counts,
+        rendered=rendered,
     )
 
 

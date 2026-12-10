@@ -3,36 +3,15 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterator
 
 import pytest
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from unbubble_api.queries import subjects_of
-from unbubble_core.db import get_engine
 from unbubble_core.enums import Language, StoryStatus
 from unbubble_core.models import Story, StoryThread, StoryThreadMember
 
 NAMES = {"de": "Parmelin-Rücktritt", "fr": "Démission de Parmelin", "it": "Dimissioni di Parmelin"}
-
-
-@pytest.fixture
-def session() -> Iterator[Session]:
-    try:
-        connection = get_engine().connect()
-        connection.execute(text("SELECT 1"))
-        connection.rollback()
-    except Exception:  # absence is the answer here, not an error
-        pytest.skip("Postgres not reachable; run `make up` or set UNBUBBLE_DATABASE_URL")
-    transaction = connection.begin()
-    db_session = Session(bind=connection, join_transaction_mode="create_savepoint")
-    try:
-        yield db_session
-    finally:
-        db_session.close()
-        transaction.rollback()
-        connection.close()
 
 
 def _member(session: Session, label: dict[str, str] | None, *, merged: bool = False) -> Story:

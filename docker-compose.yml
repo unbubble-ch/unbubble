@@ -277,6 +277,11 @@ services:
         GIT_SHA: ${GIT_SHA:-unknown}
     image: ghcr.io/${GHCR_OWNER:-unbubble}/unbubble-api:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    # No swap: equal to the memory limit below, and the two move together.
+    # With swap to fall into, a process at its limit is throttled, not killed,
+    # so it hangs for as long as nobody restarts it. Without, the kernel kills
+    # it, the container exits and `restart` brings a fresh one up in seconds.
+    memswap_limit: 2g
     logging: *logging
     environment:
       <<: *api-env
@@ -293,7 +298,12 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1g
+          # Room for the published stories' summaries, which the API keeps
+          # between requests and which grow with the corpus: 144 MB resident
+          # at 3,295 stories, about 8 KB more per story
+          # (docs/evaluations/2026-12-10-frontpage-corpus.md). Change
+          # `memswap_limit` above with it.
+          memory: 2g
 
   web:
     build:
@@ -454,6 +464,9 @@ services:
       # is denied -- a bind mount of the leaf directory never walks the parent.
       UNBUBBLE_BACKUP_SUCCESS_PATH: /backups/latest-success
       UNBUBBLE_BACKUP_MAX_AGE_HOURS: ${UNBUBBLE_BACKUP_MAX_AGE_HOURS:-26}
+      # The API's readiness, asked from inside the network: the public route
+      # sits behind the private-alpha password.
+      UNBUBBLE_API_READY_URL: http://api:8000/ready
       <<: *python-env
     command: >-
       sh -c 'while true; do uv run --no-sync python -m unbubble_pipeline.alert; sleep 900; done'

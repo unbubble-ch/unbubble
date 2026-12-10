@@ -11,6 +11,7 @@ without saying so made the audit harder to understand than the selection it was
 supposed to explain.
 """
 
+import uuid
 from collections import defaultdict
 from datetime import UTC, datetime
 from typing import Annotated
@@ -183,41 +184,41 @@ def get_balance_report(
     settings: AppSettings,
     per_section: Annotated[int, Query(ge=1, le=12)] = 12,
 ) -> BalanceReport:
-    published = list(db.scalars(published_stories().options(*release_loads())))
     tracked = tracked_newsrooms(db)
     now = datetime.now(UTC)
-    if not published:
-        return BalanceReport(generated_at=now)
 
     # The page is whatever `assemble` built, read back rather than recomputed:
     # the dashboard's only claim is "this is what we show", which stops being
     # true the moment it ranks anything itself.
-    # The same rows this function already loaded, handed over rather than read
-    # again: the dashboard's claim is "this is the page readers get", so it has
-    # to be the same corpus as well as the same ranking.
     built = assemble(
         db,
         language,
         settings,
         min(per_section, settings.frontpage_section_cap),
-        stories=published,
         tracked=tracked,
     )
-    shown: set[str] = set()
-    classes: dict[str, int] = {}
-    if built is not None:
-        classes = built.counts
-        if built.lead is not None:
-            shown.add(str(built.lead.id))
-        shown.update(str(row.id) for section in built.sections for row in section.stories)
+    if built is None:
+        return BalanceReport(generated_at=now)
+    shown: set[uuid.UUID] = set()
+    if built.lead is not None:
+        shown.add(built.lead.id)
+    shown.update(row.id for section in built.sections for row in section.stories)
 
-    by_id = {str(story.id): story for story in published}
-    # No guard: a story the page shows but the published set lacks is an invariant
-    # violation, and the self-audit under-counting silently is worse than a 500.
-    on_page = [by_id[key] for key in shown]
+    # The per-article counts need the articles themselves, which the page's
+    # summaries do not carry. Only for the stories on the page: those are the
+    # dashboard's whole scope, and they are a few dozen.
+    on_page = list(
+        db.scalars(published_stories().where(Story.id.in_(shown)).options(*release_loads()))
+    )
+    if len(on_page) != len(shown):
+        # A story the page shows but the published set lacks. Raised rather
+        # than counted around: the self-audit under-counting silently is worse
+        # than a 500.
+        missing = shown - {story.id for story in on_page}
+        raise RuntimeError(f"front page shows stories that are not published: {sorted(missing)}")
 
     return BalanceReport(
         page=_scope(on_page, settings, tracked),
-        balance_classes=classes,
+        balance_classes=built.counts,
         generated_at=now,
     )

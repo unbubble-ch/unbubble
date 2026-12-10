@@ -481,6 +481,11 @@ class Settings(BaseSettings):
     host root read-only at /hostfs and points this at it."""
     backup_success_path: str | None = None
     backup_max_age_hours: float = 26.0
+    api_ready_url: str | None = None
+    """Where `make health` asks the API whether it is ready. Unset on a laptop,
+    where no API may be running; compose points `ops-monitor` at the `api`
+    service, because a site that hangs raises no exception anywhere and the
+    pipeline's own checks all stay green while it does."""
 
     # --- Spend ------------------------------------------------------------------
     #: In USD since 2026-08-28 (owner's decision): OpenRouter bills in dollars
