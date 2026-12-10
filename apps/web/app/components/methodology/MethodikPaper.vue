@@ -116,6 +116,7 @@ const params = computed<Record<string, string | number>>(() => {
     classifierModel: p?.debates.classifier_model ?? dash,
     classifierLeadChars: p?.debates.classifier_lead_chars ?? dash,
     maxAgeHours: fp ? Math.round(fp.max_age_hours) : dash,
+    scarceMaxAgeDays: fp ? Math.round(fp.scarce_max_age_days) : dash,
     minNewsrooms: p?.story_gate.min_newsrooms ?? dash,
     halfLife: fp ? Math.round(fp.recency_half_life_hours) : dash,
     reachFull: fp?.reach_full_at ?? dash,

@@ -1272,6 +1272,10 @@
             "title": "Recency Half Life Hours",
             "type": "number"
           },
+          "scarce_max_age_days": {
+            "title": "Scarce Max Age Days",
+            "type": "number"
+          },
           "section_cap": {
             "title": "Section Cap",
             "type": "integer"
@@ -1313,6 +1317,7 @@
           "lean_right_min",
           "contested_spread",
           "max_age_hours",
+          "scarce_max_age_days",
           "min_pool",
           "fresh_min",
           "fresh_max_age_hours",

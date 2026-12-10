@@ -205,9 +205,10 @@ class FrontpageParameters(DisplaySchema):
     #: 2026-09-02): stories compete for the page only while young, and a
     #: day-seeded jitter rotates comparable candidates. All sections render
     #: every day (reverted the one-facet-per-day rotation, owner's decision
-    #: 2026-09-10), and the window does not apply to the scarce sections at
-    #: all -- measurement showed age was not what emptied them (2026-09-10).
+    #: 2026-09-10). The window does not apply to the scarce sections, which
+    #: have the longer limit below instead (docs/decisions/0036).
     max_age_hours: float
+    scarce_max_age_days: float
     min_pool: int
     fresh_min: int
     fresh_max_age_hours: float

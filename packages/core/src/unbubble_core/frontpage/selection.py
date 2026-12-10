@@ -27,7 +27,9 @@ __all__ = [
     "balance_class",
     "balance_shortfall",
     "fresh_pool",
+    "reach_cutoff",
     "select",
+    "within_reach",
 ]
 
 #: The classes the front page balances across.
@@ -111,6 +113,60 @@ def _is_scarce(summary: RankableStory) -> bool:
     )
 
 
+def _age_hours(summary: RankableStory, now: datetime) -> float:
+    """Hours since the story was last being covered; never covered is oldest."""
+    if summary.active_at is None:
+        return float("inf")
+    return (now - summary.active_at).total_seconds() / 3600.0
+
+
+def _filled_to_floor[S: RankableStory](
+    kept: list[S], summaries: Sequence[S], *, now: datetime, settings: Settings
+) -> list[S]:
+    """`kept`, topped up with the newest of the rest to `frontpage_min_pool`.
+
+    One floor for both age limits: a pipeline outage or a quiet stretch
+    degrades to older news, never to an empty page.
+    """
+    floor = settings.frontpage_min_pool
+    if len(kept) >= floor:
+        return kept
+    have = {s.id for s in kept}
+    by_age = sorted(
+        (s for s in summaries if s.id not in have),
+        key=lambda s: (_age_hours(s, now), str(s.id)),
+    )
+    return [*kept, *by_age[: floor - len(kept)]]
+
+
+def reach_cutoff(now: datetime, settings: Settings) -> datetime:
+    """The `active_at` before which no story reaches the page.
+
+    Public because the API asks the database for no more than this
+    (`unbubble_api.corpus`), and the two must not disagree about where it is.
+    """
+    return now - timedelta(days=settings.frontpage_scarce_max_age_days)
+
+
+def within_reach[S: RankableStory](
+    summaries: Sequence[S],
+    *,
+    now: datetime,
+    settings: Settings,
+) -> list[S]:
+    """The stories that may reach the page in any section at all.
+
+    The outer limit, `frontpage_scarce_max_age_days`. `fresh_pool` below lets a
+    blind spot, a single voice or a debate outlive the daily window; this is
+    how long it may. Everything that picks stories for the page picks from
+    here, the blind-spot floors included, so no path around the window can
+    reach further back than this (docs/decisions/0036).
+    """
+    cutoff = reach_cutoff(now, settings)
+    kept = [s for s in summaries if s.active_at is not None and s.active_at >= cutoff]
+    return _filled_to_floor(kept, summaries, now=now, settings=settings)
+
+
 def fresh_pool[S: RankableStory](
     summaries: Sequence[S],
     *,
@@ -127,12 +183,13 @@ def fresh_pool[S: RankableStory](
 
     The window does not apply to stories that feed the scarce sections -- a
     measured blind spot, or a single voice nobody else carried. Those pools
-    refill on weekly cadences at best, and measurement showed the age limit was
-    not what was emptying them: at any age the corpus holds ~50 single-voice
-    and ~45 right-blind-spot candidates, while a seven-day window left one of
-    each. A section that cannot fill states something false by omission -- "the
-    right is not covering this" is worth reading whenever it is true, not only
-    when it became true this week -- so scarcity beats recency here.
+    refill on weekly cadences at best, and measurement showed the daily window
+    was what emptied them: a seven-day window left one single-voice and one
+    right-blind-spot candidate where the corpus held ~50 and ~45. A section
+    that cannot fill states something false by omission -- "the right is not
+    covering this" is worth reading for longer than the week it became true --
+    so scarcity beats recency here. How much longer is `within_reach`, which
+    the caller applies first.
 
     The general window still governs everything else, because the decay term
     cannot retire anything on its own. It is measured from `active_at`, not
@@ -145,22 +202,8 @@ def fresh_pool[S: RankableStory](
     quiet weekend degrades to slightly older news, never to an empty page.
     """
     general = settings.frontpage_max_age_hours
-
-    def age_hours(summary: S) -> float:
-        if summary.active_at is None:
-            return float("inf")
-        return (now - summary.active_at).total_seconds() / 3600.0
-
-    kept = [s for s in summaries if _is_scarce(s) or age_hours(s) <= general]
-    floor = settings.frontpage_min_pool
-    if len(kept) < floor:
-        have = {s.id for s in kept}
-        by_age = sorted(
-            (s for s in summaries if s.id not in have),
-            key=lambda s: (age_hours(s), str(s.id)),
-        )
-        kept.extend(by_age[: floor - len(kept)])
-    return kept
+    kept = [s for s in summaries if _is_scarce(s) or _age_hours(s, now) <= general]
+    return _filled_to_floor(kept, summaries, now=now, settings=settings)
 
 
 def _lean_allowed(taken: Mapping[str, int], name: str, ratio: float) -> bool:

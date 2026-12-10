@@ -24,7 +24,16 @@ from unbubble_core.enums import (
     StoryStatus,
     SynthesisStatus,
 )
-from unbubble_core.models import Article, Outlet, OutletRating, Story, StoryArticle, Synthesis
+from unbubble_core.models import (
+    Article,
+    Outlet,
+    OutletRating,
+    Story,
+    StoryArticle,
+    StoryThread,
+    StoryThreadMember,
+    Synthesis,
+)
 from unbubble_core.releases import release_story
 from unbubble_core.seed import load_seeds
 
@@ -34,6 +43,10 @@ TRACKED = {"de": 10, "fr": 5, "it": 3}
 #: transaction's start time, so a change made inside one test would carry the
 #: same stamp as the row it changes; a later writer is what production has.
 LATER = datetime.now(UTC) + timedelta(hours=1)
+
+
+#: When the pages in these tests are built: a moment after the test's own writes.
+NOW = datetime.now(UTC) + timedelta(minutes=1)
 
 
 def _publish(
@@ -57,6 +70,9 @@ def _publish(
     story = Story(
         slug=f"corpus-{nonce}",
         status=StoryStatus.CANDIDATE,
+        # Set by the pipeline when it forms a story, not by the release; a
+        # story without it has no `active_at` and counts as infinitely old.
+        first_published_at=datetime.now(UTC),
         source_revision=1,
         language_coverage=[language.value],
         topic_tags=["test"],
@@ -101,7 +117,7 @@ def seeded(session: Session) -> Session:
 
 
 def _summary(kept: PublishedCorpus, session: Session, story: Story):  # type: ignore[no-untyped-def]
-    read = kept.read(session, SETTINGS, TRACKED)
+    read = kept.read(session, SETTINGS, TRACKED, NOW)
     return next(s for s in read.summaries if s.id == story.id)
 
 
@@ -119,7 +135,7 @@ def test_ranking_summaries_carry_no_headline_and_shown_ones_carry_the_reader_s(
 ) -> None:
     """The headline is the one part of a summary that depends on who is reading."""
     story = _publish(seeded)
-    read = PublishedCorpus().read(seeded, SETTINGS, TRACKED)
+    read = PublishedCorpus().read(seeded, SETTINGS, TRACKED, NOW)
 
     french = read.headed(seeded, [story.id], Language.FR)[story.id]
 
@@ -168,7 +184,7 @@ def test_a_withdrawn_story_leaves_the_corpus(seeded: Session) -> None:
     story.status = StoryStatus.RETRACTED
     seeded.flush()
 
-    assert story.id not in {s.id for s in kept.read(seeded, SETTINGS, TRACKED).summaries}
+    assert story.id not in {s.id for s in kept.read(seeded, SETTINGS, TRACKED, NOW).summaries}
 
 
 def test_a_rating_change_rebuilds_every_story(seeded: Session) -> None:
@@ -195,7 +211,7 @@ def test_a_different_configuration_rebuilds_every_story(seeded: Session) -> None
     before = _summary(kept, seeded, story)
 
     moved = SETTINGS.model_copy(update={"lean_left_max": SETTINGS.lean_left_max - 1.0})
-    read = kept.read(seeded, moved, TRACKED)
+    read = kept.read(seeded, moved, TRACKED, NOW)
 
     assert next(s for s in read.summaries if s.id == story.id) is not before
 
@@ -206,6 +222,69 @@ def test_a_first_build_larger_than_one_batch_builds_everything(
     monkeypatch.setattr(corpus_module, "BATCH", 1)
     stories = [_publish(seeded), _publish(seeded)]
 
-    built = {s.id for s in PublishedCorpus().read(seeded, SETTINGS, TRACKED).summaries}
+    built = {s.id for s in PublishedCorpus().read(seeded, SETTINGS, TRACKED, NOW).summaries}
 
     assert {story.id for story in stories} <= built
+
+
+def _aged(session: Session, days: float) -> Story:
+    """A published story last covered, released and first published ``days`` ago."""
+    story = _publish(session)
+    then = NOW - timedelta(days=days)
+    story.first_published_at = then
+    story.story_articles[0].article.published_at = then
+    assert story.published_release is not None
+    story.published_release.created_at = then
+    session.flush()
+    return story
+
+
+def _plenty(session: Session) -> None:
+    """Enough current stories that the page needs no older ones."""
+    for _ in range(SETTINGS.frontpage_min_pool):
+        _publish(session)
+
+
+def test_a_story_too_old_to_reach_the_page_is_not_held(seeded: Session) -> None:
+    """What the page cannot show, the process does not keep (docs/decisions/0036)."""
+    _plenty(seeded)
+    old = _aged(seeded, SETTINGS.frontpage_scarce_max_age_days + corpus_module.REACH_SLACK.days + 1)
+    recent = _aged(seeded, SETTINGS.frontpage_scarce_max_age_days - 1)
+
+    held = {s.id for s in PublishedCorpus().read(seeded, SETTINGS, TRACKED, NOW).summaries}
+
+    assert recent.id in held
+    assert old.id not in held
+
+
+def test_an_old_step_of_a_current_subject_is_held(seeded: Session) -> None:
+    """A subject's row shows its earlier steps, however old they are."""
+    _plenty(seeded)
+    old = _aged(seeded, SETTINGS.frontpage_scarce_max_age_days * 3)
+    current = _publish(seeded)
+    thread = StoryThread(label={"de": "Thema", "fr": "Sujet", "it": "Tema"})
+    seeded.add(thread)
+    seeded.flush()
+    seeded.add_all(
+        StoryThreadMember(story_id=story.id, thread_id=thread.id, via="follow_up")
+        for story in (old, current)
+    )
+    seeded.flush()
+
+    held = {s.id for s in PublishedCorpus().read(seeded, SETTINGS, TRACKED, NOW).summaries}
+
+    assert {old.id, current.id} <= held
+
+
+def test_too_few_current_stories_brings_the_older_ones_back(seeded: Session) -> None:
+    """An outage longer than the limit must not leave the page with nothing to fall back on.
+
+    Read ten years on, so that whatever else the database holds is as far out
+    of reach as the story published here.
+    """
+    story = _publish(seeded)
+    much_later = NOW + timedelta(days=3650)
+
+    held = {s.id for s in PublishedCorpus().read(seeded, SETTINGS, TRACKED, much_later).summaries}
+
+    assert story.id in held

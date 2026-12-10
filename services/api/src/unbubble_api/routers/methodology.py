@@ -152,6 +152,7 @@ def build_parameters(settings: Settings) -> MethodologyParameters:
             lifted_sections=[key for key in SECTIONS if key in LIFTED_SECTIONS],
             quality_when_unrated=settings.frontpage_quality_when_unrated,
             max_age_hours=settings.frontpage_max_age_hours,
+            scarce_max_age_days=settings.frontpage_scarce_max_age_days,
             min_pool=settings.frontpage_min_pool,
             fresh_min=settings.frontpage_fresh_min,
             fresh_max_age_hours=settings.frontpage_fresh_max_age_hours,

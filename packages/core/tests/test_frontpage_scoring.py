@@ -481,21 +481,55 @@ def test_fresh_pool_falls_back_to_the_newest_rather_than_empty() -> None:
     assert ages == sorted(ages)
 
 
-def test_a_scarce_story_never_ages_out() -> None:
-    """Age is not what empties the scarce sections, so it no longer gates them.
+def test_the_daily_window_does_not_retire_a_scarce_story() -> None:
+    """The 72-hour window is not what the scarce sections are held to.
 
-    Measured 2026-09-10: at any age the corpus held ~50 single-voice and ~45
-    right-blind-spot candidates, while the seven-day window left one of each
-    and the sections rendered empty. A heading that says "the right is not
-    covering this" is worth reading whenever it is true, not only when it
-    became true this week (owner's decision).
+    Measured 2026-09-10: a seven-day window left one single-voice and one
+    right-blind-spot candidate where the corpus held ~50 and ~45, and the
+    sections rendered empty. A heading that says "the right is not covering
+    this" is worth reading for longer than the week it became true (owner's
+    decision). For how long is `within_reach`, below.
     """
     from unbubble_core.frontpage import fresh_pool
 
     fresh = [_story(centre=3, hours_old=float(h + 1)) for h in range(SETTINGS.frontpage_min_pool)]
-    ancient = _story(right=2, hours_old=SETTINGS.frontpage_max_age_hours * 100)
-    kept = fresh_pool([*fresh, ancient], now=NOW, settings=SETTINGS)
-    assert ancient.id in {s.id for s in kept}
+    old = _story(right=2, hours_old=SETTINGS.frontpage_max_age_hours * 5)
+    kept = fresh_pool([*fresh, old], now=NOW, settings=SETTINGS)
+    assert old.id in {s.id for s in kept}
+
+
+def test_a_scarce_story_leaves_the_page_after_the_outer_limit() -> None:
+    """Taken from production, 2026-12-10.
+
+    With no limit the page showed blind spots 38 to 52 days old and a debate of
+    74 days under that morning's date. Past `frontpage_scarce_max_age_days`
+    nothing reaches the page, whatever section it would have filled
+    (docs/decisions/0036).
+    """
+    from unbubble_core.frontpage import within_reach
+
+    limit_hours = SETTINGS.frontpage_scarce_max_age_days * 24.0
+    fresh = [_story(centre=3, hours_old=float(h + 1)) for h in range(SETTINGS.frontpage_min_pool)]
+    inside = _story(right=2, hours_old=limit_hours - 1.0)
+    outside = _story(right=2, hours_old=limit_hours + 1.0)
+
+    reachable = {s.id for s in within_reach([*fresh, inside, outside], now=NOW, settings=SETTINGS)}
+
+    assert inside.id in reachable
+    assert outside.id not in reachable
+
+
+def test_the_outer_limit_never_empties_the_page() -> None:
+    """An outage longer than the limit degrades to old news, not to no news."""
+    from unbubble_core.frontpage import within_reach
+
+    limit_hours = SETTINGS.frontpage_scarce_max_age_days * 24.0
+    stale = [_story(centre=3, hours_old=limit_hours + float(h + 1)) for h in range(40)]
+
+    reachable = within_reach(stale, now=NOW, settings=SETTINGS)
+
+    assert len(reachable) == SETTINGS.frontpage_min_pool
+    assert {s.id for s in reachable} == {s.id for s in stale[: SETTINGS.frontpage_min_pool]}
 
 
 def test_the_general_window_still_retires_an_ordinary_story() -> None:

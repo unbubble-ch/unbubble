@@ -93,6 +93,7 @@ export function methodologyFigures(
     resynthesisFirstDayHours: p?.synthesis.resynthesis_first_day_hours ?? dash,
     storyCap: fp?.story_cap ?? dash,
     maxAgeHours: fp ? Math.round(fp.max_age_hours) : dash,
+    scarceMaxAgeDays: fp ? Math.round(fp.scarce_max_age_days) : dash,
     halfLife: fp ? Math.round(fp.recency_half_life_hours) : dash,
     reachFull: fp?.reach_full_at ?? dash,
     leadMaxAgeHours: fp ? Math.round(fp.lead_max_age_hours) : dash,

@@ -892,6 +892,10 @@ export type FrontpageParameters = {
      */
     recency_half_life_hours: number;
     /**
+     * Scarce Max Age Days
+     */
+    scarce_max_age_days: number;
+    /**
      * Section Cap
      */
     section_cap: number;

@@ -58,6 +58,7 @@ from unbubble_core.frontpage import (
     spec_of,
     subject_blocks,
     unplaced,
+    within_reach,
 )
 from unbubble_core.schemas import StorySummary
 
@@ -107,8 +108,8 @@ def assemble(
 ) -> Assembled | None:
     """Select, rank and place every published story. None when there are none.
 
-    Every published story competes, whatever its age, so the summaries come
-    from `unbubble_api.corpus`, which keeps them between requests. They carry
+    The summaries come from `unbubble_api.corpus`, which keeps them between
+    requests and holds every story young enough to reach the page. They carry
     no headline: ranking reads coverage and dates, and the headline is fetched
     below for the stories that reached the page.
 
@@ -117,12 +118,15 @@ def assemble(
     """
     if tracked is None:
         tracked = tracked_newsrooms(db)
-    corpus = published_corpus(db, settings, tracked)
+    now = datetime.now(UTC)
+    corpus = published_corpus(db, settings, tracked, now)
     if not corpus:
         return None
     summaries = corpus.summaries
-
-    now = datetime.now(UTC)
+    # The outer age limit, before anything picks a story. `summaries` itself
+    # stays whole for the subject rows further down, which show a subject's
+    # earlier steps however old they are.
+    reachable = within_reach(summaries, now=now, settings=settings)
 
     # Every section renders every day (no more daily facet rotation,
     # frontpage.FACETS). The page budget follows from what actually renders.
@@ -132,10 +136,11 @@ def assemble(
         sum(min(cap, SECTION_CAPS.get(name, cap)) for name in active) + 1,  # +1 hero
     )
 
-    # Step zero: only stories young enough to compete. A hard window (72h,
-    # 7 days for blind-spot and single-voice stories) with a floor: a quiet day
-    # falls back to the newest stories rather than an empty page.
-    candidates = fresh_pool(summaries, now=now, settings=settings)
+    # Step zero: only stories young enough to compete. A hard window (72h;
+    # blind spots, single voices and debates are exempt up to the outer limit
+    # above) with a floor: a quiet day falls back to the newest stories rather
+    # than an empty page.
+    candidates = fresh_pool(reachable, now=now, settings=settings)
 
     # Step one: which stories reach the page at all. Balanced across left-only,
     # right-only, mixed and unrated coverage, and within each class ranked by
@@ -163,12 +168,13 @@ def assemble(
     # here the missing qualifiers join the pool, most relevant first, and
     # `enforce_floors` below makes sure distribution actually seats them.
     #
-    # The search widens in two rings: the fresh candidates first, then the
-    # whole corpus regardless of age. A blind spot does not stop being one
-    # after a week -- the sections feed on weekly cadences (the WOZ publishes
-    # on Thursdays), and an older one-sided story is a truer example of the
-    # heading than an empty column (same reasoning as the scarce window and
-    # `singleton_window_days`).
+    # The search widens in two rings: the fresh candidates first, then every
+    # story within reach. A blind spot does not stop being one after a week --
+    # the sections feed on weekly cadences (the WOZ publishes on Thursdays),
+    # and an older one-sided story is a truer example of the heading than an
+    # empty column. Past the outer limit the column is left short instead: a
+    # seven-week-old story under today's date is not an example of anything
+    # the reader can still act on (docs/decisions/0036).
     candidate_fits = {c.id: fits(c, now=now, settings=settings) for c in candidates}
     pooled = {summary.id for summary in pool}
 
@@ -179,7 +185,7 @@ def assemble(
 
     for section, floor in SECTION_FLOORS.items():
         have = sum(1 for summary in pool if section_fit(summary, section) > 0.0)
-        for ring in (candidates, summaries):
+        for ring in (candidates, reachable):
             if have >= floor:
                 break
             missing = sorted(
@@ -333,7 +339,7 @@ def assemble(
     # What was available before the symmetric cap, so an operator can tell "we
     # showed two left-only stories" from "two was all there was". Only the second
     # says whether to source another left-of-cut title.
-    available = balance_shortfall(summaries)
+    available = balance_shortfall(reachable)
     withheld = {
         name: available[name] - counts[name]
         for name in ("left_only", "right_only")

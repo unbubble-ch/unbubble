@@ -84,7 +84,9 @@ from unbubble_core.frontpage.selection import (
     balance_class,
     balance_shortfall,
     fresh_pool,
+    reach_cutoff,
     select,
+    within_reach,
 )
 from unbubble_core.frontpage.threads import (
     MAX_BLOCK_STORIES,
@@ -135,10 +137,12 @@ __all__ = [
     "loads",
     "prestige",
     "reach",
+    "reach_cutoff",
     "recency",
     "relevance",
     "select",
     "spec_of",
     "subject_blocks",
     "unplaced",
+    "within_reach",
 ]
