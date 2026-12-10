@@ -14,11 +14,12 @@ just passed in.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+import uuid
+from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import datetime, timedelta
 
 from unbubble_core.config import Settings
-from unbubble_core.frontpage.fit import blind_spot_fit
+from unbubble_core.frontpage.fit import blind_spot_fit, fits
 from unbubble_core.frontpage.scoring import daily_jitter, relevance
 from unbubble_core.ranking import RankableStory
 
@@ -26,6 +27,7 @@ __all__ = [
     "BALANCE_CLASSES",
     "balance_class",
     "balance_shortfall",
+    "floor_shortfall",
     "fresh_pool",
     "reach_cutoff",
     "select",
@@ -99,11 +101,9 @@ def _is_scarce(summary: RankableStory) -> bool:
     """Whether this story is one only the thin sections can show.
 
     A measured blind spot, a single voice nobody else carried, or a debate.
-    Asked in two places -- the freshness window and the freshness floor -- and
-    both are about protecting the same pools from a rule tuned for the daily
-    churn. A debate is dated by its first piece, which is up to two weeks old
-    by the time the third newsroom has spoken (docs/decisions/0012), so the
-    daily window would retire every debate on the day it formed.
+    Asked by the freshness floor, which may not swap one of these out for a
+    newer generic story: its row refills on a weekly cadence, and the story
+    was put on the page to fill it.
     """
     return bool(
         summary.kind == "debate"
@@ -156,11 +156,11 @@ def within_reach[S: RankableStory](
 ) -> list[S]:
     """The stories that may reach the page in any section at all.
 
-    The outer limit, `frontpage_scarce_max_age_days`. `fresh_pool` below lets a
-    blind spot, a single voice or a debate outlive the daily window; this is
-    how long it may. Everything that picks stories for the page picks from
-    here, the blind-spot floors included, so no path around the window can
-    reach further back than this (docs/decisions/0036).
+    The outer limit, `frontpage_scarce_max_age_days`. A blind spot, a single
+    voice or a debate may fill its row past the daily window
+    (`floor_shortfall`); this is how far past. Everything that picks stories
+    for the page picks from here, so no path around the window can reach
+    further back than this (docs/decisions/0036).
     """
     cutoff = reach_cutoff(now, settings)
     kept = [s for s in summaries if s.active_at is not None and s.active_at >= cutoff]
@@ -181,29 +181,85 @@ def fresh_pool[S: RankableStory](
     the page reads as abandoned -- which is exactly what it looked like when
     this was written.
 
-    The window does not apply to stories that feed the scarce sections -- a
-    measured blind spot, or a single voice nobody else carried. Those pools
-    refill on weekly cadences at best, and measurement showed the daily window
-    was what emptied them: a seven-day window left one single-voice and one
-    right-blind-spot candidate where the corpus held ~50 and ~45. A section
-    that cannot fill states something false by omission -- "the right is not
-    covering this" is worth reading for longer than the week it became true --
-    so scarcity beats recency here. How much longer is `within_reach`, which
-    the caller applies first.
+    It applies to every story. The scarce sections -- a blind spot, a single
+    voice, a debate -- do draw on older stories, because their pools refill on
+    weekly cadences at best, but through `floor_shortfall`, which seats an
+    older story in its own row when no newer one qualifies. Exempting them
+    here instead put them into the selection's round-robin, where a coverage
+    class with no news that week filled its whole turn from the archive: on
+    2026-12-10 the right-only class had nothing from the last three days and
+    took eight of 44 places with stories 13 to 69 days old, while 24
+    blind-spot stories from that week went unshown (docs/decisions/0037).
 
-    The general window still governs everything else, because the decay term
-    cannot retire anything on its own. It is measured from `active_at`, not
-    from first publication: a story three newsrooms are still writing about is
-    not old, and dating it by its founding article took the week's most-covered
-    stories off the page while they were growing (docs/decisions/0017).
+    Measured from `active_at`, not from first publication: a story three
+    newsrooms are still writing about is not old, and dating it by its founding
+    article took the week's most-covered stories off the page while they were
+    growing (docs/decisions/0017).
 
     If fewer than `frontpage_min_pool` stories survive, the newest stories fill
     the pool back up to that floor regardless of age: a pipeline outage or a
     quiet weekend degrades to slightly older news, never to an empty page.
     """
     general = settings.frontpage_max_age_hours
-    kept = [s for s in summaries if _is_scarce(s) or _age_hours(s, now) <= general]
+    kept = [s for s in summaries if _age_hours(s, now) <= general]
     return _filled_to_floor(kept, summaries, now=now, settings=settings)
+
+
+def floor_shortfall[S: RankableStory](
+    seatable: Sequence[S],
+    rings: Sequence[Sequence[S]],
+    *,
+    floors: Mapping[str, int],
+    taken: Collection[uuid.UUID],
+    now: datetime,
+    settings: Settings,
+) -> list[S]:
+    """The stories to add so that every floored section can reach its floor.
+
+    ``seatable`` is what the page can still place in a section; ``taken`` is
+    every story already on the page in any role, which is more: the lead and
+    the stories in a subject's row qualify for a section without filling it.
+    Counting those towards the floor left a blind-spot row empty with its
+    floor "met" by two stories that were both shown in a subject's row.
+
+    ``rings`` are searched in order and a later ring only when the earlier
+    ones leave the floor unmet, most relevant first within a ring. Called with
+    the fresh candidates and then everything within reach, that is the whole
+    rule for old stories: this week's blind spot before last month's, and
+    last month's rather than an empty row.
+
+    Nothing is offered on a zero fit. A section's heading is a claim, and a
+    floor is a reason to look harder for a true example, never to admit a
+    false one.
+    """
+    scores: dict[uuid.UUID, dict[str, float]] = {}
+
+    def fit(summary: S, section: str) -> float:
+        if summary.id not in scores:
+            scores[summary.id] = fits(summary, now=now, settings=settings)
+        return scores[summary.id].get(section, 0.0)
+
+    def by_relevance(summary: S) -> tuple[float, str]:
+        return (-relevance(summary, now=now, settings=settings), str(summary.id))
+
+    out: list[S] = []
+    offered = set(taken)
+    for section, floor in floors.items():
+        have = sum(1 for summary in seatable if fit(summary, section) > 0.0)
+        # A story offered for an earlier section may fill this one as well.
+        have += sum(1 for summary in out if fit(summary, section) > 0.0)
+        for ring in rings:
+            if have >= floor:
+                break
+            missing = sorted(
+                (s for s in ring if s.id not in offered and fit(s, section) > 0.0),
+                key=by_relevance,
+            )
+            for extra in missing[: floor - have]:
+                out.append(extra)
+                offered.add(extra.id)
+                have += 1
+    return out
 
 
 def _lean_allowed(taken: Mapping[str, int], name: str, ratio: float) -> bool:

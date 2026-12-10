@@ -72,7 +72,8 @@ def active_at(
     the story only reads as live again once as many newsrooms return as it
     took to publish it. Fewer newsrooms than that in total -- a single voice, a
     two-sided debate -- and the story is dated by its first publication, as
-    before; those have their own windows (`fresh_pool`).
+    before; those reach the page through their sections' floors
+    (`selection.floor_shortfall`).
 
     Never earlier than first publication: an article dated before the story
     existed (a back-issue that joined late) cannot make it older than it is.

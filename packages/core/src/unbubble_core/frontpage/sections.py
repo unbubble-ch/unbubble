@@ -115,10 +115,16 @@ class SectionSpec:
     #: front page working against the cross-language differentiator
     #: (docs/product.md 1.1, 1.4).
     facet: bool = False
-    #: Stories each side is guaranteed whenever that many qualify anywhere on
-    #: the page (owner, 2026-09-02). A floor, not a quota: a zero fit stays a
-    #: hard exclusion, so a corpus without two qualifying stories leaves the
-    #: floor unmet rather than the heading false.
+    #: Stories the section is guaranteed whenever that many qualify within
+    #: reach (owner, 2026-09-02, for the blind spots). A floor, not a quota: a
+    #: zero fit stays a hard exclusion, so a corpus without two qualifying
+    #: stories leaves the floor unmet rather than the heading false.
+    #:
+    #: The floor is also the only way a story older than the daily window
+    #: reaches the page (`selection.floor_shortfall`, docs/decisions/0037), so
+    #: every section whose pool refills more slowly than daily has one: the
+    #: blind spots, the single voices, and the debates, which are dated by
+    #: their first piece and up to two weeks old the day they form.
     floor: int = 0
     #: Horizontal rows scroll with arrows; the vertical ones paginate. Editorial
     #: rather than technical -- a blind-spot row is meant to be scanned, the
@@ -158,8 +164,8 @@ SECTION_SPECS: tuple[SectionSpec, ...] = (
         layout="list",
         rated_claim=True,
     ),
-    SectionSpec(Section.UNIQUE_PERSPECTIVE, cap=4, block=Block.VOICES),
-    SectionSpec(Section.OPINIONS, cap=4, block=Block.OPINIONS),
+    SectionSpec(Section.UNIQUE_PERSPECTIVE, cap=4, block=Block.VOICES, floor=2),
+    SectionSpec(Section.OPINIONS, cap=4, block=Block.OPINIONS, floor=2),
     SectionSpec(Section.ALL_THREE_LANGUAGES, cap=3, block=Block.LANGUAGES, facet=True),
     SectionSpec(Section.REGION_DE, cap=2, block=Block.LANGUAGES, facet=True, lifted=False),
     SectionSpec(Section.REGION_FR, cap=2, block=Block.LANGUAGES, facet=True, lifted=False),

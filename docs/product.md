@@ -212,6 +212,8 @@ Layout: hero (most relevant **and at most 24 hours old**, because prestige and b
 
 **Since 2026-12-10 the scarce sections age out after 30 days** ([decision 0036](decisions/0036-scarce-stories-age-out.md)). Exempt from the 72-hour window as before, but not for ever: three months on, "no age limit" had put blind spots of 38 to 52 days and a debate of 74 days on the page.
 
+**The exemption itself is replaced by floors** ([decision 0037](decisions/0037-old-stories-enter-through-floors.md)): the 72-hour window applies to every story, and a blind-spot, single-voice or debate row short of its floor is topped up, this week's candidates first. Exempt stories had been taking whole turns in the selection: a class with no news that week filled eight places from the archive.
+
 **Where the fög scale is cut is unbubble's decision, not the study's**, and it is stated on the methodology page. At ±15 the eight measured titles fall out as one left (WOZ −80), five centre (blick.ch −12 … SRF 0) and two right (nzz.ch +20, Weltwoche +56). Two consequences follow and both are recorded in tests:
 
 - **Only one tracked title is left of the cut**, so no left-only story can exist under the two-rated rule and the section showing them stays honestly empty until a second is tracked.

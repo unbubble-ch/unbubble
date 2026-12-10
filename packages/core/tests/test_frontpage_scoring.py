@@ -445,28 +445,123 @@ def test_the_daily_seed_changes_the_page_between_days() -> None:
     assert {s.id for s in today} != {s.id for s in tomorrow}
 
 
-def test_fresh_pool_drops_the_old_and_keeps_the_scarce() -> None:
+def test_fresh_pool_drops_the_old_whatever_section_they_would_fill() -> None:
+    """Taken from production, 2026-12-10.
+
+    Old blind spots used to pass the window, which put them into the
+    round-robin. The right-only class had no story from the last three days
+    and filled its whole turn from the archive: eight of 44 places, 13 to 69
+    days old, three of them seated in the regional rows. An old story reaches
+    the page through `floor_shortfall` or not at all (docs/decisions/0037).
+    """
     from unbubble_core.frontpage import fresh_pool
 
     fresh = [_story(centre=3, hours_old=float(h + 1)) for h in range(SETTINGS.frontpage_min_pool)]
     stale = _story(centre=3, hours_old=200.0)
     old_blind_spot = _story(right=2, hours_old=100.0)
-    kept = fresh_pool([*fresh, stale, old_blind_spot], now=NOW, settings=SETTINGS)
-    ids = {s.id for s in kept}
-    assert stale.id not in ids
-    assert old_blind_spot.id in ids
-    assert all(s.id in ids for s in fresh)
+    old_voice = _story(unrated=1, hours_old=120.0).model_copy(update={"unique_perspective": True})
+    old_debate = _story(left=1, right=1, centre=1, hours_old=240.0).model_copy(
+        update={"kind": "debate"}
+    )
+    kept = fresh_pool(
+        [*fresh, stale, old_blind_spot, old_voice, old_debate], now=NOW, settings=SETTINGS
+    )
+    assert {s.id for s in kept} == {s.id for s in fresh}
 
 
-def test_fresh_pool_keeps_an_old_single_voice() -> None:
-    """A WOZ essay from five days ago is still the only voice on its subject;
-    the scarce window is what keeps the voices section alive between Thursdays."""
-    from unbubble_core.frontpage import fresh_pool
+def test_a_floor_takes_this_week_s_blind_spot_before_an_older_one() -> None:
+    """The newer example of a heading is the better one, when there is one."""
+    from unbubble_core.frontpage import floor_shortfall
 
+    fresh = _story(right=2, centre=1, hours_old=20.0)
+    old = _story(right=2, hours_old=400.0)
+
+    extras = floor_shortfall(
+        [],
+        ([fresh], [fresh, old]),
+        floors={"for_the_left": 1},
+        taken=set(),
+        now=NOW,
+        settings=SETTINGS,
+    )
+
+    assert [s.id for s in extras] == [fresh.id]
+
+
+def test_a_floor_falls_back_to_an_older_story_rather_than_an_empty_row() -> None:
+    """A WOZ essay from five days ago is still the only voice on its subject,
+    and a blind spot does not stop being one after a week. What keeps the
+    scarce rows alive between Thursdays is the second ring."""
+    from unbubble_core.frontpage import floor_shortfall
+
+    fresh = _story(right=2, centre=1, hours_old=20.0)
+    old = _story(right=2, hours_old=400.0)
     voice = _story(unrated=1, hours_old=120.0).model_copy(update={"unique_perspective": True})
-    fresh = [_story(centre=3, hours_old=float(h + 1)) for h in range(SETTINGS.frontpage_min_pool)]
-    kept = fresh_pool([*fresh, voice], now=NOW, settings=SETTINGS)
-    assert voice.id in {s.id for s in kept}
+    debate = _story(left=1, right=1, centre=1, hours_old=240.0).model_copy(
+        update={"kind": "debate"}
+    )
+    within_reach = [fresh, old, voice, debate]
+
+    extras = floor_shortfall(
+        [],
+        ([fresh], within_reach),
+        floors={"for_the_left": 2, "unique_perspective": 1, "opinions": 1},
+        taken=set(),
+        now=NOW,
+        settings=SETTINGS,
+    )
+
+    assert [s.id for s in extras] == [fresh.id, old.id, voice.id, debate.id]
+
+
+def test_a_floor_counts_only_what_can_still_be_seated() -> None:
+    """Taken from the production copy, 2026-12-10.
+
+    Two stories on the page qualified for «the left is not covering this», so
+    the floor of two read as met. Both were shown in a subject's row, which
+    takes them out of the sections, and the blind-spot row rendered empty
+    while 22 more candidates from that week waited.
+    """
+    from unbubble_core.frontpage import floor_shortfall
+
+    in_subject_row = [_story(right=2, centre=1, hours_old=10.0) for _ in range(2)]
+    waiting = [_story(right=2, centre=1, hours_old=30.0) for _ in range(3)]
+
+    extras = floor_shortfall(
+        [],
+        ([*in_subject_row, *waiting],),
+        floors={"for_the_left": 2},
+        taken={s.id for s in in_subject_row},
+        now=NOW,
+        settings=SETTINGS,
+    )
+
+    assert len(extras) == 2
+    assert {s.id for s in extras} <= {s.id for s in waiting}
+
+
+def test_a_met_floor_adds_nothing_and_a_floor_never_admits_a_false_example() -> None:
+    from unbubble_core.frontpage import floor_shortfall
+
+    seated = [_story(right=2, centre=1, hours_old=10.0) for _ in range(2)]
+    not_a_blind_spot = _story(left=1, right=2, centre=1, hours_old=5.0)
+
+    assert not floor_shortfall(
+        seated,
+        ([*seated, not_a_blind_spot],),
+        floors={"for_the_left": 2},
+        taken={s.id for s in seated},
+        now=NOW,
+        settings=SETTINGS,
+    )
+    assert not floor_shortfall(
+        [],
+        ([not_a_blind_spot],),
+        floors={"for_the_left": 2},
+        taken=set(),
+        now=NOW,
+        settings=SETTINGS,
+    )
 
 
 def test_fresh_pool_falls_back_to_the_newest_rather_than_empty() -> None:
@@ -479,23 +574,6 @@ def test_fresh_pool_falls_back_to_the_newest_rather_than_empty() -> None:
     assert len(kept) == SETTINGS.frontpage_min_pool
     ages = [(NOW - s.first_published_at).total_seconds() for s in kept if s.first_published_at]
     assert ages == sorted(ages)
-
-
-def test_the_daily_window_does_not_retire_a_scarce_story() -> None:
-    """The 72-hour window is not what the scarce sections are held to.
-
-    Measured 2026-09-10: a seven-day window left one single-voice and one
-    right-blind-spot candidate where the corpus held ~50 and ~45, and the
-    sections rendered empty. A heading that says "the right is not covering
-    this" is worth reading for longer than the week it became true (owner's
-    decision). For how long is `within_reach`, below.
-    """
-    from unbubble_core.frontpage import fresh_pool
-
-    fresh = [_story(centre=3, hours_old=float(h + 1)) for h in range(SETTINGS.frontpage_min_pool)]
-    old = _story(right=2, hours_old=SETTINGS.frontpage_max_age_hours * 5)
-    kept = fresh_pool([*fresh, old], now=NOW, settings=SETTINGS)
-    assert old.id in {s.id for s in kept}
 
 
 def test_a_scarce_story_leaves_the_page_after_the_outer_limit() -> None:
@@ -594,24 +672,6 @@ def test_a_debate_has_one_home_and_the_catch_all() -> None:
 
     event = _story(left=1, right=1, centre=1)
     assert fits(event, now=NOW, settings=SETTINGS)["opinions"] == 0.0
-
-
-def test_fresh_pool_keeps_a_debate_dated_by_its_first_piece() -> None:
-    """A debate's first piece is up to two weeks old when the third newsroom
-    speaks; the daily window would retire it on the day it formed."""
-    from unbubble_core.frontpage import fresh_pool
-
-    fresh = [_story(centre=3, hours_old=float(h + 1)) for h in range(SETTINGS.frontpage_min_pool)]
-    debate = _story(left=1, right=1, centre=1, hours_old=240.0).model_copy(
-        update={"kind": "debate"}
-    )
-    stale_event = _story(left=1, right=1, centre=1, hours_old=240.0)
-    kept = {s.id for s in fresh_pool([*fresh, debate, stale_event], now=NOW, settings=SETTINGS)}
-    assert debate.id in kept
-    assert stale_event.id not in kept
-
-
-# -- active_at -------------------------------------------------------------
 
 
 def _members(*hours_and_newsrooms: tuple[float, uuid.UUID]) -> list[tuple[datetime, uuid.UUID]]:

@@ -877,11 +877,12 @@ class Settings(BaseSettings):
     #: `story_gate_min_newsrooms` newsrooms have been writing about the story,
     #: not from its first publication (docs/decisions/0017).
     frontpage_max_age_hours: float = 72.0
-    #: How old a story the 72-hour window exempts may be: a measured blind spot,
-    #: a single voice, a debate. They keep their places past the window because
-    #: their pools refill on weekly cadences at best, but not for ever: with no
-    #: limit the page showed blind spots 38 to 52 days old and a debate of 74
-    #: days beside that morning's news (2026-12-10, 3,290 published stories).
+    #: How old a story may be and still fill a scarce row: a measured blind
+    #: spot, a single voice, a debate. Those rows may reach past the 72-hour
+    #: window because their pools refill on weekly cadences at best, but not
+    #: for ever: with no limit the page showed blind spots 38 to 52 days old and
+    #: a debate of 74 days beside that morning's news (2026-12-10, 3,290
+    #: published stories).
     #: Thirty days because a debate is dated by its first piece and is up to two
     #: weeks old when its third newsroom speaks, so a fortnight would retire
     #: most debates the day they form. Measured from `active_at`, like the
