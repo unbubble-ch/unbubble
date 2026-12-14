@@ -48,6 +48,8 @@
 		rewrite * {$ILLUSTRATIONS_S3_PUBLIC_PREFIX}{uri}
 		reverse_proxy {$ILLUSTRATIONS_S3_ENDPOINT:https://s3.pub2.infomaniak.cloud} {
 			header_up Host {upstream_hostport}
+			header_up -Authorization
+			header_up -Cookie
 			header_down Cache-Control "public, max-age=31536000, immutable"
 		}
 	}
