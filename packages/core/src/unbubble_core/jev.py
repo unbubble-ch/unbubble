@@ -141,6 +141,29 @@ def same_occurrence(a: str, b: str) -> dict[str, Any]:
     return question("same_occurrence", a=a, b=b)
 
 
+def _retry_delay(response: httpx.Response, attempt: int) -> float:
+    """Seconds to wait before retrying a transient error.
+
+    OVHcloud's Kong gateway enforces a per-minute cap (400 req/min on
+    ``clef-flash``) and advertises the reset window via ``ratelimit-reset``
+    (or ``Retry-After``). Sleeping only 1/2/4 s fails inside the same minute
+    window on a cold pair-score cache; honouring the header lets the run
+    cross the window boundary cleanly.
+    """
+    if response.status_code == 429:
+        for header in ("retry-after", "ratelimit-reset"):
+            raw = response.headers.get(header)
+            if raw is not None:
+                try:
+                    wait = float(raw)
+                except ValueError:
+                    continue
+                if wait > 0:
+                    return min(wait, 65.0) + 0.5
+        return float(min(60, 5 * (2**attempt)))
+    return float(2**attempt)
+
+
 def _decision_url(api_base: str) -> str:
     """Resolve the POST endpoint for a System One / Jev decision API.
 
@@ -200,8 +223,14 @@ class JevClient:
                 time.sleep(2**attempt)
                 continue
             if response.status_code in _TRANSIENT and attempt < attempts - 1:
-                log.warning("jev.transient_error", status=response.status_code, attempt=attempt + 1)
-                time.sleep(2**attempt)
+                delay = _retry_delay(response, attempt)
+                log.warning(
+                    "jev.transient_error",
+                    status=response.status_code,
+                    attempt=attempt + 1,
+                    wait_seconds=round(delay, 1),
+                )
+                time.sleep(delay)
                 continue
             if response.status_code != 200:
                 raise JevError(f"{url}: {response.status_code} {response.text[:300]}")

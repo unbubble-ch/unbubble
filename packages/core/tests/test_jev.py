@@ -186,3 +186,27 @@ def test_ovh_systemone_posts_directly_without_openrouter_provider_and_prices_tok
     assert seen[0][1]["model"] == "clef-flash"
     assert answer.noul("q") == pytest.approx(0.72)
     assert answer.result.cost_usd == pytest.approx(500 * 0.04 / 1_000_000)
+
+
+def test_rate_limit_honours_ovh_ratelimit_reset_header(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    client = JevClient(_settings(reranker_rate_limit_retries=2))
+    slept: list[float] = []
+    calls = 0
+
+    def fake_post(url: str, json: dict[str, Any], headers: dict[str, str]) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return httpx.Response(
+                429,
+                headers={"ratelimit-reset": "23"},
+                json={"message": "API rate limit exceeded"},
+            )
+        return _answer(json["questions"])
+
+    monkeypatch.setattr(client._http, "post", fake_post)
+    monkeypatch.setattr("unbubble_core.jev.time.sleep", slept.append)
+
+    answer = client.ask("state", {"q": {"type": "noul", "instructions": "?", "criteria": {}}})
+    assert answer.noul("q") == pytest.approx(0.7)
+    assert slept == [pytest.approx(23.5)]
