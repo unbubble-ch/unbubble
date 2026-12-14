@@ -205,14 +205,12 @@ class LlmClient:
             kwargs["top_p"] = settings.llm_top_p
         if is_openrouter(settings.llm_api_base):
             extra_body.update(_openrouter_body(settings))
-        elif is_scaleway(settings.llm_api_base):
-            # Scaleway exposes DeepSeek's reasoning control as the standard
-            # top-level `reasoning_effort` field. Sending Qwen's
-            # `chat_template_kwargs.enable_thinking` here is ignored: the
-            # canary's entire 64-token budget was consumed by hidden reasoning
-            # and the provider returned an empty content field. `extra_body`
-            # keeps the field at the HTTP top level while avoiding LiteLLM
-            # compatibility differences between versions.
+        elif is_scaleway(settings.llm_api_base) or is_mistral(settings.llm_api_base):
+            # Scaleway and Mistral expose reasoning control as the standard
+            # top-level `reasoning_effort` field; Mistral rejects Qwen's
+            # `chat_template_kwargs.enable_thinking` with 400 extra_forbidden.
+            # `extra_body` keeps the field at the HTTP top level while avoiding
+            # LiteLLM compatibility differences between versions.
             extra_body["reasoning_effort"] = (
                 "none"
                 if settings.llm_disable_thinking or settings.llm_reasoning == "off"
@@ -533,6 +531,10 @@ def is_scaleway(api_base: str) -> bool:
 
 def is_deepseek(api_base: str) -> bool:
     return "api.deepseek.com" in api_base.lower()
+
+
+def is_mistral(api_base: str) -> bool:
+    return "api.mistral.ai" in api_base.lower()
 
 
 def _response_cost(

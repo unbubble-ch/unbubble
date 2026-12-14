@@ -390,6 +390,16 @@ def test_official_deepseek_disables_thinking_with_its_native_switch(
     assert "chat_template_kwargs" not in body
 
 
+def test_mistral_uses_reasoning_effort_and_omits_chat_template_kwargs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("UNBUBBLE_LLM_API_BASE", "https://api.mistral.ai/v1")
+    monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "deepseek-v4-1-flash-1017")
+    body = client_mod.LlmClient(_settings())._completion_kwargs()["extra_body"]
+    assert body["reasoning_effort"] == "none"
+    assert "chat_template_kwargs" not in body
+
+
 def test_auto_profile_follows_the_model_name(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("UNBUBBLE_MODEL_SYNTHESIS", "Qwen/Qwen3.5-122B-A10B-FP8")
     assert client_mod.sampling_profile(_settings()) == "qwen"
