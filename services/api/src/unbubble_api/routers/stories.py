@@ -9,8 +9,10 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
+from sqlalchemy.orm import Session
 
+from unbubble_api.archive import day_of
 from unbubble_api.coverage import tracked_newsrooms
 from unbubble_api.deps import AppSettings, CurrentLanguage, DbSession
 from unbubble_api.errors import NOT_FOUND, not_found
@@ -30,6 +32,7 @@ from unbubble_api.queries import (
     release_loads,
     released_sources,
 )
+from unbubble_core.config import Settings
 from unbubble_core.enums import Language
 from unbubble_core.follow_ups import related_stories, reported_at
 from unbubble_core.models import Story, StoryRelease
@@ -67,25 +70,35 @@ def list_stories(
         stmt = stmt.where(StoryRelease.topic_tags.contains([tag]))
 
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-    stories = list(
-        db.scalars(
-            stmt.options(*release_loads())
-            .order_by(Story.first_published_at.desc().nullslast())
-            .limit(limit)
-            .offset(offset)
-        )
-    )
-    headlines = published_headlines(db, [story.id for story in stories], language)
-    tracked = tracked_newsrooms(db)
     return Page[StoryCard](
-        items=[
-            story_card(story_summary(story, headlines.get(story.id), language, settings, tracked))
-            for story in stories
-        ],
+        items=story_cards(
+            db,
+            stmt.order_by(Story.first_published_at.desc().nullslast()).limit(limit).offset(offset),
+            language,
+            settings,
+        ),
         total=total,
         limit=limit,
         offset=offset,
     )
+
+
+def story_cards(
+    db: Session, stmt: Select[Story], language: Language, settings: Settings
+) -> list[StoryCard]:
+    """The cards for the stories ``stmt`` selects, in its order.
+
+    Every list of cards is built here, the feed and the archive alike, so a
+    story's card reads the same wherever it is listed: one headline lookup for
+    the whole list, and the same summary the story page extends.
+    """
+    stories = list(db.scalars(stmt.options(*release_loads())))
+    headlines = published_headlines(db, [story.id for story in stories], language)
+    tracked = tracked_newsrooms(db)
+    return [
+        story_card(story_summary(story, headlines.get(story.id), language, settings, tracked))
+        for story in stories
+    ]
 
 
 @router.get("/{slug}", summary="Story detail", responses=NOT_FOUND)
@@ -136,6 +149,7 @@ def get_story(
             for link in sorted(commentary, key=lambda link: -(link.topic_similarity or 0.0))
         ],
         **related_fields(db, story.id, language),
+        archive_date=day_of(story.first_published_at) if story.first_published_at else None,
     )
 
 

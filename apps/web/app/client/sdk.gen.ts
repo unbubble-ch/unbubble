@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetAiReportData, GetAiReportErrors, GetAiReportResponses, GetBalanceReportData, GetBalanceReportErrors, GetBalanceReportResponses, GetEmbeddingMapData, GetEmbeddingMapResponses, GetFrontPageData, GetFrontPageErrors, GetFrontPageResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetMethodologyReportData, GetMethodologyReportErrors, GetMethodologyReportResponses, GetOutletData, GetOutletErrors, GetOutletResponses, GetOutletStatisticsData, GetOutletStatisticsErrors, GetOutletStatisticsResponses, GetPairRelationshipsData, GetPairRelationshipsResponses, GetPublisherData, GetPublisherErrors, GetPublisherResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetStatisticsData, GetStatisticsResponses, GetStoryData, GetStoryErrors, GetStoryResponses, ListOutletsData, ListOutletsResponses, ListPublishersData, ListPublishersResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses } from './types.gen';
+import type { GetAiReportData, GetAiReportErrors, GetAiReportResponses, GetArchiveDayData, GetArchiveDayErrors, GetArchiveDayResponses, GetBalanceReportData, GetBalanceReportErrors, GetBalanceReportResponses, GetEmbeddingMapData, GetEmbeddingMapResponses, GetFrontPageData, GetFrontPageErrors, GetFrontPageResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetMethodologyReportData, GetMethodologyReportErrors, GetMethodologyReportResponses, GetOutletData, GetOutletErrors, GetOutletResponses, GetOutletStatisticsData, GetOutletStatisticsErrors, GetOutletStatisticsResponses, GetPairRelationshipsData, GetPairRelationshipsResponses, GetPublisherData, GetPublisherErrors, GetPublisherResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetStatisticsData, GetStatisticsResponses, GetStoryData, GetStoryErrors, GetStoryResponses, ListArchiveDaysData, ListArchiveDaysErrors, ListArchiveDaysResponses, ListOutletsData, ListOutletsResponses, ListPublishersData, ListPublishersResponses, ListSitemapStoriesData, ListSitemapStoriesErrors, ListSitemapStoriesResponses, ListStoriesData, ListStoriesErrors, ListStoriesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -37,6 +37,31 @@ export const getReadiness = <ThrowOnError extends boolean = false>(options?: Opt
  * How unbubble uses language models
  */
 export const getAiReport = <ThrowOnError extends boolean = false>(options?: Options<GetAiReportData, ThrowOnError>): RequestResult<GetAiReportResponses, GetAiReportErrors, ThrowOnError> => (options?.client ?? client).get<GetAiReportResponses, GetAiReportErrors, ThrowOnError>({ url: '/v1/ai', ...options });
+
+/**
+ * Days with stories
+ *
+ * Every Swiss calendar day with at least one published story, newest first.
+ *
+ * One row per day and no pagination: the list grows by one row a day, 81
+ * rows on the corpus of 2026-12-14. ``year`` restricts it to one year, and
+ * ``month`` together with ``year`` to one month. ``last_activity_at`` is the
+ * day page's ``lastmod``.
+ */
+export const listArchiveDays = <ThrowOnError extends boolean = false>(options?: Options<ListArchiveDaysData, ThrowOnError>): RequestResult<ListArchiveDaysResponses, ListArchiveDaysErrors, ThrowOnError> => (options?.client ?? client).get<ListArchiveDaysResponses, ListArchiveDaysErrors, ThrowOnError>({ url: '/v1/archive/days', ...options });
+
+/**
+ * Stories of one day
+ *
+ * Every published story first published on one Swiss calendar day, as cards.
+ *
+ * In the order the stories began, so the day reads top to bottom as it
+ * happened, and not capped: the busiest day on the corpus of 2026-12-14 held
+ * 69 stories, a 58 KB response built in about 0.33 s. A day without stories
+ * is a 404 rather than an empty page, so no address in the archive answers
+ * with nothing on it. ``previous_date`` and ``next_date`` skip empty days.
+ */
+export const getArchiveDay = <ThrowOnError extends boolean = false>(options: Options<GetArchiveDayData, ThrowOnError>): RequestResult<GetArchiveDayResponses, GetArchiveDayErrors, ThrowOnError> => (options.client ?? client).get<GetArchiveDayResponses, GetArchiveDayErrors, ThrowOnError>({ url: '/v1/archive/days/{date}', ...options });
 
 /**
  * Front page
@@ -105,6 +130,18 @@ export const listPublishers = <ThrowOnError extends boolean = false>(options?: O
  * Publisher profile
  */
 export const getPublisher = <ThrowOnError extends boolean = false>(options: Options<GetPublisherData, ThrowOnError>): RequestResult<GetPublisherResponses, GetPublisherErrors, ThrowOnError> => (options.client ?? client).get<GetPublisherResponses, GetPublisherErrors, ThrowOnError>({ url: '/v1/publishers/{slug}', ...options });
+
+/**
+ * Story addresses of one month
+ *
+ * Every published story first published in one Swiss calendar month.
+ *
+ * Ordered by first publication. ``lastmod`` is ``last_activity_at``, falling
+ * back to ``first_published_at``. A month without stories is an empty list
+ * rather than a 404: which months exist is `/v1/archive/days`, and a sitemap
+ * index built from it never asks for one that does not.
+ */
+export const listSitemapStories = <ThrowOnError extends boolean = false>(options: Options<ListSitemapStoriesData, ThrowOnError>): RequestResult<ListSitemapStoriesResponses, ListSitemapStoriesErrors, ThrowOnError> => (options.client ?? client).get<ListSitemapStoriesResponses, ListSitemapStoriesErrors, ThrowOnError>({ url: '/v1/sitemap/stories', ...options });
 
 /**
  * Reader statistics for the whole site

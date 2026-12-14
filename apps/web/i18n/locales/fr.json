@@ -12,7 +12,8 @@
     "language": "Langue",
     "balance": "Équilibre",
     "ai": "IA",
-    "statistics": "Statistiques"
+    "statistics": "Statistiques",
+    "archive": "Archives"
   },
   "feed": {
     "title": "Sujets du moment"
@@ -94,7 +95,8 @@
     "positionAmong": "Position politique parmi les {n} rédactions que nous suivons",
     "cutNote": "Les limites à ±{cut} sont fixées par unbubble, pas par l'étude.",
     "ghostsNote": "Traits gris : les autres titres mesurés par le fög. Les signes creux sont des classements d'unbubble sans valeur : un chevron à la limite ±15 signifie « au-delà de cette ligne, jusqu'où n'est pas mesuré », un cercle à zéro « centre ». Les chiffres sous l'axe comptent les deux par côté.",
-    "noQualityHint": "Aucune mesure de qualité n'existe pour ce titre (MQR, annuaire fög). Nous n'inventons pas de valeur."
+    "noQualityHint": "Aucune mesure de qualité n'existe pour ce titre (MQR, annuaire fög). Nous n'inventons pas de valeur.",
+    "metaDescription": "{name}, {region}. Propriétaire : {owner}. Qui se trouve derrière ce titre et ce que les études mesurent à son sujet, chaque fois avec la source."
   },
   "methodology": {
     "mapCredit": {
@@ -1095,5 +1097,27 @@
     "howCount": "Nous comptons de manière anonyme, sans cookies et sans comptes. Une personne est un navigateur au cours d'un mois civil; qui revient le mois suivant compte à nouveau.",
     "howWithheld": "Nous ne montrons pas les valeurs inférieures à {min}, pour que personne ne soit identifiable. Il est alors écrit «{withheld}». Parfois, nous masquons aussi un second nombre, sans quoi le premier pourrait être calculé.",
     "periodSince": "Depuis le début du comptage (du {start} au {end}), mis à jour chaque jour."
+  },
+  "archive": {
+    "title": "Archives",
+    "heading": "Tous les sujets, jour après jour",
+    "lede": "{n} sujet depuis le {first}. Il est classé au jour où une première rédaction en a parlé. | {n} sujets depuis le {first}. Chacun est classé au jour où une première rédaction en a parlé.",
+    "metaDescription": "{n} sujet depuis le {first}, avec les rédactions suisses qui en ont parlé. | Les {n} sujets depuis le {first}, jour après jour. Pour chacun, les rédactions suisses qui en ont parlé.",
+    "monthTitle": "Archives : {month}",
+    "monthDescription": "{count} en {month}, avec les rédactions suisses qui en ont parlé. | {count} en {month}. Pour chacun, les rédactions suisses qui en ont parlé.",
+    "dayTitle": "Archives : {date}",
+    "dayDescription": "{n} sujet du {date}, avec les rédactions suisses qui en ont parlé. | {n} sujets du {date}, dans l'ordre où ils sont apparus. Pour chacun, les rédactions suisses qui en ont parlé.",
+    "onDays": "sur {n} jour | sur {n} jours",
+    "dayLede": "{n} sujet. | {n} sujets. Dans l'ordre où une première rédaction en a parlé.",
+    "days": "Les jours",
+    "calendar": "Calendrier de {month}",
+    "dayLink": "{date}, {count}",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "previousDay": "Jour précédent",
+    "nextDay": "Jour suivant",
+    "path": "Chemin dans les archives",
+    "older": "Les sujets plus anciens dans les archives",
+    "storyDay": "Archives"
   }
 }

@@ -393,16 +393,25 @@ proprietary-licensed dependency at the cache layer.
 
 **Work**
 
-1. **Sitemaps.** There are none: `/sitemap.xml` is a 404. Hundreds of trilingual
+1. ~~**Sitemaps.** There are none: `/sitemap.xml` is a 404. Hundreds of trilingual
    story pages exist and nothing tells a crawler they do. A sitemap index plus
    per-language sitemaps with `<xhtml:link rel="alternate" hreflang>` between the
    three versions of each story, and `lastmod` from `story.last_activity_at` so a
    story that gained a newsroom gets recrawled. This is the single largest gap
-   in the whole plan relative to its cost.
-2. **`robots.txt`.** Also a 404. We hold publishers to theirs and require
+   in the whole plan relative to its cost.~~ **DONE**: `/sitemap.xml` is an
+   index of `/sitemap-pages.xml` (static pages, outlets, publishers, archive)
+   and one `/sitemap-stories-YYYY-MM.xml` per Swiss calendar month, all at the
+   root because a sitemap may list only URLs below its own directory, each URL in
+   all three locales with its hreflang set. Split by month rather than by
+   language, because each `<url>` already carries its three alternates; on
+   2026-12-14 the four month files held all 3,290 dated stories, the largest
+   month 1,473 of them in 3.1 MB. An unreadable API is a 503, never a partial
+   list. Why each choice: `apps/web/server/utils/sitemap.ts`.
+2. ~~**`robots.txt`.** Also a 404. We hold publishers to theirs and require
    `UnbubbleBot` to honour it as a licence condition (`legal.md` 2.1); serving
    none ourselves is a poor look on a transparency page. Point it at the sitemap
-   index.
+   index.~~ **DONE**: served, everything allowed but the Nuxt payload files,
+   and its `Sitemap:` line names the index.
 3. **Structured data.** No JSON-LD anywhere today. A story page is unusual and
    the markup should say so honestly: it is not a `NewsArticle` we wrote, it is a
    page *about* coverage. `CollectionPage` carrying the synthesis, with each

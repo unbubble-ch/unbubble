@@ -25,7 +25,7 @@ import type { AiReport, PromptFile } from '~/client'
 const { t, tm, rt, locale } = useI18n()
 const localePath = useLocalePath()
 
-const { data: report } = useQuery(() => transportIndependentQuery(getAiReportQuery()))
+const { data: report, error, refresh } = useQuery(() => transportIndependentQuery(getAiReportQuery()))
 
 const dateFormatter = computed(() =>
   swissDateFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' })
@@ -214,13 +214,16 @@ const reviewSentence = computed(() =>
  * language model no longer decides which articles belong together, and the
  * opening sentence says so. Read off the model list, which comes from Settings.
  */
-const subtitle = computed(() =>
-  t(report.value?.models?.some(m => m.job === 'decisions') ? 'ai.subtitleDecisions' : 'ai.subtitle')
-)
+function subtitleFor(value: AiReport | null | undefined): string {
+  return t(value?.models?.some(m => m.job === 'decisions') ? 'ai.subtitleDecisions' : 'ai.subtitle')
+}
+const subtitle = computed(() => subtitleFor(report.value))
 
-useSeoMeta({
-  title: () => t('ai.title'),
-  description: () => subtitle.value
+// The description depends on the report, so it is written once the report
+// has settled, never read from it in a getter (`usePageHead` says why).
+usePageHead({ data: report, error, refresh }, (value) => {
+  const description = subtitleFor(value)
+  return { seo: { title: t('ai.title'), description, ogTitle: t('ai.title'), ogDescription: description } }
 })
 </script>
 

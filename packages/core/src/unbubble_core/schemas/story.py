@@ -7,7 +7,7 @@ article full text. That is the point (docs/legal.md 2.2).
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import Field
 
@@ -439,3 +439,8 @@ class StoryDetail(StorySummary):
     #: Later stories that are new steps of this one, oldest first, at most
     #: three (`unbubble_core.follow_ups.MAX_FOLLOW_UPS`), the newest kept.
     followed_by: list[RelatedStory] = []
+    #: The Swiss calendar day the archive files this story under, so the page
+    #: can link to it without deciding the day a second time
+    #: (`unbubble_api.archive.day_of`). Absent for a story without a date,
+    #: which the archive lists under no day.
+    archive_date: date | None = None

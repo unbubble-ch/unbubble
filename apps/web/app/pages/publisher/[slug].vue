@@ -27,9 +27,9 @@ const { data: publisher, isPending, error, refresh } = useQuery(
 )
 useNotFound(error, refresh, 'Publisher not found')
 
-useSeoMeta({
-  title: () => publisher.value?.name ?? t('common.loading'),
-  description: () => publisher.value?.notes_md?.slice(0, 200) ?? t('site.description')
+usePageHead({ data: publisher, error, refresh }, (value) => {
+  const description = clampDescription(markdownToPlain(value.notes_md)) ?? t('site.description')
+  return { seo: { title: value.name, description, ogTitle: value.name, ogDescription: description } }
 })
 
 /** The facts a reader can also filter the feed by, in one row. */

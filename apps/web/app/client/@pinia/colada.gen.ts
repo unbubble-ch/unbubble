@@ -4,8 +4,8 @@ import { type _JSONValue, defineQueryOptions } from '@pinia/colada';
 
 import { serializeQueryKeyValue } from '../client';
 import { client } from '../client.gen';
-import { getAiReport, getBalanceReport, getEmbeddingMap, getFrontPage, getHealth, getMethodologyReport, getOutlet, getOutletStatistics, getPairRelationships, getPublisher, getReadiness, getStatistics, getStory, listOutlets, listPublishers, listStories, type Options } from '../sdk.gen';
-import type { GetAiReportData, GetAiReportError, GetAiReportResponse, GetBalanceReportData, GetBalanceReportError, GetBalanceReportResponse, GetEmbeddingMapData, GetEmbeddingMapResponse, GetFrontPageData, GetFrontPageError, GetFrontPageResponse, GetHealthData, GetHealthError, GetHealthResponse, GetMethodologyReportData, GetMethodologyReportError, GetMethodologyReportResponse, GetOutletData, GetOutletError, GetOutletResponse, GetOutletStatisticsData, GetOutletStatisticsError, GetOutletStatisticsResponse, GetPairRelationshipsData, GetPairRelationshipsResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetReadinessData, GetReadinessError, GetReadinessResponse, GetStatisticsData, GetStatisticsResponse, GetStoryData, GetStoryError, GetStoryResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListStoriesData, ListStoriesError, ListStoriesResponse } from '../types.gen';
+import { getAiReport, getArchiveDay, getBalanceReport, getEmbeddingMap, getFrontPage, getHealth, getMethodologyReport, getOutlet, getOutletStatistics, getPairRelationships, getPublisher, getReadiness, getStatistics, getStory, listArchiveDays, listOutlets, listPublishers, listSitemapStories, listStories, type Options } from '../sdk.gen';
+import type { GetAiReportData, GetAiReportError, GetAiReportResponse, GetArchiveDayData, GetArchiveDayError, GetArchiveDayResponse, GetBalanceReportData, GetBalanceReportError, GetBalanceReportResponse, GetEmbeddingMapData, GetEmbeddingMapResponse, GetFrontPageData, GetFrontPageError, GetFrontPageResponse, GetHealthData, GetHealthError, GetHealthResponse, GetMethodologyReportData, GetMethodologyReportError, GetMethodologyReportResponse, GetOutletData, GetOutletError, GetOutletResponse, GetOutletStatisticsData, GetOutletStatisticsError, GetOutletStatisticsResponse, GetPairRelationshipsData, GetPairRelationshipsResponse, GetPublisherData, GetPublisherError, GetPublisherResponse, GetReadinessData, GetReadinessError, GetReadinessResponse, GetStatisticsData, GetStatisticsResponse, GetStoryData, GetStoryError, GetStoryResponse, ListArchiveDaysData, ListArchiveDaysError, ListArchiveDaysResponse, ListOutletsData, ListOutletsResponse, ListPublishersData, ListPublishersResponse, ListSitemapStoriesData, ListSitemapStoriesError, ListSitemapStoriesResponse, ListStoriesData, ListStoriesError, ListStoriesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'path'> & {
@@ -90,6 +90,55 @@ export const getAiReportQuery = defineQueryOptions<Options<GetAiReportData>, Get
     key: getAiReportQueryKey(options),
     query: async (context) => {
         const { data } = await getAiReport({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+export const listArchiveDaysQueryKey = (options?: Options<ListArchiveDaysData>) => createQueryKey('listArchiveDays', options);
+
+/**
+ * Days with stories
+ *
+ * Every Swiss calendar day with at least one published story, newest first.
+ *
+ * One row per day and no pagination: the list grows by one row a day, 81
+ * rows on the corpus of 2026-12-14. ``year`` restricts it to one year, and
+ * ``month`` together with ``year`` to one month. ``last_activity_at`` is the
+ * day page's ``lastmod``.
+ */
+export const listArchiveDaysQuery = defineQueryOptions<Options<ListArchiveDaysData>, ListArchiveDaysResponse, ListArchiveDaysError>((options?: Options<ListArchiveDaysData>) => ({
+    key: listArchiveDaysQueryKey(options),
+    query: async (context) => {
+        const { data } = await listArchiveDays({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+export const getArchiveDayQueryKey = (options: Options<GetArchiveDayData>) => createQueryKey('getArchiveDay', options);
+
+/**
+ * Stories of one day
+ *
+ * Every published story first published on one Swiss calendar day, as cards.
+ *
+ * In the order the stories began, so the day reads top to bottom as it
+ * happened, and not capped: the busiest day on the corpus of 2026-12-14 held
+ * 69 stories, a 58 KB response built in about 0.33 s. A day without stories
+ * is a 404 rather than an empty page, so no address in the archive answers
+ * with nothing on it. ``previous_date`` and ``next_date`` skip empty days.
+ */
+export const getArchiveDayQuery = defineQueryOptions<Options<GetArchiveDayData>, GetArchiveDayResponse, GetArchiveDayError>((options: Options<GetArchiveDayData>) => ({
+    key: getArchiveDayQueryKey(options),
+    query: async (context) => {
+        const { data } = await getArchiveDay({
             ...options,
             ...context,
             throwOnError: true
@@ -266,6 +315,30 @@ export const getPublisherQuery = defineQueryOptions<Options<GetPublisherData>, G
     key: getPublisherQueryKey(options),
     query: async (context) => {
         const { data } = await getPublisher({
+            ...options,
+            ...context,
+            throwOnError: true
+        });
+        return data;
+    }
+}));
+
+export const listSitemapStoriesQueryKey = (options: Options<ListSitemapStoriesData>) => createQueryKey('listSitemapStories', options);
+
+/**
+ * Story addresses of one month
+ *
+ * Every published story first published in one Swiss calendar month.
+ *
+ * Ordered by first publication. ``lastmod`` is ``last_activity_at``, falling
+ * back to ``first_published_at``. A month without stories is an empty list
+ * rather than a 404: which months exist is `/v1/archive/days`, and a sitemap
+ * index built from it never asks for one that does not.
+ */
+export const listSitemapStoriesQuery = defineQueryOptions<Options<ListSitemapStoriesData>, ListSitemapStoriesResponse, ListSitemapStoriesError>((options: Options<ListSitemapStoriesData>) => ({
+    key: listSitemapStoriesQueryKey(options),
+    query: async (context) => {
+        const { data } = await listSitemapStories({
             ...options,
             ...context,
             throwOnError: true

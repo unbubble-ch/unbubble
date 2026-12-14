@@ -234,6 +234,7 @@ export function llmsTxt(stories: StoryCard[], site: string): string {
   }
   out.push(
     `- [Methodology (de, full paper)](${site}/de/methodik): every threshold and model, read live from the running system`,
+    `- [Archive (de)](${site}/de/archiv.md): every published story, filed under the Swiss calendar day it began, with a page per month and per day`,
     `- [Sources](${site}/de/outlet): every title read, with its measured position`,
     `- [AI use](${site}/de/ai): what a model wrote, what it cost, and every prompt verbatim`,
     `- [Imprint, privacy, crawler policy](${site}/de/impressum)`,

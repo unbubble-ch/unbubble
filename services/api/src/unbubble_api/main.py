@@ -15,12 +15,14 @@ from sqlalchemy.orm import Session
 from unbubble_api.caching import add_cache_headers
 from unbubble_api.routers import (
     ai,
+    archive,
     balance,
     health,
     home,
     methodology,
     outlets,
     publishers,
+    sitemap,
     statistics,
     stories,
 )
@@ -150,6 +152,8 @@ def create_app() -> FastAPI:
         methodology.router,
         ai.router,
         stories.router,
+        archive.router,
+        sitemap.router,
         outlets.router,
         publishers.router,
         statistics.router,

@@ -127,6 +127,23 @@ right.
 refuses to start in production if the value is missing or is anything but a
 bare `http(s)` origin; `docker compose logs web` then names the variable.
 
+## The www host
+
+`www.${SITE_DOMAIN}` is a Caddy site of its own that answers every request
+with a permanent redirect to `https://${SITE_DOMAIN}`, path and query kept. It
+needs a DNS record (an `A`/`AAAA` to the VPS, or a `CNAME` to the bare domain)
+before it can work, and creating that record is an operator step: nothing in
+this repository manages DNS.
+
+Caddy obtains certificates with its automatic HTTPS over ports 80 and 443, so
+until the record exists the ACME challenge for `www` fails. That failure is
+confined to `www`: certificate management runs in the background, the other
+hostnames keep their certificates, and Caddy retries with a growing pause (up
+to a day between attempts, for up to 30 days); `docker compose logs caddy`
+shows the failed attempts. Once the record resolves, the next retry succeeds.
+`docker compose restart caddy` asks at once, and is required if the record
+arrives after Caddy has stopped retrying.
+
 ## Provisioning a new box
 
 `deploy/cloud-init.yaml` is the cloud-config that turns a bare Ubuntu VPS into

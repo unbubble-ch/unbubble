@@ -97,6 +97,15 @@
 	}
 }
 
+# People type the www form, and links to it exist. It answers with a permanent
+# redirect to the bare domain, path and query kept, so there is one address to
+# index. Nothing is served here, so it sits outside the private-alpha basic
+# auth: the credential prompt comes once, on the host that has content. Needs
+# a DNS record for www (docs/deployment.md, "The www host").
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
 # Ops surface: Dagster's UI can trigger runs and read every table, so it sits
 # behind basic auth on its own hostname (CLAUDE.md 5). WireGuard-only is the
 # stricter alternative -- if you take it, delete this block entirely.

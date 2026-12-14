@@ -13,19 +13,21 @@
  * a watcher does the same through `showError` when the client navigates to a
  * missing slug.
  */
+/** The HTTP status a failed query carries, whichever name the error uses. */
+export function queryStatus(value: unknown): number | undefined {
+  return (value as { statusCode?: number } | null)?.statusCode ?? (value as { status?: number } | null)?.status
+}
+
 export function useNotFound(
   error: Ref<unknown>,
   refresh: () => Promise<unknown>,
   statusMessage: string
 ) {
-  const statusOf = (value: unknown) =>
-    (value as { statusCode?: number } | null)?.statusCode ?? (value as { status?: number } | null)?.status
-
   if (import.meta.server) {
     onServerPrefetch(async () => {
       // The refresh is deduplicated against the query the page already runs.
       await refresh().catch(() => undefined)
-      if (statusOf(error.value) === 404) {
+      if (queryStatus(error.value) === 404) {
         // Not `fatal`: a 404 is an expected outcome, and Nuxt would otherwise
         // log every unknown slug a crawler tries as a fatal request error.
         throw createError({ statusCode: 404, statusMessage })
@@ -34,6 +36,6 @@ export function useNotFound(
     return
   }
   watch(error, (value) => {
-    if (statusOf(value) === 404) showError(createError({ statusCode: 404, statusMessage, fatal: true }))
+    if (queryStatus(value) === 404) showError(createError({ statusCode: 404, statusMessage, fatal: true }))
   }, { immediate: true })
 }

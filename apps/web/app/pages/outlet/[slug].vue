@@ -24,7 +24,20 @@ const { data: outlet, isPending, error, refresh } = useQuery(
 useNotFound(error, refresh, 'Outlet not found')
 const { data: all } = useQuery(() => transportIndependentQuery(listOutletsQuery()))
 
-useSeoMeta({ title: () => outlet.value?.name ?? t('common.loading') })
+/**
+ * The title's own description in the reader's language where the seeds carry
+ * one, else a sentence of facts the page shows anyway: region and owner. Never
+ * the lean or the quality score: in a meta tag the study's name would not
+ * travel with the number, and a bare position would read as unbubble's.
+ */
+usePageHead({ data: outlet, error, refresh }, (value) => {
+  const own = clampDescription(markdownToPlain(value.description_md?.[locale.value as Locale]))
+  const region = t(`coverage.region_${value.language}`)
+  const description = own ?? t('outlet.metaDescription', { name: value.name, region, owner: value.newsroom.owner.name })
+  return {
+    seo: { title: value.name, description, ogTitle: value.name, ogDescription: description }
+  }
+})
 
 /** The Wikipedia lead in the reader's language, falling back to any we have. */
 const summary = computed(() => {

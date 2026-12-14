@@ -36,7 +36,17 @@ export default defineNuxtConfig({
       // its two figures from scratch, about 1.3 s locally on 2026-10-02.
       '/de/methodik': { swr: 3600 },
       '/fr/methodik': { swr: 3600 },
-      '/it/methodik': { swr: 3600 }
+      '/it/methodik': { swr: 3600 },
+      // Half an hour, the pipeline's cadence: the archive changes only when a
+      // run publishes a story, which adds a row to today's day, a count to
+      // its month and to the overview. A past day changes only by a late
+      // merge. Uncached, the busiest day rendered 69 rows on every view.
+      '/de/archiv': { swr: 1800 },
+      '/fr/archiv': { swr: 1800 },
+      '/it/archiv': { swr: 1800 },
+      '/de/archiv/**': { swr: 1800 },
+      '/fr/archiv/**': { swr: 1800 },
+      '/it/archiv/**': { swr: 1800 }
     }
   },
 

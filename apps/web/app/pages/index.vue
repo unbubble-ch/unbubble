@@ -596,28 +596,45 @@ useSectionsSeen('front-section-seen', root, page)
         />
       </template>
 
-      <!-- What the page is showing, by whose coverage it is. A number a reader
-           can check is worth more than a promise on the methodology page. -->
-      <footer
-        v-if="balanceRows.length"
-        data-section="balance"
-        class="section-rule flex flex-wrap items-baseline gap-x-6 gap-y-2 pt-4 text-meta"
-      >
-        <span class="font-semibold">{{ $t('home.balance') }}</span>
-        <span
-          v-for="row in balanceRows"
-          :key="row.key"
-          class="text-muted"
+      <div>
+        <!-- What the page is showing, by whose coverage it is. A number a reader
+             can check is worth more than a promise on the methodology page. -->
+        <footer
+          v-if="balanceRows.length"
+          data-section="balance"
+          class="section-rule flex flex-wrap items-baseline gap-x-6 gap-y-2 pt-4 text-meta"
         >
-          {{ $t(`balance.${row.key}`) }} <span class="font-semibold tabular-nums text-default">{{ row.count }}</span>
-        </span>
-        <NuxtLink
-          :to="localePath('/balance')"
-          class="ml-auto text-muted underline decoration-hairline underline-offset-3 hover:text-default"
+          <span class="font-semibold">{{ $t('home.balance') }}</span>
+          <span
+            v-for="row in balanceRows"
+            :key="row.key"
+            class="text-muted"
+          >
+            {{ $t(`balance.${row.key}`) }} <span class="font-semibold tabular-nums text-default">{{ row.count }}</span>
+          </span>
+          <NuxtLink
+            :to="localePath('/balance')"
+            class="ml-auto text-muted underline decoration-hairline underline-offset-3 hover:text-default"
+          >
+            {{ $t('nav.balance') }} →
+          </NuxtLink>
+        </footer>
+
+        <!-- The way past this page: every story that has left it is in the
+             archive, filed under the day it began. Quiet, and set under the
+             page's closing line rather than as a section of its own. -->
+        <p
+          data-section="archive"
+          class="mt-8 text-note"
         >
-          {{ $t('nav.balance') }} →
-        </NuxtLink>
-      </footer>
+          <NuxtLink
+            :to="localePath('/archiv')"
+            class="text-muted underline decoration-hairline underline-offset-3 hover:text-default"
+          >
+            {{ $t('archive.older') }} →
+          </NuxtLink>
+        </p>
+      </div>
     </template>
   </div>
 </template>

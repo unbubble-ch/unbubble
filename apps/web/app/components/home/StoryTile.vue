@@ -51,6 +51,20 @@ const props = defineProps<{
    * heading in miniature.
    */
   noMap?: boolean
+  /**
+   * The time of day the story began, printed in place of the age. A list that
+   * is already one day long (the archive) has no use for «vor 3 Wochen» on
+   * every row; when on that day each story began is what orders it, so it
+   * stands in a column of its own, level with the middle of the row, where the
+   * eye runs down it.
+   */
+  clock?: { label: string, datetime: string }
+  /**
+   * Leave the abstract out. Only for the archive, which is an index of a day
+   * whose job is to send the reader on to the story page: sixty abstracts in
+   * a row would make it a second front page.
+   */
+  noSummary?: boolean
 }>()
 
 const CLAMP: Record<number, string> = {
@@ -116,7 +130,9 @@ const kicker = computed(() => {
       class="grid grid-cols-1 items-center gap-4"
       :class="rowImage
         ? '@lg:grid-cols-[minmax(0,1fr)_340px] @lg:gap-10'
-        : size === 'compact' || stacked ? '' : '@lg:grid-cols-[minmax(0,1fr)_minmax(180px,240px)] @lg:gap-8'"
+        : clock
+          ? 'grid-cols-[minmax(0,1fr)_auto] @lg:grid-cols-[minmax(0,1fr)_auto_minmax(180px,240px)] @lg:gap-8'
+          : size === 'compact' || stacked ? '' : '@lg:grid-cols-[minmax(0,1fr)_minmax(180px,240px)] @lg:gap-8'"
     >
       <PreviewImage
         v-if="rowImage"
@@ -132,7 +148,7 @@ const kicker = computed(() => {
         <div class="flex items-baseline justify-between gap-3 text-micro text-muted">
           <span class="truncate">{{ kicker }}<CommentaryCount :story="story" /></span>
           <span
-            v-if="age"
+            v-if="age && !clock"
             class="shrink-0 tabular-nums"
           >{{ age }}</span>
         </div>
@@ -150,7 +166,7 @@ const kicker = computed(() => {
                as an index entry, and the reader has read none of the articles
                this story compares. Clamped, never absent where one exists. -->
           <p
-            v-if="story.summary"
+            v-if="story.summary && !noSummary"
             class="mt-2 text-note leading-normal text-muted"
             :class="rowClamp"
           >
@@ -176,9 +192,18 @@ const kicker = computed(() => {
           />
         </div>
       </div>
+      <!-- A column of its own, so the grid centres it against the whole row
+           and not against the kicker line. No `tabular-nums`: Schibsted
+           Grotesk widens the colon under it, and «00 : 02» reads as a score. -->
+      <time
+        v-if="clock && !rowImage"
+        class="shrink-0 whitespace-nowrap text-note text-muted"
+        :datetime="clock.datetime"
+      >{{ clock.label }}</time>
       <div
         v-if="!rowImage"
         class="flex items-center gap-3"
+        :class="clock ? 'col-span-2 @lg:col-span-1' : ''"
       >
         <LeanDots
           class="min-w-0 flex-1"

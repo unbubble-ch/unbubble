@@ -198,6 +198,13 @@ test-web: ## Run the frontend test suite
 web-build: ## Production build of the frontend
 	pnpm --filter @unbubble/web build
 
+# Against the build, not `nuxt dev`: the two resolve the page head on different
+# schedules, and only the build is what a crawler reads. A stub API inside the
+# test stands in for FastAPI, so no database is needed.
+.PHONY: web-smoke
+web-smoke: web-build ## Titles, canonicals and redirects of the production build
+	pnpm --filter @unbubble/web test:smoke
+
 .PHONY: test-cov
 test-cov: ## Python tests with a coverage report (what CI publishes)
 	uv run pytest --cov=unbubble_core --cov=unbubble_api --cov=unbubble_pipeline \
@@ -213,7 +220,7 @@ images: ## Build every container image without pushing
 	docker build -f deploy/caddy/Dockerfile -t unbubble-caddy:ci deploy/caddy
 
 .PHONY: check
-check: lint types test test-web migration-check web-build openapi-check client-check ## Everything CI runs
+check: lint types test test-web migration-check web-build web-smoke openapi-check client-check ## Everything CI runs
 
 # --- sonarqube (local, offline) ---------------------------------------------
 

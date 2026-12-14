@@ -12,7 +12,8 @@
     "language": "Lingua",
     "balance": "Equilibrio",
     "ai": "IA",
-    "statistics": "Statistiche"
+    "statistics": "Statistiche",
+    "archive": "Archivio"
   },
   "feed": {
     "title": "Storie del momento"
@@ -94,7 +95,8 @@
     "positionAmong": "Posizione politica tra le {n} redazioni che seguiamo",
     "cutNote": "I limiti a ±{cut} li fissa unbubble, non lo studio.",
     "ghostsNote": "Tratti grigi: gli altri titoli misurati dal fög. I segni vuoti sono classificazioni di unbubble senza valore: un angolo al limite di ±15 significa «oltre questa linea, quanto non è misurato», un cerchio a zero «centro». I numeri sotto l’asse contano entrambi per lato.",
-    "noQualityHint": "Per questo titolo non esiste una misurazione della qualità (MQR, annuario fög). Non inventiamo valori."
+    "noQualityHint": "Per questo titolo non esiste una misurazione della qualità (MQR, annuario fög). Non inventiamo valori.",
+    "metaDescription": "{name}, {region}. Proprietà: {owner}. Chi c'è dietro la testata e che cosa ne misurano gli studi, sempre con la fonte."
   },
   "methodology": {
     "mapCredit": {
@@ -1095,5 +1097,27 @@
     "howCount": "Contiamo in forma anonima, senza cookie e senza account. Una persona è un browser nell'arco di un mese civile; chi torna il mese successivo conta di nuovo.",
     "howWithheld": "Non mostriamo i valori inferiori a {min}, affinché nessuno sia riconoscibile. Al loro posto compare «{withheld}». A volte nascondiamo anche un secondo numero, altrimenti il primo si potrebbe calcolare.",
     "periodSince": "Dall'inizio del conteggio (dal {start} al {end}), aggiornato ogni giorno."
+  },
+  "archive": {
+    "title": "Archivio",
+    "heading": "Tutte le storie, giorno per giorno",
+    "lede": "{n} storia dal {first}. È archiviata nel giorno in cui una prima redazione ne ha parlato. | {n} storie dal {first}. Ognuna è archiviata nel giorno in cui una prima redazione ne ha parlato.",
+    "metaDescription": "{n} storia dal {first}, con le redazioni svizzere che ne hanno parlato. | Tutte le {n} storie dal {first}, giorno per giorno. Per ognuna, le redazioni svizzere che ne hanno parlato.",
+    "monthTitle": "Archivio: {month}",
+    "monthDescription": "{count} a {month}, con le redazioni svizzere che ne hanno parlato. | {count} a {month}. Per ognuna, le redazioni svizzere che ne hanno parlato.",
+    "dayTitle": "Archivio: {date}",
+    "dayDescription": "{n} storia di {date}, con le redazioni svizzere che ne hanno parlato. | {n} storie di {date}, nell'ordine in cui sono nate. Per ognuna, le redazioni svizzere che ne hanno parlato.",
+    "onDays": "in {n} giorno | in {n} giorni",
+    "dayLede": "{n} storia. | {n} storie. Nell'ordine in cui una prima redazione ne ha parlato.",
+    "days": "I giorni",
+    "calendar": "Calendario di {month}",
+    "dayLink": "{date}, {count}",
+    "previousMonth": "Mese precedente",
+    "nextMonth": "Mese successivo",
+    "previousDay": "Giorno precedente",
+    "nextDay": "Giorno successivo",
+    "path": "Percorso nell'archivio",
+    "older": "Le storie meno recenti nell'archivio",
+    "storyDay": "Archivio"
   }
 }

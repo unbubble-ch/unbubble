@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { swissDateFormat, type Locale } from '#shared/domain/locales'
 import { PALETTE } from '#shared/palette'
+import { canonicalPath } from '#shared/site'
 import type { Link } from '@unhead/vue'
 
 const { t, locale, locales } = useI18n()
@@ -28,15 +29,17 @@ const origin = useSiteOrigin()
 /**
  * Absolute canonical and hreflang links for the current page, one per locale
  * plus x-default on German (prefix routing means no language-neutral URL
- * exists). Query strings are dropped: a filter or a tab is not a page.
+ * exists). Query strings are dropped: a filter or a tab is not a page. A
+ * trailing slash is dropped too; the server already redirects it away, and a
+ * canonical must never name the duplicate it exists to fold.
  */
 const OG_LOCALE: Record<string, string> = { de: 'de_CH', fr: 'fr_CH', it: 'it_CH' }
-const canonical = computed(() => `${origin}${route.path}`)
+const canonical = computed(() => `${origin}${canonicalPath(route.path)}`)
 const alternates = computed(() =>
   locales.value.map(entry => ({
     code: entry.code,
     language: entry.language ?? entry.code,
-    href: `${origin}${switchLocalePath(entry.code) || route.path}`
+    href: `${origin}${canonicalPath(switchLocalePath(entry.code) || route.path)}`
   }))
 )
 
@@ -225,6 +228,12 @@ useReadMarks()
                 class="block text-sm text-default hover:underline"
               >
                 {{ $t('home.latest') }}
+              </NuxtLink>
+              <NuxtLink
+                :to="localePath('/archiv')"
+                class="block text-sm text-default hover:underline"
+              >
+                {{ $t('nav.archive') }}
               </NuxtLink>
               <NuxtLink
                 :to="localePath('/outlet')"

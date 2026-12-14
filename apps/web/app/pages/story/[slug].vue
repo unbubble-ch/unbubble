@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { LANGUAGES, swissDateFormat } from '#shared/domain/locales'
 import { blindSpotSides } from '#shared/domain/flags'
+import { archiveFormat, dayPath, parseIsoDay } from '#shared/domain/archive'
 import type { StoryMember } from '~/composables/useStoryMembers'
 import { getStoryQuery } from '~/client/@pinia/colada.gen'
 
@@ -62,31 +63,34 @@ if (import.meta.server) {
  * shared-facts paragraph runs to 600, and every platform truncates mid-word.
  */
 const origin = useSiteOrigin()
-const pageUrl = computed(() => `${origin}/${locale.value}/story/${slug.value}`)
-const cardUrl = computed(() => `${origin}/og/${locale.value}/story/${slug.value}.png`)
-const summary = computed(() => clampDescription(story.value?.synthesis?.shared_facts ?? story.value?.summary) ?? t('site.description'))
 
-useSeoMeta({
-  title: () => story.value?.title ?? t('common.loading'),
-  description: summary,
-  ogType: 'article',
-  ogTitle: () => story.value?.title ?? t('site.name'),
-  ogDescription: summary,
-  ogUrl: pageUrl,
-  ogImage: cardUrl,
-  ogImageWidth: 1200,
-  ogImageHeight: 630,
-  ogImageAlt: () => story.value?.title ?? t('site.name'),
-  ogSiteName: () => t('site.name'),
-  twitterCard: 'summary_large_image',
-  twitterTitle: () => story.value?.title ?? t('site.name'),
-  twitterDescription: summary,
-  twitterImage: cardUrl
+// The CollectionPage structured data rides along; why it is not a
+// NewsArticle is in `utils/storyJsonLd.ts`.
+usePageHead({ data: story, error, refresh }, (value) => {
+  const pageUrl = `${origin}/${locale.value}/story/${slug.value}`
+  const cardUrl = `${origin}/og/${locale.value}/story/${slug.value}.png`
+  const summary = clampDescription(value.synthesis?.shared_facts ?? value.summary) ?? t('site.description')
+  return {
+    seo: {
+      title: value.title,
+      description: summary,
+      ogType: 'article',
+      ogTitle: value.title,
+      ogDescription: summary,
+      ogUrl: pageUrl,
+      ogImage: cardUrl,
+      ogImageWidth: 1200,
+      ogImageHeight: 630,
+      ogImageAlt: value.title,
+      ogSiteName: t('site.name'),
+      twitterCard: 'summary_large_image',
+      twitterTitle: value.title,
+      twitterDescription: summary,
+      twitterImage: cardUrl
+    },
+    jsonLd: storyJsonLd(value, locale.value, origin)
+  }
 })
-
-// Structured data: a CollectionPage whose members are the publishers' articles,
-// never a NewsArticle of ours. See the composable for why the type matters.
-useStoryJsonLd(story, origin)
 
 const outlets = computed(() => story.value?.outlets ?? [])
 const renderedAt = useRenderedAt()
@@ -111,6 +115,16 @@ const period = computed(() => {
   const last = lastReport.value
   if (!last || last === first) return clock(first)
   return `${clock(first)} – ${clock(last)}`
+})
+
+/**
+ * The day the archive files this story under, as the API names it: the page
+ * does not work out a Swiss day of its own, so the link cannot point at a day
+ * on which the archive does not list the story.
+ */
+const archiveDay = computed(() => {
+  const day = story.value?.archive_date ? parseIsoDay(story.value.archive_date) : null
+  return day ? { label: archiveFormat(locale.value).date(day), to: localePath(dayPath(day)) } : null
 })
 
 const regions = computed(() => {
@@ -298,6 +312,17 @@ const gapSides = computed(() => blindSpotSides(flags.value))
               </dt>
               <dd class="text-default tabular-nums">
                 {{ period }}
+              </dd>
+            </template>
+            <template v-if="archiveDay">
+              <dt class="text-muted">
+                {{ $t('archive.storyDay') }}
+              </dt>
+              <dd>
+                <NuxtLink
+                  :to="archiveDay.to"
+                  class="text-default underline decoration-hairline underline-offset-2 hover:decoration-current"
+                >{{ archiveDay.label }}</NuxtLink>
               </dd>
             </template>
             <template v-if="firstReport">

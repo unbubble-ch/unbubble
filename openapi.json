@@ -117,6 +117,82 @@
         "title": "AnalysisScope",
         "type": "string"
       },
+      "ArchiveDay": {
+        "additionalProperties": false,
+        "description": "One Swiss calendar day on which at least one published story began.",
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "last_activity_at": {
+            "format": "date-time",
+            "title": "Last Activity At",
+            "type": "string"
+          },
+          "story_count": {
+            "minimum": 1.0,
+            "title": "Story Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "story_count",
+          "last_activity_at"
+        ],
+        "title": "ArchiveDay",
+        "type": "object"
+      },
+      "ArchiveDayPage": {
+        "additionalProperties": false,
+        "description": "Every published story of one Swiss calendar day, in the order they began.\n\nNot paginated: a day holds what the newsrooms covered in one day, which is\nbounded by the news rather than by the age of the corpus.",
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StoryCard"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Date"
+          },
+          "previous_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Date"
+          }
+        },
+        "required": [
+          "date",
+          "items"
+        ],
+        "title": "ArchiveDayPage",
+        "type": "object"
+      },
       "ArticleTeaser": {
         "additionalProperties": false,
         "description": "A member article as it appears on the story page.\n\n``title`` is always exactly what the publisher printed. ``title_translated``\nis the same headline in the reader's language, and it is what the page\nleads with: an untranslated French headline shown to a reader who does not\nread French keeps them inside precisely the bubble this product exists to\nopen. The original stays on the page underneath it -- seeing that a French\nnewsroom said this, in French, is the other half of the point -- but it is\nno longer the only thing offered.",
@@ -3266,6 +3342,27 @@
         "title": "SiteStats",
         "type": "object"
       },
+      "SitemapStory": {
+        "additionalProperties": false,
+        "description": "One story address for a sitemap, and nothing a sitemap does not print.",
+        "properties": {
+          "lastmod": {
+            "format": "date-time",
+            "title": "Lastmod",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "lastmod"
+        ],
+        "title": "SitemapStory",
+        "type": "object"
+      },
       "SourceStats": {
         "additionalProperties": false,
         "description": "The launch set, in numbers rather than a claim.",
@@ -3569,6 +3666,18 @@
               }
             ],
             "title": "Active At"
+          },
+          "archive_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archive Date"
           },
           "article_count": {
             "title": "Article Count",
@@ -4444,6 +4553,171 @@
         ]
       }
     },
+    "/v1/archive/days": {
+      "get": {
+        "description": "Every Swiss calendar day with at least one published story, newest first.\n\nOne row per day and no pagination: the list grows by one row a day, 81\nrows on the corpus of 2026-12-14. ``year`` restricts it to one year, and\n``month`` together with ``year`` to one month. ``last_activity_at`` is the\nday page's ``lastmod``.",
+        "operationId": "list_archive_days",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2999,
+                  "minimum": 2000,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 12,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ArchiveDay"
+                  },
+                  "title": "Response List Archive Days",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Days with stories",
+        "tags": [
+          "archive"
+        ]
+      }
+    },
+    "/v1/archive/days/{date}": {
+      "get": {
+        "description": "Every published story first published on one Swiss calendar day, as cards.\n\nIn the order the stories began, so the day reads top to bottom as it\nhappened, and not capped: the busiest day on the corpus of 2026-12-14 held\n69 stories, a 58 KB response built in about 0.33 s. A day without stories\nis a 404 rather than an empty page, so no address in the archive answers\nwith nothing on it. ``previous_date`` and ``next_date`` skip empty days.",
+        "operationId": "get_archive_day",
+        "parameters": [
+          {
+            "description": "A Swiss calendar day, `YYYY-MM-DD`.",
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "description": "A Swiss calendar day, `YYYY-MM-DD`.",
+              "examples": [
+                "2026-12-10"
+              ],
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "title": "Date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArchiveDayPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                }
+              }
+            },
+            "description": "No such resource, or it is not published."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stories of one day",
+        "tags": [
+          "archive"
+        ]
+      }
+    },
     "/v1/frontpage": {
       "get": {
         "operationId": "get_front_page",
@@ -4825,6 +5099,66 @@
         "summary": "Publisher profile",
         "tags": [
           "publishers"
+        ]
+      }
+    },
+    "/v1/sitemap/stories": {
+      "get": {
+        "description": "Every published story first published in one Swiss calendar month.\n\nOrdered by first publication. ``lastmod`` is ``last_activity_at``, falling\nback to ``first_published_at``. A month without stories is an empty list\nrather than a 404: which months exist is `/v1/archive/days`, and a sitemap\nindex built from it never asks for one that does not.",
+        "operationId": "list_sitemap_stories",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "maximum": 2999,
+              "minimum": 2000,
+              "title": "Year",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Month",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SitemapStory"
+                  },
+                  "title": "Response List Sitemap Stories",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Story addresses of one month",
+        "tags": [
+          "sitemap"
         ]
       }
     },

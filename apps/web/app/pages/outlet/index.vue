@@ -21,7 +21,7 @@ const { data: outlets, isPending } = useQuery(() =>
   transportIndependentQuery(listOutletsQuery())
 )
 
-useSeoMeta({ title: () => t('nav.outlets') })
+useSeoMeta({ title: () => t('nav.outlets'), ogTitle: () => t('nav.outlets') })
 
 const ORDER: Record<OutletZone, number> = { left: 0, centre: 1, right: 2, unmeasured: 3 }
 

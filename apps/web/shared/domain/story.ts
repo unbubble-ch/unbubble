@@ -101,21 +101,27 @@ export interface ResolvedHomePage extends Omit<HomePage, 'lead' | 'sections' | '
 }
 
 /**
- * Attach each card's outlets, in the order the API listed them.
+ * Attach each card's outlets, in the order the API listed them, from whatever
+ * list of outlets the page holds: the front page's own (`HomePage.outlets`) or
+ * the full list from `/v1/outlets`, which the archive reads.
  *
  * A slug the page did not serve is dropped rather than drawn as a guess. The
  * API guarantees that cannot happen (services/api/tests/test_story_card.py);
  * should it regress, the tally shows one dot fewer than the story's count
  * instead of an invented one.
  */
-export function resolveHomePage(page: HomePage): ResolvedHomePage {
-  const bySlug = new Map((page.outlets ?? []).map(outlet => [outlet.slug, outlet]))
-  const resolve = (card: StoryCard): ResolvedCard => ({
+export function cardResolver(outlets: readonly CardOutlet[] | null | undefined): (card: StoryCard) => ResolvedCard {
+  const bySlug = new Map((outlets ?? []).map(outlet => [outlet.slug, outlet]))
+  return card => ({
     ...card,
     outlets: (card.outlet_slugs ?? [])
       .map(slug => bySlug.get(slug))
       .filter((outlet): outlet is CardOutlet => Boolean(outlet))
   })
+}
+
+export function resolveHomePage(page: HomePage): ResolvedHomePage {
+  const resolve = cardResolver(page.outlets)
   return {
     ...page,
     lead: page.lead ? resolve(page.lead) : null,

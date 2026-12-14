@@ -12,7 +12,8 @@
     "language": "Sprache",
     "balance": "Ausgewogenheit",
     "ai": "KI",
-    "statistics": "Statistik"
+    "statistics": "Statistik",
+    "archive": "Archiv"
   },
   "feed": {
     "title": "Aktuelle Storys"
@@ -94,7 +95,8 @@
     "positionAmong": "Politische Position unter den {n} Redaktionen, die wir verfolgen",
     "cutNote": "Die Grenzen bei ±{cut} setzt unbubble, nicht die Studie.",
     "ghostsNote": "Graue Striche: die anderen von fög gemessenen Titel. Hohle Zeichen sind Einstufungen von unbubble ohne Zahl: ein Winkel an der Grenze bei ±15 heisst «jenseits dieser Linie, wie weit ist nicht gemessen», ein Kreis bei null «Mitte». Die Zahlen unter der Achse zählen beide Arten je Seite.",
-    "noQualityHint": "Für diesen Titel liegt keine Qualitätsmessung vor (MQR, fög Jahrbuch). Wir erfinden keinen Wert."
+    "noQualityHint": "Für diesen Titel liegt keine Qualitätsmessung vor (MQR, fög Jahrbuch). Wir erfinden keinen Wert.",
+    "metaDescription": "{name}, {region}. Eigentümer: {owner}. Wer hinter dem Titel steht und was Studien über ihn messen, jeweils mit Quelle."
   },
   "methodology": {
     "mapCredit": {
@@ -1095,5 +1097,27 @@
     "howCount": "Wir zählen anonym, ohne Cookies und ohne Konten. Eine Person ist ein Browser innerhalb eines Kalendermonats; wer im nächsten Monat wiederkommt, zählt neu.",
     "howWithheld": "Werte unter {min} zeigen wir nicht, damit niemand erkennbar wird. Dort steht «{withheld}». Manchmal verbergen wir auch eine zweite Zahl, sonst liesse sich die erste ausrechnen.",
     "periodSince": "Seit Beginn der Zählung ({start} bis {end}), täglich aktualisiert."
+  },
+  "archive": {
+    "title": "Archiv",
+    "heading": "Alle Storys, Tag für Tag",
+    "lede": "{n} Story seit dem {first}. Sie steht unter dem Tag, an dem die erste Redaktion darüber berichtete. | {n} Storys seit dem {first}. Jede steht unter dem Tag, an dem die erste Redaktion darüber berichtete.",
+    "metaDescription": "{n} Story seit dem {first}, mit den Schweizer Redaktionen, die darüber berichtet haben. | Alle {n} Storys seit dem {first}, Tag für Tag. Zu jeder steht, welche Schweizer Redaktionen darüber berichtet haben.",
+    "monthTitle": "Archiv: {month}",
+    "monthDescription": "{count} im {month}, mit den Schweizer Redaktionen, die darüber berichtet haben. | {count} im {month}. Zu jeder steht, welche Schweizer Redaktionen darüber berichtet haben.",
+    "dayTitle": "Archiv: {date}",
+    "dayDescription": "{n} Story vom {date}, mit den Schweizer Redaktionen, die darüber berichtet haben. | {n} Storys vom {date}, in der Reihenfolge, in der sie begannen. Zu jeder steht, welche Schweizer Redaktionen darüber berichtet haben.",
+    "onDays": "an {n} Tag | an {n} Tagen",
+    "dayLede": "{n} Story. | {n} Storys. In der Reihenfolge, in der die erste Redaktion berichtete.",
+    "days": "Die Tage",
+    "calendar": "Kalender {month}",
+    "dayLink": "{date}, {count}",
+    "previousMonth": "Früherer Monat",
+    "nextMonth": "Späterer Monat",
+    "previousDay": "Früherer Tag",
+    "nextDay": "Späterer Tag",
+    "path": "Pfad im Archiv",
+    "older": "Ältere Storys im Archiv",
+    "storyDay": "Im Archiv"
   }
 }

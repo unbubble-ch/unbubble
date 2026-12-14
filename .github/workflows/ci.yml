@@ -127,7 +127,7 @@ jobs:
 
       - run: make lint-web
       - run: make types-web
-      - run: make web-build
+      - run: make web-smoke
 
   images:
     # Built and thrown away. Images are only pushed from `main` by the release

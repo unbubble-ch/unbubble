@@ -21,6 +21,7 @@ from unbubble_api.schemas.ai import (
     PromptFile,
     TokenUsage,
 )
+from unbubble_api.schemas.archive import ArchiveDay, ArchiveDayPage, SitemapStory
 from unbubble_api.schemas.balance import (
     AnalysisBreakdown,
     BalanceReport,
@@ -71,6 +72,8 @@ from unbubble_api.schemas.statistics import (
 __all__ = [
     "AiReport",
     "AnalysisBreakdown",
+    "ArchiveDay",
+    "ArchiveDayPage",
     "BalanceReport",
     "BalanceScope",
     "ClusteringParameters",
@@ -107,6 +110,7 @@ __all__ = [
     "Section",
     "SingletonParameters",
     "SiteStats",
+    "SitemapStory",
     "SourceStats",
     "StatisticsReport",
     "StatsOutlet",

@@ -41,3 +41,14 @@ export function parseSiteUrl(configured: string | undefined | null): string | nu
 export function siteOriginFrom(configured: string | undefined | null, requestOrigin: () => string): string {
   return parseSiteUrl(configured) ?? requestOrigin()
 }
+
+/**
+ * A page's one address: the path without a trailing slash, except the root,
+ * which is nothing but the slash. `/de/story/x/` renders the same page as
+ * `/de/story/x`, so the slash form is redirected away
+ * (`server/middleware/trailingSlash.ts`) and never named as canonical.
+ */
+export function canonicalPath(path: string): string {
+  const trimmed = path.replace(/\/+$/, '')
+  return trimmed === '' ? '/' : trimmed
+}

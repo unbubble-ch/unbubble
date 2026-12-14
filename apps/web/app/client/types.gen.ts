@@ -84,6 +84,53 @@ export type AnalysisBreakdown = {
 export type AnalysisScope = 'full_text' | 'public_preview' | 'truncated_text';
 
 /**
+ * ArchiveDay
+ *
+ * One Swiss calendar day on which at least one published story began.
+ */
+export type ArchiveDay = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Last Activity At
+     */
+    last_activity_at: string;
+    /**
+     * Story Count
+     */
+    story_count: number;
+};
+
+/**
+ * ArchiveDayPage
+ *
+ * Every published story of one Swiss calendar day, in the order they began.
+ *
+ * Not paginated: a day holds what the newsrooms covered in one day, which is
+ * bounded by the news rather than by the age of the corpus.
+ */
+export type ArchiveDayPage = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Items
+     */
+    items: Array<StoryCard>;
+    /**
+     * Next Date
+     */
+    next_date?: string | null;
+    /**
+     * Previous Date
+     */
+    previous_date?: string | null;
+};
+
+/**
  * ArticleTeaser
  *
  * A member article as it appears on the story page.
@@ -2045,6 +2092,22 @@ export type SiteStats = {
 };
 
 /**
+ * SitemapStory
+ *
+ * One story address for a sitemap, and nothing a sitemap does not print.
+ */
+export type SitemapStory = {
+    /**
+     * Lastmod
+     */
+    lastmod: string;
+    /**
+     * Slug
+     */
+    slug: string;
+};
+
+/**
  * SourceStats
  *
  * The launch set, in numbers rather than a claim.
@@ -2231,6 +2294,10 @@ export type StoryDetail = {
      * Active At
      */
     active_at?: string | null;
+    /**
+     * Archive Date
+     */
+    archive_date?: string | null;
     /**
      * Article Count
      */
@@ -2793,6 +2860,89 @@ export type GetAiReportResponses = {
 
 export type GetAiReportResponse = GetAiReportResponses[keyof GetAiReportResponses];
 
+export type ListArchiveDaysData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Year
+         */
+        year?: number | null;
+        /**
+         * Month
+         */
+        month?: number | null;
+    };
+    url: '/v1/archive/days';
+};
+
+export type ListArchiveDaysErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListArchiveDaysError = ListArchiveDaysErrors[keyof ListArchiveDaysErrors];
+
+export type ListArchiveDaysResponses = {
+    /**
+     * Response List Archive Days
+     *
+     * Successful Response
+     */
+    200: Array<ArchiveDay>;
+};
+
+export type ListArchiveDaysResponse = ListArchiveDaysResponses[keyof ListArchiveDaysResponses];
+
+export type GetArchiveDayData = {
+    body?: never;
+    headers?: {
+        /**
+         * Accept-Language
+         */
+        'accept-language'?: string | null;
+    };
+    path: {
+        /**
+         * Date
+         *
+         * A Swiss calendar day, `YYYY-MM-DD`.
+         */
+        date: string;
+    };
+    query?: {
+        /**
+         * Lang
+         */
+        lang?: string | null;
+    };
+    url: '/v1/archive/days/{date}';
+};
+
+export type GetArchiveDayErrors = {
+    /**
+     * No such resource, or it is not published.
+     */
+    404: ErrorDetail;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetArchiveDayError = GetArchiveDayErrors[keyof GetArchiveDayErrors];
+
+export type GetArchiveDayResponses = {
+    /**
+     * Successful Response
+     */
+    200: ArchiveDayPage;
+};
+
+export type GetArchiveDayResponse = GetArchiveDayResponses[keyof GetArchiveDayResponses];
+
 export type GetFrontPageData = {
     body?: never;
     headers?: {
@@ -3033,6 +3183,42 @@ export type GetPublisherResponses = {
 };
 
 export type GetPublisherResponse = GetPublisherResponses[keyof GetPublisherResponses];
+
+export type ListSitemapStoriesData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Year
+         */
+        year: number;
+        /**
+         * Month
+         */
+        month: number;
+    };
+    url: '/v1/sitemap/stories';
+};
+
+export type ListSitemapStoriesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListSitemapStoriesError = ListSitemapStoriesErrors[keyof ListSitemapStoriesErrors];
+
+export type ListSitemapStoriesResponses = {
+    /**
+     * Response List Sitemap Stories
+     *
+     * Successful Response
+     */
+    200: Array<SitemapStory>;
+};
+
+export type ListSitemapStoriesResponse = ListSitemapStoriesResponses[keyof ListSitemapStoriesResponses];
 
 export type GetStatisticsData = {
     body?: never;

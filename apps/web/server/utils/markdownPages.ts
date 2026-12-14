@@ -1,4 +1,8 @@
-import type { AiReport, BalanceReport, MethodologyReport, StatisticsReport, OutletDetail, OutletRead, PublisherDetail, RatingRead } from '~/client'
+import type { AiReport, ArchiveDay, ArchiveDayPage, BalanceReport, MethodologyReport, StatisticsReport, OutletDetail, OutletRead, PublisherDetail, RatingRead } from '~/client'
+import {
+  ARCHIVE_PATH, archiveFormat, archiveMonths, archiveYears, dayPath, findMonth, firstDay, monthPath,
+  neighbourMonths, parseIsoDay, standalone, type ArchiveMonth, type CalendarMonth
+} from '#shared/domain/archive'
 import { ROW_PROMPTS } from '#shared/domain/aiPrompts'
 import { formatLean, outletZone } from '#shared/domain/spectrum'
 import { LANGUAGES, type Locale } from '#shared/domain/locales'
@@ -561,4 +565,102 @@ export function statisticsMarkdown(report: StatisticsReport, locale: Locale, sit
     msg(locale, 'stats.howCount'), '',
     fill(msg(locale, 'stats.howWithheld'), { min: report.min_count, withheld }), '')
   return out.join('\n')
+}
+
+// --- the archive -------------------------------------------------------------
+
+function storyCount(locale: Locale, n: number): string {
+  return fill(msg(locale, 'home.storyCount'), { n: archiveFormat(locale).number(n) }, n)
+}
+
+function monthCount(locale: Locale, month: ArchiveMonth): string {
+  const days = fill(msg(locale, 'archive.onDays'), { n: month.days.length }, month.days.length)
+  return `${storyCount(locale, month.storyCount)} ${days}`
+}
+
+/** One day as a link to its Markdown twin, with its count: the list both month and overview print. */
+function dayLine(locale: Locale, site: string, day: ArchiveDay): string {
+  const at = parseIsoDay(day.date)!
+  const name = standalone(archiveFormat(locale).weekdayDayMonth(at))
+  return `- [${name}](${site}/${locale}${dayPath(at)}.md) · ${storyCount(locale, day.story_count)}`
+}
+
+/** A label and what it names; French sets its colon off with a space. */
+function labelled(locale: Locale, label: string, value: string): string {
+  return `${label}${locale === 'fr' ? ' :' : ':'} ${value}`
+}
+
+function monthLink(locale: Locale, site: string, month: CalendarMonth): string {
+  return `[${standalone(archiveFormat(locale).monthYear(month))}](${site}/${locale}${monthPath(month)}.md)`
+}
+
+export function archiveIndexMarkdown(days: ArchiveDay[], locale: Locale, site: string): string {
+  const f = archiveFormat(locale)
+  const years = archiveYears(days)
+  const total = years.reduce((sum, year) => sum + year.storyCount, 0)
+  const first = firstDay(days)
+  const out = [`# ${msg(locale, 'archive.heading')}`, '']
+  if (first) {
+    out.push(`> ${fill(msg(locale, 'archive.lede'), { n: f.number(total), first: f.date(parseIsoDay(first)!) }, total)}`, '')
+  }
+  for (const year of years) {
+    out.push(`## ${year.year} · ${storyCount(locale, year.storyCount)}`, '')
+    for (const month of year.months) {
+      out.push(`### ${monthLink(locale, site, month)} · ${storyCount(locale, month.storyCount)}`, '')
+      out.push(...month.days.map(day => dayLine(locale, site, day)), '')
+    }
+  }
+  return [...out, ...footer(locale)].join('\n')
+}
+
+/** The month's page, or null when it has no stories, which the HTML page answers with a 404. */
+export function archiveMonthMarkdown(days: ArchiveDay[], wanted: CalendarMonth, locale: Locale, site: string): string | null {
+  const months = archiveMonths(days)
+  const month = findMonth(months, wanted)
+  if (!month) return null
+  const { previous, next } = neighbourMonths(months, month)
+  const steps = [
+    previous ? `← ${labelled(locale, msg(locale, 'archive.previousMonth'), monthLink(locale, site, previous))}` : null,
+    next ? `${labelled(locale, msg(locale, 'archive.nextMonth'), monthLink(locale, site, next))} →` : null
+  ].filter(Boolean)
+  return [
+    `# ${standalone(archiveFormat(locale).monthYear(month))}`,
+    '',
+    `> ${monthCount(locale, month)} · [${msg(locale, 'archive.title')}](${site}/${locale}${ARCHIVE_PATH}.md)`,
+    '',
+    ...(steps.length ? [steps.join(' · '), ''] : []),
+    `## ${msg(locale, 'archive.days')}`,
+    '',
+    ...month.days.map(day => dayLine(locale, site, day)),
+    ...footer(locale)
+  ].join('\n')
+}
+
+export function archiveDayMarkdown(page: ArchiveDayPage, locale: Locale, site: string): string {
+  const f = archiveFormat(locale)
+  const day = parseIsoDay(page.date)!
+  const link = (date: string | null | undefined) => {
+    const other = date ? parseIsoDay(date) : null
+    return other ? `[${standalone(f.full(other))}](${site}/${locale}${dayPath(other)}.md)` : null
+  }
+  const previous = link(page.previous_date)
+  const next = link(page.next_date)
+  const steps = [
+    previous ? `← ${labelled(locale, msg(locale, 'archive.previousDay'), previous)}` : null,
+    next ? `${labelled(locale, msg(locale, 'archive.nextDay'), next)} →` : null
+  ].filter(Boolean)
+  const stories = page.items.map((story) => {
+    const time = story.first_published_at ? `${f.clock(story.first_published_at)} · ` : ''
+    const newsrooms = fill(msg(locale, 'story.newsroomCount'), { n: story.newsroom_count }, story.newsroom_count)
+    return `- ${time}[${story.title}](${site}/${locale}/story/${story.slug}.md) · ${newsrooms}`
+  })
+  return [
+    `# ${standalone(f.full(day))}`,
+    '',
+    `> ${fill(msg(locale, 'archive.dayLede'), { n: f.number(page.items.length) }, page.items.length)} · [${msg(locale, 'archive.title')}](${site}/${locale}${ARCHIVE_PATH}.md) · ${monthLink(locale, site, day)}`,
+    '',
+    ...(steps.length ? [steps.join(' · '), ''] : []),
+    ...stories,
+    ...footer(locale)
+  ].join('\n')
 }

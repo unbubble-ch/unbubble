@@ -1,5 +1,6 @@
+import { dayFromParams, isoDay, monthFromParams } from '#shared/domain/archive'
 import { isLocale, type Locale } from '#shared/domain/locales'
-import { getAiReport, getBalanceReport, getMethodologyReport, getOutlet, getPublisher, getStatistics, getStory, listOutlets, listStories } from '~/client/sdk.gen'
+import { getAiReport, getArchiveDay, getBalanceReport, getMethodologyReport, getOutlet, getPublisher, getStatistics, getStory, listArchiveDays, listOutlets, listStories } from '~/client/sdk.gen'
 
 /**
  * Markdown for every reader-facing page.
@@ -12,13 +13,52 @@ import { getAiReport, getBalanceReport, getMethodologyReport, getOutlet, getPubl
  * that carries a suffix, and content negotiation has to intercept the HTML
  * route's own path anyway.
  */
-const PAGE = /^\/(de|fr|it)(?:\/(story|outlet|publisher)\/([a-z0-9-]+?)|\/(outlet|balance|statistik|methodik|ai|impressum))?(\.md)?$/
+const PAGE = /^\/(de|fr|it)(?:\/(story|outlet|publisher)\/([a-z0-9-]+?)|\/(outlet|balance|statistik|methodik|ai|impressum|archiv)|\/archiv\/(\d{4})\/(\d{2})(?:\/(\d{2}))?)?(\.md)?$/
 
-interface Route { locale: Locale, kind?: string, slug?: string, page?: string, site: string }
+interface Route {
+  locale: Locale
+  kind?: string
+  slug?: string
+  page?: string
+  /** An archive month or day, as the path spells it. */
+  year?: string
+  month?: string
+  day?: string
+  site: string
+}
+
+const notFound = () => createError({ statusCode: 404, statusMessage: 'Not found' })
+
+/**
+ * An archive month or day, read as strictly as the HTML page reads it
+ * (`definePageMeta` there, the same functions here), so a Markdown twin never
+ * answers at an address whose page is a 404.
+ */
+async function archiveMarkdown({ locale, year, month, day, site }: Route): Promise<string> {
+  const client = apiClient()
+  if (day !== undefined) {
+    const date = dayFromParams(year, month, day)
+    if (!date) throw notFound()
+    const { data } = await getArchiveDay({ client, path: { date: isoDay(date) }, query: { lang: locale }, throwOnError: true })
+    return archiveDayMarkdown(data, locale, site)
+  }
+  const wanted = monthFromParams(year, month)
+  if (!wanted) throw notFound()
+  const { data } = await listArchiveDays({ client, throwOnError: true })
+  const body = archiveMonthMarkdown(data, wanted, locale, site)
+  if (body === null) throw notFound()
+  return body
+}
 
 /** The page's Markdown, dispatched on the same route shape the HTML is served under. */
-async function pageMarkdown({ locale, kind, slug, page, site }: Route): Promise<string> {
+async function pageMarkdown(route: Route): Promise<string> {
+  const { locale, kind, slug, page, site } = route
   const client = apiClient()
+  if (route.year !== undefined) return archiveMarkdown(route)
+  if (page === 'archiv') {
+    const { data } = await listArchiveDays({ client, throwOnError: true })
+    return archiveIndexMarkdown(data, locale, site)
+  }
   if (kind === 'story' && slug) {
     const { data } = await getStory({ client, path: { slug }, query: { lang: locale }, throwOnError: true })
     return storyMarkdown(data, locale, site)
@@ -75,8 +115,14 @@ export default defineEventHandler(async (event) => {
   const path = event.path.split('?')[0] ?? ''
   const match = PAGE.exec(path)
   if (!match) return
-  const [, locale, kind, slug, page, suffix] = match
+  const [, locale, kind, slug, page, year, month, day, suffix] = match
   if (!isLocale(locale)) return
+
+  // One URL answers in either format, so a shared cache must key on Accept or
+  // it would hand the Markdown to a browser. Set before deciding, so the HTML
+  // that falls through to Nuxt carries it as well, on a cache hit too: this
+  // runs in front of the SWR cache on every request.
+  setHeader(event, 'vary', 'Accept')
 
   const accept = getRequestHeader(event, 'accept') ?? ''
   // `text/markdown` must rank above `text/html`: a browser advertises
@@ -84,15 +130,21 @@ export default defineEventHandler(async (event) => {
   const wantsMarkdown = accept.includes('text/markdown') && (!accept.includes('text/html') || accept.indexOf('text/markdown') < accept.indexOf('text/html'))
   if (!suffix && !wantsMarkdown) return
 
+  const site = siteOrigin(event)
   let body: string
   try {
-    body = await pageMarkdown({ locale, kind, slug, page, site: siteOrigin(event) })
+    body = await pageMarkdown({ locale, kind, slug, page, year, month, day, site })
   } catch (error) {
     if ((error as { statusCode?: number })?.statusCode) throw error
     throw createError({ statusCode: 404, statusMessage: 'Not found' })
   }
 
-  setHeader(event, 'vary', 'Accept')
+  // The Markdown is a second rendering of the HTML page, not a page of its
+  // own: the canonical says so, so a search engine folds the two instead of
+  // ranking a duplicate. Not `noindex`, which would also turn away the agents
+  // this format is for.
+  const htmlPath = suffix ? path.slice(0, -suffix.length) : path
+  setHeader(event, 'link', `<${site}${htmlPath}>; rel="canonical"`)
   setHeader(event, 'content-type', 'text/markdown; charset=utf-8')
   setHeader(event, 'cache-control', 'public, max-age=300')
   return send(event, body)
