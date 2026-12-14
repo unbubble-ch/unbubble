@@ -76,6 +76,7 @@ function label(date: string, count: number): string {
           <NuxtLink
             v-if="cell && cell.count"
             :to="localePath(dayPath(parseIsoDay(cell.date)!))"
+            :prefetch="false"
             :aria-label="label(cell.date, cell.count)"
             class="flex flex-col items-center justify-center gap-1 leading-none transition-colors
                    hover:bg-ink-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink-950"

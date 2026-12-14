@@ -35,14 +35,6 @@
 		}
 	}
 
-	# Private alpha: protect BOTH the app and /api. Browser metadata and icons
-	# are public because manifest fetches do not reliably reuse document Basic
-	# Auth credentials. They contain no private-alpha content.
-	@private_alpha not path /favicon* /icon-* /apple-touch-icon.png /site.webmanifest
-	basic_auth @private_alpha {
-		alpha {$ALPHA_BASICAUTH_HASH}
-	}
-
 	# The API lives under /api on the same origin, so the browser never makes
 	# a cross-origin request and no CORS preflight is needed in production.
 	handle_path /api/* {
@@ -99,9 +91,7 @@
 
 # People type the www form, and links to it exist. It answers with a permanent
 # redirect to the bare domain, path and query kept, so there is one address to
-# index. Nothing is served here, so it sits outside the private-alpha basic
-# auth: the credential prompt comes once, on the host that has content. Needs
-# a DNS record for www (docs/deployment.md, "The www host").
+# index. Needs a DNS record for www (docs/deployment.md, "The www host").
 www.{$SITE_DOMAIN} {
 	redir https://{$SITE_DOMAIN}{uri} permanent
 }

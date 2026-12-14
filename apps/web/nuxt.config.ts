@@ -105,6 +105,18 @@ export default defineNuxtConfig({
     }
   },
 
+  // Visibility prefetching fires 80+ `_payload.json` requests at once on
+  // `/archiv` (and 50+ on the front page), immediately tripping Caddy's
+  // 120 req/min per-IP rate limit and returning 429 on the next click/reload.
+  // Prefetch on hover/focus instead.
+  experimental: {
+    defaults: {
+      nuxtLink: {
+        prefetchOn: { visibility: false, interaction: true }
+      }
+    }
+  },
+
   compatibilityDate: '2026-06-30',
 
   hooks: {
