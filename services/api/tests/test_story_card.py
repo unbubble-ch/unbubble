@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from unbubble_api.mappers import card_outlets, story_card
 from unbubble_api.schemas import HomePage, Section
 from unbubble_core.config import Settings
-from unbubble_core.schemas import Coverage, LeanBucket, OutletRead, PreviewImage, StorySummary
+from unbubble_core.schemas import Coverage, LeanBucket, OutletRead, StorySummary
 from unbubble_core.testing import newsroom_payload, outlet_payload, rating_payload
 
 SETTINGS = Settings(_env_file=None)  # type: ignore[call-arg]
@@ -58,13 +58,7 @@ def _summary(*outlets: OutletRead) -> StorySummary:
             flags=["for_the_left"],
             lean_spread=40.0,
         ),
-        preview_image=PreviewImage(
-            url="https://nzz.ch/bild.jpg",
-            credit="Keystone",
-            outlet_name="NZZ",
-            outlet_slug="nzz",
-            article_url="https://nzz.ch/artikel",
-        ),
+        illustration_url="/illustrations/ein-ereignis.webp",
     )
 
 
@@ -83,8 +77,7 @@ def test_a_card_keeps_what_the_tiles_render_and_the_links_need() -> None:
     assert card.coverage.flags == ["for_the_left"]
     assert card.coverage.by_language == {"de": 2}
     assert card.coverage.newsrooms_tracked == {"de": 9, "fr": 5, "it": 2}
-    # The picture keeps its credit and the article it links out to.
-    assert card.preview_image == summary.preview_image
+    assert card.illustration_url == summary.illustration_url
 
 
 def test_a_card_outlet_keeps_the_lean_study_with_its_citation_and_drops_the_rest() -> None:

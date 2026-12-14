@@ -41,9 +41,9 @@ useSeoMeta({
   description: () => t('site.description')
 })
 
-/** A hero image is shown when the publisher nominated one; the panel is one
- * column when they did not, rather than half of it showing a placeholder. */
-const showLeadImage = computed(() => Boolean(page.value?.lead?.preview_image))
+/** A hero illustration is shown when one exists; the panel is one column
+ * when it does not, rather than half of it showing a placeholder. */
+const showLeadImage = computed(() => Boolean(page.value?.lead?.illustration_url))
 
 /**
  * API section keys are snake_case; i18n keys are camelCase and predate them.
@@ -364,8 +364,7 @@ useSectionsSeen('front-section-seen', root, page)
 
         <PreviewImage
           v-if="showLeadImage"
-          :image="page.lead.preview_image"
-          :outlets="page.lead.outlets"
+          :src="page.lead.illustration_url"
           :to="localePath(`/story/${page.lead.slug}`)"
           :alt="page.lead.title"
           rounded="rounded-none"

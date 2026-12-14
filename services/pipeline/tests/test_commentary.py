@@ -330,3 +330,37 @@ def test_a_failed_check_keeps_the_story_as_it_is(
 
     with pytest.raises(commentary.CommentaryCheckFailedError):
         _checked(monkeypatch, fake_session, fake_reranker, settings, {"down": None})
+
+
+def test_relinking_unchanged_commentary_preserves_added_at(
+    monkeypatch, fake_session, fake_reranker, settings
+) -> None:  # type: ignore[no-untyped-def]
+    """Hourly re-linking must not reset `added_at` to NOW(), or `selection.outgrown`
+    treats unchanged commentary as a brand-new newsroom every cooldown cycle."""
+    member = _article("member")
+    existing = _article("tages-anzeiger")
+    original_added = datetime(2026, 11, 26, 18, 50, tzinfo=UTC)
+    story = _story(
+        member,
+        commentary_links=[
+            SimpleNamespace(article_id=existing.id, article=existing, added_at=original_added)
+        ],
+    )
+    monkeypatch.setattr(commentary, "candidates", lambda *_a, **_k: (0, [(existing, 0.85)]))
+    session = fake_session()
+    texts = {member.id: "member", existing.id: existing.title}
+
+    linked, _ = commentary.link_commentary(  # type: ignore[arg-type]
+        session,
+        story,
+        store=SimpleNamespace(),
+        texts=texts,
+        reranker=fake_reranker(COMMENTARY_SCORE),  # type: ignore[arg-type]
+        settings=settings(commentary_per_story=2, commentary_check=False),
+    )
+
+    assert linked == 1
+    inserts = [s for s in session.statements if "INSERT INTO story_commentary" in str(s)]
+    assert len(inserts) == 1
+    params = inserts[0].compile().params
+    assert params["added_at"] == original_added

@@ -59,6 +59,7 @@ one the next run will use, even if nothing has been generated with it yet.
 | `debate.md` | `synthesis/policy.py` | Stage 2 for a debate story: positions and arguments compared, not framings of an event |
 | `framing_evidence.md` | `synthesis/framing.py` | evidence before interpretation, per article |
 | `framing_perspective.md` | `synthesis/policy.py` | one newsroom's card, written from the framing findings of all its pieces on the story and of no other newsroom |
+| `illustrate.md` | `illustrations.py` | one-sentence conceptual editorial vignette scene from headline and agreed facts, for the story's halftone WebP illustration |
 
 ## One language for instructions
 

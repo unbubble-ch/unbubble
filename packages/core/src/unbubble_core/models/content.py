@@ -66,29 +66,6 @@ class Article(TimestampMixin, Base):
     kind_reason: Mapped[str | None] = mapped_column(String(400))
     paywalled: Mapped[bool] = mapped_column(Boolean, default=False)
 
-    #: The preview image the publisher itself nominates for third parties via
-    #: og:image. A URL, not a copy: nothing is fetched, cached or re-hosted
-    #: here, and whether it is ever handed to a browser is decided by
-    #: ``settings.display_preview_images``. Unlike a headline, a photograph has
-    #: no brevity defence, so displaying one is a question for counsel rather
-    #: than a styling choice -- see unbubble_pipeline.crawl.preview.
-    preview_image_url: Mapped[str | None] = mapped_column(String(1000))
-
-    #: Who the photograph belongs to, as the publisher's own page states it --
-    #: "keystone-sda.ch / Aaron Favila". NULL means the page stated none we
-    #: could read, and that is the whole point of the column rather than a gap
-    #: in it: a press photo is usually the agency's work, not the outlet's, so
-    #: an outlet's permission cannot cover it and naming the photographer is
-    #: what separates a preview from an appropriation (Art. 9 Abs. 1 URG).
-    #: Read only at fetch time, because the page is not kept afterwards --
-    #: see unbubble_pipeline.crawl.credit.
-    preview_image_credit: Mapped[str | None] = mapped_column(String(200))
-
-    #: Which reading produced the credit, from ``crawl.credit.PREFERENCE``.
-    #: Kept so a wrong credit on a live page can be traced to the mechanism
-    #: that produced it without re-fetching the article to guess.
-    preview_image_credit_source: Mapped[str | None] = mapped_column(String(40))
-
     #: Set by near-duplicate detection; syndicated copies share a group.
     syndication_group_id: Mapped[uuid.UUID | None]
     #: True for the copy chosen to represent its syndication group.

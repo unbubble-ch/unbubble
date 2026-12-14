@@ -119,7 +119,6 @@ export type ArticleTeaser = {
      * Paywalled
      */
     paywalled?: boolean;
-    preview_image?: PreviewImage | null;
     /**
      * Published At
      */
@@ -1682,42 +1681,6 @@ export type Perspective = {
 };
 
 /**
- * PreviewImage
- *
- * A publisher's photograph, with the attribution that permits showing it.
- *
- * Never a bare URL. A press photo is usually the agency's work rather than
- * the outlet's, so the outlet cannot consent on its behalf and Art. 9 Abs. 1
- * URG gives the photographer the right to be named; an unattributed picture
- * on an aggregate page is the thing this product must not be doing. Making
- * the credit non-optional here is what stops a caller rendering one without
- * it -- an earlier shape returned the URL alone and the front page had no
- * way to say whose photograph it was showing.
- */
-export type PreviewImage = {
-    /**
-     * Article Url
-     */
-    article_url: string;
-    /**
-     * Credit
-     */
-    credit: string;
-    /**
-     * Outlet Name
-     */
-    outlet_name: string;
-    /**
-     * Outlet Slug
-     */
-    outlet_slug: string;
-    /**
-     * Url
-     */
-    url: string;
-};
-
-/**
  * PromptFile
  *
  * One prompt, in full, as the pipeline loads it.
@@ -2194,6 +2157,10 @@ export type StoryCard = {
      * Id
      */
     id: string;
+    /**
+     * Illustration Url
+     */
+    illustration_url?: string | null;
     kind?: StoryKind;
     /**
      * Last Activity At
@@ -2207,7 +2174,6 @@ export type StoryCard = {
      * Outlet Slugs
      */
     outlet_slugs?: Array<string>;
-    preview_image?: PreviewImage | null;
     /**
      * Slug
      */
@@ -2291,6 +2257,10 @@ export type StoryDetail = {
      * Id
      */
     id: string;
+    /**
+     * Illustration Url
+     */
+    illustration_url?: string | null;
     kind?: StoryKind;
     /**
      * Language Coverage
@@ -2308,7 +2278,6 @@ export type StoryDetail = {
      * Outlets
      */
     outlets?: Array<OutletRead>;
-    preview_image?: PreviewImage | null;
     /**
      * Slug
      */

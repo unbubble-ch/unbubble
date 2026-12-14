@@ -24,7 +24,7 @@ export const ROW_PROMPTS: readonly (readonly string[])[] = [
   ['extract', 'framing_evidence'], // Die Notizen zu einem Artikel
   ['extract'], // Der Vorschautext unter einer Schlagzeile
   ['translate_headline'], // Die Schlagzeile eines Artikels in Ihrer Sprache
-  ['synthesis_alpha', 'debate', 'correct_synthesis'], // Die Schlagzeile einer Story
+  ['synthesis_alpha', 'debate', 'correct_synthesis', 'illustrate'], // Die Schlagzeile einer Story und ihre Illustration
   ['synthesis_alpha', 'debate', 'correct_synthesis'], // «Worum es geht», «Was auffällt», «Was fehlt»
   ['framing_perspective', 'correct_perspective'], // «Unsere Einordnung»
   ['extract'], // Das Zitat

@@ -23,6 +23,7 @@ from unbubble_pipeline.assets.prompt_versions import extract_prompt, synthesis_p
 from unbubble_pipeline.assets.reader_stats import reader_stats
 from unbubble_pipeline.assets.synthesis import (
     extract_article,
+    story_illustrations,
     synthesize,
     translate_headlines,
     triage_syntheses,
@@ -50,6 +51,7 @@ ALL_ASSETS: list[AssetsDefinition | SourceAsset] = [
     translate_headlines,
     synthesize,
     triage_syntheses,
+    story_illustrations,
     retention_purge,
     methodology_figures,
     methodology_report,
@@ -74,6 +76,7 @@ __all__ = [
     "rss_poll",
     "sitemap_poll",
     "story_gate",
+    "story_illustrations",
     "syndication_detect",
     "synthesis_prompt",
     "synthesize",

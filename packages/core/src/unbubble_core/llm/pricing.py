@@ -46,6 +46,9 @@ RATES: dict[str, tuple[float, float]] = {
     # when both pieces of usage metadata are available.
     # https://api-docs.deepseek.com/quick_start/pricing/
     "deepseek-flash": (0.30, 1.20),
+    # Mistral AI (EU) hosted DeepSeek V4.1 Flash with automatic prompt caching
+    # ($0.30 miss / $0.007 cached / $1.20 output, no off-peak half-price).
+    "deepseek-v4-1-flash-1017": (0.30, 1.20),
     # Scaleway EUR input/output rates checked 2026-09-06 at
     # https://www.scaleway.com/en/pricing/model-as-a-service/
     # Same fixed 1.25 conversion buffer as DeepSeek; estimates, not invoice USD.
@@ -56,6 +59,13 @@ RATES: dict[str, tuple[float, float]] = {
 }
 
 _DEEPSEEK_CACHE_HIT_RATE = 0.006
+_MISTRAL_DEEPSEEK_CACHE_HIT_RATE = 0.007
+
+#: Black Forest Labs EU `flux-3.1-image` cost per 1024x576 (0.59 MP) image in USD.
+BFL_IMAGE_COST_USD: dict[str, float] = {
+    "flux-3.1-image:fast": 0.0075,
+    "flux-3.1-image:quality": 0.030,
+}
 
 
 def _canonical(model: str) -> str:
@@ -122,6 +132,14 @@ def cost_usd(
     if rates is None or prompt_tokens is None or completion_tokens is None:
         return None
     per_million_in, per_million_out = rates
+    if canonical == "deepseek-v4-1-flash-1017":
+        cached = min(prompt_tokens, max(0, cached_prompt_tokens or 0))
+        uncached = prompt_tokens - cached
+        return (
+            uncached * per_million_in
+            + cached * _MISTRAL_DEEPSEEK_CACHE_HIT_RATE
+            + completion_tokens * per_million_out
+        ) / 1_000_000
     if canonical != "deepseek-flash":
         return (prompt_tokens * per_million_in + completion_tokens * per_million_out) / 1_000_000
 
@@ -179,6 +197,7 @@ SERVED_AS: dict[str, str] = {
     "deepseek-v4-flash": "DeepSeek V4.1 Flash",
     "deepseek-flash": "DeepSeek V4.1 Flash",
     "deepseek-v4-flash-0731": "DeepSeek V4.1 Flash",
+    "deepseek-v4-1-flash-1017": "DeepSeek V4.1 Flash (Mistral EU)",
 }
 
 

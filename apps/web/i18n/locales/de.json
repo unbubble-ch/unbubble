@@ -854,7 +854,7 @@
       "p": [
         "Wir übersetzen die Artikel nicht. Schlagzeile und Vorschautext ja, den Artikel selbst nein. Das hat einen Preis, und er trifft genau die Leute, für die dieses Angebot gedacht ist. Eine Leserin liest bei uns eine übersetzte Schlagzeile aus der Romandie, findet sie interessant, klickt, und steht vor einem französischen Text. Die Sprachbarriere, die wir gerade geöffnet hatten, ist wieder da.",
         "Dazu kommen zwei Gründe, die nichts mit dem Klick zu tun haben. Die Redaktion entscheidet, ob ihr Artikel auf Deutsch erscheint, nicht wir. Und über einen ganzen Artikel geht beim Übersetzen viel mehr verloren als über eine Schlagzeile. Wer vergleichen will, wie Redaktionen formulieren, und dafür Übersetzungen heranzieht, vergleicht am Ende die Übersetzungen.",
-        "Bilder erzeugen wir keine. Die Fotos stammen von den Verlagen und sind als deren Material gekennzeichnet.",
+        "Wir erzeugen keine fotorealistischen Nachrichtenbilder und zeigen keine Pressefotos von Verlagen oder Bildagenturen. Stattdessen entsteht für jede Story über Black Forest Labs (EU) eine klar gekennzeichnete, gerasterte Schwarz-Weiss-Illustration ohne echte Personen, Logos oder Text, die auf unserer eigenen Infrastruktur in der Schweiz liegt.",
         "Wir trainieren auch kein Modell mit den Artikeln, die wir lesen. Der Volltext wird verarbeitet, nach {retentionDays} Tagen gelöscht und nie veröffentlicht. Allerdings schicken wir den Artikeltext an den Anbieter, der das Modell betreibt, weil ein Modell einen Text anders nicht lesen kann. Welcher Anbieter das ist, steht im nächsten Abschnitt."
       ]
     },
@@ -864,8 +864,8 @@
         "Wir setzen ausschliesslich Modelle ein, deren Gewichte offen lizenziert sind und die bei mehreren Anbietern laufen. Wird ein Anbieter teurer oder schaltet er ab, wechseln wir, ohne dass sich am Ergebnis etwas ändert.",
         "Am Anfang stand Apertus, das offene Schweizer Modell. Ein Schweizer Modell für ein Angebot über Schweizer Medien wäre uns am liebsten gewesen. Für diese Aufgabe reichte es nicht.",
         "Wir haben danach mehrere offene Modelle durchprobiert und uns für {synthesisModel} entschieden. Kein anderes Modell kostet bei vergleichbarer Qualität so wenig.",
-        "Betrieben wird es bei DeepSeek selbst, wegen des Zwischenspeichers. Unsere Anweisungen sind lang und ändern sich zwischen zwei Anfragen kaum; wiederholte Anweisungstexte holt der Anbieter aus dem Speicher, statt sie neu zu berechnen. Das kostet dort einen Bruchteil, und es verbraucht weniger Strom und weniger Wasser.",
-        "Der Preis dafür ist, dass die Verarbeitung nicht in der Schweiz stattfindet. Ursprünglich wollten wir das anders. Weil die Gewichte offen sind, liesse sich der Betrieb in die Schweiz zurückholen, ohne das Produkt neu zu bauen."
+        "Betrieben wird es über Mistral AI in der EU, nicht direkt bei DeepSeek. Mistral bietet ebenfalls einen automatischen Zwischenspeicher: Unsere langen, gleichbleibenden Anweisungen holt der Anbieter aus dem Speicher, statt sie neu zu berechnen. Das spart Kosten, Strom und Wasser.",
+        "Die gesamte Verarbeitung bleibt damit in Europa — Mistral AI (EU) für die Sprachmodelle, OVHcloud (EU) für Ähnlichkeitssuche und Einordnung, Black Forest Labs (EU) für die Illustrationen sowie Infomaniak (Schweiz) für Speicherung und Infrastruktur. Weil alle eingesetzten Sprachmodelle offene Gewichte haben, liesse sich der Betrieb jederzeit auch vollständig in die Schweiz verlegen."
       ],
       "job": {
         "extraction": "Artikel lesen",
@@ -1006,6 +1006,10 @@
         "translate_headline": {
           "title": "Schlagzeile übersetzen",
           "desc": "Überträgt eine Schlagzeile in eine andere Landessprache und behält Zuspitzung und Betonung."
+        },
+        "illustrate": {
+          "title": "Illustration einer Story",
+          "desc": "Beschreibt aus Schlagzeile und Fakten eine kurze Bildidee für die gerasterte Schwarz-Weiss-Illustration der Story — ohne Text, Logos oder echte Personen."
         }
       }
     },

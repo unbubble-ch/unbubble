@@ -38,51 +38,38 @@ Disclaimer: this section summarizes research and reasoning, it is not legal advi
 - A quoted *term* -- at most four words of a newsroom's vocabulary, e.g. «belle» (schön) -- is proved against the article at Stage 1 and capped at two per newsroom per text. Whether it counts against the one-quote rule is open: [decision 0018](decisions/0018-quoted-terms-and-tagged-prompts.md).
 - This makes "we process but do not republish" a structural property a lawyer can verify in the schema, not a policy promise.
 
-### 2.2b Photographs (a lettered section: this is newer than the numbering)
+### 2.2b Photographs and editorial illustrations (a lettered section)
 
-**The argument that covers the text does not cover the pictures.** Everything in
-2.1 rests on brevity -- a headline is too short to attract protection, a quote is
-covered by Art. 25 URG. A photograph has no brevity defence: there is no short
-excerpt of an image, you either show it or you do not. And a press photo on a
-Swiss news page is usually not the outlet's work at all. It is licensed from
-Keystone-SDA, AFP or Reuters, so the outlet cannot consent on the agency's
-behalf, and no permission from a publisher can settle it.
+**The argument that covers the text does not cover press photographs.**
+Everything in 2.1 rests on brevity -- a headline is too short to attract
+protection, a quote is covered by Art. 25 URG. A photograph has no brevity
+defence: there is no short excerpt of an image, you either show it or you do
+not. And a press photo on a Swiss news page is usually not the outlet's work at
+all. It is licensed from Keystone-SDA, AFP or Reuters, so the outlet cannot
+consent on the agency's behalf, and no permission from a publisher can settle
+it.
 
-What unbubble does, and why each part is defensible:
+**unbubble therefore never ingests, stores, hotlinks or displays publisher
+photographs.** The crawler does not read `og:image`, `twitter:image` or
+article-body images, and the database has no column for publisher image URLs.
 
-- **Only the image the publisher nominates** via `og:image`, `twitter:image` or
-  JSON-LD. That tag exists so that messengers, search engines and social
-  networks can render a link preview; publishing it is an invitation to do
-  exactly that. Never an image from the article body.
-- **A URL, never a copy.** Nothing is fetched, resized, cached or re-hosted.
-  The reader's browser loads the file from the publisher's own server, so the
-  publisher serves it, counts the traffic, and can withdraw it at any time by
-  changing one header. This is the distinction that matters most: it is the
-  difference between the *Svensson* line of reasoning and *Renckhoff*, where a
-  downloaded and re-uploaded photograph was held to be a fresh communication to
-  the public. If a publisher blocks hotlinking, the picture disappears and the
-  page carries on -- and that mechanism must never be worked around.
-- **No credit, no image.** The photograph is shown only when the publisher's own
-  page states an attribution we can read, and the credit is printed on the
-  picture with a link to the article it ran with. Art. 9 Abs. 1 URG gives the
-  photographer the right to be named, and naming is also what distinguishes a
-  preview from an appropriation. Measured over 180 article pages across all 15
-  outlets, 34% state a readable credit and 81% of published stories keep a
-  picture, because a story has several member articles and the first that can be
-  credited is the one shown
-  ([`evaluations/2026-09-12-image-credit-availability.md`](evaluations/2026-09-12-image-credit-availability.md)).
-- **Never a substitute.** No stock photograph, no CC-licensed picture of
-  something else, no generated image. A picture that is not of the event
-  misrepresents the source, and a licence-clean photograph of the wrong thing
-  fails that test as badly as an unlicensed one.
+Instead, every published story receives one **self-hosted editorial
+illustration** (`unbubble_pipeline.illustrations`):
 
-**What to put to counsel.** Two things, neither settled here. First, whether the
-implied consent in an `og:image` tag -- which plainly covers a messenger
-unfurling a link -- extends to a news surface that shows the picture beside its
-own headline. Second, the agencies rather than the publishers: a Keystone-SDA
-photograph displayed on unbubble.ch is Keystone's to object to, and the
-publisher's goodwill does not answer for it. The letters in 2.3 should ask about
-images specifically rather than in passing.
+- **Generated in the EU, stored in Switzerland.** A concise conceptual vignette
+  scene is generated from unbubble's own headline and agreed facts, rendered via
+  Black Forest Labs' EU endpoint (`api.eu.bfl.ai`, `flux-3.1-image`), screened
+  deterministically into a 45° halftone `#161513` ink WebP on a transparent
+  background, and stored in a dedicated public-read Infomaniak Object Storage
+  container proxied same-origin at `/illustrations/*`.
+- **Clearly labelled as an AI illustration, never photorealistic.** Every
+  illustration is styled as a minimalist newspaper pen-and-ink vignette (never a
+  photorealistic depiction of the event or of real identifiable people, avoiding
+  Swiss personality-rights issues under Art. 28 ZGB) and carries a visible
+  `KI-Illustration` label alongside its recorded prompt and model.
+- **Zero third-party image requests.** Readers' browsers fetch illustrations
+  same-origin from unbubble.ch, eliminating both agency copyright exposure and
+  IP leakage to 15 publisher CDNs.
 
 ### 2.3 Publisher relations
 

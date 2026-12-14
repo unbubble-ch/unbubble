@@ -18,8 +18,8 @@ def test_run_launcher_forwards_every_anchor_variable() -> None:
     compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text())
     anchor = set(compose["x-python-env"])
     dagster_yaml = (ROOT / "deploy" / "dagster" / "dagster.yaml").read_text()
-    block = re.search(r"    env_vars:\n((?:      - [A-Z_]+\n)+)", dagster_yaml)
+    block = re.search(r"    env_vars:\n((?:      - [A-Z0-9_]+\n)+)", dagster_yaml)
     assert block, "run_launcher.config.env_vars list not found"
-    forwarded = set(re.findall(r"      - ([A-Z_]+)", block.group(1)))
+    forwarded = set(re.findall(r"      - ([A-Z0-9_]+)", block.group(1)))
     missing = sorted(anchor - forwarded)
     assert not missing, f"dagster.yaml env_vars lacks anchor variables: {missing}"

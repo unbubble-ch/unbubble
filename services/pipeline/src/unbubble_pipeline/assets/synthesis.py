@@ -572,3 +572,54 @@ def triage_syntheses(
             "model": settings.model_review or settings.model_synthesis,
         },
     )
+
+
+@asset(
+    deps=[triage_syntheses],
+    group_name="synthesis",
+    description=(
+        "Generate 45-degree halftone WebP editorial illustrations via Black Forest Labs "
+        "(EU) and upload them to Infomaniak S3 for published stories missing one."
+    ),
+)
+def story_illustrations(
+    context: AssetExecutionContext, db: PostgresResource, llm: LlmResource
+) -> Output[int]:
+    from unbubble_pipeline import illustrations
+
+    settings = get_settings()
+    if not settings.bfl_api_key or (
+        not settings.illustrations_s3_bucket and not settings.illustrations_local_dir
+    ):
+        return Output(0, metadata={"skipped": "bfl_or_storage_unconfigured"})
+    if not budget_left(context, db, None):
+        return Output(0, metadata={"skipped": CAP_REACHED})
+    with db.session() as session:
+        pending_ids = [
+            s.id for s in illustrations.pending_stories(session, settings.illustrations_batch_size)
+        ]
+
+    client = llm.client()
+    done = failed = 0
+    for story_id in pending_ids:
+        with db.session() as session:
+            story = session.get(Story, story_id)
+            if story is None or story.illustration_key is not None:
+                continue
+            try:
+                key = illustrations.generate_for_story(session, story, client, settings)
+                if key:
+                    done += 1
+            except Exception as exc:  # noqa: BLE001  # one story must not block the batch; counted below
+                failed += 1
+                context.log.warning("illustration failed /%s: %s", story.slug, exc)
+
+    fail_if_nothing_worked(asset="story_illustrations", done=done, failed=failed)
+    return Output(
+        done,
+        metadata={
+            "generated": done,
+            "failed": failed,
+            "model": f"bfl/{settings.bfl_model}:{settings.bfl_mode}",
+        },
+    )

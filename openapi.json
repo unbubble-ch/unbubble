@@ -158,16 +158,6 @@
             "title": "Paywalled",
             "type": "boolean"
           },
-          "preview_image": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PreviewImage"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "published_at": {
             "anyOf": [
               {
@@ -2667,41 +2657,6 @@
         "title": "Perspective",
         "type": "object"
       },
-      "PreviewImage": {
-        "additionalProperties": false,
-        "description": "A publisher's photograph, with the attribution that permits showing it.\n\nNever a bare URL. A press photo is usually the agency's work rather than\nthe outlet's, so the outlet cannot consent on its behalf and Art. 9 Abs. 1\nURG gives the photographer the right to be named; an unattributed picture\non an aggregate page is the thing this product must not be doing. Making\nthe credit non-optional here is what stops a caller rendering one without\nit -- an earlier shape returned the URL alone and the front page had no\nway to say whose photograph it was showing.",
-        "properties": {
-          "article_url": {
-            "title": "Article Url",
-            "type": "string"
-          },
-          "credit": {
-            "title": "Credit",
-            "type": "string"
-          },
-          "outlet_name": {
-            "title": "Outlet Name",
-            "type": "string"
-          },
-          "outlet_slug": {
-            "title": "Outlet Slug",
-            "type": "string"
-          },
-          "url": {
-            "title": "Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "url",
-          "credit",
-          "outlet_name",
-          "outlet_slug",
-          "article_url"
-        ],
-        "title": "PreviewImage",
-        "type": "object"
-      },
       "PromptFile": {
         "additionalProperties": false,
         "description": "One prompt, in full, as the pipeline loads it.",
@@ -3477,6 +3432,17 @@
             "title": "Id",
             "type": "string"
           },
+          "illustration_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Illustration Url"
+          },
           "kind": {
             "$ref": "#/components/schemas/StoryKind",
             "default": "event"
@@ -3504,16 +3470,6 @@
             },
             "title": "Outlet Slugs",
             "type": "array"
-          },
-          "preview_image": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PreviewImage"
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "slug": {
             "title": "Slug",
@@ -3695,6 +3651,17 @@
             "title": "Id",
             "type": "string"
           },
+          "illustration_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Illustration Url"
+          },
           "kind": {
             "$ref": "#/components/schemas/StoryKind",
             "default": "event"
@@ -3730,16 +3697,6 @@
             },
             "title": "Outlets",
             "type": "array"
-          },
-          "preview_image": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PreviewImage"
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "slug": {
             "title": "Slug",

@@ -854,7 +854,7 @@
       "p": [
         "Non traduciamo gli articoli. Titolo e occhiello sì, l'articolo stesso no. Questo ha un prezzo, e colpisce esattamente le persone a cui questa offerta è destinata. Una lettrice legge da noi un titolo tradotto dalla Svizzera tedesca, lo trova interessante, clicca, e si trova davanti a un testo in tedesco. La barriera linguistica che avevamo appena aperto è di nuovo lì.",
         "A questo si aggiungono due motivi che non hanno nulla a che fare con il clic. È la redazione a decidere se il suo articolo esce in italiano, non noi. E su un articolo intero la traduzione fa perdere molto più che su un titolo. Chi vuole confrontare come le redazioni formulano, e per questo ricorre a traduzioni, alla fine confronta le traduzioni.",
-        "Immagini non le generiamo. Le fotografie vengono dagli editori e sono indicate come loro materiale.",
+        "Non generiamo immagini fotorealistiche di cronaca e non mostriamo fotografie di stampa provenienti da editori o agenzie. Al loro posto ogni storia riceve tramite Black Forest Labs (UE) un'illustrazione retinata in bianco e nero, chiaramente contrassegnata, senza persone reali, loghi né testo, ospitata sulla nostra infrastruttura in Svizzera.",
         "Non addestriamo nemmeno alcun modello con gli articoli che leggiamo. Il testo integrale viene elaborato, cancellato dopo {retentionDays} giorni e mai pubblicato. Inviamo però il testo dell'articolo al fornitore che gestisce il modello, perché altrimenti un modello non può leggere un testo. Quale sia questo fornitore lo dice la sezione seguente."
       ]
     },
@@ -864,8 +864,8 @@
         "Usiamo soltanto modelli i cui pesi hanno una licenza aperta e che girano presso più fornitori. Se un fornitore diventa più caro o chiude, cambiamo senza che il risultato cambi.",
         "All'inizio c'era Apertus, il modello aperto svizzero. Un modello svizzero per un'offerta sui media svizzeri sarebbe stato quello che preferivamo. Per questo compito non è bastato.",
         "Abbiamo poi provato diversi modelli aperti e scelto {synthesisModel}. Nessun altro modello costa così poco a qualità comparabile.",
-        "Gira presso DeepSeek stessa, per via della cache. Le nostre istruzioni sono lunghe e cambiano poco da una richiesta all'altra; i testi di istruzione ripetuti il fornitore li prende dalla memoria invece di ricalcolarli. Lì costa una frazione, e consuma meno elettricità e meno acqua.",
-        "Il prezzo è che l'elaborazione non avviene in Svizzera. All'inizio volevamo altro. Poiché i pesi sono aperti, la gestione potrebbe tornare in Svizzera senza ricostruire il prodotto."
+        "È gestito tramite Mistral AI nell'UE, non direttamente presso DeepSeek. Anche Mistral offre una cache automatica: le nostre istruzioni lunghe e stabili vengono riprese dalla memoria invece di essere ricalcolate. Questo riduce costi, elettricità e acqua.",
+        "L'intera elaborazione resta così in Europa — Mistral AI (UE) per i modelli linguistici, OVHcloud (UE) per la ricerca di somiglianza e la classificazione, Black Forest Labs (UE) per le illustrazioni e Infomaniak (Svizzera) per archiviazione e infrastruttura. Poiché tutti i modelli linguistici usati hanno pesi aperti, la gestione potrebbe tornare in qualsiasi momento interamente in Svizzera."
       ],
       "job": {
         "extraction": "Leggere gli articoli",
@@ -1006,6 +1006,10 @@
         "translate_headline": {
           "title": "Traduzione di un titolo",
           "desc": "Porta un titolo in un'altra lingua nazionale mantenendone accento e intensità."
+        },
+        "illustrate": {
+          "title": "Illustrazione di una storia",
+          "desc": "Descrive in una frase una scena concettuale per l'illustrazione retinata in bianco e nero della storia — senza testo, loghi o volti reali."
         }
       }
     },

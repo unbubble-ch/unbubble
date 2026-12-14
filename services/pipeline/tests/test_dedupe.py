@@ -115,7 +115,7 @@ def test_the_rss_and_sitemap_copies_become_one_row_cited_once(pg_session: Sessio
     permalink = f"https://www.letemps.ch/articles/{slug}"
     section = f"https://www.letemps.ch/opinions/chroniques/{slug}"
     from_rss = _article(pg_session, outlet, permalink, canonical=section, teaser="Le chapeau")
-    from_sitemap = _article(pg_session, outlet, section, preview_image_url="https://img/x.jpg")
+    from_sitemap = _article(pg_session, outlet, section, kind_reason="clear news report")
     pg_session.add(
         ArticleContent(
             article_id=from_sitemap.id, fulltext="texte", purge_after=NOW, fetched_at=NOW
@@ -144,7 +144,7 @@ def test_the_rss_and_sitemap_copies_become_one_row_cited_once(pg_session: Sessio
     assert kept.canonical_url == section
     # The union of what either discovery learnt.
     assert kept.teaser == "Le chapeau"
-    assert kept.preview_image_url == "https://img/x.jpg"
+    assert kept.kind_reason == "clear news report"
     assert pg_session.get(ArticleContent, kept.id) is not None
     assert report.groups == 1 and len(report.discarded) == 1
 

@@ -19,7 +19,16 @@ from sqlalchemy.orm import Session, selectinload
 from unbubble_core.config import Settings, get_settings
 from unbubble_core.enums import ALL_LANGUAGES, StoryStatus, SynthesisStatus
 from unbubble_core.llm.pricing import peak_tariff
-from unbubble_core.models import Article, Story, StoryArticle, StoryRelease, Synthesis
+from unbubble_core.models import (
+    Article,
+    Outlet,
+    Story,
+    StoryArticle,
+    StoryCommentary,
+    StoryRelease,
+    Synthesis,
+)
+from unbubble_core.ratings import bucket_of
 from unbubble_core.sources import distinct_newsrooms, is_confirmed_commentary
 
 log = structlog.get_logger(__name__)
@@ -108,8 +117,9 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
             )
         )
     )
-    # When each story was last attempted at this prompt, so a story that has
-    # since grown can be offered again.
+    # When each story was last attempted at this prompt, and how many
+    # non-rejected versions it already has at this prompt (in one language),
+    # so mature stories can be capped against runaway re-synthesis loops.
     # A dict comprehension here trips ruff's "rewrite using dict()", and dict()
     # over a Sequence[Row] trips mypy. A loop satisfies both.
     last_attempt: dict[uuid.UUID, datetime] = {}
@@ -119,6 +129,17 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
         .group_by(Synthesis.story_id)
     ).all():
         last_attempt[story_id] = attempted
+
+    version_counts: dict[uuid.UUID, int] = {}
+    for story_id, lang_versions in session.execute(
+        select(Synthesis.story_id, func.count(func.distinct(Synthesis.version)))
+        .where(
+            Synthesis.prompt_version == prompt_version,
+            Synthesis.status != SynthesisStatus.REJECTED,
+        )
+        .group_by(Synthesis.story_id, Synthesis.language)
+    ).all():
+        version_counts[story_id] = max(version_counts.get(story_id, 0), int(lang_versions))
 
     # Stories never attempted at this prompt go first, and only then the widest.
     #
@@ -152,7 +173,12 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
         .options(
             selectinload(Story.story_articles)
             .selectinload(StoryArticle.article)
-            .selectinload(Article.outlet),
+            .selectinload(Article.outlet)
+            .selectinload(Outlet.ratings),
+            selectinload(Story.commentary)
+            .selectinload(StoryCommentary.article)
+            .selectinload(Article.outlet)
+            .selectinload(Outlet.ratings),
             # `offer` reads when the live release was made.
             selectinload(Story.published_release),
         )
@@ -197,6 +223,7 @@ def stories_needing_synthesis(session: Session, prompt_version: str, limit: int)
             last_attempt=last_attempt.get(story.id),
             released_at=story.published_release.created_at if story.published_release else None,
             first_released_at=first_release.get(story.id),
+            version_count=version_counts.get(story.id, 0),
             now=now,
             settings=settings,
         )
@@ -221,6 +248,7 @@ def offer(
     now: datetime,
     settings: Settings,
     first_released_at: datetime | None = None,
+    version_count: int = 0,
 ) -> Literal["now", "skip", "defer"]:
     """Whether one eligible story is written in this batch.
 
@@ -254,9 +282,17 @@ def offer(
     """
     if last_attempt is None or (not delivered and released_at is None):
         return "now"
+    if settings.resynthesis_max_versions > 0 and version_count >= settings.resynthesis_max_versions:
+        return "skip"
     if now - last_attempt < cooldown(first_released_at or released_at, now, settings):
         return "skip"
-    if outgrown(story, last_attempt if delivered or released_at is None else released_at) is None:
+    if (
+        outgrown(
+            story,
+            last_attempt if delivered or released_at is None else released_at,
+        )
+        is None
+    ):
         return "skip"
     if waits_for_off_peak(story, now, settings):
         return "defer"
@@ -285,7 +321,7 @@ def waits_for_off_peak(story: Story, now: datetime, settings: Settings) -> bool:
     return story.published_release_id is not None and peak_tariff(settings.model_synthesis, now)
 
 
-def outgrown(story: Story, since: datetime) -> str | None:
+def outgrown(story: Story, since: datetime, *, settings: Settings | None = None) -> str | None:
     """Why this story's synthesis is out of date, or None if it still holds.
 
     A story keeps absorbing articles for as long as its cluster stays inside the
@@ -334,13 +370,33 @@ def outgrown(story: Story, since: datetime) -> str | None:
         if added is not None and added <= since:
             before.append(article)
 
-    new_newsrooms = distinct_newsrooms(current) - distinct_newsrooms(before)
-    if new_newsrooms:
-        return f"{len(new_newsrooms)} new newsroom(s) since the last synthesis"
-
     new_languages = {a.language for a in current} - {a.language for a in before}
     if new_languages:
         # Reachable on its own: an outlet already counted can publish in a
         # second language, and a blind-spot claim about that region is now false.
         return f"new language coverage: {', '.join(sorted(x.value for x in new_languages))}"
-    return None
+
+    before_newsrooms = distinct_newsrooms(before)
+    new_newsrooms = distinct_newsrooms(current) - before_newsrooms
+    if not new_newsrooms:
+        return None
+
+    cfg = settings or get_settings()
+    if len(before_newsrooms) >= cfg.resynthesis_mature_newsrooms:
+        before_leans = {
+            side
+            for a in before
+            if a.outlet is not None and (side := bucket_of(a.outlet, cfg)) is not None
+        }
+        current_leans = {
+            side
+            for a in current
+            if a.outlet is not None and (side := bucket_of(a.outlet, cfg)) is not None
+        }
+        new_leans = current_leans - before_leans
+        if new_leans:
+            return f"new political lean coverage: {', '.join(sorted(new_leans))}"
+        if len(new_newsrooms) < cfg.resynthesis_mature_min_new_newsrooms:
+            return None
+
+    return f"{len(new_newsrooms)} new newsroom(s) since the last synthesis"

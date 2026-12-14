@@ -4,9 +4,7 @@ import type { CardOutlet, StoryCard } from '~/client'
 
 function story(hasImage: boolean): StoryCard {
   return {
-    preview_image: hasImage
-      ? { url: 'https://img.example/p.jpg', credit: 'KEYSTONE', outlet_name: 'SRF News', outlet_slug: 'srf-news', article_url: 'https://srf.ch/a' }
-      : null
+    illustration_url: hasImage ? '/illustrations/story.webp' : null
   } as StoryCard
 }
 

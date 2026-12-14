@@ -35,6 +35,7 @@ from unbubble_pipeline.assets import (
     rss_poll,
     sitemap_poll,
     story_gate,
+    story_illustrations,
     syndication_detect,
     synthesize,
     thread_stories,
@@ -74,7 +75,7 @@ INGEST_ASSETS = AssetSelection.assets(
     thread_stories,
 )
 SYNTHESIS_ASSETS = AssetSelection.assets(
-    extract_article, translate_headlines, synthesize, triage_syntheses
+    extract_article, translate_headlines, synthesize, triage_syntheses, story_illustrations
 )
 PROMPT_SOURCES = AssetSelection.keys("extract_prompt", "synthesis_prompt")
 

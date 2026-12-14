@@ -68,8 +68,8 @@ const rowClamp = computed(() =>
   CLAMP[props.summaryLines ?? (size.value === 'lg' ? 3 : 2)]!
 )
 
-/** A row shows its picture only when the publisher nominated one: no placeholder panel in a list. */
-const rowImage = computed(() => Boolean(props.image && props.story.preview_image))
+/** A row shows its illustration only when one exists: no placeholder panel in a list. */
+const rowImage = computed(() => Boolean(props.image && props.story.illustration_url))
 
 const { t } = useI18n()
 const age = useStoryAge(() => props.story)
@@ -120,8 +120,7 @@ const kicker = computed(() => {
     >
       <PreviewImage
         v-if="rowImage"
-        :image="story.preview_image"
-        :outlets="story.outlets"
+        :src="story.illustration_url"
         :placeholder="imagePlaceholder"
         :to="to"
         :alt="story.title"
@@ -204,8 +203,7 @@ const kicker = computed(() => {
   >
     <PreviewImage
       v-if="image"
-      :image="story.preview_image"
-      :outlets="story.outlets"
+      :src="story.illustration_url"
       :placeholder="imagePlaceholder"
       :to="to"
       :alt="story.title"

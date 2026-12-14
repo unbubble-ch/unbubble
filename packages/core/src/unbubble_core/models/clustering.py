@@ -132,6 +132,17 @@ class Story(TimestampMixin, Base):
     first_published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_activity_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    #: Object key of the self-hosted WebP editorial illustration inside the
+    #: illustrations S3 container (e.g. ``"<slug>.webp"``). Stored as a key
+    #: rather than an absolute URL so changing domains or CDNs needs no
+    #: migration. NULL until generated.
+    illustration_key: Mapped[str | None] = mapped_column(String(240))
+    #: The conceptual scene prompt sent to the image model, kept for /ai audit.
+    illustration_prompt: Mapped[str | None] = mapped_column(Text)
+    #: Image model identifier that produced the illustration (e.g.
+    #: ``"bfl/flux-3.1-image:fast"``).
+    illustration_model: Mapped[str | None] = mapped_column(String(80))
+
     cluster: Mapped[Cluster | None] = relationship(back_populates="story")
     story_articles: Mapped[list[StoryArticle]] = relationship(
         back_populates="story", cascade="all, delete-orphan"

@@ -45,6 +45,7 @@ clouds.yml
 # Local data
 data/
 backups/
+apps/web/public/illustrations/
 *.dump
 *.sqlite3
 .coverage

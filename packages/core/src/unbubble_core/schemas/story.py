@@ -44,11 +44,6 @@ class ArticleTeaser(DisplaySchema):
     paywalled: bool = False
     outlet: OutletRead
     gist: str | None = None
-    #: The publisher's own nominated preview image. Absent when the publisher
-    #: nominated none, when its credit could not be read, or when display is
-    #: switched off -- we never substitute a stock image, which would
-    #: misrepresent the source.
-    preview_image: PreviewImage | None = None
     #: Copies of one newsroom's text under several mastheads share this key.
     #: The story page collapses them into a single entry that names the others,
     #: which is the syndication-transparency feature made visible per row: the
@@ -192,35 +187,6 @@ class Coverage(DisplaySchema):
         return self.left.newsrooms + self.centre.newsrooms + self.right.newsrooms
 
 
-class PreviewImage(DisplaySchema):
-    """A publisher's photograph, with the attribution that permits showing it.
-
-    Never a bare URL. A press photo is usually the agency's work rather than
-    the outlet's, so the outlet cannot consent on its behalf and Art. 9 Abs. 1
-    URG gives the photographer the right to be named; an unattributed picture
-    on an aggregate page is the thing this product must not be doing. Making
-    the credit non-optional here is what stops a caller rendering one without
-    it -- an earlier shape returned the URL alone and the front page had no
-    way to say whose photograph it was showing.
-    """
-
-    url: str
-    #: As the publisher's own page states it, e.g. "keystone-sda.ch / Aaron
-    #: Favila". Required: no credit, no image.
-    credit: str
-    #: The newsroom whose article nominated it. Displayed beside the credit,
-    #: because a tile about several newsrooms otherwise shows one newsroom's
-    #: photograph with nothing saying which.
-    outlet_name: str
-    #: The same newsroom as a key, so a click on the credit is counted against
-    #: the outlet like every other outbound link rather than by display name.
-    outlet_slug: str
-    #: The article the photograph was published with. The credit links here, so
-    #: the picture sends readers to the source rather than only inward
-    #: (docs/product.md 1.3).
-    article_url: str
-
-
 class StorySummary(DisplaySchema):
     """Feed item. The default feed shows the whole country, not one language."""
 
@@ -276,9 +242,10 @@ class StorySummary(DisplaySchema):
     #: tells a reader less than the headline alone would in a newspaper, where
     #: the photograph and the section carry context.
     summary: str | None = None
-    #: Taken from the first member article whose photograph can be credited,
-    #: which is not always the first member: see ``unbubble_api.mappers``.
-    preview_image: PreviewImage | None = None
+    #: Same-origin URL of unbubble's self-hosted 45-degree halftone WebP
+    #: editorial illustration (e.g. ``"/illustrations/<slug>.webp"``), or None
+    #: when not yet generated. Never a hotlinked publisher photograph.
+    illustration_url: str | None = None
     #: How many pieces the story page lists labelled «Einordnung»: commentary,
     #: analysis, interviews and the reports check B placed as commentary.
     #: Counted from the same list the page renders
@@ -379,7 +346,7 @@ class StoryCard(DisplaySchema):
     active_at: datetime | None = None
     outlet_slugs: list[str] = []
     coverage: CardCoverage = CardCoverage()
-    preview_image: PreviewImage | None = None
+    illustration_url: str | None = None
     #: The pieces listed labelled «Einordnung», as `StorySummary` counts them.
     commentary_count: int = 0
 

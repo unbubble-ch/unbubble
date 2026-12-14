@@ -72,6 +72,12 @@ def _prune(args: argparse.Namespace) -> int:
     return prune.prune(args.slug, args.apply)
 
 
+def _backfill_illustrations(args: argparse.Namespace) -> int:
+    from unbubble_pipeline import illustrations
+
+    return illustrations.backfill(limit=args.limit, dry_run=args.dry_run)
+
+
 def _ops(rest: Sequence[str]) -> int:
     from unbubble_pipeline import ops
 
@@ -119,6 +125,16 @@ def build_parser() -> argparse.ArgumentParser:
     prune.add_argument("slug", nargs="?", help="omit to survey every story")
     prune.add_argument("--apply", action="store_true", help="without this it is a dry run")
     prune.set_defaults(handler=_prune)
+
+    illus = sub.add_parser(
+        "backfill-illustrations",
+        help="generate halftone WebP illustrations for published stories missing one",
+    )
+    illus.add_argument("--limit", type=int, default=None, help="maximum stories to illustrate")
+    illus.add_argument(
+        "--dry-run", action="store_true", help="count missing stories and estimate cost"
+    )
+    illus.set_defaults(handler=_backfill_illustrations)
 
     # The run-queue commands keep their own parser: it is the one the deploy
     # scripts already call, and a second copy here could accept an argument the

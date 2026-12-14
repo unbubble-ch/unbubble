@@ -333,16 +333,17 @@ story eligible again, and at 366 stories that is about CHF 20 per edit.
 
 ### Current generation model and providers
 
-Verified on the box on 2026-09-15 (`UNBUBBLE_LLM_API_BASE`,
-`UNBUBBLE_MODEL_*` in `/opt/unbubble/.env`): production writes, reviews and
-revises with DeepSeek V4 Flash through DeepSeek's official API, the same model
-for extraction, synthesis and review. Embeddings use OVHcloud BGE-M3 via its
-raw `/api/text2vec` endpoint, one text per request, checked against the
-configured 1024 dimensions. Reranking uses Infomaniak's Cohere-compatible
-endpoint with `BAAI/bge-reranker-v2-m3`, paced to the account's 60 requests a
-minute. Earlier passages here named Scaleway and OpenRouter; those were
-previous providers, and `docs/evaluations/2026-08-27-operations-audit.md`
-records the OpenRouter period as history.
+Production writes, reviews and revises with DeepSeek V4.1 Flash
+(`deepseek-v4-1-flash-1017`) hosted by **Mistral AI (EU)** with automatic prompt
+caching — the same model for extraction, synthesis and review. Embeddings use
+OVHcloud (EU) BGE-M3 via its raw `/api/text2vec` endpoint, one text per request,
+checked against the configured 1024 dimensions. Reranking uses Infomaniak's (CH)
+Cohere-compatible endpoint with `BAAI/bge-reranker-v2-m3`, paced to the
+account's 60 requests a minute. Editorial illustrations are generated via Black
+Forest Labs (EU, `api.eu.bfl.ai`, `flux-3.1-image`, `mode="fast"`), screened to
+45° halftone transparent WebP, and uploaded to Infomaniak Object Storage
+(`unbubble-illustrations`). Earlier passages and `docs/evaluations/` record
+Scaleway, OpenRouter and DeepSeek's direct API as history.
 
 Structured calls have bounded output, schema validation, retry repair and
 token accounting. Thinking is disabled for extraction and synthesis. Prompt
@@ -381,7 +382,7 @@ providers before a migration or image activation.
   fix a study value, and it cost a full synthesis call per attempt.
 
 Historical model comparisons are retained in `docs/evaluations/`. The live
-model is DeepSeek V4.1 Flash through DeepSeek's official API;
+model is DeepSeek V4.1 Flash (`deepseek-v4-1-flash-1017`) via Mistral AI (EU);
 provider-specific experiments must not be copied into the production
 environment without a fresh contract check and cost/latency comparison.
 Repetition, language, outlet-id, and schema guardrails remain active regardless

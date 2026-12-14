@@ -47,7 +47,7 @@ from unbubble_core.enums import (
     StoryKind,
 )
 from unbubble_core.llm.client import LlmError
-from unbubble_core.llm.prompts import load_prompt, template_names, xml_element, xml_join
+from unbubble_core.llm.prompts import load_prompt, render, template_names, xml_element, xml_join
 from unbubble_core.llm.schemas import ArticlePerspective, PerspectiveParagraph, StorySynthesis
 from unbubble_core.llm.translate import translate_headline
 from unbubble_core.models import (
@@ -468,6 +468,11 @@ RENDERS: dict[str, Callable[[World], str]] = {
     "slug": _slug,
     "thread_label": _thread_label,
     "translate_headline": _translate_headline,
+    "illustrate": lambda w: render(
+        load_prompt("illustrate")[0],
+        headline=w.story.story_articles[0].article.title,
+        facts="Die Vereinigte Bundesversammlung hat entschieden; <script>alert(1)</script>.",
+    ),
     "synthesis_alpha": lambda w: _synthesis(w, w.story, Language.DE),
     "debate": lambda w: _synthesis(w, w.debate, Language.FR),
     "framing_perspective": _framing_perspective,

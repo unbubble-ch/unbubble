@@ -256,6 +256,7 @@ PROMPT_ROLES: dict[str, PromptRole] = {
     "translate_headline": PromptRole("translate", reader_facing=True),
     "debate": PromptRole("write", reader_facing=True),
     "framing_perspective": PromptRole("write", reader_facing=True),
+    "illustrate": PromptRole("write", reader_facing=True),
     "synthesis_alpha": PromptRole("write", reader_facing=True),
     # The turn after an answer the automatic checks rejected; what it asks for
     # is what the published text may then contain.

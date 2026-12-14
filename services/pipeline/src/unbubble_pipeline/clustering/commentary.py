@@ -637,6 +637,14 @@ def link_commentary(
     # Replacing it enforces the configured cap and removes candidates that Stage
     # 1 has since identified as ordinary reporting.  Scoring happens first, so a
     # provider failure leaves the last good set intact.
+    #
+    # Preserve `added_at` for links that were already present: resetting it to
+    # NOW() on every hourly run made `selection.outgrown()` treat unchanged
+    # commentary as a brand-new newsroom every cooldown cycle, driving 73.9% of
+    # all syntheses (v6..v80) over a 14-day production window (2026-12-14).
+    # Read from `story.commentary` (already loaded for `old_confirmed`) so no
+    # extra round-trip is needed.
+    existing_added = {c.article_id: getattr(c, "added_at", None) for c in story.commentary}
     session.execute(delete(StoryCommentary).where(StoryCommentary.story_id == story.id))
     new_confirmed = {
         article.id for article, _topic, _event in chosen if is_confirmed_commentary(article)
@@ -644,14 +652,17 @@ def link_commentary(
     if new_confirmed != old_confirmed:
         story.source_revision = (getattr(story, "source_revision", None) or 1) + 1
     for article, topic, event in chosen:
+        values: dict[str, object] = {
+            "story_id": story.id,
+            "article_id": article.id,
+            "topic_similarity": topic,
+            "event_score": event,
+        }
+        if article.id in existing_added and existing_added[article.id] is not None:
+            values["added_at"] = existing_added[article.id]
         session.execute(
             insert(StoryCommentary)
-            .values(
-                story_id=story.id,
-                article_id=article.id,
-                topic_similarity=topic,
-                event_score=event,
-            )
+            .values(**values)
             .on_conflict_do_nothing(index_elements=["story_id", "article_id"])
         )
         log.info(

@@ -318,3 +318,23 @@ mark,
   mix-blend-mode: multiply;
   opacity: 0.4;
 }
+
+/*
+ * Editorial illustrations: pre-screened into true 45° AM halftone #161513 ink
+ * on a 100% transparent background (zero dots in white areas, zero box tint).
+ * Sits directly on the page's `--color-paper` so it reads as printed straight
+ * onto the newsprint rather than pasted in a grey frame.
+ */
+.halftone--illustration {
+  background: transparent;
+  filter: none;
+}
+
+.halftone--illustration > img {
+  filter: none;
+  mix-blend-mode: normal;
+}
+
+.halftone--illustration::after {
+  display: none;
+}

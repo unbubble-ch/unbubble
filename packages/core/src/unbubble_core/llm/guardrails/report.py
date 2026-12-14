@@ -131,19 +131,22 @@ class ValidationReport:
     def wants_retry(self) -> bool:
         """Whether a second attempt is worth its price.
 
-        Deliberately excludes `quote_errors`. Routing quote failures out of the
-        hard-veto bucket also put them here, and the retry rate went from 30% to
-        100% of quote-affected syntheses overnight -- roughly doubling Stage 2
-        spend to buy another attempt at a decoration. A quote is a garnish
-        (docs/ARCHITECTURE.md 7.2 allows one, it does not require one) and the fallback is
-        simply to publish without it, so paying a full second call for it is the
-        wrong trade. Every other bucket touches a section a reader actually
-        reads, which is worth one retry.
+        Deliberately excludes `quote_errors` and stylistic `insight_warnings`
+        (unglossed foreign terms, abstract overlap). Routing quote failures out
+        of the hard-veto bucket also put them here, and the retry rate jumped
+        from 30% to 100% of quote-affected syntheses overnight. Similarly,
+        stylistic insight warnings are recorded for telemetry without dropping
+        the insight, so paying a full second Stage 2 call for them is the wrong
+        trade -- except when the insight is empty or names too few newsrooms,
+        which leaves the reader without a comparative analysis.
         """
+        actionable_insight_warning = any(
+            "empty" in w or "names " in w for w in self.insight_warnings
+        )
         return (
             not self.ok
             or bool(self.insight_errors)
-            or bool(self.insight_warnings)
+            or actionable_insight_warning
             or bool(self.headline_warnings)
             or bool(self.blind_spot_errors)
         )

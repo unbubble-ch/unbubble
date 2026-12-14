@@ -252,7 +252,9 @@ class Settings(BaseSettings):
     #: draft and the reviewer's quoted sentences, then reviewed again -- before
     #: a person is asked. The blind retry this replaces never saw the findings
     #: and rarely changed the verdict (docs/decisions/0013). Zero disables it.
-    review_revision_rounds: int = 2
+    #: One targeted revision round captures almost all fixable findings without
+    #: paying for a second full 3-language revise + re-review cycle.
+    review_revision_rounds: int = 1
     model_embedding: str = "bge-m3"
     model_reranker: str = "bge-reranker-v2-m3"
     embedding_dim: int = 1024
@@ -470,6 +472,17 @@ class Settings(BaseSettings):
     #: How long that first day is, counted from the story's first release:
     #: the moment readers first had text that later coverage can outdate.
     resynthesis_first_day_hours: int = 24
+    #: Once a story already had this many distinct newsrooms at its previous
+    #: synthesis, a single extra newsroom on an already-represented political
+    #: side and language region does not justify a full 3-language re-write.
+    resynthesis_mature_newsrooms: int = 5
+    #: How many new distinct newsrooms a mature story needs before it re-writes
+    #: without a new political side or language region.
+    resynthesis_mature_min_new_newsrooms: int = 2
+    #: Safety ceiling on non-rejected synthesis versions per story at the
+    #: current prompt version (counted in one language). Never blocks a story's
+    #: first release or a prompt-version backfill. Zero disables the cap.
+    resynthesis_max_versions: int = 6
 
     # --- Disk and backups -------------------------------------------------------
     #: USD the models may spend in one UTC day before the LLM assets stop
@@ -504,13 +517,34 @@ class Settings(BaseSettings):
     #: Publisher-supplied public preview retained for display and explicitly
     #: limited-scope analysis. The database and API both enforce the same cap.
     teaser_max_chars: int = 400
-    #: Whether preview image URLs are served to browsers at all. Capture is
-    #: always on -- a stored URL is not a reproduction -- but display is a
-    #: separate decision, because a press photograph has none of the brevity
-    #: protection that covers a headline. Must be confirmed with counsel before
-    #: launch (docs/legal.md 2, Phase 6).
-    display_preview_images: bool = True
     quote_max_words: int = 25
+
+    # --- Editorial illustrations (Black Forest Labs EU + Infomaniak S3) --------
+    #: Black Forest Labs API key for EU editorial illustrations (`flux-3.1-image`).
+    #: Also reads bare `BFL_API_KEY` when `UNBUBBLE_BFL_API_KEY` is unset.
+    bfl_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("UNBUBBLE_BFL_API_KEY", "BFL_API_KEY"),
+    )
+    #: EU regional BFL endpoint so story prompts stay in the EU.
+    bfl_api_base: str = "https://api.eu.bfl.ai/v1"
+    bfl_model: str = "flux-3.1-image"
+    bfl_mode: Literal["fast", "quality"] = "fast"
+    #: Public URL prefix served to browsers (Caddy proxies `/illustrations/*`
+    #: same-origin to the dedicated Infomaniak S3 container).
+    illustrations_public_base: str = "/illustrations"
+    #: Dedicated public-read Infomaniak S3 container for WebP illustrations
+    #: (separate from the private encrypted `unbubble-db` backup bucket).
+    illustrations_s3_endpoint: str = "https://s3.pub2.infomaniak.cloud"
+    illustrations_s3_bucket: str = ""
+    illustrations_s3_region: str = "us-east-1"
+    illustrations_s3_access_key: str = ""
+    illustrations_s3_secret_key: str = ""
+    #: Optional local directory fallback when `illustrations_s3_bucket` is
+    #: empty (e.g. `apps/web/public/illustrations` in local dev).
+    illustrations_local_dir: str = ""
+    #: Stories illustrated per Dagster run.
+    illustrations_batch_size: int = 20
     #: The most pieces one newsroom's reading is written from
     #: (docs/decisions/0030). On the prompt check of 2026-10-03 a 43-piece
     #: newsroom cost a 36k-token prompt per language for a 600-character card,

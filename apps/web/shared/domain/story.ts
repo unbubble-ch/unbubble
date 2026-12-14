@@ -75,9 +75,9 @@ export function sourceAnchor(outletSlug: string): string {
  * Only rows of two: a tile that stands alone has no neighbour to match, and
  * giving it a frame would print the wordmark where nothing was missing.
  */
-export function rowNeedsPlaceholder(stories: readonly Pick<StoryCard, 'preview_image'>[]): boolean {
+export function rowNeedsPlaceholder(stories: readonly Pick<StoryCard, 'illustration_url'>[]): boolean {
   if (stories.length !== 2) return false
-  const withImage = stories.filter(story => Boolean(story.preview_image)).length
+  const withImage = stories.filter(story => Boolean(story.illustration_url)).length
   return withImage === 1
 }
 

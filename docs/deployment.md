@@ -19,9 +19,10 @@ Caddy is the only public ingress and terminates HTTPS for `unbubble.ch`,
 
 Inference is intentionally split across providers:
 
-- DeepSeek supplies V4.1 Flash through its official OpenAI-compatible API.
-- OVHcloud supplies BGE-M3 through its `/api/text2vec` endpoint.
-- Infomaniak supplies the Cohere-compatible reranker.
+- Mistral AI (EU) supplies DeepSeek V4.1 Flash (`deepseek-v4-1-flash-1017`) with automatic prompt caching.
+- OVHcloud (EU) supplies BGE-M3 through its `/api/text2vec` endpoint.
+- Black Forest Labs (EU, `api.eu.bfl.ai`) generates editorial illustrations (`flux-3.1-image`, `mode="fast"`), screened to transparent WebP and stored in a dedicated public-read Infomaniak S3 container proxied same-origin at `/illustrations/*`.
+- Infomaniak (CH) supplies the Cohere-compatible reranker and S3 object storage.
 - OpenRouter supplies TypeSafe's Jev decision model when
   `UNBUBBLE_RERANKER_API_FORMAT=jev` or `UNBUBBLE_DECISIONS_BACKEND=jev`
   (`UNBUBBLE_JEV_API_KEY`; [decision 0035](decisions/0035-decision-model-for-placement.md)).

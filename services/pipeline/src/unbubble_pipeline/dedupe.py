@@ -55,9 +55,6 @@ _FILLABLE = (
     "gists",
     "title_translations",
     "extraction",
-    "preview_image_url",
-    "preview_image_credit",
-    "preview_image_credit_source",
 )
 
 

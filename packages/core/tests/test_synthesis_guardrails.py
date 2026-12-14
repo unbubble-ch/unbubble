@@ -824,13 +824,18 @@ def test_an_empty_insight_is_flagged_so_it_is_retried() -> None:
     assert any("empty" in w for w in report.insight_warnings)
 
 
-def test_a_foreign_term_without_its_meaning_earns_a_retry_not_a_deletion() -> None:
+def test_a_foreign_term_without_its_meaning_warns_without_triggering_a_retry() -> None:
     report = validate(
-        make(insight="Le Temps spricht von einem «bras de fer» mit Brüssel."),
+        make(
+            insight=(
+                "Le Temps spricht von einem «bras de fer» mit Brüssel, "
+                "während NZZ die wirtschaftlichen Folgen betont."
+            )
+        ),
         covering_outlets=COVERING,
         quotable_terms=TERMS,
         term_languages={"bras de fer": "fr"},
     )
     assert not report.insight_errors and not report.drop_insight
-    assert report.wants_retry
+    assert not report.wants_retry
     assert any("bras de fer" in w for w in report.insight_warnings)
