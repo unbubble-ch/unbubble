@@ -171,15 +171,12 @@ done
 # Already exported by the `source .env` above. Re-reading it with sed would
 # hand back any surrounding quotes verbatim and build https://"unbubble.ch"/.
 [[ -n "${SITE_DOMAIN:-}" ]] || { echo "SITE_DOMAIN is missing" >&2; exit 1; }
-for path in /api/ready /; do
+for path in /api/ready /de; do
 	# `|| true` so a DNS or connection failure reaches the comparison below as
 	# an empty status. Without it the assignment fails under `set -e` and the
 	# message this loop exists to print can never be reached.
 	status="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 "https://${SITE_DOMAIN}${path}" || true)"
-	# Private-alpha deliberately protects both routes with Basic Auth. A 401
-	# therefore proves that Caddy/TLS is serving; the internal API check above
-	# remains the authoritative application readiness check.
-	if [[ "${status}" != 200 && "${status}" != 401 ]]; then
+	if [[ "${status}" != 200 ]]; then
 		echo "public readiness ${path} returned HTTP ${status}" >&2
 		exit 1
 	fi
