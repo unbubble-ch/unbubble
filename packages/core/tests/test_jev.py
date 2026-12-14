@@ -152,3 +152,37 @@ def test_switching_pair_scoring_moves_every_pair_threshold_to_jev_scale() -> Non
     assert jev.story_attach_threshold == jev.jev_story_attach_threshold
     assert jev.cluster_distance_cut == jev.jev_cluster_distance_cut
     assert jev.commentary_event_min == jev.jev_commentary_event_min
+
+
+def test_ovh_systemone_posts_directly_without_openrouter_provider_and_prices_tokens(
+    monkeypatch,
+) -> None:  # type: ignore[no-untyped-def]
+    ovh_url = "https://oai.endpoints.kepler.ai.cloud.ovh.net/api/v1/systemone"
+    client = JevClient(
+        _settings(
+            jev_api_base=ovh_url,
+            jev_model="clef-flash",
+        )
+    )
+    seen: list[tuple[str, dict[str, Any]]] = []
+
+    def fake_post(url: str, json: dict[str, Any], headers: dict[str, str]) -> httpx.Response:
+        seen.append((url, json))
+        return httpx.Response(
+            200,
+            json={
+                "model": "clef-flash",
+                "answers": {"q": {"type": "noul", "noul": 0.72}},
+                "usage": {"input_tokens": 500, "output_tokens": 0},
+            },
+        )
+
+    monkeypatch.setattr(client._http, "post", fake_post)
+    answer = client.ask("state", {"q": {"type": "noul", "instructions": "?", "criteria": {}}})
+
+    assert len(seen) == 1
+    assert seen[0][0] == ovh_url
+    assert "provider" not in seen[0][1]
+    assert seen[0][1]["model"] == "clef-flash"
+    assert answer.noul("q") == pytest.approx(0.72)
+    assert answer.result.cost_usd == pytest.approx(500 * 0.04 / 1_000_000)

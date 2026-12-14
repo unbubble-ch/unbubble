@@ -67,6 +67,21 @@ BFL_IMAGE_COST_USD: dict[str, float] = {
     "flux-3.1-image:quality": 0.030,
 }
 
+#: Decision models (System One / Jev) billed per million input tokens only
+#: (output_tokens is always 0). Used when the provider omits ``usage.cost``.
+DECISION_INPUT_RATES: dict[str, float] = {
+    # OVHcloud AI Endpoints (EU) Clef-Flash ($0.04 / 1M input tokens).
+    "clef-flash": 0.04,
+}
+
+
+def decision_cost_usd(model: str, input_tokens: int) -> float | None:
+    """Estimate USD cost for a decision-model call when the provider omits it."""
+    rate = DECISION_INPUT_RATES.get(model.lower())
+    if rate is None:
+        return None
+    return input_tokens * rate / 1_000_000
+
 
 def _canonical(model: str) -> str:
     """Strip the litellm provider prefix: ``openai/swiss-ai/x`` -> ``swiss-ai/x``.

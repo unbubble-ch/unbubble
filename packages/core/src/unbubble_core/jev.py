@@ -28,7 +28,8 @@ import structlog
 import yaml
 
 from unbubble_core.config import Settings, get_settings
-from unbubble_core.llm.client import CallResult
+from unbubble_core.llm import pricing
+from unbubble_core.llm.client import CallResult, is_openrouter
 from unbubble_core.llm.prompts import load_prompt
 
 log = structlog.get_logger(__name__)
@@ -140,6 +141,19 @@ def same_occurrence(a: str, b: str) -> dict[str, Any]:
     return question("same_occurrence", a=a, b=b)
 
 
+def _decision_url(api_base: str) -> str:
+    """Resolve the POST endpoint for a System One / Jev decision API.
+
+    OpenRouter serves decisions at ``<base>/decisions`` (e.g.
+    ``https://openrouter.ai/api/alpha/decisions``); OVHcloud AI Endpoints serves
+    the same System One wire format directly at ``.../api/v1/systemone``.
+    """
+    base = api_base.rstrip("/")
+    if base.endswith(("/decisions", "/systemone")):
+        return base
+    return f"{base}/decisions"
+
+
 class JevClient:
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or get_settings()
@@ -164,15 +178,16 @@ class JevClient:
         key = self.settings.jev_api_key
         if key is None:
             raise JevError("no Jev API key configured")
-        url = f"{self.settings.jev_api_base.rstrip('/')}/decisions"
-        body = {
+        url = _decision_url(self.settings.jev_api_base)
+        body: dict[str, Any] = {
             "model": self.model,
             "state": state,
             "questions": questions,
+        }
+        if is_openrouter(self.settings.jev_api_base):
             # Article text is a publisher's; it is processed, never offered
             # for training.
-            "provider": {"data_collection": "deny"},
-        }
+            body["provider"] = {"data_collection": "deny"}
         headers = {"Authorization": f"Bearer {key.get_secret_value()}"}
         attempts = self.settings.reranker_rate_limit_retries + 1
         for attempt in range(attempts):
@@ -199,13 +214,19 @@ class JevClient:
             missing = sorted(set(questions) - set(answers))
             if missing:
                 raise JevError(f"{url}: {len(missing)} questions unanswered, e.g. {missing[:3]}")
+            model_name = str(data.get("model") or self.model)
+            input_tokens = usage.get("input_tokens")
+            output_tokens = usage.get("output_tokens")
+            cost_usd = usage.get("cost")
+            if cost_usd is None and input_tokens is not None:
+                cost_usd = pricing.decision_cost_usd(model_name, int(input_tokens))
             return JevAnswer(
                 answers=answers,
                 result=CallResult(
-                    model=str(data.get("model") or self.model),
-                    prompt_tokens=usage.get("input_tokens"),
-                    completion_tokens=usage.get("output_tokens"),
-                    cost_usd=usage.get("cost"),
+                    model=model_name,
+                    prompt_tokens=input_tokens,
+                    completion_tokens=output_tokens,
+                    cost_usd=cost_usd,
                     provider=data.get("provider"),
                     latency_ms=int((time.monotonic() - started) * 1000),
                     attempts=attempt + 1,
