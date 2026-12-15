@@ -46,7 +46,7 @@ import { LANGUAGES } from '#shared/domain/locales'
  * that is what the link says. A 404 inside a sitemap spends crawl budget and
  * shows up in Search Console as our error.
  */
-export const SITEMAP_PAGES = ['', '/outlet', '/balance', '/statistik', '/methodik', '/ai', '/impressum'] as const
+export const SITEMAP_PAGES = ['', '/outlet', '/balance', '/statistik', '/methodik', '/ai', '/about', '/impressum'] as const
 
 /**
  * The child files sit at the site root, beside the index, because the

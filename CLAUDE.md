@@ -82,6 +82,7 @@ is wrong even if it passes the tests.
 | [`docs/deployment.md`](docs/deployment.md) | Production layout, release path, secrets, backups. |
 | [`docs/decisions/`](docs/decisions/) | Numbered decision records. |
 | [`docs/evaluations/`](docs/evaluations/) | Dated measurements, audits and benchmarks. |
+| [`promo/welcome-film/README.md`](promo/welcome-film/README.md) | The welcome film for first-time visitors: how it is built and rendered in three languages. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Clone to green tests, and what `make check` runs. |
 | [`README.md`](README.md) | The short public introduction. |
 

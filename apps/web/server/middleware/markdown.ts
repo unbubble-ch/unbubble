@@ -13,7 +13,7 @@ import { getAiReport, getArchiveDay, getBalanceReport, getMethodologyReport, get
  * that carries a suffix, and content negotiation has to intercept the HTML
  * route's own path anyway.
  */
-const PAGE = /^\/(de|fr|it)(?:\/(story|outlet|publisher)\/([a-z0-9-]+?)|\/(outlet|balance|statistik|methodik|ai|impressum|archiv)|\/archiv\/(\d{4})\/(\d{2})(?:\/(\d{2}))?)?(\.md)?$/
+const PAGE = /^\/(de|fr|it)(?:\/(story|outlet|publisher)\/([a-z0-9-]+?)|\/(outlet|balance|statistik|methodik|ai|about|impressum|archiv)|\/archiv\/(\d{4})\/(\d{2})(?:\/(\d{2}))?)?(\.md)?$/
 
 interface Route {
   locale: Locale
@@ -94,6 +94,7 @@ async function pageMarkdown(route: Route): Promise<string> {
     const { data } = await getAiReport({ client, throwOnError: true })
     return aiMarkdown(data, locale, site)
   }
+  if (page === 'about') return aboutMarkdown(locale, site)
   if (page === 'impressum') {
     const config = useRuntimeConfig()
     const report = await getMethodologyReport({ client, throwOnError: true }).then(r => r.data).catch(() => null)

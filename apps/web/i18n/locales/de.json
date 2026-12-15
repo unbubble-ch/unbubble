@@ -13,7 +13,8 @@
     "balance": "Ausgewogenheit",
     "ai": "KI",
     "statistics": "Statistik",
-    "archive": "Archiv"
+    "archive": "Archiv",
+    "about": "Über unbubble"
   },
   "feed": {
     "title": "Aktuelle Storys"
@@ -686,7 +687,7 @@
         "p": [
           "Diese Erklärung folgt dem Schweizer Datenschutzgesetz (DSG). Verantwortlich ist der oben genannte Betreiber. unbubble.ch kommt ohne Konten, ohne Tracking-Cookies und ohne Werbung aus; wir verkaufen und teilen keine Daten.",
           "Server-Protokolle: Beim Aufruf einer Seite protokolliert der Server IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browser-Kennung. Das ist technisch nötig, um die Seite auszuliefern und Angriffe zu erkennen. Die Protokolle liegen auf einem Server in der Schweiz und werden fortlaufend überschrieben.",
-          "Im Browser gespeichert: Ihre Sprachwahl liegt in einem funktionalen Cookie ({cookie}), damit die Seite in Ihrer Sprache bleibt. Welche Storys und Artikel Sie bereits gelesen haben und welche Quellenfilter Sie gesetzt haben, speichert Ihr Browser lokal. Diese Liste verlässt Ihr Gerät nie und wird von uns nicht gelesen.",
+          "Im Browser gespeichert: Ihre Sprachwahl liegt in einem funktionalen Cookie ({cookie}), damit die Seite in Ihrer Sprache bleibt. Welche Storys und Artikel Sie bereits gelesen haben und welche Quellenfilter Sie gesetzt haben, speichert Ihr Browser lokal, ebenso, ob Sie den Film auf der Startseite schon geschlossen haben. Diese Angaben verlassen Ihr Gerät nie und werden von uns nicht gelesen.",
           "Statistik: Mit einer selbst betriebenen Instanz von Umami, die auf demselben Schweizer Server läuft, zählen wir, welche Seiten aufgerufen werden und was darauf geschieht: wie weit gelesen wird, zu welchem Medium ein Link führt, ob eine Story geteilt, die Sprache gewechselt oder ein Filter benutzt wird. Welcher Artikel genau geöffnet wurde, wird nicht übermittelt. Umami setzt keine Cookies und speichert keine vollständigen IP-Adressen. Die Aufrufe eines Browsers fasst es für einen Kalendermonat anonym zusammen, damit wir zum Beispiel sehen, wie viele Leserinnen und Leser von einer Story zu einem Artikel weitergehen. Wer sie sind, sehen wir nicht, und im nächsten Monat zählt derselbe Browser als neuer Besuch. Zusammengefasste Zahlen veröffentlichen wir auf der Seite «Statistik», Zahlen unter zehn zeigen wir dort nicht.",
           "Inhalte Dritter: Vorschaubilder und Symbole der Medientitel lädt Ihr Browser direkt vom Server des jeweiligen Verlags. Dabei erfährt dieser Verlag Ihre IP-Adresse, so wie wenn Sie seine Seite besuchen. Wir tun das bewusst: Wir kopieren keine Bilder, und der Verlag behält die Kontrolle darüber. Schriften und alles andere liefern wir selbst aus; es werden keine Ressourcen von Werbe- oder Analysenetzwerken geladen.",
           "Ihre Rechte: Sie können Auskunft darüber verlangen, welche Daten wir über Sie bearbeiten, und deren Berichtigung oder Löschung fordern. Da wir keine Konten führen, ist die ehrliche Antwort in der Regel: keine, ausser flüchtigen Server-Protokollen. Anfragen an {email}."
@@ -1119,5 +1120,27 @@
     "path": "Pfad im Archiv",
     "older": "Ältere Storys im Archiv",
     "storyDay": "Im Archiv"
+  },
+  "about": {
+    "title": "Über unbubble",
+    "intro": "unbubble zeigt, wie Schweizer Medien über dasselbe Ereignis berichten, über Sprachgrenzen und politische Lager hinweg.",
+    "filmLabel": "Film: Was unbubble tut",
+    "sections": [
+      {
+        "h": "Was unbubble ist",
+        "p": [
+          "Über ein grosses Ereignis erscheinen oft Dutzende Artikel, auf Deutsch, Französisch und Italienisch. unbubble fasst sie zu einer Story zusammen und legt nebeneinander, worüber alle berichten, was einzelne Redaktionen betonen und was andere weglassen.",
+          "Zu jeder Redaktion steht, wem sie gehört und, wo eine wissenschaftliche Studie das gemessen hat, wo sie politisch steht. unbubble selbst bewertet weder Redaktionen noch Artikel. Jede Story führt zu den Originalartikeln, denn lesen sollen Sie dort."
+        ]
+      },
+      {
+        "h": "Was wir erreichen wollen",
+        "p": [
+          "Wer jeden Tag dieselbe Zeitung liest, sieht die Schweiz aus einer Perspektive. Wir möchten es einfach machen, darüber hinauszulesen: zu sehen, wie die Romandie über eine Bundesratswahl berichtet oder wie eine linke und eine rechte Zeitung dieselbe Abstimmung darstellen.",
+          "unbubble ersetzt keine Zeitung. Es zeigt, wo sich ein zweiter oder dritter Artikel lohnt, und überlässt das Urteil Ihnen."
+        ]
+      }
+    ],
+    "more": "Wie unbubble Artikel auswählt, vergleicht und einordnet, steht in der {methodology}. Wo dabei Sprachmodelle mitarbeiten, beschreibt die Seite {ai}."
   }
 }

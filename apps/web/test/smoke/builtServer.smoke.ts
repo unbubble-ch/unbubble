@@ -283,7 +283,9 @@ const cases = [
     // A real day inside the archive's span on which nothing began.
     missing: '/de/archiv/2026/12/02'
   },
-  { name: 'AI', path: '/de/ai', title: de.ai.title, description: de.ai.subtitleDecisions, missing: undefined }
+  { name: 'AI', path: '/de/ai', title: de.ai.title, description: de.ai.subtitleDecisions, missing: undefined },
+  // The page the welcome film lives on; it needs nothing from the API to render.
+  { name: 'about', path: '/de/about', title: de.about.title, description: de.about.intro, missing: undefined }
 ] as const
 
 describe.each(cases)('the built $name page', ({ path, title, description, missing }) => {

@@ -283,6 +283,8 @@ useSectionsSeen('front-section-seen', root, page)
     @click="onStoryOpen"
     @auxclick="onStoryOpen"
   >
+    <!-- The welcome film, for a reader who arrives with ?video in the link. -->
+    <WelcomeFilmModal />
     <UAlert
       v-if="error"
       color="error"

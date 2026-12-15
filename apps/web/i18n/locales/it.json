@@ -13,7 +13,8 @@
     "balance": "Equilibrio",
     "ai": "IA",
     "statistics": "Statistiche",
-    "archive": "Archivio"
+    "archive": "Archivio",
+    "about": "Su unbubble"
   },
   "feed": {
     "title": "Storie del momento"
@@ -343,7 +344,7 @@
         "p": [
           "Questa dichiarazione segue la legge federale svizzera sulla protezione dei dati (LPD). Il responsabile è il gestore indicato sopra. unbubble.ch funziona senza account, senza cookie di tracciamento e senza pubblicità; non vendiamo né condividiamo dati.",
           "Registri del server: alla consultazione di una pagina il server registra indirizzo IP, ora, indirizzo richiesto e identificativo del browser. È tecnicamente necessario per servire il sito e riconoscere attacchi. I registri si trovano su un server in Svizzera e vengono sovrascritti continuamente.",
-          "Memorizzato nel browser: la vostra scelta della lingua è conservata in un cookie funzionale ({cookie}), affinché il sito resti nella vostra lingua. Quali storie e articoli avete già letto e quali filtri sulle fonti avete impostato viene salvato localmente dal vostro browser. Questo elenco non lascia mai il vostro dispositivo e noi non lo leggiamo.",
+          "Memorizzato nel browser: la vostra scelta della lingua è conservata in un cookie funzionale ({cookie}), affinché il sito resti nella vostra lingua. Quali storie e articoli avete già letto e quali filtri sulle fonti avete impostato viene salvato localmente dal vostro browser, così come il fatto che abbiate già chiuso il film sulla pagina iniziale. Questi dati non lasciano mai il vostro dispositivo e noi non li leggiamo.",
           "Statistiche: con un'istanza di Umami gestita da noi, sullo stesso server svizzero, contiamo quali pagine vengono aperte e che cosa vi succede: fin dove si legge, verso quale testata porta un link, se una storia viene condivisa, se si cambia lingua o si usa un filtro. Quale articolo preciso sia stato aperto non viene trasmesso. Umami non imposta cookie e non conserva indirizzi IP completi. Raggruppa in forma anonima le visite di uno stesso browser nell'arco di un mese civile, così vediamo per esempio quante lettrici e quanti lettori passano da una storia a un articolo. Non sappiamo chi siano, e il mese successivo lo stesso browser conta come una nuova visita. Pubblichiamo dati aggregati nella pagina «Statistiche»; i numeri inferiori a dieci non vi compaiono.",
           "Contenuti di terzi: le immagini di anteprima e le icone delle testate vengono caricate dal vostro browser direttamente dal server del rispettivo editore. Questo editore vede così il vostro indirizzo IP, come quando visitate il suo sito. È una scelta deliberata: non copiamo immagini e l'editore ne mantiene il controllo. Caratteri e tutto il resto li serviamo noi; non vengono caricate risorse da reti pubblicitarie o di analisi.",
           "I vostri diritti: potete chiedere quali dati trattiamo su di voi ed esigerne la rettifica o la cancellazione. Poiché non teniamo account, la risposta onesta è di regola: nessuno, salvo registri del server effimeri. Richieste a {email}."
@@ -1119,5 +1120,27 @@
     "path": "Percorso nell'archivio",
     "older": "Le storie meno recenti nell'archivio",
     "storyDay": "Archivio"
+  },
+  "about": {
+    "title": "Su unbubble",
+    "intro": "unbubble mostra come i media svizzeri raccontano lo stesso avvenimento, oltre i confini linguistici e gli schieramenti politici.",
+    "filmLabel": "Film: cosa fa unbubble",
+    "sections": [
+      {
+        "h": "Che cos’è unbubble",
+        "p": [
+          "Su un grande avvenimento escono spesso decine di articoli, in tedesco, francese e italiano. unbubble li riunisce in una storia e mette una accanto all’altra ciò che tutti riportano, ciò che alcune redazioni sottolineano e ciò che altre tralasciano.",
+          "Per ogni redazione si vede a chi appartiene e, dove uno studio scientifico l’ha misurato, dove si colloca politicamente. unbubble non giudica né le redazioni né gli articoli. Ogni storia rimanda agli articoli originali: è lì che leggete."
+        ]
+      },
+      {
+        "h": "Che cosa vogliamo",
+        "p": [
+          "Chi legge ogni giorno lo stesso giornale vede la Svizzera da una sola prospettiva. Vogliamo rendere semplice leggere oltre: vedere come la Romandia racconta un’elezione al Consiglio federale, o come un giornale di sinistra e uno di destra presentano la stessa votazione.",
+          "unbubble non sostituisce nessun giornale. Mostra dove vale la pena leggere un secondo o un terzo articolo, e lascia a voi il giudizio."
+        ]
+      }
+    ],
+    "more": "Come unbubble sceglie, confronta e colloca gli articoli è spiegato nella {methodology}. La pagina {ai} descrive dove intervengono i modelli linguistici."
   }
 }

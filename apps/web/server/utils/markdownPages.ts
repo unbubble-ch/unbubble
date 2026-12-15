@@ -5,6 +5,7 @@ import {
 } from '#shared/domain/archive'
 import { ROW_PROMPTS } from '#shared/domain/aiPrompts'
 import { formatLean, outletZone } from '#shared/domain/spectrum'
+import { filmSources } from '#shared/domain/film'
 import { LANGUAGES, type Locale } from '#shared/domain/locales'
 import de from '../../i18n/locales/de.json'
 import fr from '../../i18n/locales/fr.json'
@@ -494,6 +495,22 @@ export function aiMarkdown(report: AiReport | null, locale: Locale, site: string
   )
   out.push(...section('widerspruch'))
   return [...out, ...footer(locale)].join('\n')
+}
+
+/** The about page: what unbubble is, and a link to the film in the reader's language. */
+export function aboutMarkdown(locale: Locale, site: string): string {
+  const out = [`# ${msg(locale, 'about.title')}`, '', `> ${msg(locale, 'about.intro')} · ${site}/${locale}/about`, '']
+  out.push(`- ${msg(locale, 'about.filmLabel')}: ${site}${filmSources(locale).video}`, '')
+  const sections = node(locale, 'about.sections') as { h: string, p: string[] }[]
+  for (const section of sections ?? []) {
+    out.push(`## ${section.h}`, '')
+    for (const paragraph of section.p) out.push(paragraph, '')
+  }
+  out.push(fill(msg(locale, 'about.more'), {
+    methodology: `[${msg(locale, 'nav.methodology')}](${site}/${locale}/methodik)`,
+    ai: `[${msg(locale, 'nav.ai')}](${site}/${locale}/ai)`
+  }))
+  return out.join('\n')
 }
 
 export interface ImprintOperator { name: string, address: string[], person: string, uid: string, register: string, email: string }

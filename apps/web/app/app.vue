@@ -259,6 +259,12 @@ useReadMarks()
                 {{ $t('nav.methodology') }}
               </p>
               <NuxtLink
+                :to="localePath('/about')"
+                class="block text-sm text-default hover:underline"
+              >
+                {{ $t('nav.about') }}
+              </NuxtLink>
+              <NuxtLink
                 :to="localePath('/methodik')"
                 class="block text-sm text-default hover:underline"
               >
