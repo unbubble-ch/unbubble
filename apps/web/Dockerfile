@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build context is the repo root: pnpm workspace files live there.
-FROM node:26-bookworm-slim@sha256:28147155d47dc31abe0a46e0d12b59b2fb3d0a2dcc5dc65fce76a074180b16fe AS build
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS build
 
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 
@@ -23,7 +23,7 @@ COPY apps/web apps/web
 RUN pnpm --filter @unbubble/web run generate:client \
  && pnpm --filter @unbubble/web run build
 
-FROM node:26-bookworm-slim@sha256:28147155d47dc31abe0a46e0d12b59b2fb3d0a2dcc5dc65fce76a074180b16fe AS runtime
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS runtime
 # Which commit this image was built from, so a reader -- and whoever is
 # debugging a deploy -- can see it in the footer instead of inferring it from
 # an asset hash. Nitro maps NUXT_PUBLIC_* onto runtimeConfig.public at start.
