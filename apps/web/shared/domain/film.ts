@@ -1,15 +1,14 @@
 import type { Locale } from './locales'
 
 /**
- * The welcome film (promo/welcome-film): where its three language versions
- * are served from.
+ * The welcome film: where its three language versions are served from.
  *
  * The files sit beside the story illustrations, in the same public-read
  * bucket and behind the same same-origin `/illustrations/` proxy, so the page
  * opens no third-party connection and the CSP needs no media source of its
  * own. Locally the dev server serves the same path from
- * `public/illustrations/`. `make film-web` writes the files, `make film-upload`
- * puts them in the bucket.
+ * `public/illustrations/`. The film project itself lives outside this
+ * repository because its source assets include third-party media.
  *
  * The proxy serves everything under that path as immutable for a year, so a
  * new cut of the film must get a new version here, never the old name.

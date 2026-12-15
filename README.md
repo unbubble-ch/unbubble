@@ -135,8 +135,8 @@ Schedules are `RUNNING` by default, so the pipeline starts working on its own.
 **The pipeline runs unattended in production.** Ingestion, full-text retrieval
 where permitted, embeddings, clustering, story gating, extraction, framing,
 synthesis, LLM review triage and release all run on a schedule in Dagster on
-one VPS, behind private-alpha Basic Auth. The phase-by-phase record, including
-what each phase changed relative to the original plan, is in
+one VPS, serving [unbubble.ch](https://unbubble.ch). The phase-by-phase record,
+including what each phase changed relative to the original plan, is in
 [`docs/project-status.md`](docs/project-status.md); Phases 5 to 11 and the
 measured running costs are in
 [`docs/roadmap.md`](docs/roadmap.md).
@@ -146,9 +146,8 @@ The launch set is **16 outlets across 14 newsrooms and 12 owners** — 9 German,
 row, with the probe that verified it, is in `seeds/`.
 [`docs/decisions/0005`](docs/decisions/0005-ingestion-sources.md) explains how
 each outlet is ingested and why, including three robots.txt findings that bear
-directly on the project's legal posture and should be read before the lawyer
-session. Sitemaps turned out to be a **primary** ingestion path rather than a
-fallback for the weeklies, and of the eleven feed URLs guessed in the original
+directly on the project's legal posture. Sitemaps turned out to be a **primary**
+ingestion path rather than a fallback for the weeklies, and of the eleven feed URLs guessed in the original
 handover only five worked: every replacement came from the site itself, through
 `<link rel="alternate">`, a `Sitemap:` line, or publisher documentation. Never
 add a source by assuming a feed path.
@@ -166,3 +165,14 @@ Two things remain deliberately unfinished:
   invented figure on the fög scale would be indistinguishable from a measured
   one in every query that read it, which is the failure this product cannot
   afford.
+
+## License
+
+This repository is source-available under the Functional Source License,
+Version 1.1, ALv2 Future License (`FSL-1.1-ALv2`), which converts to Apache
+License 2.0 two years after each version is made available. See
+[`LICENSE.md`](LICENSE.md) for the full terms.
+
+Bundled typefaces in `apps/web/server/assets/fonts/` (Newsreader and Schibsted
+Grotesk) are licensed separately under the SIL Open Font License 1.1; see
+[`apps/web/server/assets/fonts/OFL.txt`](apps/web/server/assets/fonts/OFL.txt).

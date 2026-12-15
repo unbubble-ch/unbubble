@@ -29,7 +29,6 @@ COMPOSE_LOCAL := -f docker-compose.yml -f docker-compose.local.yml \
 include make/pipeline.mk
 include make/prod.mk
 include make/sonar.mk
-include make/film.mk
 
 .DEFAULT_GOAL := help
 
@@ -38,9 +37,9 @@ help: ## Show the targets a contributor needs
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' Makefile \
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-26s\033[0m %s\n", $$1, $$2}'
 	@echo ""
-	@echo "  Also: make help-pipeline, help-prod, help-sonar, help-film"
+	@echo "  Also: make help-pipeline, help-prod, help-sonar"
 
-.PHONY: help-pipeline help-prod help-sonar help-film
+.PHONY: help-pipeline help-prod help-sonar
 help-pipeline: ## Operating the pipeline: ingest, review, backfills
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' make/pipeline.mk \
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-26s\033[0m %s\n", $$1, $$2}'
@@ -50,9 +49,6 @@ help-prod: ## Releases, backups, anything over SSH
 help-sonar: ## The local, offline SonarQube
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' make/sonar.mk \
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-26s\033[0m %s\n", $$1, $$2}'
-help-film: ## Rendering the welcome film
-	@grep -hE '^[^#\t].*:.*?## ' make/film.mk \
-		| awk 'BEGIN {FS = ":.*?## "}; {sub(/:.*/, "", $$1); printf "  \033[36m%-26s\033[0m %s\n", $$1, $$2}'
 
 # --- setup -----------------------------------------------------------------
 

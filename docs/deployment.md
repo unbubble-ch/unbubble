@@ -176,15 +176,16 @@ ssh-keyscan -t ed25519 "$PROD_HOST" | awk '{print $2, $3}'
 Registry access needs no stored credential: the release job authenticates to
 GHCR with its own `github.token`, which expires when the job does.
 
-The public site uses the private-alpha Basic Auth account `alpha`. Dagster is
+The public site at `unbubble.ch` is served without Basic Auth. Dagster is
 separate at `ops.unbubble.ch` with username `admin` and its own generated
 password (`OPS_BASICAUTH_PASSWORD` in the local env file). Umami uses its own
 administrator account at `analytics.unbubble.ch`; its collector endpoint is
 public so browsers can send events, while the dashboard/API use Umami login.
 
-### The alpha password hash: bcrypt cost 10, not Caddy's default
+### Basic-auth password hashes: bcrypt cost 10, not Caddy's default
 
-`ALPHA_BASICAUTH_HASH` is a bcrypt hash at **cost 10**. Caddy's
+`OPS_BASICAUTH_HASH` (and `ALPHA_BASICAUTH_HASH` when gating a private-alpha
+instance) uses a bcrypt hash at **cost 10**. Caddy's
 `hash-password` defaults to cost 14, and Caddy checks the hash on the first
 authenticated request after every restart, before it can cache the result.
 At cost 14 that check took about 1.2 s on production, so the first reader
@@ -195,23 +196,20 @@ cost 10 and about 2.2 s at cost 14.
 
 What cost 10 gives up is resistance to an offline guess if the hash leaks
 from the VPS's `.env`. A long random password makes that moot. Cost would
-only matter for a password short enough to guess. Every alpha reader types
-or stores the password once, so length costs nobody anything:
+only matter for a password short enough to guess:
 
 ```sh
-openssl rand -base64 24          # the new password; give it to readers, not to git
+openssl rand -base64 24          # the new password; keep it out of git
 docker run --rm -it caddy:2.11.7-alpine \
   caddy hash-password --algorithm bcrypt --bcrypt-cost 10
 ```
 
 `hash-password` reads the password from the terminal without echoing it, so
 it never appears in shell history or the process list. Put the `$2a$10$...`
-line it prints into `.env.production` as `ALPHA_BASICAUTH_HASH`, run
-`make prod-sync-env`, then `make prod-deploy`, which recreates Caddy with the
-new value. Neither the password nor its hash belongs in the repository.
-Re-hashing the existing password the same way changes nothing for readers.
-`OPS_BASICAUTH_HASH` takes the same command; the ops host is used rarely, so
-its first-check delay matters less, but nothing is gained by keeping it at 14.
+line it prints into `.env.production` as `OPS_BASICAUTH_HASH` (or
+`ALPHA_BASICAUTH_HASH` if gating a private instance), run `make prod-sync-env`,
+then `make prod-deploy`, which recreates Caddy with the new value. Neither the
+password nor its hash belongs in the repository.
 
 The public statistics page (`/statistik`, decision 0020) is filled by the
 daily `reader_stats` asset, which reads Umami with a separate **view-only**

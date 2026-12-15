@@ -746,7 +746,7 @@ git rev-list --objects --all | grep -E 'corpus_bodies|design_template'
 # 5. filter-repo drops the remote on purpose. Put it back and force-push
 #    every branch. Every existing clone is now incompatible and must be
 #    re-cloned -- including the one on the VPS if it has one.
-git remote add origin git@github.com:joelbarmettlerUZH/perspekt.git
+git remote add origin git@github.com:unbubble-ch/unbubble.git
 git push --force --all origin
 git push --force --tags origin
 ```

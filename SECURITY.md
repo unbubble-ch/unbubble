@@ -4,7 +4,7 @@ Please do not open a public issue for anything that could be exploited before
 it is fixed.
 
 Report it privately through GitHub's
-[security advisory form](https://github.com/joelbarmettlerUZH/perspekt/security/advisories/new),
+[security advisory form](https://github.com/unbubble-ch/unbubble/security/advisories/new),
 or by email to kontakt@souverana.ch. Expect an acknowledgement within a few
 days; this is a small project, not a staffed security team.
 
