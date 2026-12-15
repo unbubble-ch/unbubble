@@ -85,15 +85,14 @@ export default defineNuxtConfig({
       // NUXT_PUBLIC_SITE_URL. Required in production; why it cannot come from
       // the request is in `shared/site.ts`.
       siteUrl: '',
-      // The Impressum's operator block (owner, 2026-09-07: the entity behind
-      // souverana.ch). Overridable per deployment as NUXT_PUBLIC_OPERATOR_*;
-      // address lines are joined with `|`.
+      // The Impressum's operator block. Overridable per deployment as
+      // NUXT_PUBLIC_OPERATOR_*; address lines are joined with `|`.
       operatorName: 'LatentSpace Labs GmbH',
       operatorAddress: 'Hirschgartnerweg 18|8057 Zürich|Schweiz',
       operatorPerson: 'Joel Barmettler',
       operatorUid: 'CHE-170.986.632',
       operatorRegister: 'CH-020-4092420-2',
-      operatorEmail: 'kontakt@souverana.ch',
+      operatorEmail: 'kontakt@unbubble.ch',
       umamiScriptUrl: '',
       umamiWebsiteId: '',
       // Umami's public share link for the full overview, linked from

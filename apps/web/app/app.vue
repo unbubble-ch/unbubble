@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { swissDateFormat, type Locale } from '#shared/domain/locales'
 import { PALETTE } from '#shared/palette'
-import { canonicalPath } from '#shared/site'
+import { canonicalPath, REPO_URL } from '#shared/site'
 import type { Link } from '@unhead/vue'
 
 const { t, locale, locales } = useI18n()
@@ -282,6 +282,14 @@ useReadMarks()
               >
                 {{ $t('nav.imprint') }}
               </NuxtLink>
+              <a
+                :href="REPO_URL"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="block text-sm text-default hover:underline"
+              >
+                {{ $t('nav.source') }}
+              </a>
             </div>
           </div>
           <p class="mt-8 border-t border-default pt-4 text-xs text-muted">
@@ -289,7 +297,12 @@ useReadMarks()
             <span
               v-if="buildSha"
               class="text-dimmed"
-            > · <code class="font-mono">{{ buildSha.slice(0, 7) }}</code></span>
+            > · <a
+              :href="`${REPO_URL}/commit/${buildSha}`"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:underline"
+            ><code class="font-mono">{{ buildSha.slice(0, 7) }}</code></a></span>
           </p>
         </footer>
       </div>

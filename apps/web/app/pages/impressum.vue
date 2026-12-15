@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { REPO_URL } from '#shared/site'
 import { getMethodologyReportQuery } from '~/client/@pinia/colada.gen'
 
 /**
@@ -145,6 +146,18 @@ function pieces(paragraph: string): { text: string, link: boolean }[] {
         </dt>
         <dd class="text-default">
           {{ $t('imprint.operator.hostingValue') }}
+        </dd>
+        <dt class="text-muted">
+          {{ $t('imprint.operator.source') }}
+        </dt>
+        <dd>
+          <a
+            :href="REPO_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="underline decoration-hairline underline-offset-2 hover:decoration-current"
+          >github.com/unbubble-ch/unbubble</a>
+          <span class="text-muted"> (FSL-1.1-ALv2)</span>
         </dd>
       </dl>
     </section>

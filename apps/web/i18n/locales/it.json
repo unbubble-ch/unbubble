@@ -14,7 +14,8 @@
     "ai": "IA",
     "statistics": "Statistiche",
     "archive": "Archivio",
-    "about": "Su unbubble"
+    "about": "Su unbubble",
+    "source": "Codice sorgente (GitHub)"
   },
   "feed": {
     "title": "Storie del momento"
@@ -321,7 +322,8 @@
       "person": "Direzione, responsabile",
       "register": "Registrazione",
       "uid": "IDI",
-      "registerNo": "Registro di commercio del Cantone di Zurigo"
+      "registerNo": "Registro di commercio del Cantone di Zurigo",
+      "source": "Codice sorgente"
     },
     "sections": [
       {
@@ -1033,7 +1035,8 @@
         "Se un testo qui dice qualcosa di falso sul vostro lavoro o su un evento, scriveteci. Togliamo la storia dal sito finché la questione è aperta, poi la correggiamo o la cancelliamo.",
         "Questo vale anche per le redazioni che compaiono qui senza averci mai chiesto nulla. Chi non desidera che rimandiamo ai suoi articoli e li analizziamo ce lo dice, e togliamo la testata."
       ],
-      "methodologyLink": "Come funziona unbubble nel suo insieme"
+      "methodologyLink": "Come funziona unbubble nel suo insieme",
+      "sourceLink": "Codice sorgente su GitHub"
     }
   },
   "stats": {
@@ -1141,6 +1144,6 @@
         ]
       }
     ],
-    "more": "Come unbubble sceglie, confronta e colloca gli articoli è spiegato nella {methodology}. La pagina {ai} descrive dove intervengono i modelli linguistici."
+    "more": "Come unbubble sceglie, confronta e colloca gli articoli è spiegato nella {methodology}. La pagina {ai} descrive dove intervengono i modelli linguistici. L’intero codice sorgente è consultabile pubblicamente su {github}."
   }
 }

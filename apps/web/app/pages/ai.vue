@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { swissDateFormat, swissLocale } from '#shared/domain/locales'
 import { ROW_PROMPTS } from '#shared/domain/aiPrompts'
+import { REPO_URL } from '#shared/site'
 import { getAiReportQuery } from '~/client/@pinia/colada.gen'
 import type { AiReport, PromptFile } from '~/client'
 
@@ -557,6 +558,12 @@ usePageHead({ data: report, error, refresh }, (value) => {
               :to="localePath('/methodik')"
               class="underline"
             >{{ $t('ai.widerspruch.methodologyLink') }}</ULink>
+            <a
+              :href="REPO_URL"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline"
+            >{{ $t('ai.widerspruch.sourceLink') }}</a>
           </p>
         </section>
 

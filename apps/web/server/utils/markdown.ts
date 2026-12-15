@@ -2,6 +2,7 @@ import type { StoryCard, StoryDetail, StorySource } from '~/client'
 import { outletZone } from '#shared/domain/spectrum'
 import { LANGUAGES, type Locale } from '#shared/domain/locales'
 import { memberArticles } from '#shared/domain/story'
+import { REPO_URL } from '#shared/site'
 
 /**
  * The site as Markdown, for readers that are not browsers.
@@ -238,6 +239,7 @@ export function llmsTxt(stories: StoryCard[], site: string): string {
     `- [Sources](${site}/de/outlet): every title read, with its measured position`,
     `- [AI use](${site}/de/ai): what a model wrote, what it cost, and every prompt verbatim`,
     `- [Imprint, privacy, crawler policy](${site}/de/impressum)`,
+    `- [Source code (GitHub, FSL-1.1-ALv2)](${REPO_URL})`,
     `- [Sitemap](${site}/sitemap.xml)`,
     '',
     '## Recent stories (German; swap `/de/` for `/fr/` or `/it/`)',

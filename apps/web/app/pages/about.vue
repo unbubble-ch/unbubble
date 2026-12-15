@@ -8,6 +8,8 @@
  *
  * Laid out like the imprint: a heading, a lede, then rubrics.
  */
+import { REPO_URL } from '#shared/site'
+
 const { t, tm, rt } = useI18n()
 const localePath = useLocalePath()
 
@@ -74,6 +76,14 @@ const sections = computed<Section[]>(() =>
           :to="localePath('/ai')"
           class="underline decoration-hairline underline-offset-2 hover:decoration-current"
         >{{ $t('nav.ai') }}</NuxtLink>
+      </template>
+      <template #github>
+        <a
+          :href="REPO_URL"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="underline decoration-hairline underline-offset-2 hover:decoration-current"
+        >GitHub</a>
       </template>
     </i18n-t>
   </UContainer>

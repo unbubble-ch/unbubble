@@ -7,6 +7,7 @@ import { ROW_PROMPTS } from '#shared/domain/aiPrompts'
 import { formatLean, outletZone } from '#shared/domain/spectrum'
 import { filmSources } from '#shared/domain/film'
 import { LANGUAGES, type Locale } from '#shared/domain/locales'
+import { REPO_URL } from '#shared/site'
 import de from '../../i18n/locales/de.json'
 import fr from '../../i18n/locales/fr.json'
 import it from '../../i18n/locales/it.json'
@@ -508,7 +509,8 @@ export function aboutMarkdown(locale: Locale, site: string): string {
   }
   out.push(fill(msg(locale, 'about.more'), {
     methodology: `[${msg(locale, 'nav.methodology')}](${site}/${locale}/methodik)`,
-    ai: `[${msg(locale, 'nav.ai')}](${site}/${locale}/ai)`
+    ai: `[${msg(locale, 'nav.ai')}](${site}/${locale}/ai)`,
+    github: `[GitHub](${REPO_URL})`
   }))
   return out.join('\n')
 }
@@ -528,7 +530,12 @@ export function imprintMarkdown(operator: ImprintOperator, report: MethodologyRe
   if (operator.person) out.push(`- ${msg(locale, 'imprint.operator.person')}: ${operator.person}`)
   if (operator.uid) out.push(`- ${msg(locale, 'imprint.operator.uid')} ${operator.uid}`)
   if (operator.register) out.push(`- ${msg(locale, 'imprint.operator.registerNo')} ${operator.register}`)
-  out.push(`- ${msg(locale, 'imprint.operator.contact')}: ${operator.email}`, `- ${msg(locale, 'imprint.operator.hosting')}: ${msg(locale, 'imprint.operator.hostingValue')}`, '')
+  out.push(
+    `- ${msg(locale, 'imprint.operator.contact')}: ${operator.email}`,
+    `- ${msg(locale, 'imprint.operator.hosting')}: ${msg(locale, 'imprint.operator.hostingValue')}`,
+    `- ${msg(locale, 'imprint.operator.source')}: ${REPO_URL} (FSL-1.1-ALv2)`,
+    ''
+  )
   const sections = node(locale, 'imprint.sections') as { h: string, p: string[] }[]
   for (const section of sections ?? []) {
     out.push(`## ${section.h}`, '')

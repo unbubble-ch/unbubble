@@ -43,6 +43,12 @@ export function siteOriginFrom(configured: string | undefined | null, requestOri
 }
 
 /**
+ * The public source repository. One constant so footer, imprint, about, AI
+ * page, Markdown twins and llms.txt never drift apart.
+ */
+export const REPO_URL = 'https://github.com/unbubble-ch/unbubble'
+
+/**
  * A page's one address: the path without a trailing slash, except the root,
  * which is nothing but the slash. `/de/story/x/` renders the same page as
  * `/de/story/x`, so the slash form is redirected away

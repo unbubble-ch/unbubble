@@ -14,7 +14,8 @@
     "ai": "KI",
     "statistics": "Statistik",
     "archive": "Archiv",
-    "about": "Über unbubble"
+    "about": "Über unbubble",
+    "source": "Quellcode (GitHub)"
   },
   "feed": {
     "title": "Aktuelle Storys"
@@ -664,7 +665,8 @@
       "person": "Geschäftsführung, verantwortlich",
       "register": "Registrierung",
       "uid": "UID",
-      "registerNo": "Handelsregister Kanton Zürich"
+      "registerNo": "Handelsregister Kanton Zürich",
+      "source": "Quellcode"
     },
     "sections": [
       {
@@ -1033,7 +1035,8 @@
         "Sagt ein Text hier etwas Falsches über Ihre Arbeit oder über ein Ereignis, schreiben Sie uns. Wir nehmen die Story vom Netz, solange die Sache offen ist, und korrigieren oder löschen sie danach.",
         "Das gilt auch für Redaktionen, die hier vorkommen, ohne uns je um etwas gebeten zu haben. Wer nicht möchte, dass wir auf seine Artikel verlinken und sie einordnen, sagt es uns, und wir nehmen den Titel heraus."
       ],
-      "methodologyLink": "Wie unbubble insgesamt funktioniert"
+      "methodologyLink": "Wie unbubble insgesamt funktioniert",
+      "sourceLink": "Quellcode auf GitHub"
     }
   },
   "stats": {
@@ -1141,6 +1144,6 @@
         ]
       }
     ],
-    "more": "Wie unbubble Artikel auswählt, vergleicht und einordnet, steht in der {methodology}. Wo dabei Sprachmodelle mitarbeiten, beschreibt die Seite {ai}."
+    "more": "Wie unbubble Artikel auswählt, vergleicht und einordnet, steht in der {methodology}. Wo dabei Sprachmodelle mitarbeiten, beschreibt die Seite {ai}. Der gesamte Quellcode ist auf {github} öffentlich einsehbar."
   }
 }

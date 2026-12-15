@@ -5,7 +5,7 @@ it is fixed.
 
 Report it privately through GitHub's
 [security advisory form](https://github.com/unbubble-ch/unbubble/security/advisories/new),
-or by email to kontakt@souverana.ch. Expect an acknowledgement within a few
+or by email to kontakt@unbubble.ch. Expect an acknowledgement within a few
 days; this is a small project, not a staffed security team.
 
 Useful to include: what an attacker can do, how to reproduce it, and which
