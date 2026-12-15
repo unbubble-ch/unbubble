@@ -97,9 +97,14 @@ module = [
     "qdrant_client.*",
     "dagster.*",
     "scipy.*",
-    "umap.*",
 ]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# umap-learn 0.6 ships partial stubs without exporting UMAP at package root.
+module = ["umap", "umap.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
 
 [tool.pytest.ini_options]
 testpaths = ["packages", "services"]

@@ -8,7 +8,7 @@ dependencies = [
     "unbubble-core",
     "fastapi>=0.115",
     "uvicorn[standard]>=0.34",
-    "sentry-sdk[fastapi]>=2.19",
+    "sentry-sdk>=2.19",
 ]
 
 [project.scripts]

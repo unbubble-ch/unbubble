@@ -46,6 +46,10 @@ updates:
     ignore:
       - dependency-name: typescript
         versions: [">=7.0.0"]
+      # Nitro in Nuxt 4 runs on h3 1.x; upgrading the direct devDependency to
+      # h3 2.x splits H3Event types across server routes and fails vue-tsc.
+      - dependency-name: h3
+        versions: [">=2.0.0"]
 
   # Every Dockerfile is listed because this ecosystem reads the directories it
   # is given and does not descend into subdirectories. A new service needs its
