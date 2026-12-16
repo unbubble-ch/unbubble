@@ -102,12 +102,18 @@ www.{$SITE_DOMAIN} {
 # behind basic auth on its own hostname (CLAUDE.md 5). WireGuard-only is the
 # stricter alternative -- if you take it, delete this block entirely.
 {$OPS_DOMAIN} {
-	# Far tighter than the public site's floor: nobody legitimately reaches
-	# this host in a loop, and it is guarded by one static password.
+	# Dagster's UI is a single-page app: in 1.13.33 the entry page alone
+	# references 11 files, out of 56 script chunks, and then it polls
+	# GraphQL. A budget sized for a login form locks the operator out.
+	#
+	# One zone over everything, with no exemption for static files: they sit
+	# behind the same basic auth, so an exempt path would be an unlimited
+	# place to guess the password. The password is generated, so 600 guesses
+	# a minute gets nowhere; the cap is there to bound bcrypt CPU and logs.
 	rate_limit {
 		zone per_ip_ops {
 			key {remote_host}
-			events 10
+			events 600
 			window 1m
 		}
 	}
