@@ -65,3 +65,18 @@ updates:
     groups:
       containers:
         patterns: ["*"]
+
+  # The `docker` ecosystem above reads Dockerfiles only. Umami, Qdrant and
+  # Postgres are pinned in Compose files, and without this block Umami fell
+  # two minors and 99 fixable HIGH/CRITICAL CVEs behind unnoticed.
+  #
+  # Not grouped: each of these has its own upgrade rule, which a combined PR
+  # hides. Qdrant may move only one minor per release (see its comment in
+  # docker-compose.yml), and an Umami bump needs the statistics check in
+  # docs/analytics.md before it is merged.
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /deploy/sonarqube
+    schedule:
+      interval: weekly

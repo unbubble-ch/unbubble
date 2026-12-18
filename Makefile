@@ -219,6 +219,33 @@ images: ## Build every container image without pushing
 	docker build -f apps/web/Dockerfile -t unbubble-web:ci .
 	docker build -f deploy/caddy/Dockerfile -t unbubble-caddy:ci deploy/caddy
 
+# A digest pin keeps the scan from becoming the supply-chain hole it looks
+# for: in March 2026 Trivy's Docker Hub images and its GitHub Action tags were
+# republished with credential-stealing code (GHSA-69fq-xp46-6x23).
+TRIVY_IMAGE := aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+TRIVY := docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD \
+	-v unbubble-trivy-cache:/root/.cache $(TRIVY_IMAGE) image --quiet --scanners vuln \
+	--severity HIGH,CRITICAL --ignore-unfixed
+# Every image the production Compose file runs, as `config` resolves it:
+# GHCR_OWNER and IMAGE_TAG pick the release images, profiles are left out.
+COMPOSE_IMAGES = $(shell $(COMPOSE) -f docker-compose.yml config --images 2>/dev/null | sort -u)
+
+# Only findings with a published fix, because only those are actionable.
+# Our own images fail the target: their fix is a rebuild, which a release does
+# (SECURITY_REFRESH). Third-party findings are reported but do not fail it:
+# their fix is an upstream release, which Dependabot proposes as a PR. A scan
+# that cannot run at all, such as a failed pull, fails either way.
+.PHONY: scan-images
+scan-images: ## Scan the production images for fixable HIGH/CRITICAL CVEs
+	@status=0; \
+	for image in $(COMPOSE_IMAGES); do \
+		case "$$image" in \
+			*/unbubble-*) echo "== $$image"; $(TRIVY) --exit-code 1 "$$image" || status=1 ;; \
+			*) echo "== $$image (third party, reported only)"; $(TRIVY) "$$image" || status=1 ;; \
+		esac; \
+	done; \
+	exit $$status
+
 .PHONY: check
 check: lint types test test-web migration-check web-build web-smoke openapi-check client-check ## Everything CI runs
 
