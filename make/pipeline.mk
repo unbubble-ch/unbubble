@@ -21,6 +21,11 @@ people-diff: ## Where Wikidata disagrees with our seeded facts
 register-diff: ## Where the commercial register disagrees with our seeded legal_form (needs ZEFIX_API_USER/PASSWORD)
 	uv run python -m unbubble_pipeline.zefix_diff
 
+.PHONY: umami-check
+umami-check: ## Before an Umami bump: do the statistics still read right? (TO=<version>, Docker only)
+	@test -n "$(TO)" || { echo "usage: make umami-check TO=<version> [FROM=<version>]" >&2; exit 2; }
+	uv run python -m unbubble_pipeline.umami_check --to $(TO) $(if $(FROM),--from $(FROM))
+
 .PHONY: prune
 prune: ## Drop story members the clustering disagrees with (ARGS="<slug> --apply")
 	uv run python -m unbubble_pipeline.prune $(ARGS)

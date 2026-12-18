@@ -115,6 +115,17 @@ end into a migrated Postgres 17: it wrote a row per period and outlet,
 replaced the rolling rows on a rerun, and failed red against a website with no
 page views. After an Umami upgrade, repeat this check before trusting the page.
 
+The repeatable part is one command, which needs only Docker:
+
+    make umami-check TO=<new version>
+
+It runs the seed below twice, each time on a throwaway Postgres: once on a
+fresh copy of the new version, and once on the version docker-compose.yml pins,
+replaced by the new one on the same database so its migrations run over real
+rows. It prints the 21 figures and exits non-zero if any differs from the seed
+(`unbubble_pipeline.umami_check`). The end-to-end run of the asset into
+Postgres is not part of it.
+
 On 2026-12-18 it was repeated for the upgrade to Umami 3.5.1, through the
 pipeline's own `Umami` client: one seed of 60 visitors (17 of them clicking
 out, 22 clicks across six outlets, some outlets clicked twice by one reader),

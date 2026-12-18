@@ -550,8 +550,8 @@ services:
     # Pin analytics independently of the application images. The dashboard is
     # protected by Caddy; only the script and event-ingest endpoint are public.
     # The pipeline's stats asset reads this through unbubble_pipeline.umami,
-    # which needs 3.4 or later. A version bump needs the statistics check in
-    # docs/analytics.md ("How the numbers were checked") before it ships.
+    # which needs 3.4 or later. Before a version bump ships, run
+    # `make umami-check TO=<version>` (docs/analytics.md).
     image: ghcr.io/umami-software/umami:3.5.1
     restart: unless-stopped
     init: true

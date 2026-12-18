@@ -72,8 +72,8 @@ updates:
   #
   # Not grouped: each of these has its own upgrade rule, which a combined PR
   # hides. Qdrant may move only one minor per release (see its comment in
-  # docker-compose.yml), and an Umami bump needs the statistics check in
-  # docs/analytics.md before it is merged.
+  # docker-compose.yml), and an Umami bump needs `make umami-check
+  # TO=<version>` to pass before it is merged.
   - package-ecosystem: docker-compose
     directories:
       - /
