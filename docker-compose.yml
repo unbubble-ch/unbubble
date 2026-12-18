@@ -224,7 +224,7 @@ services:
     # versions, so an upgrade passes through the latest patch of every minor
     # in between, one release each. The server should also stay within one
     # minor of qdrant-client in uv.lock.
-    image: qdrant/qdrant:v1.19.2
+    image: qdrant/qdrant:v1.20.4
     restart: unless-stopped
     logging: *logging
     volumes:
