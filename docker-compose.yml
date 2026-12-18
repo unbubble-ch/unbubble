@@ -250,7 +250,7 @@ services:
     # 1024 tokens, not the 8192 bge-m3 allows: the corpus averages about 790
     # tokens, and the longer window costs quadratic attention for text almost no
     # article has.
-    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10
     profiles: ["local-inference"]
     restart: unless-stopped
     logging: *logging
@@ -278,7 +278,7 @@ services:
   reranker:
     # Optional local development profile. Production uses Infomaniak's hosted
     # BAAI/bge-reranker-v2-m3 endpoint and does not start this 6 GiB service.
-    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10
     profiles: ["local-inference"]
     restart: unless-stopped
     logging: *logging

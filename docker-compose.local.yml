@@ -39,7 +39,7 @@ services:
   # what a developer machine (or a GPU host) adds. Tag 89 = compute capability
   # 8.9, i.e. Ada Lovelace.
   embeddings:
-    image: ghcr.io/huggingface/text-embeddings-inference:89-1.8
+    image: ghcr.io/huggingface/text-embeddings-inference:121-1.10.1
     ports:
       - "127.0.0.1:8080:8080"
     deploy:
@@ -51,7 +51,7 @@ services:
               capabilities: [gpu]
 
   reranker:
-    image: ghcr.io/huggingface/text-embeddings-inference:89-1.8
+    image: ghcr.io/huggingface/text-embeddings-inference:121-1.10.1
     ports:
       - "127.0.0.1:8081:8080"
     deploy:
