@@ -89,10 +89,10 @@ from Umami. Setting up the view-only account it reads with is in
 |---|---|---|
 | visitors, visits, page views | `GET stats` | browsers, visits, views |
 | visitors per site language | `GET stats?path=re.^/de(/\|$)` | browsers |
-| funnel steps | `POST reports/funnel`, 60-minute window | browsers reaching each step in order |
-| readers who clicked out | `POST reports/goal` on `outbound` | distinct browsers |
+| funnel steps | `GET funnels/stats`, 60-minute window | browsers reaching each step in order |
+| readers who clicked out | `GET goals/stats` on `outbound` | distinct browsers |
 | clicks per outlet, zone, cross-language, paywalled | `GET event-data/values` | clicks |
-| readers per outlet | `POST reports/goal` filtered to `outlet = <slug>` | distinct browsers |
+| readers per outlet | `GET goals/stats` filtered to `outlet = <slug>` | distinct browsers |
 | an outlet's clicks by site language and placement | `GET event-data/values` filtered to `outlet = <slug>` | clicks |
 
 Counts under 10 are published as "< 10", and when one part of a breakdown is
@@ -114,6 +114,19 @@ Every figure matched the seed exactly, including distinct readers per outlet
 end into a migrated Postgres 17: it wrote a row per period and outlet,
 replaced the rolling rows on a rerun, and failed red against a website with no
 page views. After an Umami upgrade, repeat this check before trusting the page.
+
+On 2026-12-18 it was repeated for the upgrade to Umami 3.5.1, through the
+pipeline's own `Umami` client: one seed of 60 visitors (17 of them clicking
+out, 22 clicks across six outlets, some outlets clicked twice by one reader),
+read back as 21 figures: totals, visitors per site language, the four funnel
+steps, clicks by outlet, zone and language crossing, and readers and site
+languages per outlet. All 21 matched the seed on 3.3.1 and on a fresh 3.5.1
+with the then-current client, which called the legacy `POST /api/reports/goal`
+and `/funnel`. The client then moved to the website-scoped `GET goals/stats`
+and `funnels/stats` that replace them from 3.4 (Umami has announced removal of
+the legacy routes, without a date), and the same 21 figures matched again on a
+fresh 3.5.1 and on a 3.3.1 database seeded first and then migrated in place by
+3.5.1. The client therefore needs Umami 3.4 or later.
 
 To keep your own visits out of the numbers, run
 `localStorage.setItem('umami.disabled', 1)` once in the browser console on the

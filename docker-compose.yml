@@ -219,7 +219,12 @@ services:
   qdrant:
     # Vectors only, and fully rebuildable: this volume is deliberately not
     # backed up. One Dagster backfill regenerates it.
-    image: qdrant/qdrant:v1.18.2
+    #
+    # Qdrant guarantees storage compatibility only between consecutive minor
+    # versions, so an upgrade passes through the latest patch of every minor
+    # in between, one release each. The server should also stay within one
+    # minor of qdrant-client in uv.lock.
+    image: qdrant/qdrant:v1.19.2
     restart: unless-stopped
     logging: *logging
     volumes:
@@ -544,7 +549,10 @@ services:
   umami:
     # Pin analytics independently of the application images. The dashboard is
     # protected by Caddy; only the script and event-ingest endpoint are public.
-    image: ghcr.io/umami-software/umami:3.3.1
+    # The pipeline's stats asset reads this through unbubble_pipeline.umami,
+    # which needs 3.4 or later. A version bump needs the statistics check in
+    # docs/analytics.md ("How the numbers were checked") before it ships.
+    image: ghcr.io/umami-software/umami:3.5.1
     restart: unless-stopped
     init: true
     logging: *logging

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build context is the repo root: pnpm workspace files live there.
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS build
+FROM node:26-bookworm-slim@sha256:7aca44a7e957ff8170d0ea1fcfdc4c5828cd31927abd829007d4e5b668ad207e AS build
 
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 
@@ -23,7 +23,19 @@ COPY apps/web apps/web
 RUN pnpm --filter @unbubble/web run generate:client \
  && pnpm --filter @unbubble/web run build
 
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS runtime
+FROM node:26-bookworm-slim@sha256:7aca44a7e957ff8170d0ea1fcfdc4c5828cd31927abd829007d4e5b668ad207e AS runtime
+# Debian ships security fixes days or weeks before the Node image is rebuilt
+# on top of them, so the digest pin alone leaves known-fixed CVEs in libc,
+# OpenSSL and friends. The runtime starts `node` directly; npm, and the tar
+# and other packages it bundles, would only be attack surface here.
+# Changes once a week in release builds, so the cached layer below is rebuilt
+# and picks up new Debian fixes instead of replaying the first upgrade forever.
+ARG SECURITY_REFRESH=""
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+           /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 # Which commit this image was built from, so a reader -- and whoever is
 # debugging a deploy -- can see it in the footer instead of inferring it from
 # an asset hash. Nitro maps NUXT_PUBLIC_* onto runtimeConfig.public at start.
