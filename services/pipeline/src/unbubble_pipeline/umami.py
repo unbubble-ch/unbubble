@@ -4,7 +4,7 @@ Umami is our own service on the compose network, not a publisher, so this is
 a plain httpx client rather than the polite crawler client: robots.txt and
 per-host pacing are rules for reading other people's sites.
 
-Every call here was checked against Umami 3.3.1 seeded with known events
+Every call here was checked against Umami seeded with known events
 (docs/analytics.md, "How the numbers were checked"):
 
 - `stats` counts page views and visitors, optionally for a path pattern;
@@ -15,11 +15,15 @@ Every call here was checked against Umami 3.3.1 seeded with known events
 - `funnel` counts visitors reaching each step in order.
 
 It reads with a view-only account. Nothing here can change the dashboard.
+
+`goal` and `funnel` use the website-scoped GET endpoints Umami added in 3.4.
+The POST /api/reports/* routes they replace still answer, through rewrites to
+compatibility handlers, but Umami has announced their removal without a date.
 """
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+import json
 from types import TracebackType
 from typing import Any
 
@@ -68,19 +72,6 @@ class Umami:
         response.raise_for_status()
         return response.json()
 
-    def _report(self, kind: str, parameters: dict[str, Any], filters: dict[str, str]) -> Any:
-        response = self.client.post(
-            f"{self.base}/api/reports/{kind}",
-            json={
-                "websiteId": self.website_id,
-                "type": kind,
-                "filters": filters,
-                "parameters": parameters,
-            },
-        )
-        response.raise_for_status()
-        return response.json()
-
     def stats(self, start_ms: int, end_ms: int, *, path_regex: str | None = None) -> dict[str, int]:
         params: dict[str, Any] = {"startAt": start_ms, "endAt": end_ms}
         if path_regex:
@@ -112,38 +103,30 @@ class Umami:
     def goal(
         self, start_ms: int, end_ms: int, event: str, *, where: tuple[str, str] | None = None
     ) -> int:
-        filters = {"epf0": _property_filter(*where)} if where else {}
-        data = self._report(
-            "goal", {**_dates(start_ms, end_ms), "type": "event", "value": event}, filters
-        )
-        return int(data["num"])
+        params: dict[str, Any] = {
+            "startAt": start_ms,
+            "endAt": end_ms,
+            "type": "event",
+            "value": event,
+        }
+        if where:
+            params["epf0"] = _property_filter(*where)
+        return int(self._get("goals/stats", params)["num"])
 
     def funnel(
         self, start_ms: int, end_ms: int, events: list[str], window_minutes: int
     ) -> list[int]:
-        data = self._report(
-            "funnel",
+        data = self._get(
+            "funnels/stats",
             {
-                **_dates(start_ms, end_ms),
+                "startAt": start_ms,
+                "endAt": end_ms,
                 "window": window_minutes,
-                "steps": [{"type": "event", "value": event} for event in events],
+                "steps": json.dumps([{"type": "event", "value": event} for event in events]),
             },
-            {},
         )
         return [int(step["visitors"]) for step in data]
 
 
 def _property_filter(name: str, value: str) -> str:
     return f"{_STRING}.eq.{name}.{value}"
-
-
-def _iso(ms: int) -> str:
-    return (
-        datetime.fromtimestamp(ms / 1000, UTC)
-        .isoformat(timespec="milliseconds")
-        .replace("+00:00", "Z")
-    )
-
-
-def _dates(start_ms: int, end_ms: int) -> dict[str, str]:
-    return {"startDate": _iso(start_ms), "endDate": _iso(end_ms)}

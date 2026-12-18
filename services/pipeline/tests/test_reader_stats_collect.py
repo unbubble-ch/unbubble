@@ -1,6 +1,6 @@
 """What the reader-statistics collector asks Umami, and what it stores.
 
-The calls themselves were checked against a real Umami 3.3.1 seeded with
+The calls themselves were checked against a real Umami seeded with
 known events (docs/analytics.md). These pin the mapping from its answers to
 the stored figures, so a refactor cannot silently swap clicks for readers.
 """

@@ -1,6 +1,16 @@
 # syntax=docker/dockerfile:1
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim@sha256:e5b65587bce7de595f299855d7385fe7fca39b8a74baa261ba1b7147afa78e58
 
+# The uv image is rebuilt on uv releases, not on Debian security releases, so
+# even its newest digest can carry OpenSSL, GnuTLS and glibc fixes that Debian
+# shipped weeks earlier. Upgrading here makes every release pick them up.
+# Changes once a week in release builds, so the cached layer below is rebuilt
+# and picks up new Debian fixes instead of replaying the first upgrade forever.
+ARG SECURITY_REFRESH=""
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+
 # The venv on PATH, because the DockerRunLauncher starts run containers with
 # `dagster api execute_run ...` directly -- not through `uv run`. Without this
 # every launched run died at container init with `exec: "dagster": executable

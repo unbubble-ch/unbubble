@@ -60,6 +60,12 @@ jobs:
             type=ref,event=tag
             type=raw,value=latest,enable={{is_default_branch}}
 
+      # The ISO week, so the OS-package upgrade layer in each Dockerfile is
+      # rebuilt at least weekly rather than replayed from the GHA cache.
+      - name: Security refresh key
+        id: refresh
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -75,6 +81,7 @@ jobs:
           # serving; deploy/scripts/deploy.sh stamps the same value locally.
           build-args: |
             GIT_SHA=${{ github.sha }}
+            SECURITY_REFRESH=${{ steps.refresh.outputs.week }}
 
   deploy:
     needs: images
