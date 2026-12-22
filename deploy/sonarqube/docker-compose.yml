@@ -69,7 +69,7 @@ services:
   sonar-db:
     # Matches the application stack's Postgres major so one server binary is
     # cached on this machine, not two.
-    image: postgres:17-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: sonar
       POSTGRES_PASSWORD: sonar
