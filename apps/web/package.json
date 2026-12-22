@@ -15,17 +15,17 @@
     "test:smoke": "vitest run --config vitest.smoke.config.ts"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.165",
-    "@nuxt/ui": "^4.13.2",
+    "@iconify-json/lucide": "^1.2.168",
+    "@nuxt/ui": "^4.13.3",
     "@nuxtjs/i18n": "^10.8.0",
     "@pinia/colada": "^2.0.3",
     "@pinia/colada-nuxt": "^1.2.1",
-    "@pinia/nuxt": "^1.0.3",
+    "@pinia/nuxt": "^1.0.4",
     "@resvg/resvg-js": "^2.6.2",
     "@vueuse/core": "^15.1.0",
     "nuxt": "^4.7.1",
-    "pinia": "^4.1.0",
-    "satori": "^0.64.3",
+    "pinia": "^4.1.1",
+    "satori": "^0.67.1",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
@@ -39,6 +39,6 @@
     "happy-dom": "^21.0.4",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.4.1"
+    "vue-tsc": "^3.4.3"
   }
 }
